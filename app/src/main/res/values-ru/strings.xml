@@ -1782,6 +1782,18 @@
     <string name="moxhi_simplify_detail">Применяется при открытии китайской книги. Сам файл книги не изменяется.</string>
     <string name="moxhi_italic">Наклонять диалоги на переведённых страницах</string>
     <string name="moxhi_italic_detail">Слова в кавычках отображаются в переводе наклонно. При выключении текст станет обычным.</string>
+    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
+    <string name="hy_summary">Локальный перевод с Tencent Hy-MT3. Один файл модели около 1,35 ГБ; много языковых пар.</string>
+    <string name="hy_not_downloaded">Модель ещё не скачана (около 1,35 ГБ).</string>
+    <string name="hy_ready">Модель на этом телефоне. Перевод остаётся на устройстве.</string>
+    <string name="hy_download">Скачать модель</string>
+    <string name="hy_downloading">Загрузка… %1$d МБ</string>
+    <string name="hy_failed">Не удалось загрузить. Проверьте соединение и повторите.</string>
+    <string name="hy_stop">Остановить движок</string>
+    <string name="hy_delete">Удалить файлы</string>
+    <string name="hy_style">Стиль «сянься» для вьетнамского</string>
+    <string name="hy_style_detail">Сино-вьетнамские термины и архаичные местоимения (ngươi, ta, hắn), как в переводе сетевых романов.</string>
+    <string name="hy_license">Модель: Tencent Hy-MT3 (Apache-2.0). Движок: llama.cpp (MIT).</string>
     <string name="translation_settings_privacy">Переводимые отрывки отправляются в %1$s.</string>
     <string name="translation_settings_target">Переводить на</string>
     <string name="translation_settings_target_app">%1$s, язык приложения</string>

@@ -1648,6 +1648,18 @@
     <string name="moxhi_simplify_detail">Se aplica al abrir un libro chino. El archivo del libro no se modifica.</string>
     <string name="moxhi_italic">Poner en cursiva los diálogos de las páginas traducidas</string>
     <string name="moxhi_italic_detail">Las palabras entre comillas aparecen inclinadas en la traducción. Al desactivarlo, el texto vuelve a ser normal.</string>
+    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
+    <string name="hy_summary">Traducción local con Tencent Hy-MT3. Un solo modelo de unos 1,35 GB; muchos pares de idiomas.</string>
+    <string name="hy_not_downloaded">Modelo aún no descargado (unos 1,35 GB).</string>
+    <string name="hy_ready">El modelo está en este teléfono. La traducción no sale del dispositivo.</string>
+    <string name="hy_download">Descargar el modelo</string>
+    <string name="hy_downloading">Descargando… %1$d MB</string>
+    <string name="hy_failed">La descarga falló. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="hy_stop">Detener el motor</string>
+    <string name="hy_delete">Eliminar archivos</string>
+    <string name="hy_style">Estilo xianxia para el vietnamita</string>
+    <string name="hy_style_detail">Términos sino-vietnamitas y pronombres arcaicos (ngươi, ta, hắn), como en las novelas web traducidas.</string>
+    <string name="hy_license">Modelo: Tencent Hy-MT3 (Apache-2.0). Motor: llama.cpp (MIT).</string>
     <string name="translation_settings_privacy">Los pasajes que traduces se envían a %1$s.</string>
     <string name="translation_settings_target">Traducir a</string>
     <string name="translation_settings_target_app">%1$s, el idioma de la aplicación</string>

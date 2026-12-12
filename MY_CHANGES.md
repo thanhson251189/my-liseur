@@ -49,6 +49,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 | Tính năng | Trạng thái | Tóm tắt | Chi tiết |
 |---|---|---|---|
 | MoxhiMT — dịch Trung→Việt trên máy | Đang dùng, đã xác nhận trên máy thật | Cách dịch chạy mô hình ONNX ngay trên điện thoại (không cần mạng/khóa API), kèm: đọc song ngữ Trung–Việt khi dịch trang, lời thoại trong ngoặc in nghiêng (khung dịch luôn nghiêng; trên trang có công tắc riêng, mặc định tắt), sách phồn thể tự hiện chữ giản thể. | [`docs/fork/moxhimt.md`](docs/fork/moxhimt.md) |
+| Hy-MT3 — dịch trên máy, đa ngôn ngữ | Đang dùng, đã xác nhận dịch được trên máy thật | Cách dịch thứ hai: model Tencent Hy-MT3 1.8B nhúng trong app qua llama-bro (Android cấm app chạy file nhị phân tự tải — đã đo). Model ~1.35 GB tải một lần, nguồn bất kỳ, đích ~22 ngôn ngữ, công tắc "văn phong tiên hiệp" cho tiếng Việt (mặc định bật). Text không rời máy. | [`docs/fork/hyllm.md`](docs/fork/hyllm.md) |
 
 ## Bảng chỗ nối vào code gốc
 
@@ -57,17 +58,17 @@ repo gốc thì kiểm tra đúng các chỗ này:
 
 | File gốc | Chỗ nối | Gỡ bỏ |
 |---|---|---|
-| `gradle/libs.versions.toml` | thêm bản `onnxruntime = "1.32.0"` + khai báo thư viện | xóa 2 dòng |
-| `app/build.gradle.kts` | 1 dòng `implementation(libs.onnxruntime.android)` | xóa dòng + comment |
-| `app/src/foss/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
-| `app/src/play/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
+| `gradle/libs.versions.toml` | thêm bản `onnxruntime = "1.32.0"` + khai báo thư viện; thêm `llamaBro = "2.4.0-alpha"` + khai báo `llamabro-bom`/`llamabro` | xóa các dòng onnxruntime / llamaBro |
+| `app/build.gradle.kts` | 1 dòng `implementation(libs.onnxruntime.android)`; 2 dòng `platform(libs.llamabro.bom)` + `implementation(libs.llamabro)`; **`minSdk` 26 → 29** (llama-bro yêu cầu API 29) | xóa các dòng implementation + comment, trả minSdk = 26 |
+| `app/src/foss/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT + 1 dòng Hy-MT3 vào danh sách cách dịch | xóa import + dòng |
+| `app/src/play/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT + 1 dòng Hy-MT3 vào danh sách cách dịch | xóa import + dòng |
 | `app/src/main/.../translate/TranslationSheet.kt` | 2 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại MoxhiMT (truyền họ phông nghiêng vào `BodyContent`) | xóa các khối Fork hook + import |
 | `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` + `italic` vào `PageSwap`; cờ `italicDialogue` vào `SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
 | `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ + cờ nghiêng thoại theo công tắc MoxhiMT trong translator của trang | xóa các override + import |
 | `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; `pre-wrap` cho đoạn song ngữ; bọc span nghiêng + đóng băng node + mở bọc khi restore | xóa các khối Fork hook trong JS + dòng JSON |
 | `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ và nghiêng thoại, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` | xóa tham số, lần gắn, dòng gọi, import |
-| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (18 chuỗi) | xóa các dòng `moxhi_` |
+| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (18 chuỗi) và `hy_*` (12 chuỗi, `hy_label`/`moxhi_label` không dịch) | xóa các dòng `moxhi_` / `hy_` |
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).

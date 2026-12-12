@@ -1582,6 +1582,18 @@
     <string name="moxhi_simplify_detail">打开中文书籍时生效。书籍文件本身不会被修改。</string>
     <string name="moxhi_italic">在译文中将对话设为斜体</string>
     <string name="moxhi_italic_detail">译文里引号内的文字将倾斜显示。关闭后恢复普通字体。</string>
+    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
+    <string name="hy_summary">使用腾讯 Hy-MT3 在本机翻译。只需下载一个约 1.35 GB 的模型；支持许多语言对。</string>
+    <string name="hy_not_downloaded">模型尚未下载（约 1.35 GB）。</string>
+    <string name="hy_ready">模型已在本机。翻译不会离开设备。</string>
+    <string name="hy_download">下载模型</string>
+    <string name="hy_downloading">正在下载… %1$d MB</string>
+    <string name="hy_failed">下载失败。请检查网络后重试。</string>
+    <string name="hy_stop">停止引擎</string>
+    <string name="hy_delete">删除文件</string>
+    <string name="hy_style">越南语仙侠文风</string>
+    <string name="hy_style_detail">使用汉越词与古风人称（ngươi、ta、hắn），如翻译网文。</string>
+    <string name="hy_license">模型：腾讯 Hy-MT3（Apache-2.0）。引擎：llama.cpp（MIT）。</string>
     <string name="translation_settings_privacy">你翻译的文字会发送给 %1$s。</string>
     <string name="translation_settings_target">译为</string>
     <string name="translation_settings_target_app">%1$s（应用语言）</string>

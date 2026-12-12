@@ -52,7 +52,8 @@ android {
     defaultConfig {
         buildConfigField("String", "REPORTING_PROJECT_TOKEN", "\"\"")
         applicationId = "com.chmouel.liseur"
-        minSdk = 26
+        // Fork hook (MY_CHANGES.md): the llama-bro SDK needs API 29+.
+        minSdk = 29
         targetSdk = 37
         versionCode = 119
         versionName = "0.37.0"
@@ -300,6 +301,10 @@ dependencies {
     implementation(libs.okhttp.sse)
     // Fork-only (MY_CHANGES.md): runs the downloaded MoxhiMT ONNX model on-device.
     implementation(libs.onnxruntime.android)
+    // Fork hook (MY_CHANGES.md): llama-bro embeds llama.cpp's server core in-process,
+    // because Android's SELinux policy forbids an app exec'ing its own downloaded binaries.
+    implementation(platform(libs.llamabro.bom))
+    implementation(libs.llamabro)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
