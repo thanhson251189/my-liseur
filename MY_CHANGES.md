@@ -73,6 +73,13 @@ repo gốc thì kiểm tra đúng các chỗ này:
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
 
+## Phát hành fork
+
+- **v0.37.0-fork.1** (12/2026): tag + release GitHub kèm 2 APK release ký
+  bằng khóa riêng của fork (`github.com/thanhson251189/my-liseur` → Releases).
+  Khóa nằm ở `Documents\liseur-fork-signing` — **mất thư mục đó là hết đường
+  cập nhật**, nhớ giữ backup. Không gửi F-Droid / Google Play.
+
 ## Cách cập nhật từ repo gốc sau này
 
 1. Merge code gốc như bình thường; dò lại từng dòng trong bảng chỗ nối ở trên.
