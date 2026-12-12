@@ -53,7 +53,14 @@ fun interface PageSentences {
  * [id] counts them in the run; [by] is the [SentenceTranslator.answering]
  * name of what translated it, saved or not, for the credit it needs.
  */
-data class PageSwap(val id: Int, val sentence: PageSentence, val translation: String, val by: String = "")
+data class PageSwap(
+    val id: Int,
+    val sentence: PageSentence,
+    val translation: String,
+    val by: String = "",
+    // Fork hook (MY_CHANGES.md): [translation] also carries the original sentence above the translation.
+    val bilingual: Boolean = false,
+)
 
 /** A sentence's translation and the [SentenceTranslator.answering] name of what gave it. */
 data class Translated(val text: String, val by: String)
@@ -78,6 +85,9 @@ interface SentenceTranslator {
 
     /** The model that answers now, shown after [destination]; null when the service has none. */
     val model: String? get() = null
+
+    // Fork hook (MY_CHANGES.md): show the original sentence above its translation on the page.
+    val bilingual: Boolean get() = false
 
     /**
      * How much of the book's earlier text [identity] takes with a
@@ -444,8 +454,27 @@ internal class PageTranslation<P>(
                     reportedReady = true
                     runCatching { onOutcome(true) }
                 }
-                walked.getOrNull(walked.size - 2)?.let { predecessors[sentence] = it }
-                val swap = PageSwap(nextId++, sentence, translation.text, translation.by)
+                val predecessor = walked.getOrNull(walked.size - 2)
+                predecessor?.let { predecessors[sentence] = it }
+                // Fork hook (MY_CHANGES.md): bilingual swaps carry the original above the
+                // translation; a paragraph's first sentence also indents its translation,
+                // mirroring the original's first-line indent.
+                val bilingual = translations.translator.bilingual
+                val paragraphStart = predecessor == null || !sentence.follows(predecessor)
+                val shown = if (bilingual) {
+                    // Fork hook (MY_CHANGES.md): one uniform first-line indent for both
+                    // languages — strip whatever leading blanks each side brought.
+                    // The original's indent comes from the paragraph's CSS (set uniform in
+                    // PageSwaps); the translation sits mid-paragraph, so it carries two
+                    // em spaces itself — one em each, matching the CSS 2em by definition.
+                    val indent = if (paragraphStart) "  " else ""
+                    val original = sentence.text.trimStart(' ', '\t', ' ', '　')
+                    val translated = translation.text.trimStart(' ', '\t', ' ', '　')
+                    original + "\n" + indent + translated
+                } else {
+                    translation.text
+                }
+                val swap = PageSwap(nextId++, sentence, shown, translation.by, bilingual)
                 mutableSwaps.value += sentence.href to (mutableSwaps.value[sentence.href].orEmpty() + swap)
             }
         }

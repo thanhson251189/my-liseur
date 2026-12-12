@@ -298,6 +298,8 @@ dependencies {
 
     implementation(libs.okhttp)
     implementation(libs.okhttp.sse)
+    // Fork-only (MY_CHANGES.md): runs the downloaded MoxhiMT ONNX model on-device.
+    implementation(libs.onnxruntime.android)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)

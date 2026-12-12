@@ -17,6 +17,7 @@ import com.chmouel.liseur.data.settings.TranslationContextSize
 import com.chmouel.liseur.providers.ServerConnections
 import com.chmouel.liseur.providers.ServiceAccounts
 import com.chmouel.liseur.providers.ServicesScreen
+import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -388,6 +389,9 @@ internal class ServiceTranslate(
             override val target = target
             override val destination get() = bound.destination
             override val model get() = bound.model
+            // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual switch, read live.
+            override val bilingual: Boolean
+                get() = (bound.service as? MoxhiTranslationService)?.bilingual?.value == true
 
             override suspend fun answering() = rebound().identity
 

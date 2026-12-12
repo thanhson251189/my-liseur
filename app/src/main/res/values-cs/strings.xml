@@ -1801,6 +1801,22 @@
     <string name="translation_provider_device_summary">Vestavěný překladač Androidu. Překládané pasáže zůstávají v telefonu.</string>
     <string name="translation_provider_server">Server (kompatibilní s OpenAI)</string>
     <string name="translation_provider_server_summary">Server ze seznamu Externí služby a klíče API, například OpenRouter.</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">Z čínštiny do vietnamštiny v tomto telefonu. Stáhne model (~234 MB) z Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Model zatím nebyl stažen (~234 MB z Hugging Face).</string>
+    <string name="moxhi_downloaded">Model stažen. Překlad zůstává v tomto telefonu.</string>
+    <string name="moxhi_download">Stáhnout model</string>
+    <string name="moxhi_downloading">Stahování… %1$d MB</string>
+    <string name="moxhi_failed">Stahování selhalo. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="moxhi_check_updates">Zkontrolovat aktualizace</string>
+    <string name="moxhi_update_available">Na Hugging Face je novější model.</string>
+    <string name="moxhi_up_to_date">Toto je nejnovější model z Hugging Face.</string>
+    <string name="moxhi_delete">Odstranit model</string>
+    <string name="moxhi_bilingual">Zobrazit původní větu</string>
+    <string name="moxhi_bilingual_detail">Na přeložených stránkách se původní věta zobrazuje nad překladem.</string>
+    <string name="moxhi_credit">Model od DanVP (Hugging Face), CC BY-NC 4.0 — pouze pro osobní použití.</string>
+    <string name="moxhi_simplify">Zobrazovat tradiční čínské knihy ve zjednodušených znacích</string>
+    <string name="moxhi_simplify_detail">Použije se při otevření čínské knihy. Samotný soubor knihy se nezmění.</string>
     <string name="translation_settings_privacy">Překládané pasáže se odesílají službě %1$s.</string>
     <string name="translation_settings_target">Přeložit do</string>
     <string name="translation_settings_target_app">%1$s, jazyk aplikace</string>

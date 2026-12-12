@@ -1705,6 +1705,22 @@
     <string name="translation_provider_device_summary">Android\'s own translator. Passages stay on the phone.</string>
     <string name="translation_provider_server">Server (OpenAI-compatible)</string>
     <string name="translation_provider_server_summary">A server from the External services and API keys page, such as OpenRouter.</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">Chinese to Vietnamese, on this phone. Downloads a ~234 MB model from Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Model not downloaded yet (~234 MB from Hugging Face).</string>
+    <string name="moxhi_downloaded">Model downloaded. Translation stays on this phone.</string>
+    <string name="moxhi_download">Download model</string>
+    <string name="moxhi_downloading">Downloading… %1$d MB</string>
+    <string name="moxhi_failed">Download failed. Check the connection and try again.</string>
+    <string name="moxhi_check_updates">Check for updates</string>
+    <string name="moxhi_update_available">A newer model is on Hugging Face.</string>
+    <string name="moxhi_up_to_date">This is the latest model from Hugging Face.</string>
+    <string name="moxhi_delete">Delete model</string>
+    <string name="moxhi_bilingual">Show the original sentence</string>
+    <string name="moxhi_bilingual_detail">On translated pages, the original sentence appears above its translation.</string>
+    <string name="moxhi_credit">Model by DanVP (Hugging Face), CC BY-NC 4.0 — personal use only.</string>
+    <string name="moxhi_simplify">Show traditional Chinese books in simplified characters</string>
+    <string name="moxhi_simplify_detail">Applies when a Chinese book is opened. The book file itself is not changed.</string>
     <string name="translation_settings_privacy">Passages you translate are sent to %1$s.</string>
     <string name="translation_settings_target">Translate into</string>
     <string name="translation_settings_target_app">%1$s, the app\'s language</string>

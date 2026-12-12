@@ -2,6 +2,7 @@ package com.chmouel.liseur.translate
 
 import android.content.Context
 import com.chmouel.liseur.AppContainer
+import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 
 /**
  * The F-Droid build translates with the phone's own translator, which
@@ -20,6 +21,8 @@ object TranslateFeatureFactory {
         beginPassage = { container.usageReporting.passageReporter() },
         services = listOf(
             DeviceTranslationService(context.applicationContext),
+            // Fork hook (MY_CHANGES.md): on-device MoxhiMT Chinese→Vietnamese.
+            MoxhiTranslationService(context.applicationContext),
             ServerTranslationService(container.serverConnections, container.appSettings),
         ),
     )

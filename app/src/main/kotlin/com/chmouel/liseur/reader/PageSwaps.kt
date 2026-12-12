@@ -42,7 +42,8 @@ internal object PageSwaps {
     fun sync(url: String, run: Int, from: Int, swaps: List<PageSwap>): String {
         val list = JSONArray()
         swaps.forEach {
-            list.put(it.sentence.json().put("translation", it.translation))
+            // Fork hook (MY_CHANGES.md): bilingual swaps also carry their flag.
+            list.put(it.sentence.json().put("translation", it.translation).put("bilingual", it.bilingual))
         }
         return call("sync(${JSONObject.quote(url)}, $run, $from, $list)")
     }
@@ -128,6 +129,7 @@ internal object PageSwaps {
         if (!window.__liseurPage) {
           const orig = new Map();
           const edits = new Map();
+          const styled = new Map(); // Fork hook (MY_CHANGES.md): paragraphs given pre-wrap for bilingual swaps.
           const collapse = s => s.replace(/\s+/g, " ");
           // Readium drops zero-width spaces and soft hyphens from a sentence's text.
           const invisible = /[\u200b\u00ad]/;
@@ -231,8 +233,15 @@ internal object PageSwaps {
                 orig.set(p.node, p.node.data);
                 edits.set(p.node, []);
               }
-              edits.get(p.node).push({ from: p.from, to: p.to, text: p.text });
+              edits.get(p.node).push({ from: p.from, to: p.to, text: p.text, bilingual: !!swap.bilingual });
               render(p.node);
+            }
+            // Fork hook (MY_CHANGES.md): keep a bilingual swap's newline as a line break,
+            // and one uniform indent for the paragraph, whichever the book brought.
+            if (swap.bilingual && common) {
+              if (!styled.has(common)) styled.set(common, common.getAttribute("style"));
+              common.style.whiteSpace = "pre-wrap";
+              common.style.textIndent = "2em";
             }
           };
           // The words shown now in place of a sentence found in the book's text.
@@ -258,6 +267,46 @@ internal object PageSwaps {
           const onScreen = rects => Array.from(rects).some(r =>
             r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight);
           const SPOKEN = "liseur-spoken";
+          // Fork hook (MY_CHANGES.md): italicise dialogue in bilingual swaps' translations
+          // through a CSS highlight, so the text nodes themselves never change shape.
+          const DIALOGUE = "liseur-dialogue";
+          const rebuildDialogue = () => {
+            try {
+              if (!window.CSS || !CSS.highlights || typeof Highlight === "undefined") return;
+              CSS.highlights.delete(DIALOGUE);
+              const ranges = [];
+              for (const [node, list] of edits) {
+                for (const e of list) {
+                  if (!e.bilingual) continue;
+                  const nl = e.text.indexOf("\n");
+                  if (nl < 0) continue;
+                  const tail = e.text.slice(nl + 1);
+                  const base = shown(node, e.from) + nl + 1;
+                  let i = 0;
+                  while (i < tail.length) {
+                    const open = tail[i];
+                    const closeCh = open === '"' ? '"' : open === "“" ? "”" : open === "「" ? "」" : open === "『" ? "』" : null;
+                    if (!closeCh) { i++; continue; }
+                    const end = tail.indexOf(closeCh, i + 1);
+                    if (end < 0) { i++; continue; }
+                    const range = document.createRange();
+                    range.setStart(node, Math.min(base + i, node.data.length));
+                    range.setEnd(node, Math.min(base + end + 1, node.data.length));
+                    ranges.push(range);
+                    i = end + 1;
+                  }
+                }
+              }
+              if (!ranges.length) return;
+              if (!document.getElementById(DIALOGUE)) {
+                const style = document.createElement("style");
+                style.id = DIALOGUE;
+                style.textContent = "::highlight(" + DIALOGUE + ") { font-style: oblique 12deg; }";
+                (document.head || document.documentElement).appendChild(style);
+              }
+              CSS.highlights.set(DIALOGUE, new Highlight(...ranges));
+            } catch (e) {}
+          };
           const unmark = () => { try { if (window.CSS && CSS.highlights) CSS.highlights.delete(SPOKEN); } catch (e) {} };
           // 1 on screen, 0 gone past (above, or on an earlier page), -1 still to come.
           const where = at => {
@@ -287,6 +336,7 @@ internal object PageSwaps {
               for (let i = this.received - from; i < swaps.length; i++) {
                 try { apply(swaps[i]); } catch (e) {}
               }
+              rebuildDialogue(); // Fork hook (MY_CHANGES.md): refresh dialogue italics after swaps.
               this.received = Math.max(this.received, from + swaps.length);
               return this.received;
             },
@@ -406,7 +456,14 @@ internal object PageSwaps {
             },
             restore() {
               unmark();
+              // Fork hook (MY_CHANGES.md): dialogue italics end with the swaps.
+              try { if (window.CSS && CSS.highlights) CSS.highlights.delete(DIALOGUE); } catch (e) {}
               for (const [node, data] of orig) node.data = data;
+              // Fork hook (MY_CHANGES.md): undo the bilingual paragraphs' style.
+              for (const [el, style] of styled) {
+                if (style == null) el.removeAttribute("style"); else el.setAttribute("style", style);
+              }
+              styled.clear();
               orig.clear();
               edits.clear();
               this.run = null;

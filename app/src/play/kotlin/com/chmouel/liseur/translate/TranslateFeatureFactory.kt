@@ -2,6 +2,7 @@ package com.chmouel.liseur.translate
 
 import android.content.Context
 import com.chmouel.liseur.AppContainer
+import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 
 /**
  * The Play build translates with the phone's own translator, Google's
@@ -21,6 +22,8 @@ object TranslateFeatureFactory {
         beginPassage = { container.usageReporting.passageReporter() },
         services = listOf(
             DeviceTranslationService(context.applicationContext),
+            // Fork hook (MY_CHANGES.md): on-device MoxhiMT Chinese→Vietnamese.
+            MoxhiTranslationService(context.applicationContext),
             MlKitTranslationService(context.applicationContext),
             GeminiTranslationService(container.serviceAccounts.gemini, container.appSettings),
             ServerTranslationService(container.serverConnections, container.appSettings),

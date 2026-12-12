@@ -1642,6 +1642,22 @@
     <string name="translation_provider_device_summary">Der Übersetzer von Android. Die Abschnitte bleiben auf dem Telefon.</string>
     <string name="translation_provider_server">Server (OpenAI-kompatibel)</string>
     <string name="translation_provider_server_summary">Ein Server von der Seite Externe Dienste und API-Schlüssel, etwa OpenRouter.</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">Chinesisch zu Vietnamesisch, auf diesem Telefon. Lädt ein ~234 MB Modell von Hugging Face herunter.</string>
+    <string name="moxhi_not_downloaded">Modell noch nicht heruntergeladen (~234 MB von Hugging Face).</string>
+    <string name="moxhi_downloaded">Modell heruntergeladen. Die Übersetzung bleibt auf diesem Telefon.</string>
+    <string name="moxhi_download">Modell herunterladen</string>
+    <string name="moxhi_downloading">Wird heruntergeladen… %1$d MB</string>
+    <string name="moxhi_failed">Download fehlgeschlagen. Verbindung prüfen und erneut versuchen.</string>
+    <string name="moxhi_check_updates">Nach Updates suchen</string>
+    <string name="moxhi_update_available">Eine neuere Modellversion liegt auf Hugging Face.</string>
+    <string name="moxhi_up_to_date">Dies ist das neueste Modell von Hugging Face.</string>
+    <string name="moxhi_delete">Modell löschen</string>
+    <string name="moxhi_bilingual">Originalsatz anzeigen</string>
+    <string name="moxhi_bilingual_detail">Auf übersetzten Seiten erscheint der Originalsatz über seiner Übersetzung.</string>
+    <string name="moxhi_credit">Modell von DanVP (Hugging Face), CC BY-NC 4.0 — nur für den persönlichen Gebrauch.</string>
+    <string name="moxhi_simplify">Traditionelle chinesische Bücher in vereinfachten Zeichen anzeigen</string>
+    <string name="moxhi_simplify_detail">Wird beim Öffnen eines chinesischen Buchs angewendet. Die Buchdatei selbst wird nicht verändert.</string>
     <string name="translation_settings_privacy">Abschnitte, die du übersetzt, werden an %1$s gesendet.</string>
     <string name="translation_settings_target">Übersetzen nach</string>
     <string name="translation_settings_target_app">%1$s, die Sprache der App</string>

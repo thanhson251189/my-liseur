@@ -1,0 +1,55 @@
+package com.chmouel.liseur.mymoxhimt
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * This fork's own switches, kept out of the upstream settings store so a
+ * backup or sync from the original app never has to know them.
+ *
+ * Every instance shares one flow per switch: the settings screen, the
+ * translation sheet and the reader each make their own instance, and a
+ * toggle written through one must be seen by the others at once.
+ */
+internal class MoxhiPreferences(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("mymoxhimt", Context.MODE_PRIVATE)
+    private val bilingualState = sharedBilingual(prefs)
+    private val simplifyReadingState = sharedSimplifyReading(prefs)
+
+    /** Whether the translation sheet shows the original sentence above the translation. */
+    val bilingual: StateFlow<Boolean> get() = bilingualState.asStateFlow()
+
+    fun setBilingual(value: Boolean) {
+        prefs.edit().putBoolean(KEY_BILINGUAL, value).apply()
+        bilingualState.value = value
+    }
+
+    /** Whether traditional Chinese books open in simplified characters. On by default. */
+    val simplifyReading: StateFlow<Boolean> get() = simplifyReadingState.asStateFlow()
+
+    fun setSimplifyReading(value: Boolean) {
+        prefs.edit().putBoolean(KEY_SIMPLIFY_READING, value).apply()
+        simplifyReadingState.value = value
+    }
+
+    private companion object {
+        const val KEY_BILINGUAL = "bilingual"
+        const val KEY_SIMPLIFY_READING = "simplify_reading"
+
+        private var sharedBilingualState: MutableStateFlow<Boolean>? = null
+        private var sharedSimplifyState: MutableStateFlow<Boolean>? = null
+
+        @Synchronized
+        private fun sharedBilingual(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedBilingualState ?: MutableStateFlow(prefs.getBoolean(KEY_BILINGUAL, true))
+                .also { sharedBilingualState = it }
+
+        @Synchronized
+        private fun sharedSimplifyReading(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedSimplifyState ?: MutableStateFlow(prefs.getBoolean(KEY_SIMPLIFY_READING, true))
+                .also { sharedSimplifyState = it }
+    }
+}

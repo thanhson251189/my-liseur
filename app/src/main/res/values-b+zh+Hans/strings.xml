@@ -1564,6 +1564,22 @@
     <string name="translation_provider_device_summary">Android 自带的翻译。文字不会离开手机。</string>
     <string name="translation_provider_server">服务器（兼容 OpenAI）</string>
     <string name="translation_provider_server_summary">“外部服务和 API 密钥”页面中的服务器，例如 OpenRouter。</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">中译越，在本机完成。从 Hugging Face 下载约 234 MB 模型。</string>
+    <string name="moxhi_not_downloaded">尚未下载模型（从 Hugging Face 下载约 234 MB）。</string>
+    <string name="moxhi_downloaded">模型已下载。翻译保留在本机。</string>
+    <string name="moxhi_download">下载模型</string>
+    <string name="moxhi_downloading">正在下载…%1$d MB</string>
+    <string name="moxhi_failed">下载失败。请检查网络后重试。</string>
+    <string name="moxhi_check_updates">检查更新</string>
+    <string name="moxhi_update_available">Hugging Face 上有更新的模型。</string>
+    <string name="moxhi_up_to_date">已是 Hugging Face 上最新模型。</string>
+    <string name="moxhi_delete">删除模型</string>
+    <string name="moxhi_bilingual">显示原句</string>
+    <string name="moxhi_bilingual_detail">在译页上，原句显示在译文上方。</string>
+    <string name="moxhi_credit">模型由 DanVP（Hugging Face）提供，CC BY-NC 4.0——仅供个人使用。</string>
+    <string name="moxhi_simplify">将繁体中文书籍以简体字显示</string>
+    <string name="moxhi_simplify_detail">打开中文书籍时生效。书籍文件本身不会被修改。</string>
     <string name="translation_settings_privacy">你翻译的文字会发送给 %1$s。</string>
     <string name="translation_settings_target">译为</string>
     <string name="translation_settings_target_app">%1$s（应用语言）</string>

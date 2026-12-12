@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -89,6 +90,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.chmouel.liseur.R
+import com.chmouel.liseur.mymoxhimt.MoxhiDialogueText
+import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import com.chmouel.liseur.ui.BusyIndicator
 import com.chmouel.liseur.ui.LiseurModalBottomSheet
 import com.chmouel.liseur.ui.LocalEInk
@@ -298,6 +301,8 @@ private fun Translation(
             .padding(horizontal = 24.dp)
             .padding(bottom = 24.dp),
     ) {
+        // The sheet is always bilingual, original above translation (fork note in MY_CHANGES.md:
+        // the bilingual switch governs the translated page only, never this sheet).
         Original(passage)
         Spacer(Modifier.height(20.dp))
         val body: Body = when (step) {
@@ -328,7 +333,7 @@ private fun Translation(
         val eInk = LocalEInk.current
         // The translation fades in where "Translating…" was; e-paper shows it at once.
         Crossfade(targetState = body, animationSpec = if (eInk) snap() else tween(FADE_MS), label = "translation") {
-            BodyContent(it)
+            BodyContent(it, dialogueItalic = service?.id == MoxhiTranslationService.ID)
         }
         Spacer(Modifier.height(12.dp))
         LanguageRow(
@@ -434,7 +439,7 @@ private fun failure(
 }
 
 @Composable
-private fun BodyContent(body: Body) {
+private fun BodyContent(body: Body, dialogueItalic: Boolean = false) {
     when (body) {
         Body.Busy -> Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -450,7 +455,8 @@ private fun BodyContent(body: Body) {
         }
         is Body.Text -> SelectionContainer {
             Text(
-                text = body.text,
+                // Fork hook (MY_CHANGES.md): Moxhi dialogue spans are italic.
+                text = if (dialogueItalic) MoxhiDialogueText.annotated(body.text) else AnnotatedString(body.text),
                 style = readingStyle(MaterialTheme.typography.bodyLarge).copy(lineHeight = 1.5.em),
                 modifier = Modifier
                     .fillMaxWidth()

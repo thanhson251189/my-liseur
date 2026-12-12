@@ -1630,6 +1630,22 @@
     <string name="translation_provider_device_summary">Il traduttore di Android. I passaggi restano sul telefono.</string>
     <string name="translation_provider_server">Server (compatibile con OpenAI)</string>
     <string name="translation_provider_server_summary">Un server della pagina Servizi esterni e chiavi API, come OpenRouter.</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">Dal cinese al vietnamita, su questo telefono. Scarica un modello da ~234 MB da Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Modello non ancora scaricato (~234 MB da Hugging Face).</string>
+    <string name="moxhi_downloaded">Modello scaricato. La traduzione resta su questo telefono.</string>
+    <string name="moxhi_download">Scarica modello</string>
+    <string name="moxhi_downloading">Download… %1$d MB</string>
+    <string name="moxhi_failed">Download non riuscito. Controlla la connessione e riprova.</string>
+    <string name="moxhi_check_updates">Cerca aggiornamenti</string>
+    <string name="moxhi_update_available">Su Hugging Face c’è un modello più recente.</string>
+    <string name="moxhi_up_to_date">Questo è il modello più recente di Hugging Face.</string>
+    <string name="moxhi_delete">Elimina modello</string>
+    <string name="moxhi_bilingual">Mostra la frase originale</string>
+    <string name="moxhi_bilingual_detail">Nelle pagine tradotte, la frase originale appare sopra la traduzione.</string>
+    <string name="moxhi_credit">Modello di DanVP (Hugging Face), CC BY-NC 4.0 — solo per uso personale.</string>
+    <string name="moxhi_simplify">Mostra i libri cinesi tradizionali in caratteri semplificati</string>
+    <string name="moxhi_simplify_detail">Si applica all’apertura di un libro cinese. Il file del libro non viene modificato.</string>
     <string name="translation_settings_privacy">I passaggi che traduci vengono inviati a %1$s.</string>
     <string name="translation_settings_target">Traduci in</string>
     <string name="translation_settings_target_app">%1$s, la lingua dell\'app</string>

@@ -1689,6 +1689,22 @@
     <string name="translation_provider_device_summary">Tradutor do próprio Android. Os trechos permanecem no celular.</string>
     <string name="translation_provider_server">Servidor (compatível com OpenAI)</string>
     <string name="translation_provider_server_summary">Um servidor da página Serviços externos e chaves de API, como o OpenRouter.</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">Chinês para vietnamita, neste telefone. Baixa um modelo de ~234 MB do Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Modelo ainda não baixado (~234 MB do Hugging Face).</string>
+    <string name="moxhi_downloaded">Modelo baixado. A tradução fica neste telefone.</string>
+    <string name="moxhi_download">Baixar modelo</string>
+    <string name="moxhi_downloading">Baixando… %1$d MB</string>
+    <string name="moxhi_failed">Falha no download. Verifique a conexão e tente novamente.</string>
+    <string name="moxhi_check_updates">Verificar atualizações</string>
+    <string name="moxhi_update_available">Há um modelo mais novo no Hugging Face.</string>
+    <string name="moxhi_up_to_date">Este é o modelo mais recente do Hugging Face.</string>
+    <string name="moxhi_delete">Excluir modelo</string>
+    <string name="moxhi_bilingual">Mostrar a frase original</string>
+    <string name="moxhi_bilingual_detail">Nas páginas traduzidas, a frase original aparece acima da tradução.</string>
+    <string name="moxhi_credit">Modelo de DanVP (Hugging Face), CC BY-NC 4.0 — somente uso pessoal.</string>
+    <string name="moxhi_simplify">Mostrar livros chineses tradicionais em caracteres simplificados</string>
+    <string name="moxhi_simplify_detail">Aplica-se ao abrir um livro chinês. O arquivo do livro não é alterado.</string>
     <string name="translation_settings_privacy">Os trechos traduzidos são enviados a %1$s.</string>
     <string name="translation_settings_target">Traduzir para</string>
     <string name="translation_settings_target_app">%1$s, o idioma do app</string>

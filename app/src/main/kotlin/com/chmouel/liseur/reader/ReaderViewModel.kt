@@ -162,6 +162,7 @@ import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.data.CompositeContainer
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.use
+import com.chmouel.liseur.mymoxhimt.MoxhiScriptConversion
 import org.readium.r2.streamer.PublicationOpener
 import java.util.UUID
 import java.io.IOException
@@ -208,6 +209,8 @@ class ReaderViewModel(
     private val pausedListening: PausedListening? = null,
     /** The shelf's Continue listening asked this opening to play the book's paused listening. */
     resumeListeningRequested: Boolean = false,
+    // Fork hook (MY_CHANGES.md): traditional→simplified reading conversion; null in tests.
+    private val scriptConversion: MoxhiScriptConversion? = null,
 ) : ViewModel() {
 
     /**
@@ -1504,6 +1507,8 @@ class ReaderViewModel(
                                     UserFontsContainer { userFonts.fonts.value },
                                     container,
                                 )
+                                // Fork hook (MY_CHANGES.md): traditional Chinese books open in simplified characters.
+                                scriptConversion?.let { container = it.wrapIfTraditional(container, manifest, openJob) }
                                 headingTableOfContents(openJob)
                             },
                         )
@@ -3747,6 +3752,7 @@ class ReaderViewModel(
                     readAloud = container.readAloud,
                     pausedListening = container.pausedListening,
                     resumeListeningRequested = resumeListening,
+                    scriptConversion = MoxhiScriptConversion(application),
                 )
             }
         }

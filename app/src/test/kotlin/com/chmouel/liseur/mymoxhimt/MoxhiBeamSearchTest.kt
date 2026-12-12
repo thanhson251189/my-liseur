@@ -1,0 +1,56 @@
+package com.chmouel.liseur.mymoxhimt
+
+import kotlin.math.exp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MoxhiBeamSearchTest {
+
+    @Test
+    fun `log softmax probabilities sum to one`() {
+        val probs = MoxhiBeamSearch.logSoftmax(floatArrayOf(1f, 2f, 3f, 4f))
+        assertEquals(1.0, probs.sumOf { exp(it.toDouble()) }, 1e-5)
+        assertTrue(probs[3] > probs[0])
+    }
+
+    @Test
+    fun `log softmax survives large logits`() {
+        val probs = MoxhiBeamSearch.logSoftmax(floatArrayOf(1000f, 1001f))
+        assertEquals(1.0, probs.sumOf { exp(it.toDouble()) }, 1e-5)
+    }
+
+    @Test
+    fun `topK returns the highest values first`() {
+        assertEquals(listOf(2, 0, 3), MoxhiBeamSearch.topK(floatArrayOf(5f, 1f, 9f, 3f), 3))
+    }
+
+    @Test
+    fun `expand keeps the best live beams and finishes on eos`() {
+        // Vocab of 4 ids; eos is 3. Beam A loves token 0, beam B loves token 1.
+        val live = listOf(MoxhiBeam(emptyList(), 0f))
+        val logits = listOf(floatArrayOf(3f, 1f, 0f, -1f))
+        val (nextLive, finished) = MoxhiBeamSearch.expand(live, logits, beamWidth = 2, eosId = 3)
+        assertEquals(listOf(listOf(0), listOf(1)), nextLive.map { it.tokens })
+        assertTrue(finished.isEmpty())
+        assertTrue(nextLive[0].score > nextLive[1].score)
+    }
+
+    @Test
+    fun `expanding toward eos finishes instead of extending`() {
+        val live = listOf(MoxhiBeam(listOf(7), score = -2f))
+        val logits = listOf(floatArrayOf(0f, 0f, 0f, 5f))
+        val (nextLive, finished) = MoxhiBeamSearch.expand(live, logits, beamWidth = 2, eosId = 3)
+        assertEquals(listOf(listOf(7)), finished.map { it.tokens })
+        assertEquals(1, nextLive.size)
+        assertEquals(listOf(7, 1), nextLive[0].tokens)
+    }
+
+    @Test
+    fun `best prefers the higher per token score`() {
+        val short = MoxhiBeam(listOf(1), score = -1f)
+        val long = MoxhiBeam(listOf(1, 2, 3, 4, 5, 6, 7, 8), score = -4f)
+        assertEquals(short, MoxhiBeamSearch.best(listOf(long, short)))
+        assertEquals(null, MoxhiBeamSearch.best(emptyList()))
+    }
+}

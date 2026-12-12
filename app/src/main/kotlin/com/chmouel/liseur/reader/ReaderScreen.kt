@@ -2981,6 +2981,23 @@ internal fun ReaderScreen(
         if (startTranslatingPage(nav, start, mode.source, mode.target)) translationResumedCue = true
     }
 
+    // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual switch re-runs the page translation,
+    // so the page restyles at once instead of keeping the old swaps.
+    val moxhiSwitches = remember { com.chmouel.liseur.mymoxhimt.MoxhiPreferences(context.applicationContext) }
+    LaunchedEffect(moxhiSwitches) {
+        var first = true
+        moxhiSwitches.bilingual.collect {
+            if (first) {
+                first = false
+                return@collect
+            }
+            if (pageTranslated || pageTranslation != null) {
+                val mode = pageTranslationModes.saved() ?: return@collect
+                changeTranslation(mode.source, mode.target) {}
+            }
+        }
+    }
+
     LaunchedEffect(translationResumedCue) {
         if (!translationResumedCue) return@LaunchedEffect
         val shown = chromeVisible

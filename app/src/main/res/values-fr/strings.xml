@@ -1630,6 +1630,22 @@
     <string name="translation_provider_device_summary">Le traducteur d\'Android. Les passages restent sur le téléphone.</string>
     <string name="translation_provider_server">Serveur (compatible OpenAI)</string>
     <string name="translation_provider_server_summary">Un serveur de la page Services externes et clés d\'API, comme OpenRouter.</string>
+    <string name="moxhi_label" translatable="false">MoxhiMT</string>
+    <string name="moxhi_summary">Du chinois vers le vietnamien, sur cet appareil. Télécharge un modèle d’environ 234 Mo depuis Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Modèle pas encore téléchargé (~234 Mo depuis Hugging Face).</string>
+    <string name="moxhi_downloaded">Modèle téléchargé. La traduction reste sur cet appareil.</string>
+    <string name="moxhi_download">Télécharger le modèle</string>
+    <string name="moxhi_downloading">Téléchargement… %1$d Mo</string>
+    <string name="moxhi_failed">Échec du téléchargement. Vérifiez la connexion et réessayez.</string>
+    <string name="moxhi_check_updates">Rechercher des mises à jour</string>
+    <string name="moxhi_update_available">Un modèle plus récent est sur Hugging Face.</string>
+    <string name="moxhi_up_to_date">C’est le dernier modèle de Hugging Face.</string>
+    <string name="moxhi_delete">Supprimer le modèle</string>
+    <string name="moxhi_bilingual">Afficher la phrase originale</string>
+    <string name="moxhi_bilingual_detail">Sur les pages traduites, la phrase originale apparaît au-dessus de sa traduction.</string>
+    <string name="moxhi_credit">Modèle de DanVP (Hugging Face), CC BY-NC 4.0 — usage personnel uniquement.</string>
+    <string name="moxhi_simplify">Afficher les livres chinois traditionnels en caractères simplifiés</string>
+    <string name="moxhi_simplify_detail">S’applique à l’ouverture d’un livre chinois. Le fichier du livre n’est pas modifié.</string>
     <string name="translation_settings_privacy">Les passages que vous traduisez sont envoyés à %1$s.</string>
     <string name="translation_settings_target">Traduire vers</string>
     <string name="translation_settings_target_app">%1$s, la langue de l\'application</string>
