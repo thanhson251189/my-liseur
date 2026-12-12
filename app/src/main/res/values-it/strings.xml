@@ -1646,6 +1646,8 @@
     <string name="moxhi_credit">Modello di DanVP (Hugging Face), CC BY-NC 4.0 — solo per uso personale.</string>
     <string name="moxhi_simplify">Mostra i libri cinesi tradizionali in caratteri semplificati</string>
     <string name="moxhi_simplify_detail">Si applica all’apertura di un libro cinese. Il file del libro non viene modificato.</string>
+    <string name="moxhi_italic">Inclina i dialoghi nelle pagine tradotte</string>
+    <string name="moxhi_italic_detail">Le parole tra virgolette appaiono inclinate nella traduzione. Disattivando, il testo torna normale.</string>
     <string name="translation_settings_privacy">I passaggi che traduci vengono inviati a %1$s.</string>
     <string name="translation_settings_target">Traduci in</string>
     <string name="translation_settings_target_app">%1$s, la lingua dell\'app</string>

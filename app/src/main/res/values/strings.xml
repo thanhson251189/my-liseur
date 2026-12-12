@@ -1721,6 +1721,8 @@
     <string name="moxhi_credit">Model by DanVP (Hugging Face), CC BY-NC 4.0 — personal use only.</string>
     <string name="moxhi_simplify">Show traditional Chinese books in simplified characters</string>
     <string name="moxhi_simplify_detail">Applies when a Chinese book is opened. The book file itself is not changed.</string>
+    <string name="moxhi_italic">Italicize dialogue on translated pages</string>
+    <string name="moxhi_italic_detail">Words inside quotation marks appear slanted in the translation. Turning this off shows plain text again.</string>
     <string name="translation_settings_privacy">Passages you translate are sent to %1$s.</string>
     <string name="translation_settings_target">Translate into</string>
     <string name="translation_settings_target_app">%1$s, the app\'s language</string>

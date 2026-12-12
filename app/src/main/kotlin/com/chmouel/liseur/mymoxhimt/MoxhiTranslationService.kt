@@ -41,6 +41,9 @@ internal class MoxhiTranslationService(
     /** Whether the sheet shows the original above the translation (see the fork hook there). */
     val bilingual: StateFlow<Boolean> get() = preferences.bilingual
 
+    /** Whether translated pages wrap quoted dialogue in real italics (see the fork hook there). */
+    val italicDialogue: StateFlow<Boolean> get() = preferences.italicDialogue
+
     override suspend fun refresh() {
         downloadedState.value = store.isDownloaded()
     }

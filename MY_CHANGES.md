@@ -155,7 +155,7 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
   (`Unsupported`), rỗng (`Empty`), mô hình trục trặc (`Failed` — chỉ ghi
   tên loại lỗi, không bao giờ ghi nội dung câu).
 - Hàng cài đặt của MoxhiMT gồm: trạng thái mô hình, nút tải/xóa, tiến độ
-  tải theo MB, nút kiểm tra cập nhật, và 2 công tắc ở mục 6–7. Dòng cuối
+  tải theo MB, nút kiểm tra cập nhật, và 3 công tắc ở mục 6–7. Dòng cuối
   ghi công tác giả DanVP + giấy phép CC-BY-NC-4.0 (chỉ dùng cá nhân).
 
 ## 6. Hiện thị song ngữ và in nghiêng hội thoại
@@ -180,13 +180,33 @@ dịch cả trang) — nó chỉ thay được chữ thường, nên hai tính n
   `fonts/Inter-Italic.ttf` (đã có sẵn trong app, nghiêng thật -9.4°, đủ chữ
   Việt, OFL) qua helper `moxhiDialogueItalicFamily()` trong module
   `mymoxhimt`. Máy nào cũng nghiêng rõ, không phụ thuộc phông hệ thống.
-- **Thoại trên trang dịch — đang chuyển sang nghiêng thật (làm lại)**: phần tô bằng
-  CSS Highlight (`liseur-dialogue`) một lần thử đổi sang gạch chân đứt nét (vì
-  `::highlight()` bị chuẩn trình duyệt **cấm font-style**, chỉ cho màu chữ, màu nền,
-  gạch chân, đổ bóng, nét viền) — gạch chân đã kiểm tra được trên máy thật nhưng
-  theo quyết định của fork, **đã gỡ toàn bộ** (cờ `dialogue`, JSON, JS highlight)
-  để thay bằng cơ chế nghiêng thật qua phần tử DOM, kèm công tắc
-  "nghiêng lời thoại trên trang" trong cài đặt MoxhiMT. Cơ chế đang làm — xem mục 10.
+- **Thoại trên trang dịch — nghiêng thật bằng phần tử DOM (mặc định tắt)**:
+  tô bằng CSS Highlight từng thử (font-style bị chuẩn trình duyệt **cấm** trên
+  `::highlight()`, một lần đổi sang gạch đứt nét rồi cũng gỡ). Cách cuối cùng:
+  cờ `italic` đi kèm swap (chỉ MoxhiMT khi công tắc *"Italicize dialogue on
+  translated pages"* bật — đọc từ `MoxhiPreferences.italicDialogue`, mặc định
+  **false**), xuống JS qua `sync()`. Sau mỗi đợt áp swap, `italiciseDialogue()`
+  quét cặp ngoặc trong phần dịch (chỉ phần sau `\n` nếu song ngữ) rồi bọc từng
+  khoảng bằng span nghiêng. **Công thức nghiêng chọn theo phông đang đọc**
+  (`italicStyleFor`): mặc định chỉ đặt `font-style: italic !important` — đoạn
+  thoại **theo đúng phông người dùng chọn** (phông có mặt nghiêng thật thì dùng,
+  không có thì trình duyệt tự xiên). Hai ngoại lệ đo được trên máy: `Literata`
+  (nghiêng chỉ -2°, nhìn như thẳng) và `Atkinson Hyperlegible` (mặt nghiêng không
+  đủ dấu Việt) — hai phông này đoạn thoại rơi về
+  `font-family: Inter, sans-serif !important` (Inter-Italic nghiêng thật -9.4°,
+  đủ dấu Việt, có sẵn trong app). `italiciseDialogue()` chạy lại công thức cho
+  span cũ ở mỗi đợt sync; đổi phông đọc làm trang dựng lại → sync lại → thoại đổi
+  theo phông mới. Lý do không dùng `oblique 12deg`: đã đo qua Chrome DevTools
+  Protocol — WebView máy này bỏ qua góc nghiêng nội tuyến, vẫn vẽ phông thẳng;
+  còn `italic` không `!important` thì bị luật phông của Readium đè. Bọc xong node
+  bị **đóng băng** (`frozen`): vẫn giữ bản gốc
+  trong `orig`
+  để khôi phục, nhưng swap sau không được render lại node đó (chữ đã dời vào
+  span, render lại là nhân đôi). `restore()` mở bọc từng span, `normalize()`
+  gắn lại các mảnh text, rồi mới chạy khôi phục gốc như cũ. Bật/tắt công tắc
+  làm dịch trang chạy lại ngay (`ReaderScreen` hook).
+  Rủi ro còn lại cần để mắt khi dùng: tô sáng đọc to trên câu thoại (node bị
+  đóng băng nên phần đã bọc span có thể không được tô), chọn chữ đoạn nghiêng.
 - **Song ngữ cả trang (mức 1)**: khi dịch toàn trang bằng MoxhiMT và công
   tắc song ngữ bật, mỗi câu trong trang hiện câu gốc rồi xuống dòng tới
   bản dịch, vẫn là chữ thường trong cùng đoạn văn nên việc khôi phục
@@ -271,12 +291,12 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/foss/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
 | `app/src/play/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
 | `app/src/main/.../translate/TranslationSheet.kt` | 2 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại cho MoxhiMT (nay truyền rõ họ phông nghiêng `FontFamily` vào `BodyContent`) | xóa các khối Fork hook + import |
-| `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` vào `PageSwap`/`SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
-| `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ theo công tắc của MoxhiMT trong translator của trang | xóa override + import |
-| `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual` xuống JS; đặt `pre-wrap` cho đoạn song ngữ và trả lại khi khôi phục | xóa các khối Fork hook trong JS + dòng JSON |
-| `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ của fork, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
+| `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` + `italic` vào `PageSwap`; cờ `italicDialogue` vào `SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
+| `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ + cờ nghiêng thoại theo công tắc của MoxhiMT trong translator của trang | xóa các override + import |
+| `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; đặt `pre-wrap` cho đoạn song ngữ và trả lại khi khôi phục; bọc span nghiêng + đóng băng node + mở bọc khi restore | xóa các khối Fork hook trong JS + dòng JSON |
+| `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ **và** nghiêng thoại của fork, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` cạnh chỗ bọc font sẵn có | xóa tham số, lần gắn, dòng gọi, import |
-| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (14 chuỗi mục 5–6 + 2 chuỗi mục 7) | xóa các dòng `moxhi_` |
+| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (14 chuỗi mục 5–6 + 2 chuỗi mục 7 + 2 chuỗi công tắc nghiêng) | xóa các dòng `moxhi_` |
 
 File mới hoàn toàn (xóa thư mục là gỡ hết): `mymoxhimt/` gồm
 `MoxhiModelFiles`, `MoxhiModelStore`, `MoxhiTokenizer`, `MoxhiConfig`,
@@ -301,11 +321,13 @@ và `app/src/main/assets/mymoxhimt/trad_simp.txt`.
 - Kiểm tra trên điện thoại thật qua USB debug (chỉ cài bản `.dev`):
   chuyển phồn→giản hoạt động (mục 7), dịch trang bằng beam cho tiếng Việt
   mạch lạc. Khung dịch: nghiêng rõ bằng phông Inter-Italic (mục 6).
-- Lần sửa in nghiêng khung dịch (mục 6): test `mymoxhimt` đạt, `lintPlayDebug`
-  sạch, đã xác nhận trên máy thật — khung dịch nghiêng rõ bằng Inter-Italic.
-  Gạch đứt nét trên trang (qua highlight) từng được máy thật xác nhận, sau đó
-  **gỡ theo quyết định**; JS trích từ chuỗi Kotlin đã soi cú pháp `node --check`
-  trước khi gỡ.
+- Lần sửa nghiêng thoại (mục 6): test `mymoxhimt` đạt, `lintPlayDebug` sạch,
+  JS trích từ chuỗi Kotlin soi cú pháp `node --check` đạt, build `assemblePlayDev`
+  cài lên máy thật. Khung dịch: nghiêng rõ bằng phông Inter-Italic (đã xác nhận).
+  Trang dịch: nghiêng thật qua span DOM + công tắc (mặc định tắt) — **chờ bạn
+  xác nhận trên máy**: bật công tắc, dịch trang, xem thoại nghiêng; thử tắt/bật
+  chạy lại dịch; thử chọn chữ và đọc to trên đoạn thoại. Gạch đứt nét qua
+  highlight từng thử đã gỡ hẳn.
 - Test cũ hỏng sẵn trên máy Windows này (đã chạy lại trên code gốc sạch và
   hỏng y hệt, không liên quan thay đổi): 6 test nâng cấp database trong
   nhóm `translate` và 1 test `HeadingTableOfContentsOpeningTest`.
@@ -320,13 +342,10 @@ và `app/src/main/assets/mymoxhimt/trad_simp.txt`.
   Bản MoxhiMT-60 (57M) hay hơn nhưng chưa có bản ONNX đóng gói sẵn.
 - Chuyển phồn thể mới đổi theo từng chữ, chưa đổi theo cụm từ.
 - Giấy phép mô hình CC-BY-NC-4.0: dùng cá nhân, không thương mại.
-- **Trang dịch đang chờ nghiêng thật (việc đang làm)**: trình duyệt cấm đặt
-  font-style lên lớp CSS Highlight nên mọi hướng "tô mà không sửa DOM" chỉ cho
-  dấu hiệu khác, không cho nghiêng; gạch đứt nét đã thử và đã gỡ (trang đang
-  in thẳng tạm thời). Đang làm: bọc lời thoại bằng phần tử DOM riêng nghiêng
-  thật + công tắc bật/tắt trong cài đặt MoxhiMT; rủi ro phải kiểm chứng:
-  chọn chữ, tô sáng đọc to ở câu thoại, khôi phục trang (mục 6).
-  Khung dịch câu vẫn in nghiêng thật (Inter-Italic đi kèm app).
+- **Nghiêng thoại trên trang dịch (mặc định tắt, chờ xác nhận máy)**: làm bằng
+  span DOM thật (xem mục 6). Nếu sau này thấy nó phá chọn chữ / tô sáng đọc to /
+  khôi phục trang ở đâu, tắt công tắc là về nguyên trạng — cơ chế bọc span
+  không chạy nữa. Khung dịch câu vẫn nghiêng thật (Inter-Italic đi kèm app).
 - Cả khung dịch lẫn trang đều chưa xử lý **lời thoại trải nhiều câu** (ngoặc mở ở câu
   trước, ngoặc đóng ở câu sau): mỗi câu được quét độc lập nên cặp không trọn
   trong một câu sẽ không được tô.

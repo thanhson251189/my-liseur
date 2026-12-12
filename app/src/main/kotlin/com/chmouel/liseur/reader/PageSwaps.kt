@@ -42,7 +42,8 @@ internal object PageSwaps {
     fun sync(url: String, run: Int, from: Int, swaps: List<PageSwap>): String {
         val list = JSONArray()
         swaps.forEach {
-            list.put(it.sentence.json().put("translation", it.translation).put("bilingual", it.bilingual))
+            // Fork hook (MY_CHANGES.md): bilingual and italic flags ride with the swap.
+            list.put(it.sentence.json().put("translation", it.translation).put("bilingual", it.bilingual).put("italic", it.italic))
         }
         return call("sync(${JSONObject.quote(url)}, $run, $from, $list)")
     }
@@ -232,7 +233,11 @@ internal object PageSwaps {
                 orig.set(p.node, p.node.data);
                 edits.set(p.node, []);
               }
-              edits.get(p.node).push({ from: p.from, to: p.to, text: p.text, bilingual: !!swap.bilingual });
+              // Fork hook (MY_CHANGES.md): a frozen node stands as shown; rendering it
+              // from its original again would duplicate text already moved into spans.
+              if (frozen.has(p.node)) continue;
+              // Fork hook (MY_CHANGES.md): bilingual and italic flags ride with the edit.
+              edits.get(p.node).push({ from: p.from, to: p.to, text: p.text, bilingual: !!swap.bilingual, italic: !!swap.italic });
               render(p.node);
             }
             // Fork hook (MY_CHANGES.md): keep a bilingual swap's newline as a line break,
@@ -266,6 +271,82 @@ internal object PageSwaps {
           const onScreen = rects => Array.from(rects).some(r =>
             r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight);
           const SPOKEN = "liseur-spoken";
+          // Fork hook (MY_CHANGES.md): real dialogue italics on the page. ::highlight()
+          // forbids font-style (only colour, background, decoration, shadow, stroke), so
+          // each quoted range of an italic swap becomes its own span. The node is then
+          // frozen: its edits and original stay for restore, but no later render may
+          // rebuild text that has moved into spans. Restore unwraps and normalizes.
+          const frozen = new Set();
+          const dialogueSpans = [];
+          // On this WebView `font-style: oblique <angle>` silently falls back to the
+          // upright face (measured over CDP), so dialogue spans ask plain `italic`,
+          // which follows the reader's chosen font: a real italic face when the font
+          // has one, a synthesized slant when it has none. Two bundled faces are
+          // exceptions measured on this device: Literata's italic tilts only -2 degrees
+          // (looks upright) and Atkinson's italic lacks Vietnamese letters — dialogue
+          // there falls back to Inter-Italic (-9.4 degrees, full Vietnamese). The
+          // !important flags beat the reader's own font rules.
+          const ITALIC_PLAIN = "font-style: italic !important;";
+          const ITALIC_FALLBACK = "font-family: Inter, sans-serif !important; font-style: italic !important;";
+          const WEAK_ITALIC = /^\s*['"]?(Literata|Atkinson Hyperlegible)['"]?\s*(,|$)/;
+          const italicStyleFor = (el) =>
+            WEAK_ITALIC.test(getComputedStyle(el).fontFamily || "") ? ITALIC_FALLBACK : ITALIC_PLAIN;
+          const italiciseDialogue = () => {
+            // Re-decide the recipe for spans already wrapped, so changing the reading
+            // font re-styles the dialogue too (a plain-italic font may become weak, or
+            // the other way round).
+            for (const span of dialogueSpans) {
+              const host = span.parentElement;
+              if (host) span.setAttribute("style", italicStyleFor(host));
+            }
+            const CLOSERS = { '"': '"', "\u201c": "\u201d", "\u300c": "\u300d", "\u300e": "\u300f" };
+            const byNode = new Map();
+            for (const [node, list] of edits) {
+              if (frozen.has(node)) continue;
+              const found = [];
+              for (const e of list) {
+                if (!e.italic) continue;
+                // Bilingual swaps keep the original above the translation: italicise the tail only.
+                const nl = e.bilingual ? e.text.indexOf("\n") : -1;
+                const tail = nl >= 0 ? e.text.slice(nl + 1) : e.text;
+                const base = shown(node, e.from) + (nl >= 0 ? nl + 1 : 0);
+                let i = 0;
+                while (i < tail.length) {
+                  const closer = CLOSERS[tail[i]];
+                  if (!closer) { i++; continue; }
+                  const end = tail.indexOf(closer, i + 1);
+                  if (end < 0) { i++; continue; }
+                  found.push([base + i, base + end + 1]);
+                  i = end + 1;
+                }
+              }
+              if (found.length) byNode.set(node, found.sort((a, b) => b[0] - a[0]));
+            }
+            for (const [node, list] of byNode) {
+              const parent = node.parentElement;
+              if (!parent) continue;
+              // Decided once per node: which italic recipe fits the font this text
+              // is actually set in right now.
+              const style = italicStyleFor(parent);
+              let wrappedAny = false;
+              // Right to left, so wrapping a range never moves the offsets of an earlier one.
+              for (const [from, to] of list) {
+                try {
+                  if (from >= node.data.length) continue;
+                  const range = document.createRange();
+                  range.setStart(node, from);
+                  range.setEnd(node, Math.min(to, node.data.length));
+                  if (range.collapsed) continue;
+                  const span = document.createElement("span");
+                  span.setAttribute("style", style);
+                  range.surroundContents(span);
+                  dialogueSpans.push(span);
+                  wrappedAny = true;
+                } catch (e) {}
+              }
+              if (wrappedAny) frozen.add(node);
+            }
+          };
           const unmark = () => { try { if (window.CSS && CSS.highlights) CSS.highlights.delete(SPOKEN); } catch (e) {} };
           // 1 on screen, 0 gone past (above, or on an earlier page), -1 still to come.
           const where = at => {
@@ -295,6 +376,7 @@ internal object PageSwaps {
               for (let i = this.received - from; i < swaps.length; i++) {
                 try { apply(swaps[i]); } catch (e) {}
               }
+              italiciseDialogue(); // Fork hook (MY_CHANGES.md): wrap dialogue after the swaps stand shown.
               this.received = Math.max(this.received, from + swaps.length);
               return this.received;
             },
@@ -414,6 +496,19 @@ internal object PageSwaps {
             },
             restore() {
               unmark();
+              // Fork hook (MY_CHANGES.md): dialogue spans end with the swaps: unwrap each,
+              // then merge the text nodes the wrapping had split.
+              const unwrapped = new Set();
+              for (const span of dialogueSpans) {
+                const at = span.parentNode;
+                if (!at) continue;
+                while (span.firstChild) at.insertBefore(span.firstChild, span);
+                at.removeChild(span);
+                unwrapped.add(at);
+              }
+              for (const at of unwrapped) at.normalize();
+              dialogueSpans.length = 0;
+              frozen.clear();
               for (const [node, data] of orig) node.data = data;
               // Fork hook (MY_CHANGES.md): undo the bilingual paragraphs' style.
               for (const [el, style] of styled) {

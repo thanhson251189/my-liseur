@@ -392,6 +392,9 @@ internal class ServiceTranslate(
             // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual switch, read live.
             override val bilingual: Boolean
                 get() = (bound.service as? MoxhiTranslationService)?.bilingual?.value == true
+            // Fork hook (MY_CHANGES.md): MoxhiMT's dialogue-italic switch, read live.
+            override val italicDialogue: Boolean
+                get() = (bound.service as? MoxhiTranslationService)?.italicDialogue?.value == true
 
             override suspend fun answering() = rebound().identity
 

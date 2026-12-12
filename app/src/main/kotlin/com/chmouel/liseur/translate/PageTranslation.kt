@@ -60,6 +60,8 @@ data class PageSwap(
     val by: String = "",
     // Fork hook (MY_CHANGES.md): [translation] also carries the original sentence above the translation.
     val bilingual: Boolean = false,
+    // Fork hook (MY_CHANGES.md): quoted dialogue in [translation] is wrapped in real italics.
+    val italic: Boolean = false,
 )
 
 /** A sentence's translation and the [SentenceTranslator.answering] name of what gave it. */
@@ -88,6 +90,9 @@ interface SentenceTranslator {
 
     // Fork hook (MY_CHANGES.md): show the original sentence above its translation on the page.
     val bilingual: Boolean get() = false
+
+    // Fork hook (MY_CHANGES.md): wrap quoted dialogue in the page translation in real italics.
+    val italicDialogue: Boolean get() = false
 
     /**
      * How much of the book's earlier text [identity] takes with a
@@ -474,7 +479,11 @@ internal class PageTranslation<P>(
                 } else {
                     translation.text
                 }
-                val swap = PageSwap(nextId++, sentence, shown, translation.by, bilingual)
+                val swap = PageSwap(
+                    nextId++, sentence, shown, translation.by, bilingual,
+                    // Fork hook (MY_CHANGES.md): dialogue italics follow the service switch, not the bilingual one.
+                    translations.translator.italicDialogue,
+                )
                 mutableSwaps.value += sentence.href to (mutableSwaps.value[sentence.href].orEmpty() + swap)
             }
         }

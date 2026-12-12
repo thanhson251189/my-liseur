@@ -1780,6 +1780,8 @@
     <string name="moxhi_credit">Модель DanVP (Hugging Face), CC BY-NC 4.0 — только для личного использования.</string>
     <string name="moxhi_simplify">Показывать традиционные китайские книги упрощёнными иероглифами</string>
     <string name="moxhi_simplify_detail">Применяется при открытии китайской книги. Сам файл книги не изменяется.</string>
+    <string name="moxhi_italic">Наклонять диалоги на переведённых страницах</string>
+    <string name="moxhi_italic_detail">Слова в кавычках отображаются в переводе наклонно. При выключении текст станет обычным.</string>
     <string name="translation_settings_privacy">Переводимые отрывки отправляются в %1$s.</string>
     <string name="translation_settings_target">Переводить на</string>
     <string name="translation_settings_target_app">%1$s, язык приложения</string>

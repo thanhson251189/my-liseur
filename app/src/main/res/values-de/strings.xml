@@ -1658,6 +1658,8 @@
     <string name="moxhi_credit">Modell von DanVP (Hugging Face), CC BY-NC 4.0 — nur für den persönlichen Gebrauch.</string>
     <string name="moxhi_simplify">Traditionelle chinesische Bücher in vereinfachten Zeichen anzeigen</string>
     <string name="moxhi_simplify_detail">Wird beim Öffnen eines chinesischen Buchs angewendet. Die Buchdatei selbst wird nicht verändert.</string>
+    <string name="moxhi_italic">Dialoge auf übersetzten Seiten kursiv setzen</string>
+    <string name="moxhi_italic_detail">Wörter in Anführungszeichen werden in der Übersetzung geneigt dargestellt. Beim Ausschalten wird der Text wieder gerade.</string>
     <string name="translation_settings_privacy">Abschnitte, die du übersetzt, werden an %1$s gesendet.</string>
     <string name="translation_settings_target">Übersetzen nach</string>
     <string name="translation_settings_target_app">%1$s, die Sprache der App</string>

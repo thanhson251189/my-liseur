@@ -18,6 +18,7 @@ internal class MoxhiPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("mymoxhimt", Context.MODE_PRIVATE)
     private val bilingualState = sharedBilingual(prefs)
     private val simplifyReadingState = sharedSimplifyReading(prefs)
+    private val italicDialogueState = sharedItalicDialogue(prefs)
 
     /** Whether the translation sheet shows the original sentence above the translation. */
     val bilingual: StateFlow<Boolean> get() = bilingualState.asStateFlow()
@@ -35,12 +36,22 @@ internal class MoxhiPreferences(context: Context) {
         simplifyReadingState.value = value
     }
 
+    /** Whether quoted dialogue is wrapped in real italics on translated pages. Off by default. */
+    val italicDialogue: StateFlow<Boolean> get() = italicDialogueState.asStateFlow()
+
+    fun setItalicDialogue(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ITALIC_DIALOGUE, value).apply()
+        italicDialogueState.value = value
+    }
+
     private companion object {
         const val KEY_BILINGUAL = "bilingual"
         const val KEY_SIMPLIFY_READING = "simplify_reading"
+        const val KEY_ITALIC_DIALOGUE = "italic_dialogue"
 
         private var sharedBilingualState: MutableStateFlow<Boolean>? = null
         private var sharedSimplifyState: MutableStateFlow<Boolean>? = null
+        private var sharedItalicState: MutableStateFlow<Boolean>? = null
 
         @Synchronized
         private fun sharedBilingual(prefs: SharedPreferences): MutableStateFlow<Boolean> =
@@ -51,5 +62,10 @@ internal class MoxhiPreferences(context: Context) {
         private fun sharedSimplifyReading(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedSimplifyState ?: MutableStateFlow(prefs.getBoolean(KEY_SIMPLIFY_READING, true))
                 .also { sharedSimplifyState = it }
+
+        @Synchronized
+        private fun sharedItalicDialogue(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedItalicState ?: MutableStateFlow(prefs.getBoolean(KEY_ITALIC_DIALOGUE, false))
+                .also { sharedItalicState = it }
     }
 }

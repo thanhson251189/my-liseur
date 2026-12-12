@@ -1580,6 +1580,8 @@
     <string name="moxhi_credit">模型由 DanVP（Hugging Face）提供，CC BY-NC 4.0——仅供个人使用。</string>
     <string name="moxhi_simplify">将繁体中文书籍以简体字显示</string>
     <string name="moxhi_simplify_detail">打开中文书籍时生效。书籍文件本身不会被修改。</string>
+    <string name="moxhi_italic">在译文中将对话设为斜体</string>
+    <string name="moxhi_italic_detail">译文里引号内的文字将倾斜显示。关闭后恢复普通字体。</string>
     <string name="translation_settings_privacy">你翻译的文字会发送给 %1$s。</string>
     <string name="translation_settings_target">译为</string>
     <string name="translation_settings_target_app">%1$s（应用语言）</string>

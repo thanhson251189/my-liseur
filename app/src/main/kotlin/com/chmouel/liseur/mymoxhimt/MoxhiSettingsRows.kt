@@ -36,6 +36,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
     val downloaded by service.configured.collectAsState(initial = false)
     val bilingual by service.bilingual.collectAsState()
     val simplifyReading by service.preferences.simplifyReading.collectAsState()
+    val italicDialogue by service.preferences.italicDialogue.collectAsState()
     val scope = rememberCoroutineScope()
     var updateState by remember { mutableStateOf<Boolean?>(null) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -95,6 +96,17 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                 Switch(
                     checked = simplifyReading,
                     onCheckedChange = { service.preferences.setSimplifyReading(it) },
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.moxhi_italic)) },
+            supportingContent = { Text(stringResource(R.string.moxhi_italic_detail)) },
+            trailingContent = {
+                Switch(
+                    checked = italicDialogue,
+                    onCheckedChange = { service.preferences.setItalicDialogue(it) },
                 )
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

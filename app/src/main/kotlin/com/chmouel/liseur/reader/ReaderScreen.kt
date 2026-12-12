@@ -2981,12 +2981,15 @@ internal fun ReaderScreen(
         if (startTranslatingPage(nav, start, mode.source, mode.target)) translationResumedCue = true
     }
 
-    // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual switch re-runs the page translation,
-    // so the page restyles at once instead of keeping the old swaps.
+    // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual and dialogue-italic switches re-run
+    // the page translation, so the page restyles at once instead of keeping the old swaps.
     val moxhiSwitches = remember { com.chmouel.liseur.mymoxhimt.MoxhiPreferences(context.applicationContext) }
     LaunchedEffect(moxhiSwitches) {
         var first = true
-        moxhiSwitches.bilingual.collect {
+        kotlinx.coroutines.flow.combine(
+            moxhiSwitches.bilingual,
+            moxhiSwitches.italicDialogue,
+        ) { bilingual, italic -> bilingual to italic }.collect {
             if (first) {
                 first = false
                 return@collect
