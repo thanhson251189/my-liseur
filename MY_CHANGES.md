@@ -19,6 +19,30 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
 8. Mỗi tính năng có một file chi tiết riêng `docs/fork/<tên>.md` (cách chạy,
    quyết định kỹ thuật, đã kiểm tra gì, giới hạn, cách gỡ). Ở đây chỉ ghi:
    tên, trạng thái, và chỗ nối.
+9. Quy trình thêm tính năng mới — làm đủ ba bước:
+   (1) code viết trong hộp riêng theo quy tắc 1–2, nối vào code gốc chỉ qua
+   các điểm tối thiểu có comment `Fork hook`;
+   (2) tạo `docs/fork/<tên>.md` ghi chi tiết kỹ thuật theo "Mẫu ghi một tính
+   năng" bên dưới;
+   (3) khai một dòng vào "Danh sách tính năng" và ghi đủ chỗ nối vào bảng bên
+   dưới — file này luôn phải ngắn.
+
+## Mẫu ghi một tính năng
+
+Khuôn cho file chi tiết `docs/fork/<tên>.md`:
+
+### Tên tính năng — trạng thái (đã nối / một phần / chưa nối)
+
+- Mục đích: tính năng này làm gì, vì sao cần.
+- Cách chạy: luồng ngắn gọn (mấy gạch đầu dòng hoặc sơ đồ mũi tên) để nhìn
+  là hiểu các mảnh ghép nối nhau thế nào.
+- File mới: những file nào, mỗi file làm việc gì.
+- Chỗ nối trong code gốc: file và vị trí đã sửa, hoặc "chưa có".
+  Trùng với các dòng của bảng "Bảng chỗ nối" bên dưới — khi cập nhật từ
+  repo gốc thì dò bảng đó, file này chỉ giải thích thêm.
+- Đã kiểm tra: lệnh đã chạy và kết quả. Phần chưa kiểm tra thì ghi rõ là chưa.
+- Cách gỡ bỏ: cần xóa những gì để app về như bản gốc.
+- Lưu ý: giấy phép, hạn chế, việc còn dở (nếu có).
 
 ## Danh sách tính năng
 
@@ -53,5 +77,3 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 1. Merge code gốc như bình thường; dò lại từng dòng trong bảng chỗ nối ở trên.
 2. Mở file chi tiết của tính năng liên quan (cột "Chi tiết") và làm theo mục
    "kiểm tra sau khi kéo code gốc" của nó.
-3. Nếu thêm tính năng mới: tạo `docs/fork/<tên>.md` cho chi tiết, rồi khai báo
-   một dòng ở "Danh sách tính năng" + các chỗ nối vào bảng ở trên.
