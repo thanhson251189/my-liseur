@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +93,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.chmouel.liseur.R
 import com.chmouel.liseur.mymoxhimt.MoxhiDialogueText
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
+import com.chmouel.liseur.mymoxhimt.moxhiDialogueItalicFamily
 import com.chmouel.liseur.ui.BusyIndicator
 import com.chmouel.liseur.ui.LiseurModalBottomSheet
 import com.chmouel.liseur.ui.LocalEInk
@@ -333,7 +335,12 @@ private fun Translation(
         val eInk = LocalEInk.current
         // The translation fades in where "Translating…" was; e-paper shows it at once.
         Crossfade(targetState = body, animationSpec = if (eInk) snap() else tween(FADE_MS), label = "translation") {
-            BodyContent(it, dialogueItalic = service?.id == MoxhiTranslationService.ID)
+            BodyContent(
+                it,
+                // Fork hook (MY_CHANGES.md): MoxhiMT dialogue gets a real slanted face,
+                // not the theme's near-upright serif italic.
+                dialogueItalicFamily = if (service?.id == MoxhiTranslationService.ID) moxhiDialogueItalicFamily() else null,
+            )
         }
         Spacer(Modifier.height(12.dp))
         LanguageRow(
@@ -439,7 +446,7 @@ private fun failure(
 }
 
 @Composable
-private fun BodyContent(body: Body, dialogueItalic: Boolean = false) {
+private fun BodyContent(body: Body, dialogueItalicFamily: FontFamily? = null) {
     when (body) {
         Body.Busy -> Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -456,7 +463,7 @@ private fun BodyContent(body: Body, dialogueItalic: Boolean = false) {
         is Body.Text -> SelectionContainer {
             Text(
                 // Fork hook (MY_CHANGES.md): Moxhi dialogue spans are italic.
-                text = if (dialogueItalic) MoxhiDialogueText.annotated(body.text) else AnnotatedString(body.text),
+                text = if (dialogueItalicFamily != null) MoxhiDialogueText.annotated(body.text, dialogueItalicFamily) else AnnotatedString(body.text),
                 style = readingStyle(MaterialTheme.typography.bodyLarge).copy(lineHeight = 1.5.em),
                 modifier = Modifier
                     .fillMaxWidth()

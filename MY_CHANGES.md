@@ -173,15 +173,20 @@ dịch cả trang) — nó chỉ thay được chữ thường, nên hai tính n
   Ngoặc không có cặp đóng thì bỏ qua, không in nghiêng cả câu.
   Chỉ áp dụng cho bản dịch của MoxhiMT trong khung dịch câu;
   nút chép kết quả vẫn chép chữ thuần, không kèm định dạng.
-  Dịch cả trang: thoại trong phần dịch cũng in nghiêng bằng CSS Highlight
-  (`liseur-dialogue`) ở JS của `PageSwaps` — tô theo khoảng của các swap
-  song ngữ sau mỗi lần sync, xoá khi khôi phục trang; không đổi cấu trúc
-  DOM nên khôi phục/tô sáng đọc to không bị ảnh hưởng. Máy không có
-  CSS Highlight thì chỉ mất nghiêng, không lỗi gì khác.
-  Lưu ý: phông mặc định thiếu mặt nghiêng cho tiếng Việt nên
-  `font-style: italic` ra chữ thẳng; đã đổi sang `oblique 12deg`
-  (ép xiên) và kiểm tra trên máy thật — thoại nghiêng rõ, đúng khoảng
-  (đã thử tạm nền vàng để xác định vị trí tô trước khi chốt).
+  **Sửa lỗi (lần này)**: khung dịch trước đây chỉ xin hệ thống "chữ nghiêng"
+  và giao phó cho phông chữ của máy — mà phông nghiêng thật của chính app
+  không dùng được: `Literata-Italic.ttf` chỉ nghiêng -2° (gần như thẳng) và
+  thiếu chữ `ủ`; Atkinson không có chữ Việt. Nay ép khung dịch vẽ bằng
+  `fonts/Inter-Italic.ttf` (đã có sẵn trong app, nghiêng thật -9.4°, đủ chữ
+  Việt, OFL) qua helper `moxhiDialogueItalicFamily()` trong module
+  `mymoxhimt`. Máy nào cũng nghiêng rõ, không phụ thuộc phông hệ thống.
+- **Thoại trên trang dịch — đang chuyển sang nghiêng thật (làm lại)**: phần tô bằng
+  CSS Highlight (`liseur-dialogue`) một lần thử đổi sang gạch chân đứt nét (vì
+  `::highlight()` bị chuẩn trình duyệt **cấm font-style**, chỉ cho màu chữ, màu nền,
+  gạch chân, đổ bóng, nét viền) — gạch chân đã kiểm tra được trên máy thật nhưng
+  theo quyết định của fork, **đã gỡ toàn bộ** (cờ `dialogue`, JSON, JS highlight)
+  để thay bằng cơ chế nghiêng thật qua phần tử DOM, kèm công tắc
+  "nghiêng lời thoại trên trang" trong cài đặt MoxhiMT. Cơ chế đang làm — xem mục 10.
 - **Song ngữ cả trang (mức 1)**: khi dịch toàn trang bằng MoxhiMT và công
   tắc song ngữ bật, mỗi câu trong trang hiện câu gốc rồi xuống dòng tới
   bản dịch, vẫn là chữ thường trong cùng đoạn văn nên việc khôi phục
@@ -193,9 +198,7 @@ dịch cả trang) — nó chỉ thay được chữ thường, nên hai tính n
   `PageSwaps`, đoạn văn chứa câu song ngữ được đặt `white-space: pre-wrap`
   để dấu xuống dòng hiện đúng, và được trả lại style cũ khi khôi phục
   trang. Phần dịch lưu cache vẫn là bản dịch thuần (chỉ ghép lúc hiển thị)
-  nên tắt công tắc là hiện bản dịch thường ngay. Không in nghiêng trong
-  trang — muốn in nghiêng phải dựng lại cơ chế thay chữ thành nhiều
-  mảnh DOM, rủi ro cao nên chưa làm.
+  nên tắt công tắc là hiện bản dịch thường ngay.
   Đã kiểm tra trên điện thoại thật: câu Trung ở trên, tiếng Việt ở dưới
   ngay trong trang và mạch lạc.
 - **Sửa sau kiểm tra thật (3 điểm)**: (1) thụt đầu dòng thống nhất khi
@@ -267,7 +270,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/build.gradle.kts` | 1 dòng `implementation(libs.onnxruntime.android)` | xóa dòng + comment |
 | `app/src/foss/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
 | `app/src/play/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
-| `app/src/main/.../translate/TranslationSheet.kt` | 2 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại cho MoxhiMT | xóa khối Fork hook + import |
+| `app/src/main/.../translate/TranslationSheet.kt` | 2 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại cho MoxhiMT (nay truyền rõ họ phông nghiêng `FontFamily` vào `BodyContent`) | xóa các khối Fork hook + import |
 | `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` vào `PageSwap`/`SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
 | `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ theo công tắc của MoxhiMT trong translator của trang | xóa override + import |
 | `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual` xuống JS; đặt `pre-wrap` cho đoạn song ngữ và trả lại khi khôi phục | xóa các khối Fork hook trong JS + dòng JSON |
@@ -297,7 +300,12 @@ và `app/src/main/assets/mymoxhimt/trad_simp.txt`.
   nhận diện/chuyển đổi phồn thể, in nghiêng hội thoại.
 - Kiểm tra trên điện thoại thật qua USB debug (chỉ cài bản `.dev`):
   chuyển phồn→giản hoạt động (mục 7), dịch trang bằng beam cho tiếng Việt
-  mạch lạc.
+  mạch lạc. Khung dịch: nghiêng rõ bằng phông Inter-Italic (mục 6).
+- Lần sửa in nghiêng khung dịch (mục 6): test `mymoxhimt` đạt, `lintPlayDebug`
+  sạch, đã xác nhận trên máy thật — khung dịch nghiêng rõ bằng Inter-Italic.
+  Gạch đứt nét trên trang (qua highlight) từng được máy thật xác nhận, sau đó
+  **gỡ theo quyết định**; JS trích từ chuỗi Kotlin đã soi cú pháp `node --check`
+  trước khi gỡ.
 - Test cũ hỏng sẵn trên máy Windows này (đã chạy lại trên code gốc sạch và
   hỏng y hệt, không liên quan thay đổi): 6 test nâng cấp database trong
   nhóm `translate` và 1 test `HeadingTableOfContentsOpeningTest`.
@@ -312,6 +320,16 @@ và `app/src/main/assets/mymoxhimt/trad_simp.txt`.
   Bản MoxhiMT-60 (57M) hay hơn nhưng chưa có bản ONNX đóng gói sẵn.
 - Chuyển phồn thể mới đổi theo từng chữ, chưa đổi theo cụm từ.
 - Giấy phép mô hình CC-BY-NC-4.0: dùng cá nhân, không thương mại.
+- **Trang dịch đang chờ nghiêng thật (việc đang làm)**: trình duyệt cấm đặt
+  font-style lên lớp CSS Highlight nên mọi hướng "tô mà không sửa DOM" chỉ cho
+  dấu hiệu khác, không cho nghiêng; gạch đứt nét đã thử và đã gỡ (trang đang
+  in thẳng tạm thời). Đang làm: bọc lời thoại bằng phần tử DOM riêng nghiêng
+  thật + công tắc bật/tắt trong cài đặt MoxhiMT; rủi ro phải kiểm chứng:
+  chọn chữ, tô sáng đọc to ở câu thoại, khôi phục trang (mục 6).
+  Khung dịch câu vẫn in nghiêng thật (Inter-Italic đi kèm app).
+- Cả khung dịch lẫn trang đều chưa xử lý **lời thoại trải nhiều câu** (ngoặc mở ở câu
+  trước, ngoặc đóng ở câu sau): mỗi câu được quét độc lập nên cặp không trọn
+  trong một câu sẽ không được tô.
 
 ## 11. Cách cập nhật từ repo gốc sau này
 
