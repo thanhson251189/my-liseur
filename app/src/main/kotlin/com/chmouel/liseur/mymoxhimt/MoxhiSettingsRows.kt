@@ -1,15 +1,19 @@
 package com.chmouel.liseur.mymoxhimt
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -30,20 +35,71 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** The model's rows on the Translation settings page: download, updates, the bilingual switch. */
+/** Brand label of one model set; brand names are not translated. */
+internal fun moxhiBrandRes(set: MoxhiModelSet): Int = when (set) {
+    MoxhiModelSet.MOXHI60 -> R.string.moxhi_model_60
+    MoxhiModelSet.MOXHI30 -> R.string.moxhi_model_30
+    MoxhiModelSet.HACHIMI30 -> R.string.moxhi_model_hachimi
+    MoxhiModelSet.HACHIMI60 -> R.string.moxhi_model_hachimi60
+}
+
+/** One-line description of what picking [set] means. */
+internal fun moxhiDetailRes(set: MoxhiModelSet): Int = when (set) {
+    MoxhiModelSet.MOXHI60 -> R.string.moxhi_model_60_detail
+    MoxhiModelSet.MOXHI30 -> R.string.moxhi_model_30_detail
+    MoxhiModelSet.HACHIMI30 -> R.string.moxhi_model_hachimi_detail
+    MoxhiModelSet.HACHIMI60 -> R.string.moxhi_model_hachimi60_detail
+}
+
+/** The model's rows on the Translation settings page: the model picker, download, updates, the switches. */
 @Composable
 internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
+    val set by service.selected.collectAsState()
     val downloaded by service.configured.collectAsState(initial = false)
     val bilingual by service.bilingual.collectAsState()
     val simplifyReading by service.preferences.simplifyReading.collectAsState()
     val italicDialogue by service.preferences.italicDialogue.collectAsState()
     val scope = rememberCoroutineScope()
-    var updateState by remember { mutableStateOf<Boolean?>(null) }
+    var updateState by remember(set) { mutableStateOf<Boolean?>(null) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        // Fork-only model picker: which downloadable set translates now.
+        // A dropdown rather than a segmented row: four brand names do not
+        // fit side by side once translations are considered.
+        var menuOpen by remember { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.moxhi_model),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Box {
+                OutlinedButton(onClick = { menuOpen = true }) {
+                    Text(stringResource(moxhiBrandRes(set)))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    MoxhiModelSet.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(moxhiBrandRes(option))) },
+                            onClick = {
+                                service.preferences.setModelChoice(option)
+                                menuOpen = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            text = stringResource(moxhiDetailRes(set)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
         Text(
             text = stringResource(if (downloaded) R.string.moxhi_downloaded else R.string.moxhi_not_downloaded),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
         )
         MoxhiDownloadControls(service) { updateState = null }
         if (downloaded) {
@@ -142,7 +198,7 @@ internal fun MoxhiDownloadDialog(service: MoxhiTranslationService, onReady: () -
     )
 }
 
-/** One download run: a button, then progress in MB. [onDownloaded] fires once, when the set is whole. */
+/** One download run for the chosen model set: a button, then progress in MB. [onDownloaded] fires once, when the set is whole. */
 @Composable
 private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -187,6 +243,7 @@ private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded
             text = stringResource(R.string.moxhi_failed),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }

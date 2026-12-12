@@ -1802,8 +1802,8 @@
     <string name="translation_provider_server">Server (kompatibilní s OpenAI)</string>
     <string name="translation_provider_server_summary">Server ze seznamu Externí služby a klíče API, například OpenRouter.</string>
     <string name="moxhi_label" translatable="false">MoxhiMT</string>
-    <string name="moxhi_summary">Z čínštiny do vietnamštiny v tomto telefonu. Stáhne model (~234 MB) z Hugging Face.</string>
-    <string name="moxhi_not_downloaded">Model zatím nebyl stažen (~234 MB z Hugging Face).</string>
+    <string name="moxhi_summary">Z čínštiny do vietnamštiny v tomto telefonu. Stáhne model z Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Model zatím nebyl stažen.</string>
     <string name="moxhi_downloaded">Model stažen. Překlad zůstává v tomto telefonu.</string>
     <string name="moxhi_download">Stáhnout model</string>
     <string name="moxhi_downloading">Stahování… %1$d MB</string>
@@ -1814,23 +1814,16 @@
     <string name="moxhi_delete">Odstranit model</string>
     <string name="moxhi_bilingual">Zobrazit původní větu</string>
     <string name="moxhi_bilingual_detail">Na přeložených stránkách se původní věta zobrazuje nad překladem.</string>
-    <string name="moxhi_credit">Model od DanVP (Hugging Face), CC BY-NC 4.0 — pouze pro osobní použití.</string>
+    <string name="moxhi_credit">Model od DanVP (Hugging Face): MoxhiMT-60, Apache-2.0; sestavení ONNX od yennguyen45, CC BY 4.0.</string>
+    <string name="moxhi_model">Model překladu</string>
+    <string name="moxhi_model_60_detail">Novější, lepší u termínů chanxia. Stáhne asi 87 MB.</string>
+    <string name="moxhi_model_30_detail">Původní menší model. Stáhne asi 234 MB.</string>
+    <string name="moxhi_model_hachimi_detail">Nejrychlejší a nejmenší model, jiný styl. Stáhne asi 57 MB.</string>
+    <string name="moxhi_model_hachimi60_detail">Oblíbenec komunity pro web novely, úroveň odstavce. Stáhne asi 150 MB.</string>
     <string name="moxhi_simplify">Zobrazovat tradiční čínské knihy ve zjednodušených znacích</string>
     <string name="moxhi_simplify_detail">Použije se při otevření čínské knihy. Samotný soubor knihy se nezmění.</string>
     <string name="moxhi_italic">Sklonit dialogy na přeložených stránkách</string>
     <string name="moxhi_italic_detail">Slova v uvozovkách se v překladu zobrazí skloněná. Vypnutím se text vrátí do normálu.</string>
-    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
-    <string name="hy_summary">Překlad přímo v telefonu pomocí Tencent Hy-MT3. Jediný model asi 1,35 GB; mnoho jazykových párů.</string>
-    <string name="hy_not_downloaded">Model zatím stažený není (asi 1,35 GB).</string>
-    <string name="hy_ready">Model je v tomto telefonu. Překlad běží lokálně.</string>
-    <string name="hy_download">Stáhnout model</string>
-    <string name="hy_downloading">Stahuji… %1$d MB</string>
-    <string name="hy_failed">Stahování selhalo. Zkontrolujte připojení a zkuste znovu.</string>
-    <string name="hy_stop">Zastavit modul</string>
-    <string name="hy_delete">Smazat soubory</string>
-    <string name="hy_style">Styl xianxia pro vietnamštinu</string>
-    <string name="hy_style_detail">Sino-vietnamské termíny a archaické zájmeno (ngươi, ta, hắn), jako u přeložených webnovel.</string>
-    <string name="hy_license">Model: Tencent Hy-MT3 (Apache-2.0). Modul: llama.cpp (MIT).</string>
     <string name="translation_settings_privacy">Překládané pasáže se odesílají službě %1$s.</string>
     <string name="translation_settings_target">Přeložit do</string>
     <string name="translation_settings_target_app">%1$s, jazyk aplikace</string>

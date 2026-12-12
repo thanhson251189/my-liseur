@@ -1,4 +1,13 @@
-# Hy-MT3 — dịch trên máy, đa ngôn ngữ
+# Hy-MT3 — dịch trên máy, đa ngôn ngữ (ĐÃ GỠ — 12/2026)
+
+> **Tình trạng: đã gỡ khỏi app.** Lý do: model 1.8B chạy trên điện thoại
+> chỉ đạt ~6 chữ/giây (đo trên chip MediaTek) — dịch một câu mất mấy giây,
+> đọc vậy không xuể. Hạ GPU thì máy MediaTek không có cửa. Toàn bộ code
+> `myhyllm/`, thư viện llama-bro, chuỗi `hy_*` và chỗ nối đã xóa sạch;
+> `minSdk` trả về 26 như bản gốc. Giữ lại file này để đừng lặp lại hai sai
+> lầm bên dưới ("kiến trúc bài học xương máu"). Muốn xem code cũ: tìm commit
+> có thư mục `app/src/main/kotlin/com/chmouel/liseur/myhyllm/` trong lịch sử
+> git của fork.
 
 ## Hy-MT3 — đã nối vào app (kiến trúc thư viện nhúng)
 

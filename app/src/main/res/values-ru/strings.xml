@@ -1765,8 +1765,8 @@
     <string name="translation_provider_server">Сервер (совместимый с OpenAI)</string>
     <string name="translation_provider_server_summary">Сервер со страницы «Внешние сервисы и API-ключи», например OpenRouter.</string>
     <string name="moxhi_label" translatable="false">MoxhiMT</string>
-    <string name="moxhi_summary">С китайского на вьетнамский, на этом телефоне. Скачивает модель (~234 МБ) с Hugging Face.</string>
-    <string name="moxhi_not_downloaded">Модель ещё не скачана (~234 МБ с Hugging Face).</string>
+    <string name="moxhi_summary">С китайского на вьетнамский, на этом телефоне. Скачивает модель с Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Модель ещё не скачана.</string>
     <string name="moxhi_downloaded">Модель скачана. Перевод остаётся на этом телефоне.</string>
     <string name="moxhi_download">Скачать модель</string>
     <string name="moxhi_downloading">Скачивание… %1$d МБ</string>
@@ -1777,23 +1777,16 @@
     <string name="moxhi_delete">Удалить модель</string>
     <string name="moxhi_bilingual">Показывать исходное предложение</string>
     <string name="moxhi_bilingual_detail">На переведённых страницах исходное предложение показывается над переводом.</string>
-    <string name="moxhi_credit">Модель DanVP (Hugging Face), CC BY-NC 4.0 — только для личного использования.</string>
+    <string name="moxhi_credit">Модель DanVP (Hugging Face): MoxhiMT-60, Apache-2.0; сборка ONNX от yennguyen45, CC BY 4.0.</string>
+    <string name="moxhi_model">Модель перевода</string>
+    <string name="moxhi_model_60_detail">Новее, сильнее в терминах «сянься». Скачается около 87 МБ.</string>
+    <string name="moxhi_model_30_detail">Исходная модель поменьше. Скачается около 234 МБ.</string>
+    <string name="moxhi_model_hachimi_detail">Самая быстрая и лёгкая, другой стиль. Скачается около 57 МБ.</string>
+    <string name="moxhi_model_hachimi60_detail">Любимец сообщества для веб-новелл, уровень абзаца. Скачается около 150 МБ.</string>
     <string name="moxhi_simplify">Показывать традиционные китайские книги упрощёнными иероглифами</string>
     <string name="moxhi_simplify_detail">Применяется при открытии китайской книги. Сам файл книги не изменяется.</string>
     <string name="moxhi_italic">Наклонять диалоги на переведённых страницах</string>
     <string name="moxhi_italic_detail">Слова в кавычках отображаются в переводе наклонно. При выключении текст станет обычным.</string>
-    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
-    <string name="hy_summary">Локальный перевод с Tencent Hy-MT3. Один файл модели около 1,35 ГБ; много языковых пар.</string>
-    <string name="hy_not_downloaded">Модель ещё не скачана (около 1,35 ГБ).</string>
-    <string name="hy_ready">Модель на этом телефоне. Перевод остаётся на устройстве.</string>
-    <string name="hy_download">Скачать модель</string>
-    <string name="hy_downloading">Загрузка… %1$d МБ</string>
-    <string name="hy_failed">Не удалось загрузить. Проверьте соединение и повторите.</string>
-    <string name="hy_stop">Остановить движок</string>
-    <string name="hy_delete">Удалить файлы</string>
-    <string name="hy_style">Стиль «сянься» для вьетнамского</string>
-    <string name="hy_style_detail">Сино-вьетнамские термины и архаичные местоимения (ngươi, ta, hắn), как в переводе сетевых романов.</string>
-    <string name="hy_license">Модель: Tencent Hy-MT3 (Apache-2.0). Движок: llama.cpp (MIT).</string>
     <string name="translation_settings_privacy">Переводимые отрывки отправляются в %1$s.</string>
     <string name="translation_settings_target">Переводить на</string>
     <string name="translation_settings_target_app">%1$s, язык приложения</string>

@@ -23,12 +23,32 @@ Mô hình được tải về từ repo Hugging Face của tác giả khi ngư�
 
 File: `MoxhiModelFiles.kt` (khai báo) và `MoxhiModelStore.kt` (tải về).
 
-- Chỉ tải đúng 4 file FP32 từ repo chính chủ `DanVP/MoxhiMT-30-onnx`,
-  theo link `/resolve/main/` (không khóa cứng bản cũ):
-  `config.json`, `tokenizer.json`, `onnx/encoder_model.onnx` (~116 MB),
-  `onnx/decoder_model_merged.onnx` (~108 MB).
-- Nơi lưu: `noBackupFilesDir/mymoxhimt/fp32/` trong máy (không vào bản sao lưu).
-  Mỗi file tải xong có 1 file `.meta` ghi etag, kích thước, SHA-256 lúc tải.
+- Có **bốn bộ mô hình chọn được** (12/2026): `MOXHI60` = bản xuất ONNX
+  int8 của `DanVP/MoxhiMT-60` (~87 MB, repo `yennguyen45/moxhimt-60-web`,
+  mặc định), `MOXHI30` = bản FP32 gốc `DanVP/MoxhiMT-30-onnx` (~234 MB),
+  `HACHIMI30` = bản int8 của `ngocdang83/HachimiMT-30-zh-vi` (~57 MB, repo
+  `DanVP/HachimiMT-30-zh-vi-onnx`, nhỏ nhanh nhất), `HACHIMI60` = bản fp16
+  của `ngocdang83/HachimiMT-60-QT` (~150 MB, repo `DungxND/HachimiMT-60-QT-ONNX`,
+  mô hình cộng đồng ưa chuộng nhất, dịch theo đoạn; KHÔNG dùng thư mục q8 —
+  decoder q8 hỏng, xem mục 8).
+  Công tắc chọn là danh sách thả ở Cài đặt › hàng MoxhiMT
+  (`MoxhiPreferences.modelChoice`, mặc định MOXHI60); mỗi bộ tải về thư mục
+  riêng (`model-60`, `model-30`, `model-hachimi30`, `model-hachimi60`) nên
+  cài nhiều bộ thì đổi qua lại tức thì, không tải lại.
+- Bộ tokenizer 24k của HachimiMT-60-QT **trùng từng byte** với MoxhiMT-60
+  (đã đối SHA của file `source.spm`/`target.spm` giữa hai repo), còn repo
+  QT không kèm `tokenizer.json` — nên danh sách file của HACHIMI60 lấy
+  `tokenizer.json` từ repo moxhimt-60-web, bốn file còn lại từ `fp16/` của
+  repo mình, gồm cả `trim_meta.json`.
+- Mỗi bộ: 4 file theo link `/resolve/main/` (không khóa cứng bản cũ):
+  `config.json`, `tokenizer.json`, và hai đồ thị ONNX — tên file khác nhau
+  giữa các bộ nên code gọi theo VAI TRÒ (`encoderOf`/`decoderOf`), không gọi
+  tên chữ.
+- Nơi lưu: `noBackupFilesDir/mymoxhimt/<model-60|model-30|model-hachimi30>/`
+  (không vào sao lưu). Mỗi file tải xong có 1 file `.meta` ghi etag, kích
+  thước, SHA-256 lúc tải. Hai dọn đường mòn một lần lúc mở app: thư mục
+  `fp32` cũ bị xóa, thư mục `model` cũ (bản 60 đơn bộ) được đổi tên thành
+  `model-60`.
 - Cách tải (quan trọng nhất là không bao giờ làm hỏng bản cũ):
   1. Tải từng file vào thư mục tạm `staging/` trước, ghi SHA-256 trong lúc tải.
   2. File nào tải thiếu (lệch kích thước khai báo) thì báo lỗi, dừng ngay.
@@ -87,11 +107,22 @@ Luồng chạy một câu:
    (`last_hidden_state`) dùng chung cho mọi bước sau.
 3. Chạy **decoder** từng bước để đoán từng mã số tiếng Việt kế tiếp.
    Mỗi bước cho đủ **toàn bộ tiền tố đã đoán từ đầu** (tính lại từ đầu),
-   không dùng bộ nhớ đệm (cache) của mô hình. Lý do thực tế: đã thử trên
-   máy tính với file FP32 thật — nhánh cache của bản xuất này cho kết quả
-   sai/liên tục lặp (đầu ra encoder-KV của nó có hình dạng hỏng `0×8×1×56`),
-   còn nhánh tính lại cho đúng câu mẫu của tác giả. Các đầu vào *past* rỗng
-   chỉ để lấp chỗ mà đồ thị mô hình bắt buộc có, nhánh này bỏ qua giá trị đó.
+   không dùng bộ nhớ đệm (cache) của mô hình. Lý do thực tế: với bản xuất
+   FP32 cũ đã thử trên máy tính — nhánh cache của nó cho kết quả
+   sai/liên tục lặp (đầu ra encoder-KV có hình dạng hỏng `0×8×1×56`), còn
+   nhánh tính lại cho đúng câu mẫu của tác giả. Với các bản hiện tại
+   app tự nhận kiểu đồ thị theo tên đầu vào thật của graph (kiểm bằng
+   `hack/reproducer/moxhi60check` trên PC):
+   - kiểu **merged** (MoxhiMT-30/60, HachimiMT-30): một graph decoder có
+     cờ `use_cache_branch` + các đầu vào `past_key_values.*` — cấp rỗng
+     cho lấp chỗ, nhánh off bỏ qua;
+   - kiểu **split** (HachimiMT-60-QT): graph `decoder_model.onnx` nhận
+     `decoder_input_ids` + ảnh encoder, không có cache; đồ thị này chỉ
+     phát ra **5.951 cột logit** đã cắt từ 24.000 — mọi điểm số làm việc
+     trên chỉ số cột, mã số thật tra lại qua bảng `keep_ids` của
+     `trim_meta.json` (đã xác nhận eos nằm trong bảng, vị trí 2).
+   Các đầu vào *past* rỗng
+   chỉ để lấp chỗ mà đồ thị merged bắt buộc có, nhánh này bỏ qua giá trị đó.
    Đổi tên đầu vào đều lấy từ tên thật trong file mô hình (kiểm tra lúc chạy thử).
 4. Dịch chạy tuần tự, một câu một lúc, trên luồng nền — không chạy song song
    hai lần cùng lúc để khỏi ngốn RAM.
@@ -114,20 +145,25 @@ Beam search giữ **4 ứng viên** cùng lúc, đúng như hướng dẫn của
 3. Cộng dồn log-probability thành điểm của ứng viên. Ứng viên nào nối
    thêm mã kết thúc `</s>` thì "về đích", không nối thêm nữa.
 4. Chỉ giữ 4 ứng viên sống có điểm cao nhất cho bước sau.
-5. Dừng khi đã có 4 ứng viên về đích, hết ứng viên sống, hoặc đủ 128 mã số mới.
+5. Dừng khi đã có đủ số ứng viên về đích bằng `MoxhiModelSet.beamWidth` (4
+   cho mọi bộ hiện có), hết ứng viên sống, hoặc đủ 128 mã số mới. Lưu ý
+   sống còn với đồ thị cắt từ vựng (HachimiMT-60-QT): số beam đang giữ là
+   **chỉ số cột** của logit cắt; khi ghép lại thành câu gửi vào decoder
+   phải đổi qua `keepIds` về mã thật — bảng nhúng đầu vào vẫn dùng từ vựng
+   24k đầy đủ. Quên bước này cho ra tiếng Việt "trôi nhưng sai" đúng như
+   README của bản xuất cảnh báo.
 6. Chọn ứng viên về đích (hoặc ứng viên sống nếu chưa có ai về đích) có
    điểm **chuẩn hoá theo độ dài** cao nhất: điểm chia độ dài^0.6.
-   Chuẩn hoá này để câu dài không bị thua thiệt oan và câu ngắn không
-   thắng chỉ vì ít chữ.
 
-Đánh đổi: chậm hơn greedy vài lần (2 file FP32 chạy lại từ đầu cho từng
-ứng viên từng bước), đổi lại ít lặp câu và đúng nghĩa hơn.
-Repo tác giả còn bản ONNX lượng tử int8 (~60 MB tổng) chạy nhanh hơn
-nhiều — chưa đưa vào vì yêu cầu ban đầu là bản FP32 gốc.
+Đánh đổi: chậm hơn greedy vài lần (2 file mô hình chạy lại từ đầu cho từng
+ứng viên từng bước), đổi lại ít lặp câu và đúng nghĩa hơn. Từ 12/2026 app
+dùng bản lượng tử int8 của MoxhiMT-60 (~87 MB tổng), nhẹ hơn và nhanh hơn
+bản FP32 của MoxhiMT-30 (~234 MB) mà mô hình lại to mới hơn.
 
 Định danh cache: `MoxhiTranslationService.model()` trả dấu vân của file
-encoder kèm hậu tố `-beam4`. Đổi mô hình hoặc đổi cách giải mã là đổi
-định danh, bản dịch cũ trong cache không bị lấy lại nhầm.
+encoder bộ đang chọn kèm nhãn bộ (`NEW`/`OLD`) và hậu tố `-beam4`. Đổi mô
+hình, đổi sang bộ khác hoặc đổi cách giải mã là đổi định danh, bản dịch cũ
+trong cache không bị lấy lại nhầm.
 
 ## 5. Nối vào app thành cách dịch MoxhiMT
 
@@ -141,9 +177,11 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
   quen thuộc: chưa tải (`NotDownloaded`), cặp ngôn ngữ không hỗ trợ
   (`Unsupported`), rỗng (`Empty`), mô hình trục trặc (`Failed` — chỉ ghi
   tên loại lỗi, không bao giờ ghi nội dung câu).
-- Hàng cài đặt của MoxhiMT gồm: trạng thái mô hình, nút tải/xóa, tiến độ
+- Hàng cài đặt của MoxhiMT gồm: hàng chọn mô hình (MoxhiMT-60 / MoxhiMT-30,
+  kèm dung lượng của bộ đang chọn), trạng thái mô hình, nút tải/xóa, tiến độ
   tải theo MB, nút kiểm tra cập nhật, và 3 công tắc ở mục 6–7. Dòng cuối
-  ghi công tác giả DanVP + giấy phép CC-BY-NC-4.0 (chỉ dùng cá nhân).
+  ghi công tác giả DanVP (mô hình, Apache-2.0) + bản xuất ONNX của
+  yennguyen45 (CC BY-4.0).
 
 ## 6. Hiện thị song ngữ và in nghiêng hội thoại
 
@@ -266,6 +304,28 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
   còn cách dùng cache cho rác — bằng chứng ghi ở mục 3.
 - Tokenizer đối chiếu file thật: mã số khớp 100% với tokenizer tham chiếu
   trên 4 câu mẫu.
+- Đổi sang MoxhiMT-60 int8 (12/2026) — đã kiểm trên PC trước khi sửa code:
+  `hack/reproducer/moxhi60check/Moxhi60Check.java` mở hai file ONNX thật bằng
+  đúng ONNX Runtime 1.32.0 bản desktop — tên/kiểu toàn bộ đầu vào encoder,
+  decoder (`past_key_values.*` FLOAT, `use_cache_branch` BOOL…), output
+  (`logits` đứng đầu) và tokenizer.json (BPE, vocab 24000, 22585 merges,
+  byte-fallback) khớp 100% với code app. Đã xác nhận trên máy thật:
+  MoxhiMT-60 và MoxhiMT-30 dịch tốt, đổi qua lại tức thì.
+- Thêm HachimiMT-60-QT (12/2026): hai lỗi chồng lên nhau —
+  (1) bản q8 hỏng thật: decoder trả `</s>` ngay bước 0 (đo trên PC bằng
+  `hack/reproducer/moxhi60check/Moxhi60Run.java` với câu mẫu của tác giả);
+  chuyển sang graph fp16 (engine học đọc tensor FLOAT16: shortBuffer +
+  halfToFloat, cache rỗng tạo theo dtype graph khai).
+  (2) lỗi của chính app: vòng beam ghép câu gửi decoder bằng **chỉ số cột**
+  của logit cắt thay vì mã token thật — bảng keep_ids chỉ ánh xạ phía ĐẦU
+  RA, bảng nhúng đầu vào vẫn dùng từ vựng 24k đầy đủ. Hệ quả đúng như README
+  bản xuất cảnh báo: "tiếng Việt trôi chảy nhưng sai chữ". Sửa: prefix gửi
+  decoder map qua keepIds (`MoxhiOnnxTranslator`); sau đó beam-4 ra chính
+  xác câu mẫu trên PC. Lưu ý khi chạy công cụ Java: phải
+  `javac -encoding UTF-8` + `-Dfile.encoding=UTF-8`, không thì câu tiếng
+  Trung trong mã nguồn hỏng và mọi kết luận sai.
+- Thêm HachimiMT-30 (12/2026): `DanVP/HachimiMT-30-zh-vi-onnx`, đồ thị merged
+  cùng khuôn Moxhi — đã xác nhận dịch đúng trên máy thật.
 - Test tự động của riêng fork đạt trên cả `play` và `foss`
   (`testPlayDebugUnitTest` / `testFossDebugUnitTest` với filter `mymoxhimt`):
   tải file, cắt chữ, chạy mô hình (logic thuần), beam search,
@@ -282,14 +342,16 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 
 ## 9. Giới hạn đã biết và hướng nâng cấp
 
-- File FP32 nặng (~234 MB tải, máy yếu dịch chậm, nhất là beam).
-  Repo có bản int8 (~60 MB) và FP16 — đổi sang bản nhẹ là thay danh sách
-  file ở mục 1, logic còn lại không đổi.
-- Mô hình 30M trần có giới hạn: câu dài có thể lặp/trôi nghĩa, tên riêng
+- File mô hình int8 chỉ ~87 MB (đã đổi từ FP32 ~234 MB sang bản lượng tử
+  của MoxhiMT-60, 12/2026).
+- Bản xuất ONNX int8 do người dùng cộng đồng (yennguyen45) duy trì, không
+  phải chính chủ DanVP — nếu repo đó đổi/biến mất, cần tự xuất hoặc tìm bản
+  khác (kiểm tra chữ ký đồ thị bằng `hack/reproducer/moxhi60check`).
+- Mô hình 60M trần vẫn có giới hạn: câu dài có thể lặp/trôi nghĩa, tên riêng
   và từ hiếm hay sai; dịch theo câu nên mất mạch nối (đại từ dễ đoán sai).
-  Bản MoxhiMT-60 (57M) hay hơn nhưng chưa có bản ONNX đóng gói sẵn.
 - Chuyển phồn thể mới đổi theo từng chữ, chưa đổi theo cụm từ.
-- Giấy phép mô hình CC-BY-NC-4.0: dùng cá nhân, không thương mại.
+- Giấy phép: mô hình gốc Apache-2.0 (giữ NOTICE của tác giả khi phân phối),
+  bản xuất ONNX CC-BY-4.0 — thoáng hơn hẳn CC BY-NC trước đây.
 - Nghiêng thoại trên trang mặc định **tắt**. Nếu thấy nó phá chọn chữ /
   tô sáng đọc to / khôi phục trang ở đâu, tắt công tắc là về nguyên trạng.
 - Khung dịch và trang đều chưa xử lý **lời thoại trải nhiều câu** (ngoặc mở

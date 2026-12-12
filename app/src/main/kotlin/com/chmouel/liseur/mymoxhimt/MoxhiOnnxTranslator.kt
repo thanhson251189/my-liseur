@@ -4,24 +4,35 @@ import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
+import ai.onnxruntime.TensorInfo
 import java.io.Closeable
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
+import java.nio.ShortBuffer
+import org.json.JSONObject
 
 /**
  * Runs the downloaded encoder/decoder pair, one sentence at a time.
  *
- * Decoding is the author's prescribed beam search (4 beams), recomputing
- * the decoder from the start on every token (`use_cache_branch` off):
- * the model's cached branch is unusable as exported, and this model is
- * small enough that the recompute is cheap next to the encoder. The
- * empty past tensors only satisfy the graph's required inputs; the off
- * branch ignores their values.
+ * Two export families are supported, told apart by what the decoder
+ * graph asks for:
+ *
+ * - Merged (transformers.js style, MoxhiMT-30/60 and HachimiMT-30): one
+ *   decoder graph with a `use_cache_branch` flag and `past_key_values`
+ *   inputs. The fork keeps the branch off and recomputes the decoder
+ *   from the start on every token: the cache branch of the MoxhiMT-30
+ *   export was measured to answer wrong on PC, and these models are
+ *   small enough that the recompute is cheap next to the encoder. The
+ *   empty past tensors only satisfy the graph's required inputs.
+ * - Split (DungxND style, HachimiMT-60-QT): a `decoder_model.onnx` that
+ *   takes a plain prefix with no cache inputs, plus its own trimmed
+ *   output vocabulary ([keepIds] maps its logits back to real token
+ *   ids, per the repo's `trim_meta.json`).
  *
  * [translate] blocks and is serialized: a phone translating a page
- * sentence by sentence should never run two FP32 sessions at once.
+ * sentence by sentence should never run two model sessions at once.
  * Call it from a background thread.
  */
 internal class MoxhiOnnxTranslator private constructor(
@@ -32,69 +43,100 @@ internal class MoxhiOnnxTranslator private constructor(
     private val tokenizer: MoxhiTokenizer,
     private val config: MoxhiConfig,
     private val maxNewTokens: Int = DEFAULT_MAX_NEW_TOKENS,
+    /** Beams kept per step; 1 is plain greedy (what HachimiMT-60-QT needs). */
+    private val beamWidth: Int = BEAM_WIDTH,
+    /**
+     * Decoder logit column `i` stands for model vocabulary id
+     * `keepIds[i]`; null means the graph emits the full vocabulary and
+     * columns already are ids.
+     */
+    private val keepIds: IntArray? = null,
 ) : Closeable {
     private val lock = Any()
+
+    private val cacheBranch = decoder.inputNames.contains("use_cache_branch")
+    private val wantsEncoderMask = decoder.inputNames.contains("encoder_attention_mask")
+    private val wantsDecoderMask = decoder.inputNames.contains("decoder_attention_mask")
+
+    /** Split exports (HachimiMT-60-QT) name the prefix input explicitly. */
+    private val stepInputName =
+        if (decoder.inputNames.contains("decoder_input_ids")) "decoder_input_ids" else "input_ids"
+
+    /** Beam scores index the decoder's output columns, trimmed or full. */
+    private val logitsWidth = keepIds?.size ?: config.vocabSize
+    private val outputEosId: Int = keepIds?.let { ids ->
+        val at = ids.indexOf(config.eosId)
+        require(at >= 0) { "trim_meta keep_ids do not contain the eos token" }
+        at
+    } ?: config.eosId
 
     fun translate(text: String): String = synchronized(lock) {
         val sourceIds = boundToPositions(tokenizer.encode(text), config.maxPositionEmbeddings, config.eosId)
         val attentionIds = LongArray(sourceIds.size) { 1L }
-        val sourceTensor = OnnxTensor.createTensor(
-            env,
-            LongBuffer.wrap(sourceIds.map { it.toLong() }.toLongArray()),
-            longArrayOf(1, sourceIds.size.toLong()),
-        )
-        val attentionTensor = OnnxTensor.createTensor(
-            env,
-            LongBuffer.wrap(attentionIds),
-            longArrayOf(1, attentionIds.size.toLong()),
-        )
+        val sourceTensor = longTensor(sourceIds.map { it.toLong() })
+        val attentionTensor = longTensor(attentionIds.toList())
         val pastTensors = mutableListOf<OnnxTensor>()
-        val cacheFlag = OnnxTensor.createTensor(
-            env,
-            ByteBuffer.allocate(1),
-            longArrayOf(1),
-            OnnxJavaType.BOOL,
-        )
-        pastTensors.add(cacheFlag)
-        try {
+        val cacheFlag: OnnxTensor?
+        if (cacheBranch) {
+            cacheFlag = OnnxTensor.createTensor(env, ByteBuffer.allocate(1), longArrayOf(1), OnnxJavaType.BOOL)
+            pastTensors.add(cacheFlag)
             for (name in pastInputNames(config.decoderLayers)) {
                 val isEncoderPast = ".encoder." in name
                 val length = if (isEncoderPast) sourceIds.size else 0
                 val shape = longArrayOf(1, config.decoderHeads.toLong(), length.toLong(), config.headDim.toLong())
+                // Trimmed fp16 exports declare their cache dtype; a float32
+                // buffer would be refused at run time.
+                val type = (decoder.inputInfo.getValue(name).info as TensorInfo).type
+                val cells = config.decoderHeads * length * config.headDim
                 pastTensors.add(
-                    OnnxTensor.createTensor(
-                        env,
-                        FloatBuffer.allocate(config.decoderHeads * length * config.headDim),
-                        shape,
-                    ),
+                    if (type == OnnxJavaType.FLOAT16 || type == OnnxJavaType.BFLOAT16) {
+                        OnnxTensor.createTensor(env, ShortBuffer.allocate(cells), shape, type)
+                    } else {
+                        OnnxTensor.createTensor(env, FloatBuffer.allocate(cells), shape)
+                    },
                 )
             }
+        } else {
+            cacheFlag = null
+        }
+        try {
             val encoderResult = encoder.run(
                 mapOf("input_ids" to sourceTensor, "attention_mask" to attentionTensor),
             )
             try {
                 val hiddenStates = encoderResult.get(0) as OnnxTensor
                 fun logitsFor(prefix: List<Int>): FloatArray {
-                    val stepTensor = OnnxTensor.createTensor(
-                        env,
-                        LongBuffer.wrap(prefix.map { it.toLong() }.toLongArray()),
-                        longArrayOf(1, prefix.size.toLong()),
-                    )
+                    val stepTensor = longTensor(prefix.map { it.toLong() })
                     try {
                         val inputs = mutableMapOf<String, OnnxTensor>(
-                            "input_ids" to stepTensor,
+                            stepInputName to stepTensor,
                             "encoder_hidden_states" to hiddenStates,
-                            "encoder_attention_mask" to attentionTensor,
-                            "use_cache_branch" to cacheFlag,
                         )
+                        if (wantsEncoderMask) inputs["encoder_attention_mask"] = attentionTensor
+                        if (wantsDecoderMask) inputs["decoder_attention_mask"] = longTensor(prefix.map { 1L })
+                        if (cacheFlag != null) inputs["use_cache_branch"] = cacheFlag
                         pastInputNames(config.decoderLayers).forEachIndexed { index, name ->
-                            inputs[name] = pastTensors[index + 1]
+                            if (index + 1 < pastTensors.size) inputs[name] = pastTensors[index + 1]
                         }
                         return decoder.run(inputs).use { result ->
                             val logits = result.get(0) as OnnxTensor
-                            val buffer = logits.floatBuffer
-                            val start = (prefix.size - 1) * config.vocabSize
-                            FloatArray(config.vocabSize) { buffer.get(start + it) }
+                            val width = logitsWidth
+                            // Full-prefix graphs answer one row per input
+                            // token; take the row for the last one.
+                            when (logits.info.type) {
+                                OnnxJavaType.FLOAT16, OnnxJavaType.BFLOAT16 -> {
+                                    val buffer = logits.shortBuffer
+                                    val rows = (buffer.limit() / width).coerceAtLeast(1)
+                                    val start = (rows - 1) * width
+                                    FloatArray(width) { halfToFloat(buffer.get(start + it).toInt() and 0xFFFF) }
+                                }
+                                else -> {
+                                    val buffer = logits.floatBuffer
+                                    val rows = (buffer.limit() / width).coerceAtLeast(1)
+                                    val start = (rows - 1) * width
+                                    FloatArray(width) { buffer.get(start + it) }
+                                }
+                            }
                         }
                     } finally {
                         stepTensor.close()
@@ -103,18 +145,29 @@ internal class MoxhiOnnxTranslator private constructor(
                 var live = listOf(MoxhiBeam(emptyList(), 0f))
                 val finished = mutableListOf<MoxhiBeam>()
                 var steps = 0
-                while (live.isNotEmpty() && steps < maxNewTokens && finished.size < BEAM_WIDTH) {
+                // beamWidth == 1 is plain greedy: the app's count-based stop
+                // ("4 finished hypotheses") never triggers, and every wider
+                // search let this model's repeat tails win the length-
+                // normalised pick (reproduced on PC). Greedy stops at the
+                // first finished hypothesis.
+                while (live.isNotEmpty() && steps < maxNewTokens && finished.size < beamWidth) {
                     steps++
                     val logitsPerBeam = live.map { beam ->
-                        logitsFor(listOf(config.decoderStartId) + beam.tokens)
+                        // keepIds trims only the OUTPUT side; the decoder's
+                        // own input embeddings are the full vocabulary, so
+                        // the next-step prefix feeds real token ids, never
+                        // trimmed column indices.
+                        logitsFor(listOf(config.decoderStartId) + beam.tokens.map { keepIds?.get(it) ?: it })
                     }
                     val (nextLive, justFinished) =
-                        MoxhiBeamSearch.expand(live, logitsPerBeam, BEAM_WIDTH, config.eosId)
+                        MoxhiBeamSearch.expand(live, logitsPerBeam, beamWidth, outputEosId)
                     finished.addAll(justFinished)
+                    if (beamWidth == 1 && finished.isNotEmpty()) break
                     live = nextLive
                 }
                 val best = MoxhiBeamSearch.best(finished + live)
-                tokenizer.decode(best?.tokens.orEmpty())
+                val tokenIds = best?.tokens?.map { keepIds?.get(it) ?: it }.orEmpty()
+                tokenizer.decode(tokenIds)
             } finally {
                 encoderResult.close()
             }
@@ -124,6 +177,13 @@ internal class MoxhiOnnxTranslator private constructor(
             pastTensors.forEach { it.close() }
         }
     }
+
+    private fun longTensor(values: List<Long>): OnnxTensor =
+        OnnxTensor.createTensor(
+            env,
+            LongBuffer.wrap(values.toLongArray()),
+            longArrayOf(1, values.size.toLong()),
+        )
 
     override fun close() {
         encoder.close()
@@ -136,12 +196,20 @@ internal class MoxhiOnnxTranslator private constructor(
         const val DEFAULT_MAX_NEW_TOKENS = 128
         const val BEAM_WIDTH = 4
 
+        /** The `keep_ids` table of a trimmed export's `trim_meta.json`. */
+        internal fun keepIdsFrom(json: String): IntArray {
+            val ids = JSONObject(json).getJSONArray("keep_ids")
+            return IntArray(ids.length()) { ids.getInt(it) }
+        }
+
         fun open(
             encoderFile: File,
             decoderFile: File,
             tokenizer: MoxhiTokenizer,
             config: MoxhiConfig,
             maxNewTokens: Int = DEFAULT_MAX_NEW_TOKENS,
+            keepIds: IntArray? = null,
+            beamWidth: Int = BEAM_WIDTH,
         ): MoxhiOnnxTranslator {
             val env = OrtEnvironment.getEnvironment()
             val options = OrtSession.SessionOptions()
@@ -154,6 +222,8 @@ internal class MoxhiOnnxTranslator private constructor(
                 tokenizer = tokenizer,
                 config = config,
                 maxNewTokens = maxNewTokens,
+                keepIds = keepIds,
+                beamWidth = beamWidth,
             )
         }
 
@@ -171,5 +241,18 @@ internal class MoxhiOnnxTranslator private constructor(
         /** Keeps a source inside the model's learned positions, ending with eos. */
         internal fun boundToPositions(ids: List<Int>, maxPositions: Int, eosId: Int): List<Int> =
             if (ids.size <= maxPositions) ids else ids.take(maxPositions - 1) + eosId
+
+        /** IEEE 754 half precision to float; subnormals and inf/NaN included. */
+        internal fun halfToFloat(h: Int): Float {
+            val sign = (h ushr 15) and 1
+            val exponent = (h ushr 10) and 0x1F
+            val mantissa = h and 0x3FF
+            val value = when (exponent) {
+                0 -> mantissa * 5.9604645e-8f
+                31 -> if (mantissa == 0) Float.POSITIVE_INFINITY else Float.NaN
+                else -> java.lang.Float.intBitsToFloat(((exponent - 15 + 127) shl 23) or (mantissa shl 13))
+            }
+            return if (sign == 1) -value else value
+        }
     }
 }

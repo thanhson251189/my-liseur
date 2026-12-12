@@ -37,8 +37,6 @@ playServicesAuth = "21.6.0"
 junit = "4.13.2"
 # Fork-only (MY_CHANGES.md): ONNX Runtime for the on-device MoxhiMT translator.
 onnxruntime = "1.32.0"
-# Fork-only (MY_CHANGES.md): llama-bro runs llama.cpp in-process for Hy-MT3.
-llamaBro = "2.4.0-alpha"
 
 [libraries]
 posthog-android = { module = "com.posthog:posthog-android", version.ref = "posthog" }
@@ -91,9 +89,6 @@ mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitT
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
-# Fork-only (MY_CHANGES.md): llama-bro BOM + core (llama.cpp in-process, arm64).
-llamabro-bom = { module = "io.github.whyisitworking:llamabro-bom", version.ref = "llamaBro" }
-llamabro = { module = "io.github.whyisitworking:llamabro", version.ref = "llamaBro" }
 junit = { module = "junit:junit", version.ref = "junit" }
 mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3-junit4", version.ref = "okhttp" }
 okhttp-tls = { module = "com.squareup.okhttp3:okhttp-tls", version.ref = "okhttp" }

@@ -1565,8 +1565,8 @@
     <string name="translation_provider_server">服务器（兼容 OpenAI）</string>
     <string name="translation_provider_server_summary">“外部服务和 API 密钥”页面中的服务器，例如 OpenRouter。</string>
     <string name="moxhi_label" translatable="false">MoxhiMT</string>
-    <string name="moxhi_summary">中译越，在本机完成。从 Hugging Face 下载约 234 MB 模型。</string>
-    <string name="moxhi_not_downloaded">尚未下载模型（从 Hugging Face 下载约 234 MB）。</string>
+    <string name="moxhi_summary">中译越，在本机完成。从 Hugging Face 下载模型。</string>
+    <string name="moxhi_not_downloaded">尚未下载模型。</string>
     <string name="moxhi_downloaded">模型已下载。翻译保留在本机。</string>
     <string name="moxhi_download">下载模型</string>
     <string name="moxhi_downloading">正在下载…%1$d MB</string>
@@ -1577,23 +1577,16 @@
     <string name="moxhi_delete">删除模型</string>
     <string name="moxhi_bilingual">显示原句</string>
     <string name="moxhi_bilingual_detail">在译页上，原句显示在译文上方。</string>
-    <string name="moxhi_credit">模型由 DanVP（Hugging Face）提供，CC BY-NC 4.0——仅供个人使用。</string>
+    <string name="moxhi_credit">模型由 DanVP（Hugging Face）提供：MoxhiMT-60，Apache-2.0；ONNX 构建来自 yennguyen45，CC BY 4.0。</string>
+    <string name="moxhi_model">翻译模型</string>
+    <string name="moxhi_model_60_detail">更新更强，擅长仙侠术语，约 87 MB。</string>
+    <string name="moxhi_model_30_detail">最初的小模型，约 234 MB。</string>
+    <string name="moxhi_model_hachimi_detail">最小最快、另一种文风，约 57 MB。</string>
+    <string name="moxhi_model_hachimi60_detail">社区最爱的网文模型，可按段落翻译，约 150 MB。</string>
     <string name="moxhi_simplify">将繁体中文书籍以简体字显示</string>
     <string name="moxhi_simplify_detail">打开中文书籍时生效。书籍文件本身不会被修改。</string>
     <string name="moxhi_italic">在译文中将对话设为斜体</string>
     <string name="moxhi_italic_detail">译文里引号内的文字将倾斜显示。关闭后恢复普通字体。</string>
-    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
-    <string name="hy_summary">使用腾讯 Hy-MT3 在本机翻译。只需下载一个约 1.35 GB 的模型；支持许多语言对。</string>
-    <string name="hy_not_downloaded">模型尚未下载（约 1.35 GB）。</string>
-    <string name="hy_ready">模型已在本机。翻译不会离开设备。</string>
-    <string name="hy_download">下载模型</string>
-    <string name="hy_downloading">正在下载… %1$d MB</string>
-    <string name="hy_failed">下载失败。请检查网络后重试。</string>
-    <string name="hy_stop">停止引擎</string>
-    <string name="hy_delete">删除文件</string>
-    <string name="hy_style">越南语仙侠文风</string>
-    <string name="hy_style_detail">使用汉越词与古风人称（ngươi、ta、hắn），如翻译网文。</string>
-    <string name="hy_license">模型：腾讯 Hy-MT3（Apache-2.0）。引擎：llama.cpp（MIT）。</string>
     <string name="translation_settings_privacy">你翻译的文字会发送给 %1$s。</string>
     <string name="translation_settings_target">译为</string>
     <string name="translation_settings_target_app">%1$s（应用语言）</string>

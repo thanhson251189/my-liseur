@@ -14,9 +14,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Owns the downloaded model files, in `noBackupFilesDir` so a ~234 MB
- * download never enters a device backup. Nothing outside this fork's
- * folder reads or writes here yet.
+ * Owns the downloaded files of one [MoxhiModelSet], in `noBackupFilesDir`
+ * so a ~87–234 MB download never enters a device backup. Nothing outside
+ * this fork's folder reads or writes here yet.
  *
  * Downloads land in a staging folder and replace the old set only when
  * every file arrived whole, so an interrupted update keeps the previous
@@ -24,11 +24,26 @@ import okhttp3.Request
  */
 internal class MoxhiModelStore(
     context: Context,
+    val set: MoxhiModelSet = MoxhiModelSet.MOXHI60,
     private val client: OkHttpClient = defaultClient(),
-    private val files: List<MoxhiModelFile> = MoxhiModelFiles.FP32,
+    private val files: List<MoxhiModelFile> = MoxhiModelFiles.filesFor(set),
 ) {
+    private val moxhiRoot = File(context.applicationContext.noBackupFilesDir, "mymoxhimt")
+
     // A backup copy of a downloaded model would blow past backup quotas.
-    private val root = File(context.applicationContext.noBackupFilesDir, "mymoxhimt/fp32")
+    private val root = File(moxhiRoot, set.folder)
+
+    init {
+        // Fork migrations, each a one-shot rename/delete of a folder this
+        // fork owned under an older layout:
+        // - "fp32": the original MoxhiMT-30 set, before the two-set picker.
+        File(moxhiRoot, "fp32").deleteRecursively()
+        // - "model": the int8 MoxhiMT-60 set before sets had own folders.
+        if (set == MoxhiModelSet.MOXHI60) {
+            val legacy = File(moxhiRoot, "model")
+            if (legacy.isDirectory && !root.exists()) legacy.renameTo(root)
+        }
+    }
 
     fun file(modelFile: MoxhiModelFile): File = File(root, modelFile.fileName)
 
@@ -121,7 +136,7 @@ internal class MoxhiModelStore(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: IOException) {
-                throw IOException("Downloading ${MoxhiModelFiles.REPO} failed")
+                throw IOException("Downloading ${set.repo} failed")
             } finally {
                 staging.deleteRecursively()
             }
@@ -168,7 +183,7 @@ internal class MoxhiModelStore(
     companion object {
         // Redirects stay on: the repo's /resolve/ links answer with a
         // redirect to its CDN. No secret is sent, so following it is safe.
-        // No call timeout: a 121 MB file on a slow link may take a while,
+        // No call timeout: a 116 MB file on a slow link may take a while,
         // but a stall longer than the read timeout still fails the call.
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)

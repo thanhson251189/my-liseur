@@ -16,17 +16,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 /**
  * The fork's on-device translator: Chinese (simplified) to Vietnamese with
- * the downloaded MoxhiMT ONNX model. Nothing leaves the phone; until the
- * model is downloaded it reports the pair as needing a download, which
- * the translation sheet turns into a download button.
+ * a downloaded MoxhiMT ONNX model. Nothing leaves the phone; until the
+ * chosen model set is downloaded it reports the pair as needing a
+ * download, which the translation sheet turns into a download button.
+ *
+ * Three model sets exist (see [MoxhiModelSet]) and [MoxhiPreferences]
+ * picks which one runs; all can live on the phone side by side.
  */
 internal class MoxhiTranslationService(
     context: Context,
-    private val store: MoxhiModelStore = MoxhiModelStore(context),
     val preferences: MoxhiPreferences = MoxhiPreferences(context),
 ) : TranslationService {
     override val id = ID
@@ -35,36 +39,53 @@ internal class MoxhiTranslationService(
     override val icon = Icons.Outlined.Translate
     override val detectsLanguage = false
 
-    private val downloadedState = MutableStateFlow(store.isDownloaded())
-    override val configured: Flow<Boolean> get() = downloadedState
+    private val stores = MoxhiModelSet.entries.associateWith {
+        MoxhiModelStore(context, it)
+    }
 
+    /** Bumped whenever a download/delete may have changed what is on disk. */
+    private val diskTick = MutableStateFlow(0)
+
+    /** The set this phone translates with right now. */
+    val selected: StateFlow<MoxhiModelSet> get() = preferences.modelChoice
     /** Whether the sheet shows the original above the translation (see the fork hook there). */
     val bilingual: StateFlow<Boolean> get() = preferences.bilingual
 
     /** Whether translated pages wrap quoted dialogue in real italics (see the fork hook there). */
     val italicDialogue: StateFlow<Boolean> get() = preferences.italicDialogue
 
+    override val configured: Flow<Boolean> =
+        combine(selected, diskTick) { set, _ -> stores.getValue(set).isDownloaded() }
+            .distinctUntilChanged()
+
+    fun storeFor(set: MoxhiModelSet): MoxhiModelStore = stores.getValue(set)
+
     override suspend fun refresh() {
-        downloadedState.value = store.isDownloaded()
+        diskTick.value = diskTick.value + 1
     }
 
     override fun destination(s: AppSettings): String? = null
 
     override fun owner(s: AppSettings): String? = null
 
-    // The downloaded model's own fingerprint, plus the decoding methods:
-    // a newer model from the repo, or a decoding change, gets a new
-    // identity, so its sentences are not served from the old cache.
-    override fun model(s: AppSettings): String? =
-        store.storedVersion(entry("encoder_model.onnx"))?.sha256?.take(12)?.let { "$it-beam${MoxhiOnnxTranslator.BEAM_WIDTH}" }
+    // The running set's own fingerprint, plus the decoding methods: a
+    // newer model, a different set, or a decoding change gets a new
+    // identity, so sentences are not served from the old cache.
+    override fun model(s: AppSettings): String? {
+        val set = selected.value
+        val suffix = if (set.gen > 1) "-g${set.gen}" else ""
+        return stores.getValue(set).storedVersion(MoxhiModelFiles.encoderOf(set))
+            ?.sha256?.take(12)
+            ?.let { "$it-${set.name}-beam${set.beamWidth}$suffix" }
+    }
 
     override suspend fun targets(source: String?): Map<String, PairState>? {
         if (source != null && !TranslationLanguages.same(source, SOURCE)) return emptyMap()
-        val state = if (store.isDownloaded()) PairState.Ready else PairState.NeedsDownload
+        val state = if (stores.getValue(selected.value).isDownloaded()) PairState.Ready else PairState.NeedsDownload
         return mapOf(TARGET to state)
     }
 
-    override suspend fun sources(): Set<String>? = setOf(SOURCE)
+    override suspend fun sources(): Set<String> = setOf(SOURCE)
 
     override suspend fun translate(
         passage: String,
@@ -77,7 +98,7 @@ internal class MoxhiTranslationService(
             throw TranslationError.Unsupported()
         }
         if (!TranslationLanguages.same(target, TARGET)) throw TranslationError.Unsupported()
-        if (!store.isDownloaded()) throw TranslationError.NotDownloaded()
+        if (!stores.getValue(selected.value).isDownloaded()) throw TranslationError.NotDownloaded()
         val output = try {
             withContext(Dispatchers.IO) { translator().translate(passage) }
         } catch (cancelled: CancellationException) {
@@ -91,16 +112,17 @@ internal class MoxhiTranslationService(
 
     override suspend fun hasDownloads(): Boolean = true
 
-    /** Downloads whatever the repo has that this phone has not, then refreshes [configured]. */
+    /** Downloads whatever the chosen set's repo has that this phone lacks, then refreshes [configured]. */
     suspend fun downloadModel(onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit) {
-        store.downloadMissing { _, downloaded, total -> onProgress(downloaded, total) }
+        stores.getValue(selected.value).downloadMissing { _, downloaded, total -> onProgress(downloaded, total) }
         refresh()
     }
 
-    /** Whether the repo's model has moved on since the download on this phone. */
+    /** Whether the chosen set's repo has moved on since the download on this phone. */
     suspend fun updateAvailable(): Boolean {
+        val store = stores.getValue(selected.value)
         if (!store.isDownloaded()) return false
-        return MoxhiModelFiles.FP32.any { store.needsDownload(it) }
+        return MoxhiModelFiles.filesFor(selected.value).any { store.needsDownload(it) }
     }
 
     fun deleteModel() {
@@ -109,8 +131,8 @@ internal class MoxhiTranslationService(
             heldTranslator = null
             heldVersion = null
         }
-        store.deleteAll()
-        downloadedState.value = false
+        stores.getValue(selected.value).deleteAll()
+        diskTick.value = diskTick.value + 1
     }
 
     @Composable
@@ -126,20 +148,28 @@ internal class MoxhiTranslationService(
     private var heldTranslator: MoxhiOnnxTranslator? = null
     private var heldVersion: String? = null
 
-    /** The running model, reopened when the downloaded files were replaced underneath it. */
+    /** The running model, reopened when the choice or the downloaded files changed. */
     @Synchronized
     private fun translator(): MoxhiOnnxTranslator {
-        val encoder = entry("encoder_model.onnx")
-        val version = store.storedVersion(encoder)?.sha256
+        val set = selected.value
+        val store = stores.getValue(set)
+        val encoder = MoxhiModelFiles.encoderOf(set)
+        val version = "${set.name}:" + store.storedVersion(encoder)?.sha256
         heldTranslator?.takeIf { heldVersion == version }?.let { return it }
         heldTranslator?.close()
-        val tokenizer = MoxhiTokenizer.fromTokenizerJson(store.file(entry("tokenizer.json")).readText())
-        val config = MoxhiConfig.fromJson(store.file(entry("config.json")).readText())
+        val tokenizer = MoxhiTokenizer.fromTokenizerJson(store.file(MoxhiModelFiles.tokenizerOf(set)).readText())
+        val config = MoxhiConfig.fromJson(store.file(MoxhiModelFiles.configOf(set)).readText())
+        // Split exports (HachimiMT-60-QT) trim their output vocabulary and
+        // ship the reverse table; merged exports answer with full ids.
+        val trimFile = MoxhiModelFiles.trimMetaOf(set)?.let(store::file)?.takeIf { it.isFile }
+        val keepIds = trimFile?.let { MoxhiOnnxTranslator.keepIdsFrom(it.readText()) }
         val created = MoxhiOnnxTranslator.open(
             encoderFile = store.file(encoder),
-            decoderFile = store.file(entry("decoder_model_merged.onnx")),
+            decoderFile = store.file(MoxhiModelFiles.decoderOf(set)),
             tokenizer = tokenizer,
             config = config,
+            keepIds = keepIds,
+            beamWidth = set.beamWidth,
         )
         heldTranslator = created
         heldVersion = version
@@ -150,8 +180,5 @@ internal class MoxhiTranslationService(
         const val ID = "moxhimt"
         const val SOURCE = "zh-Hans"
         const val TARGET = "vi"
-
-        private fun entry(fileName: String): MoxhiModelFile =
-            MoxhiModelFiles.FP32.first { it.fileName == fileName }
     }
 }

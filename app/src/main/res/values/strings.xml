@@ -1706,8 +1706,8 @@
     <string name="translation_provider_server">Server (OpenAI-compatible)</string>
     <string name="translation_provider_server_summary">A server from the External services and API keys page, such as OpenRouter.</string>
     <string name="moxhi_label" translatable="false">MoxhiMT</string>
-    <string name="moxhi_summary">Chinese to Vietnamese, on this phone. Downloads a ~234 MB model from Hugging Face.</string>
-    <string name="moxhi_not_downloaded">Model not downloaded yet (~234 MB from Hugging Face).</string>
+    <string name="moxhi_summary">Chinese to Vietnamese, on this phone. Downloads a model from Hugging Face.</string>
+    <string name="moxhi_not_downloaded">Model not downloaded yet.</string>
     <string name="moxhi_downloaded">Model downloaded. Translation stays on this phone.</string>
     <string name="moxhi_download">Download model</string>
     <string name="moxhi_downloading">Downloading… %1$d MB</string>
@@ -1718,23 +1718,20 @@
     <string name="moxhi_delete">Delete model</string>
     <string name="moxhi_bilingual">Show the original sentence</string>
     <string name="moxhi_bilingual_detail">On translated pages, the original sentence appears above its translation.</string>
-    <string name="moxhi_credit">Model by DanVP (Hugging Face), CC BY-NC 4.0 — personal use only.</string>
+    <string name="moxhi_credit">Model by DanVP (Hugging Face): MoxhiMT-60, Apache-2.0; ONNX build by yennguyen45, CC BY 4.0.</string>
+    <string name="moxhi_model">Translation model</string>
+    <string name="moxhi_model_60" translatable="false">MoxhiMT-60</string>
+    <string name="moxhi_model_30" translatable="false">MoxhiMT-30</string>
+    <string name="moxhi_model_hachimi" translatable="false">HachimiMT-30</string>
+    <string name="moxhi_model_hachimi60" translatable="false">HachimiMT-60-QT</string>
+    <string name="moxhi_model_60_detail">Newer, stronger on xianxia terms. Downloads about 87 MB.</string>
+    <string name="moxhi_model_30_detail">The original smaller model. Downloads about 234 MB.</string>
+    <string name="moxhi_model_hachimi_detail">The fastest, smallest model, another writing style. Downloads about 57 MB.</string>
+    <string name="moxhi_model_hachimi60_detail">Community favourite for web novels, paragraph level. Downloads about 150 MB.</string>
     <string name="moxhi_simplify">Show traditional Chinese books in simplified characters</string>
     <string name="moxhi_simplify_detail">Applies when a Chinese book is opened. The book file itself is not changed.</string>
     <string name="moxhi_italic">Italicize dialogue on translated pages</string>
     <string name="moxhi_italic_detail">Words inside quotation marks appear slanted in the translation. Turning this off shows plain text again.</string>
-    <string name="hy_label" translatable="false">Hunyuan Hy-MT3</string>
-    <string name="hy_summary">On-device translation with Tencent Hy-MT3. Downloads a single ~1.35 GB model; many language pairs.</string>
-    <string name="hy_not_downloaded">Model not downloaded yet (about 1.35 GB).</string>
-    <string name="hy_ready">The model is on this phone. Translation stays on the device.</string>
-    <string name="hy_download">Download model</string>
-    <string name="hy_downloading">Downloading… %1$d MB</string>
-    <string name="hy_failed">Download failed. Check the connection and try again.</string>
-    <string name="hy_stop">Stop the engine</string>
-    <string name="hy_delete">Delete files</string>
-    <string name="hy_style">Xianxia wording for Vietnamese</string>
-    <string name="hy_style_detail">Use Hán Việt terms and archaic pronouns (ngươi, ta, hắn), like translated web novels.</string>
-    <string name="hy_license">Model: Tencent Hy-MT3 (Apache-2.0). Engine: llama.cpp (MIT).</string>
     <string name="translation_settings_privacy">Passages you translate are sent to %1$s.</string>
     <string name="translation_settings_target">Translate into</string>
     <string name="translation_settings_target_app">%1$s, the app\'s language</string>

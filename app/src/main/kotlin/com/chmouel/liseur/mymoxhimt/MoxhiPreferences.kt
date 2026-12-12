@@ -19,6 +19,7 @@ internal class MoxhiPreferences(context: Context) {
     private val bilingualState = sharedBilingual(prefs)
     private val simplifyReadingState = sharedSimplifyReading(prefs)
     private val italicDialogueState = sharedItalicDialogue(prefs)
+    private val modelChoiceState = sharedModelChoice(prefs)
 
     /** Whether the translation sheet shows the original sentence above the translation. */
     val bilingual: StateFlow<Boolean> get() = bilingualState.asStateFlow()
@@ -44,14 +45,24 @@ internal class MoxhiPreferences(context: Context) {
         italicDialogueState.value = value
     }
 
+    /** Which downloadable model set translates and is shown in settings. NEW (MoxhiMT-60) by default. */
+    val modelChoice: StateFlow<MoxhiModelSet> get() = modelChoiceState.asStateFlow()
+
+    fun setModelChoice(value: MoxhiModelSet) {
+        prefs.edit().putString(KEY_MODEL_CHOICE, value.name).apply()
+        modelChoiceState.value = value
+    }
+
     private companion object {
         const val KEY_BILINGUAL = "bilingual"
         const val KEY_SIMPLIFY_READING = "simplify_reading"
         const val KEY_ITALIC_DIALOGUE = "italic_dialogue"
+        const val KEY_MODEL_CHOICE = "model_set"
 
         private var sharedBilingualState: MutableStateFlow<Boolean>? = null
         private var sharedSimplifyState: MutableStateFlow<Boolean>? = null
         private var sharedItalicState: MutableStateFlow<Boolean>? = null
+        private var sharedModelState: MutableStateFlow<MoxhiModelSet>? = null
 
         @Synchronized
         private fun sharedBilingual(prefs: SharedPreferences): MutableStateFlow<Boolean> =
@@ -67,5 +78,12 @@ internal class MoxhiPreferences(context: Context) {
         private fun sharedItalicDialogue(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedItalicState ?: MutableStateFlow(prefs.getBoolean(KEY_ITALIC_DIALOGUE, false))
                 .also { sharedItalicState = it }
+
+        @Synchronized
+        private fun sharedModelChoice(prefs: SharedPreferences): MutableStateFlow<MoxhiModelSet> =
+            sharedModelState ?: MutableStateFlow(
+                runCatching { MoxhiModelSet.valueOf(prefs.getString(KEY_MODEL_CHOICE, null) ?: "") }
+                    .getOrDefault(MoxhiModelSet.MOXHI60),
+            ).also { sharedModelState = it }
     }
 }
