@@ -56,7 +56,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 
 | Tính năng | Trạng thái | Tóm tắt | Chi tiết |
 |---|---|---|---|
-| MoxhiMT — dịch Trung→Việt trên máy | Đang dùng, đã xác nhận trên máy thật | Cách dịch chạy mô hình ONNX ngay trên điện thoại (không cần mạng/khóa API), **chọn được 4 mô hình** trong Cài đặt: MoxhiMT-60 int8 ~87 MB (mặc định), MoxhiMT-30 FP32 ~234 MB, HachimiMT-30 int8 ~57 MB, HachimiMT-60-QT fp16 ~150 MB — tải/cài độc lập, đổi tức thì. Kèm: đọc song ngữ Trung–Việt khi dịch trang, lời thoại trong ngoặc in nghiêng (khung dịch luôn nghiêng; trên trang có công tắc riêng, mặc định tắt), sách phồn thể tự hiện chữ giản thể. | [`docs/fork/moxhimt.md`](docs/fork/moxhimt.md) |
+| MoxhiMT — dịch Trung→Việt trên máy | Đang dùng, đã xác nhận trên máy thật | Cách dịch chạy mô hình ONNX ngay trên điện thoại (không cần mạng/khóa API), **chọn được 4 mô hình** trong Cài đặt: MoxhiMT-60 int8 ~87 MB (mặc định), MoxhiMT-30 FP32 ~234 MB, HachimiMT-30 int8 ~57 MB, HachimiMT-60-QT fp16 ~150 MB — tải/cài độc lập; đổi mô hình có hộp thoại xác nhận và **xóa cache câu dịch cũ** để mô hình mới dịch lại. Nút **"So sánh mô hình"** trong khung dịch: bôi đen câu → cùng đoạn gửi mọi mô hình đã tải, xem mô hình nào dịch hay hơn. Mọi lỗi mô hình (ONNX, tokenizer, file hỏng) đổi sang lỗi chung — không làm văng app. Kèm: đọc song ngữ Trung–Việt khi dịch trang, lời thoại trong ngoặc in nghiêng (khung dịch luôn nghiêng; trên trang có công tắc riêng, mặc định tắt), sách phồn thể tự hiện chữ giản thể. | [`docs/fork/moxhimt.md`](docs/fork/moxhimt.md) |
 | Sửa từ & Dọn rác (`mytextfix`) | Đã nối, đã xác nhận trên máy thật | Bôi đen từ/câu (trong sách hoặc bản dịch) → "Sửa từ" → gõ lại theo ý; quy tắc toàn cục hoặc riêng sách, áp lại mọi lần xuất hiện sau (dịch áp ngay, chữ gốc áp từ lần mở sách kế). Dọn rác: bỏ dòng tiêu đề chương lặp trong trang, sửa tag hỏng (mất hộp lỗi XML), xóa đoạn quảng cáo lặp, ẩn chương trùng tên chép lại khỏi mục lục và bỏ qua khi lật trang. File EPUB gốc không bị sửa. DB riêng `mytextfix.db`, công tắc riêng. | [`docs/fork/textfix.md`](docs/fork/textfix.md) |
 | Hy-MT3 — dịch trên máy, đa ngôn ngữ | **Đã gỡ (12/2026)** | Model 1.8B chạy trên máy dịch quá chậm (~6 chữ/giây trên chip MediaTek), không cứu được bằng cấu hình. Bài học còn giữ trong file chi tiết. | [`docs/fork/hyllm.md`](docs/fork/hyllm.md) |
 | mytts — tốc độ đọc 0,5×–3× bước 0,1 | Đang dùng, đã xác nhận trên máy thật | Nút tốc độ trong trình đọc to thành tiếng thay danh sách cứng 6 mức (0,75–2×) bằng **thanh trượt 26 mức bước 0,1** kèm nút nhanh 1×/1,5×/2×; nút chu kỳ qua tai nghe đi theo cùng các bậc. Module riêng `mytts/`, code gốc `ReadAloudSpeed.kt` giữ nguyên. | [`docs/fork/mytts.md`](docs/fork/mytts.md) |
@@ -72,13 +72,15 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `gradle/libs.versions.toml` | thêm bản `onnxruntime = "1.32.0"` + khai báo thư viện | xóa các dòng onnxruntime |
 | `app/build.gradle.kts` | (textfix) 1 khối `lint { disable += "MissingTranslation" }` cho `values-vi` lẻ | xóa khối lint Fork hook |
 | `app/build.gradle.kts` | 1 dòng `implementation(libs.onnxruntime.android)` | xóa dòng implementation + comment |
-| `app/src/foss/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
-| `app/src/play/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch | xóa import + dòng |
-| `app/src/main/.../translate/TranslationSheet.kt` | 2 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại MoxhiMT (truyền họ phông nghiêng vào `BodyContent`) | xóa các khối Fork hook + import |
+| `app/proguard-rules.pro` | 1 khối `-keep class ai.onnxruntime.**` (R8 cắt JNI của ONNX, release crash khi chạy mô hình) | xóa khối comment Fork hook |
+| `app/src/foss/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch (kèm `savedTranslations` để đổi mô hình xóa cache) | xóa import + dòng |
+| `app/src/play/.../TranslateFeatureFactory.kt` | 1 dòng MoxhiMT vào danh sách cách dịch (kèm `savedTranslations` để đổi mô hình xóa cache) | xóa import + dòng |
+| `app/src/main/.../translate/TranslationSheet.kt` | 3 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại MoxhiMT (truyền họ phông nghiêng vào `BodyContent`); nút "So sánh mô hình" MoxhiMT (`MoxhiCompareAction`) | xóa các khối Fork hook + import |
 | `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` + `italic` vào `PageSwap`; cờ `italicDialogue` vào `SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
 | `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ + cờ nghiêng thoại theo công tắc MoxhiMT trong translator của trang | xóa các override + import |
 | `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; `pre-wrap` cho đoạn song ngữ; bọc span nghiêng + đóng băng node + mở bọc khi restore | xóa các khối Fork hook trong JS + dòng JSON |
-| `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ và nghiêng thoại, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
+| `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ, nghiêng thoại và **bộ mô hình chọn**, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
+| `app/src/main/.../companion/ChapterMap.kt` | (lỗi gốc, không phải tính năng) `of()` tra vị trí file bằng map thay vì quét lại cả reading order cho từng mục mục lục — hết ANR khi mở truyện vài nghìn chương | khôi phục vòng quét `readingOrder.indices.filter` |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` | xóa tham số, lần gắn, dòng gọi, import |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (textfix) tham số `textFix` (mặc định null), 1 dòng gắn trong `factory`, 2 dòng trong `onCreatePublication` (`wrap` + `cleanManifest`) | xóa các khối Fork hook textfix |
 | `app/src/main/.../translate/WholeBookPublication.kt` | (textfix) 1 `private val textFix`, 1 dòng wrap + 1 dòng cleanManifest trong `onCreatePublication` | xóa các dòng Fork hook |
@@ -89,7 +91,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../MainActivity.kt` | (textfix) `onOpenTextFix` + nhánh render route | xóa 2 khối |
 | `app/src/main/.../ui/settings/SettingsScreen.kt` | (textfix) tham số `onOpenTextFix`, 1 `ConnectionRow`, 1 import icon | xóa các khối + import |
 | 10 file `res/values*/strings.xml` | (textfix) chuỗi `textfix_*` (22 chuỗi; kèm thư mục mới `values-vi`) | xóa các dòng `textfix_` + xóa `values-vi` |
-| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (27 chuỗi, 5 tên không dịch: `moxhi_label` + 4 tên mô hình) | xóa các dòng `moxhi_` |
+| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (34 chuỗi, 5 tên không dịch: `moxhi_label` + 4 tên mô hình) | xóa các dòng `moxhi_` |
 | `app/src/main/.../tts/SpeechReadAloud.kt` | `speed` + `setSpeed` đổi hướng về `MyReadAloudSpeed.of` (mytts) | xóa import + khôi phục 2 dòng dùng `ReadAloudSpeed` |
 | `app/src/main/.../tts/ReadAloudPlayer.kt` | gọi `MySpeedButton` thay `SpeedButton` của gốc | xóa import + đổi lại tên gọi |
 | `app/src/main/.../tts/ReadAloudService.kt` | nút chu kỳ tốc độ + nhãn MediaSession đi qua `MyReadAloudSpeed` | xóa import + khôi phục 2 dòng gọi hàm gốc |

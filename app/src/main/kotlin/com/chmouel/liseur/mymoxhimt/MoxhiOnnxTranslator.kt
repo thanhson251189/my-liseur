@@ -185,7 +185,9 @@ internal class MoxhiOnnxTranslator private constructor(
             longArrayOf(1, values.size.toLong()),
         )
 
-    override fun close() {
+    override fun close() = synchronized(lock) {
+        // Under the same lock as translate: a close never pulls the sessions
+        // out from under a sentence in flight, which ONNX answers in native code.
         encoder.close()
         decoder.close()
         // Session options must outlive the sessions made with them.

@@ -1653,6 +1653,13 @@
     <string name="moxhi_simplify_detail">Si applica all’apertura di un libro cinese. Il file del libro non viene modificato.</string>
     <string name="moxhi_italic">Inclina i dialoghi nelle pagine tradotte</string>
     <string name="moxhi_italic_detail">Le parole tra virgolette appaiono inclinate nella traduzione. Disattivando, il testo torna normale.</string>
+    <string name="moxhi_compare">Confronta i modelli</string>
+    <string name="moxhi_compare_title">Questo passaggio, modello per modello</string>
+    <string name="moxhi_compare_in_use">In uso</string>
+    <string name="moxhi_compare_failed">Questo modello non è riuscito a tradurre il passaggio.</string>
+    <string name="moxhi_switch_title">Cambiare modello di traduzione?</string>
+    <string name="moxhi_switch_body">Il nuovo modello tradurrà di nuovo durante la lettura. Le traduzioni delle pagine salvate vengono cancellate: la cache non può sapere quale modello ha scritto ogni frase.</string>
+    <string name="moxhi_switch_confirm">Cambia</string>
     <string name="translation_settings_privacy">I passaggi che traduci vengono inviati a %1$s.</string>
     <string name="translation_settings_target">Traduci in</string>
     <string name="translation_settings_target_app">%1$s, la lingua dell\'app</string>

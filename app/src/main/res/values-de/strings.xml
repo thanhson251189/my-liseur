@@ -1665,6 +1665,13 @@
     <string name="moxhi_simplify_detail">Wird beim Öffnen eines chinesischen Buchs angewendet. Die Buchdatei selbst wird nicht verändert.</string>
     <string name="moxhi_italic">Dialoge auf übersetzten Seiten kursiv setzen</string>
     <string name="moxhi_italic_detail">Wörter in Anführungszeichen werden in der Übersetzung geneigt dargestellt. Beim Ausschalten wird der Text wieder gerade.</string>
+    <string name="moxhi_compare">Modelle vergleichen</string>
+    <string name="moxhi_compare_title">Diese Stelle, Modell für Modell</string>
+    <string name="moxhi_compare_in_use">In Nutzung</string>
+    <string name="moxhi_compare_failed">Dieses Modell konnte die Stelle nicht übersetzen.</string>
+    <string name="moxhi_switch_title">Übersetzungsmodell wechseln?</string>
+    <string name="moxhi_switch_body">Das neue Modell übersetzt beim Lesen erneut. Die gespeicherten Seitenübersetzungen werden gelöscht: Der Cache kann nicht erkennen, welches Modell welchen Satz geschrieben hat.</string>
+    <string name="moxhi_switch_confirm">Wechseln</string>
     <string name="translation_settings_privacy">Abschnitte, die du übersetzt, werden an %1$s gesendet.</string>
     <string name="translation_settings_target">Übersetzen nach</string>
     <string name="translation_settings_target_app">%1$s, die Sprache der App</string>

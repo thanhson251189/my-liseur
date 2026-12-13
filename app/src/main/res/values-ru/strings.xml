@@ -1787,6 +1787,13 @@
     <string name="moxhi_simplify_detail">Применяется при открытии китайской книги. Сам файл книги не изменяется.</string>
     <string name="moxhi_italic">Наклонять диалоги на переведённых страницах</string>
     <string name="moxhi_italic_detail">Слова в кавычках отображаются в переводе наклонно. При выключении текст станет обычным.</string>
+    <string name="moxhi_compare">Сравнить модели</string>
+    <string name="moxhi_compare_title">Этот отрывок — модель за моделью</string>
+    <string name="moxhi_compare_in_use">Используется</string>
+    <string name="moxhi_compare_failed">Эта модель не смогла перевести отрывок.</string>
+    <string name="moxhi_switch_title">Сменить модель перевода?</string>
+    <string name="moxhi_switch_body">Новая модель будет переводить заново по мере чтения. Сохранённые переводы страниц будут удалены: кэш не может определить, какая модель перевела каждое предложение.</string>
+    <string name="moxhi_switch_confirm">Сменить</string>
     <string name="translation_settings_privacy">Переводимые отрывки отправляются в %1$s.</string>
     <string name="translation_settings_target">Переводить на</string>
     <string name="translation_settings_target_app">%1$s, язык приложения</string>

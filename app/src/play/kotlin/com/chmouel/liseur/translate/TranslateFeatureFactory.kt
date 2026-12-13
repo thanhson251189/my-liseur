@@ -22,8 +22,9 @@ object TranslateFeatureFactory {
         beginPassage = { container.usageReporting.passageReporter() },
         services = listOf(
             DeviceTranslationService(context.applicationContext),
-            // Fork hook (MY_CHANGES.md): on-device MoxhiMT Chinese→Vietnamese.
-            MoxhiTranslationService(context.applicationContext),
+            // Fork hook (MY_CHANGES.md): on-device MoxhiMT Chinese→Vietnamese; the saved
+            // sentence cache so switching model set can clear it.
+            MoxhiTranslationService(context.applicationContext, savedTranslations = lazy { container.savedTranslations }),
             MlKitTranslationService(context.applicationContext),
             GeminiTranslationService(container.serviceAccounts.gemini, container.appSettings),
             ServerTranslationService(container.serverConnections, container.appSettings),

@@ -1732,6 +1732,13 @@
     <string name="moxhi_simplify_detail">Applies when a Chinese book is opened. The book file itself is not changed.</string>
     <string name="moxhi_italic">Italicize dialogue on translated pages</string>
     <string name="moxhi_italic_detail">Words inside quotation marks appear slanted in the translation. Turning this off shows plain text again.</string>
+    <string name="moxhi_compare">Compare models</string>
+    <string name="moxhi_compare_title">This passage, model by model</string>
+    <string name="moxhi_compare_in_use">In use</string>
+    <string name="moxhi_compare_failed">This model could not translate the passage.</string>
+    <string name="moxhi_switch_title">Switch translation model?</string>
+    <string name="moxhi_switch_body">The new model translates again as you read. Saved page translations are cleared: the cache cannot tell which model wrote each sentence.</string>
+    <string name="moxhi_switch_confirm">Switch</string>
     <string name="translation_settings_privacy">Passages you translate are sent to %1$s.</string>
     <string name="translation_settings_target">Translate into</string>
     <string name="translation_settings_target_app">%1$s, the app\'s language</string>

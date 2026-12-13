@@ -91,6 +91,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.chmouel.liseur.R
+import com.chmouel.liseur.mymoxhimt.MoxhiCompareAction
 import com.chmouel.liseur.mymoxhimt.MoxhiDialogueText
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import com.chmouel.liseur.mymoxhimt.moxhiDialogueItalicFamily
@@ -376,6 +377,8 @@ private fun Translation(
                     Text(stringResource(service?.pageAction ?: R.string.translation_page_start))
                 }
             }
+            // Fork hook (MY_CHANGES.md): compare this passage across the downloaded MoxhiMT models.
+            (service as? MoxhiTranslationService)?.let { MoxhiCompareAction(it, passage) }
         }
     }
 }

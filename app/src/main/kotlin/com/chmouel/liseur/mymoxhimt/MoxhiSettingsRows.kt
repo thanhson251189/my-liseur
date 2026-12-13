@@ -66,6 +66,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
         // A dropdown rather than a segmented row: four brand names do not
         // fit side by side once translations are considered.
         var menuOpen by remember { mutableStateOf(false) }
+        var pendingSwitch by remember { mutableStateOf<MoxhiModelSet?>(null) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.moxhi_model),
@@ -81,13 +82,32 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                         DropdownMenuItem(
                             text = { Text(stringResource(moxhiBrandRes(option))) },
                             onClick = {
-                                service.preferences.setModelChoice(option)
                                 menuOpen = false
+                                if (option != set) pendingSwitch = option
                             },
                         )
                     }
                 }
             }
+        }
+        // Fork: switching models re-translates, so the reader says it on purpose, not by accident.
+        pendingSwitch?.let { wanted ->
+            AlertDialog(
+                onDismissRequest = { pendingSwitch = null },
+                title = { Text(stringResource(R.string.moxhi_switch_title)) },
+                text = { Text(stringResource(R.string.moxhi_switch_body)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingSwitch = null
+                            scope.launch(Dispatchers.IO) { service.switchModel(wanted) }
+                        },
+                    ) {
+                        Text(stringResource(R.string.moxhi_switch_confirm))
+                    }
+                },
+                dismissButton = { TextButton(onClick = { pendingSwitch = null }) { Text(stringResource(R.string.cancel)) } },
+            )
         }
         Text(
             text = stringResource(moxhiDetailRes(set)),
@@ -113,7 +133,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                 }
                 TextButton(
                     onClick = {
-                        service.deleteModel()
+                        scope.launch(Dispatchers.IO) { service.deleteModel() }
                         updateState = null
                     },
                 ) {

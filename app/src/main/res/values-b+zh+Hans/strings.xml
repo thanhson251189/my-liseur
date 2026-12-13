@@ -1587,6 +1587,13 @@
     <string name="moxhi_simplify_detail">打开中文书籍时生效。书籍文件本身不会被修改。</string>
     <string name="moxhi_italic">在译文中将对话设为斜体</string>
     <string name="moxhi_italic_detail">译文里引号内的文字将倾斜显示。关闭后恢复普通字体。</string>
+    <string name="moxhi_compare">比较模型</string>
+    <string name="moxhi_compare_title">同一段落，逐一比较各模型</string>
+    <string name="moxhi_compare_in_use">正在使用</string>
+    <string name="moxhi_compare_failed">此模型无法翻译该段落。</string>
+    <string name="moxhi_switch_title">切换翻译模型？</string>
+    <string name="moxhi_switch_body">新模型会在您阅读时重新翻译。已保存的页面翻译将被清除：缓存无法分辨每句话是哪个模型翻译的。</string>
+    <string name="moxhi_switch_confirm">切换</string>
     <string name="translation_settings_privacy">你翻译的文字会发送给 %1$s。</string>
     <string name="translation_settings_target">译为</string>
     <string name="translation_settings_target_app">%1$s（应用语言）</string>

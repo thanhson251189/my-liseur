@@ -1824,6 +1824,13 @@
     <string name="moxhi_simplify_detail">Použije se při otevření čínské knihy. Samotný soubor knihy se nezmění.</string>
     <string name="moxhi_italic">Sklonit dialogy na přeložených stránkách</string>
     <string name="moxhi_italic_detail">Slova v uvozovkách se v překladu zobrazí skloněná. Vypnutím se text vrátí do normálu.</string>
+    <string name="moxhi_compare">Porovnat modely</string>
+    <string name="moxhi_compare_title">Tentýž úryvek, model po modelu</string>
+    <string name="moxhi_compare_in_use">Používá se</string>
+    <string name="moxhi_compare_failed">Tento model nedokázal úryvek přeložit.</string>
+    <string name="moxhi_switch_title">Přepnout překladový model?</string>
+    <string name="moxhi_switch_body">Nový model bude překládat znovu, jak čtete. Uložené překlady stránek se vymažou: cache nedokáže poznat, který model kterou větu přeložil.</string>
+    <string name="moxhi_switch_confirm">Přepnout</string>
     <string name="translation_settings_privacy">Překládané pasáže se odesílají službě %1$s.</string>
     <string name="translation_settings_target">Přeložit do</string>
     <string name="translation_settings_target_app">%1$s, jazyk aplikace</string>

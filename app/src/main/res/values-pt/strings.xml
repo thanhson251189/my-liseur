@@ -1712,6 +1712,13 @@
     <string name="moxhi_simplify_detail">Aplica-se ao abrir um livro chinês. O arquivo do livro não é alterado.</string>
     <string name="moxhi_italic">Inclinar os diálogos nas páginas traduzidas</string>
     <string name="moxhi_italic_detail">Palavras entre aspas aparecem inclinadas na tradução. Ao desativar, o texto volta ao normal.</string>
+    <string name="moxhi_compare">Comparar modelos</string>
+    <string name="moxhi_compare_title">Esta passagem, modelo por modelo</string>
+    <string name="moxhi_compare_in_use">Em uso</string>
+    <string name="moxhi_compare_failed">Este modelo não conseguiu traduzir a passagem.</string>
+    <string name="moxhi_switch_title">Trocar o modelo de tradução?</string>
+    <string name="moxhi_switch_body">O novo modelo vai traduzir de novo conforme você lê. As traduções de páginas salvas são apagadas: o cache não consegue saber qual modelo escreveu cada frase.</string>
+    <string name="moxhi_switch_confirm">Trocar</string>
     <string name="translation_settings_privacy">Os trechos traduzidos são enviados a %1$s.</string>
     <string name="translation_settings_target">Traduzir para</string>
     <string name="translation_settings_target_app">%1$s, o idioma do app</string>

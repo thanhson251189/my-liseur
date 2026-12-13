@@ -167,6 +167,15 @@ file encoder thuộc **bộ đang chọn**, kèm nhãn bộ (`MOXHI60`/`MOXHI30`
 bộ, đổi mô hình trong repo, hay đổi cách giải mã đều đổi định danh — bản
 dịch cache cũ (kể cả bản dịch sai thời bug) không bị lấy lại nhầm.
 
+An toàn khi chạy (12/2026): mọi suy luận qua `inference` Mutex của service —
+một phiên mô hình chạy mỗi lúc, và phiên cũ **chỉ bị đóng khi đang cầm
+lock**, không bao giờ rút database session khỏi câu đang dịch (đóng phiên
+giữa lúc là use-after-free trong libonnxruntime, app chết không có stack
+Java). `MoxhiOnnxTranslator.close()` cũng khóa theo instance để chờ câu đang
+chạy xong. Mọi lỗi bật ra từ mô hình (ONNX, tokenizer, config, file hỏng,
+OOM Java) đổi sang `TranslationError.Failed` qua `moxhiFailure()` — khung
+dịch và trang chỉ biết mỗi `TranslationError`, để lọt lỗi thô là văng app.
+
 ## 5. Nối vào app thành cách dịch MoxhiMT
 
 File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt`.
@@ -189,6 +198,23 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
   `model-hachimi60`) nên cài nhiều bộ rồi đổi qua lại không phải tải lại;
   dọn đường mòn: thư mục `fp32` cũ bị xóa, thư mục `model` cũ đổi tên thành
   `model-60` (một lần, lúc mở app).
+- **Đổi bộ mô hình (12/2026)**: chọn bộ khác mở hộp thoại xác nhận; bấm
+  Switch thì `switchModel()` đổi `modelChoice`, đóng phiên đang giữ, và dọn
+  cache câu dịch bằng `SavedTranslations.clear()`. Lý do xóa rộng hơn một bộ:
+  mỗi câu lưu theo SHA-256 của định danh đã dịch nó, **không thể lần ngược**
+  row nào của bộ nào trong shared cache — nên đổi bộ là xóa toàn bộ cache câu
+  (không đụng bản dịch cả cuốn đã "kept"). Định danh đã tự đổi theo bộ nên
+  cache cũ vốn không được dùng lại; xóa là để giải phóng và để người đọc
+  không thấy chữ của mô hình cũ sống lại khi quay về bộ cũ. ReaderScreen
+  (Fork hook) cũng theo dõi `modelChoice`: đang dịch trang thì chạy lại ngay,
+  trang hiện ra bản dịch của bộ mới thay vì giữ swap cũ.
+- **So sánh mô hình (12/2026)**: bôi đen câu/đoạn → khung dịch → nút "Compare
+  models" (chỉ hiện khi có ≥2 bộ đã tải). `MoxhiCompare.kt` mở hộp thoại gửi
+  cùng đoạn cho `downloadedSets()` qua `translateWith(set, passage)` — bộ nào
+  đang chọn thì dùng phiên đang giữ, bộ khác mở phiên tạm rồi đóng ngay; tất
+  cả đi qua `inference` nên không bao giờ hai phiên chạy song song. Kết quả
+  hiển thị từng bộ (tên + chữ "In use" cho bộ đang chạy + bản dịch nghiêng
+  thoại + nút chép), lỗi thì ghi một dòng, không văng gì thêm.
 
 ## 6. Hiện thị song ngữ và in nghiêng hội thoại
 
@@ -346,6 +372,17 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - Test cũ hỏng sẵn trên máy Windows này (đã chạy lại trên code gốc sạch và
   hỏng y hệt, không liên quan thay đổi): 6 test nâng cấp database trong
   nhóm `translate` và 1 test `HeadingTableOfContentsOpeningTest`.
+- **ANR "văng khỏi sách về thư viện" khi dịch (12/2026)**: logcat máy thật
+  (SM-G991B) ghi `Input dispatching timed out` trong `ReaderActivity` +
+  dropbox force-finish, main thread kẹt ở `ChapterMap.of` — `of()` quét lại
+  cả reading order cho từng mục mục lục, O(chapter²) với truyện vài nghìn
+  chương. Đã sửa thành tra map một lượt (kèm test hồi quy 12.000 chương
+  trong `ChapterMapTest`). Đây là lỗi code gốc (`companion/ChapterMap.kt`),
+  ghi vào bảng chỗ nối của MY_CHANGES.md.
+- **Crash bản release khi chạy mô hình (12/2026)**: R8 full mode cắt các
+  constructor/method của `ai.onnxruntime` mà chỉ native JNI gọi tới (AAR chỉ
+  keep telemetry), bản dev/debug không minify nên không thấy. Đã thêm
+  `-keep class ai.onnxruntime.** { *; }` vào `app/proguard-rules.pro`.
 
 ## 9. Giới hạn đã biết và hướng nâng cấp
 
@@ -401,6 +438,6 @@ File mới hoàn toàn của tính năng này (xóa thư mục là gỡ hết):
 `app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/` gồm `MoxhiModelFiles`,
 `MoxhiModelStore`, `MoxhiTokenizer`, `MoxhiConfig`, `MoxhiOnnxTranslator`,
 `MoxhiBeamSearch`, `MoxhiTranslationService`, `MoxhiSettingsRows`,
-`MoxhiPreferences`, `MoxhiDialogueText`, `MoxhiTextConverter`,
-`MoxhiSimplifiedContainer`; thư mục test `app/src/test/.../mymoxhimt/`
-(6 file test); và `app/src/main/assets/mymoxhimt/trad_simp.txt`.
+`MoxhiPreferences`, `MoxhiDialogueText`, `MoxhiCompare.kt`,
+`MoxhiTextConverter`, `MoxhiSimplifiedContainer`; thư mục test
+`app/src/test/.../mymoxhimt/`; và `app/src/main/assets/mymoxhimt/trad_simp.txt`.

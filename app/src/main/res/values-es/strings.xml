@@ -1653,6 +1653,13 @@
     <string name="moxhi_simplify_detail">Se aplica al abrir un libro chino. El archivo del libro no se modifica.</string>
     <string name="moxhi_italic">Poner en cursiva los diálogos de las páginas traducidas</string>
     <string name="moxhi_italic_detail">Las palabras entre comillas aparecen inclinadas en la traducción. Al desactivarlo, el texto vuelve a ser normal.</string>
+    <string name="moxhi_compare">Comparar modelos</string>
+    <string name="moxhi_compare_title">Este pasaje, modelo por modelo</string>
+    <string name="moxhi_compare_in_use">En uso</string>
+    <string name="moxhi_compare_failed">Este modelo no pudo traducir el pasaje.</string>
+    <string name="moxhi_switch_title">¿Cambiar el modelo de traducción?</string>
+    <string name="moxhi_switch_body">El nuevo modelo volverá a traducir a medida que leas. Se borrarán las traducciones de páginas guardadas: la caché no puede saber qué modelo escribió cada frase.</string>
+    <string name="moxhi_switch_confirm">Cambiar</string>
     <string name="translation_settings_privacy">Los pasajes que traduces se envían a %1$s.</string>
     <string name="translation_settings_target">Traducir a</string>
     <string name="translation_settings_target_app">%1$s, el idioma de la aplicación</string>
