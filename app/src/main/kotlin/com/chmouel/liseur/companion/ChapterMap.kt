@@ -207,22 +207,28 @@ class ChapterMap private constructor(
         fun of(readingOrder: List<String>, toc: List<TocNode>): ChapterMap {
             var level = toc
             while (level.size == 1 && level.single().children.isNotEmpty()) level = level.single().children
+            // Where each file is listed, found in one pass. Scanning the whole
+            // reading order for every contents entry froze the main thread for
+            // over ten seconds opening a book with thousands of chapters, and
+            // Android finished the reader for it (an input ANR, 12/2026).
+            val listedAt = HashMap<String, MutableList<Int>>(readingOrder.size * 2)
+            readingOrder.forEachIndexed { at, path -> listedAt.getOrPut(path) { mutableListOf() }.add(at) }
             val entries = level.flatMap { entry ->
-                val files = entry.children.mapTo(mutableSetOf()) { it.href.substringBefore('#') }.filter { it in readingOrder }
+                val files = entry.children.mapTo(mutableSetOf()) { it.href.substringBefore('#') }.filter { it in listedAt }
                 if (files.size >= 2) listOf(entry) + entry.children else listOf(entry)
             }
             val starts = mutableListOf<ChapterStart>()
             val titles = mutableListOf<String?>()
+            val seen = mutableSetOf<ChapterStart>()
             var after = 0
             entries.forEach { entry ->
                 val path = entry.href.substringBefore('#')
                 val fragment = entry.href.substringAfter('#', "").takeIf { it.isNotBlank() }
-                val listed = readingOrder.indices.filter { readingOrder[it] == path }
-                if (listed.isEmpty()) return@forEach
+                val listed = listedAt[path] ?: return@forEach
                 // A file listed twice is taken where reading has got to, so a later entry for it goes on.
                 val resource = listed.firstOrNull { it >= after } ?: listed.first()
                 val start = ChapterStart(resource, fragment)
-                if (start in starts) return@forEach
+                if (!seen.add(start)) return@forEach
                 starts += start
                 titles += entry.title?.trim()?.takeIf { it.isNotEmpty() }
                 after = maxOf(after, resource)

@@ -92,6 +92,29 @@ class ChapterMapTest {
     }
 
     @Test
+    fun `a serial-sized book maps without walking the order per entry`() {
+        // Twelve thousand files, one chapter each, plus a map file listed twice:
+        // the shape of a web novel that ANRed the reader while ChapterMap.of
+        // scanned the whole reading order for every contents entry (12/2026).
+        val order = ArrayList<String>(12_002)
+        val contents = ArrayList<TocNode>(12_001)
+        order += "cover.xhtml"
+        (1..12_000).forEach { n ->
+            order += "c$n.xhtml"
+            contents += TocNode("c$n.xhtml", title = "Chapter $n")
+        }
+        order += "map.xhtml"
+        contents += TocNode("c7.xhtml#anchor", title = "Chapter 7 part")
+        order += "map.xhtml"
+        val map = ChapterMap.of(order, contents)
+        // cover is front matter, twelve thousand chapters, and the anchor splits chapter 7.
+        assertEquals(12_001, map.chapterCount)
+        assertEquals("Chapter 7 part", map.titleOf(12_000))
+        assertEquals(ChapterRange(0, 0), map.resourceRange(0))
+        assertEquals(listOf(12_001, 12_002), map.occurrencesOf(12_001))
+    }
+
+    @Test
     fun `untitled resources continue the chapter before them`() {
         val map = ChapterMap.of(files.take(4), toc("ch1.xhtml", "ch3.xhtml"))
         assertEquals(ChapterRange(0, 0), map.resourceRange(1))
