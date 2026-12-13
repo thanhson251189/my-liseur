@@ -46,10 +46,12 @@ fun TextFixRuleDialog(
 
     fun save(replacement: String) {
         if (find.isBlank()) return
+        // A global rule names no book: the manager shows "All books" for it.
+        val title = if (scopedTo == null) null else (existing?.bookTitle ?: bookTitle)
         if (existing != null) {
-            store.update(existing.copy(find = find, replace = replacement, bookUrl = scopedTo, bookTitle = existing.bookTitle ?: bookTitle))
+            store.update(existing.copy(find = find, replace = replacement, bookUrl = scopedTo, bookTitle = title))
         } else {
-            store.add(find, replacement, scopedTo, bookTitle)
+            store.add(find, replacement, scopedTo, title)
         }
         onDismiss()
     }
