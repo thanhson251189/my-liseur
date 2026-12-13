@@ -3,6 +3,8 @@ package com.chmouel.liseur.tts
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+// Fork hook: stall budget scales with the mytts slowest step.
+import com.chmouel.liseur.mytts.MyReadAloudSpeed
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -121,7 +123,8 @@ class AudioTrackPcmOutput(
         // How long a track that stops moving is given: its whole buffer, at
         // the slowest speed, plus slack.
         val stallNanos =
-            ((track.bufferSizeInFrames * frameMs / ReadAloudSpeed.STEPS.first()).toLong() + STALL_SLACK_MS) * 1_000_000
+            // Fork hook: slowest speed comes from the mytts module.
+            ((track.bufferSizeInFrames * frameMs / MyReadAloudSpeed.minimum()).toLong() + STALL_SLACK_MS) * 1_000_000
         var offset = 0
         var progressAt = System.nanoTime()
         while (offset < padded.size) {

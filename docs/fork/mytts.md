@@ -1,0 +1,63 @@
+# Module mytts — tốc độ đọc chi tiết 0,1 bước
+
+Tính năng fork: nút tốc độ trong trình đọc to thành tiếng.
+
+## Vấn đề với bản gốc
+
+Upstream chỉ cho 6 mức: 0,75 / 1 / 1,25 / 1,5 / 1,75 / 2 (danh sách cứng
+`ReadAloudSpeed.STEPS`, hiển thị dạng menu thả). Muốn chậm hơn 0,75× hay
+nhanh hơn 2× là hết đường; muốn tinh 1,3× cũng không có.
+
+## Cách làm của fork (module tách riêng)
+
+Toàn bộ logic nằm trong `app/src/main/kotlin/com/chmouel/liseur/mytts/`:
+
+- `MyReadAloudSpeed.kt` — đối tượng tốc độ của fork:
+  - `STEPS = (5..30).map { it / 10f }` → 0,5×…3,0× bước 0,1 (26 mức, dựng
+    từ số nguyên để mỗi giá trị đúng tuyệt đối, không lệch 1 ulp).
+  - `of()` làm tròn về mức gần nhất (giá trị backup cũ/edited vẫn chạy),
+    `next()` cho nút chu kỳ tốc độ trên tai nghe, `number()`/`commandLabel()`
+    in theo locale (`0,5` ở tiếng Pháp…), `minimum()` cho ngân sách stall.
+  - `MySpeedButton` — giữ nguyên khuôn nút "1×" mở DropdownMenu của app,
+    nhưng bên trong là **thanh trượt** 0,5→3 bước 0,1 (kéo tới đâu nghe tới
+    đó, `PcmOutput` đọc tốc độ trực tiếp lúc đang phát) kèm nhãn số hiện
+    hành và 3 nút nhanh 1× / 1,5× / 2×. Nhảy 26 dòng danh sách sẽ tràn
+    màn hình nên đổi sang trượt.
+- Test JVM: `app/src/test/kotlin/com/chmouel/liseur/mytts/MyReadAloudSpeedTest.kt`
+  (dải, làm tròn, chu kỳ, định dạng locale).
+
+Tốc độ áp dụng bằng `AudioTrack.playbackParams.setSpeed` — Android hỗ trợ
+0,25×–4× và giữ nguyên cao độ, nên 0,5→3 chạy thật, không phải giả lập.
+
+## Chỗ nối vào code gốc (đều đánh dấu `Fork hook`)
+
+Code gốc `tts/ReadAloudSpeed.kt` **giữ nguyên, không dùng tới** — chỉ 4 file
+khác nối lại về phía module, tổng 6 dòng đổi hướng:
+
+| File | Nối gì |
+|---|---|
+| `tts/SpeechReadAloud.kt` | `speed` và `setSpeed` dùng `MyReadAloudSpeed.of` |
+| `tts/ReadAloudPlayer.kt` | gọi `MySpeedButton(feature)` thay `SpeedButton` |
+| `tts/ReadAloudService.kt` | nút chu kỳ tốc độ: `MyReadAloudSpeed.next`; nhãn MediaSession: `commandLabel` |
+| `tts/PcmOutput.kt` | ngân sách thời gian stall chia theo `minimum()` (0,5 thay 0,75) |
+
+## Gỡ bỏ
+
+Xóa hộp `mytts/` + test, rồi xóa các khối `Fork hook` trong 4 file trên
+(khôi phục 6 dòng gốc theo comment ngay cạnh). Upstream `ReadAloudSpeed.kt`
+vốn không bị sửa nên không cần làm gì.
+
+## Đã kiểm tra
+
+- Test JVM: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mytts.*"` +
+  2 lớp test tốc độ gốc (vẫn đậu, chứng code gốc còn nguyên nghĩa).
+- Máy thật (Oppo Android 16, 12/2026): kéo thanh trượt đổi tốc độ tức thì,
+  nút nhanh và chu kỳ tai nghe chạy đúng — người dùng xác nhận.
+
+## Lưu ý đo được
+
+- `of(0.94f)` = 0,9 chứ không phải 1,0: 0,94 cách 0,9 đúng bằng cách 1,0 ở
+  khoảng nửa bậc, `minBy` lấy phần tử đầu (0,9). Không phải bug — chỉ là
+  quy ước làm tròn khi đúng giữa hai bậc.
+- Giá trị lưu trong settings là số thật (`readAloudSpeed`), nên người dùng
+  bản cũ với 1,25× tự động được làm tròn xuống 1,2× — không vỡ backup.

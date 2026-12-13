@@ -75,6 +75,8 @@ import com.chmouel.liseur.readaloud.ReadAloudProblem
 import com.chmouel.liseur.readaloud.ReadAloudUi
 import com.chmouel.liseur.reader.chrome.ChromeCard
 import com.chmouel.liseur.reader.chrome.ChromePill
+// Fork hook: fine-grained read-aloud speed (mytts module).
+import com.chmouel.liseur.mytts.MySpeedButton
 import com.chmouel.liseur.ui.LocalEInk
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -234,7 +236,8 @@ internal fun ReadAloudPlayer(
                     ) {
                         VoiceChip(feature, bookId, Modifier.weight(1f, fill = false)) { openVoice(false, false) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            SpeedButton(feature)
+                            // Fork hook: mytts slider control instead of the six-step list.
+                            MySpeedButton(feature)
                             SleepButton(feature)
                             if (away) {
                                 ControlButton(onReturnToVoice) {

@@ -17,6 +17,8 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.chmouel.liseur.R
 import com.chmouel.liseur.container
+// Fork hook: fine-grained read-aloud speed (mytts module).
+import com.chmouel.liseur.mytts.MyReadAloudSpeed
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -127,7 +129,8 @@ class ReadAloudService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_FORWARD)
             .build(),
         CommandButton.Builder(CommandButton.ICON_PLAYBACK_SPEED)
-            .setDisplayName(formatSpeedCommandLabel(speed, resources.configuration.locales[0]))
+            // Fork hook: label snaps to the mytts 0.1 steps.
+            .setDisplayName(MyReadAloudSpeed.commandLabel(speed, resources.configuration.locales[0]))
             .setSessionCommand(CYCLE_SPEED)
             .build(),
         // Media3 has no timer icon, and the legacy session bridge rejects a
@@ -213,7 +216,8 @@ class ReadAloudService : MediaSessionService() {
                 PREVIOUS.customAction -> current?.skipBackward()
                 NEXT.customAction -> current?.skipForward()
                 CYCLE_SPEED.customAction -> scope.launch {
-                    feature?.let { it.setSpeed(nextReadAloudSpeed(it.speed.value)) }
+                    // Fork hook: cycles the mytts 0.1 steps.
+                    feature?.let { it.setSpeed(MyReadAloudSpeed.next(it.speed.value)) }
                 }
                 CYCLE_SLEEP.customAction -> feature?.let {
                     it.setSleepTimer(nextSleepTimerMinutes(it.sleepTimer.value))

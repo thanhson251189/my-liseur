@@ -11,6 +11,8 @@ import com.chmouel.liseur.data.settings.AppSettingsRepository
 import com.chmouel.liseur.data.settings.ReaderTheme
 import com.chmouel.liseur.data.settings.ServerList
 import com.chmouel.liseur.data.settings.ServerSettings
+// Fork hook: fine-grained read-aloud speed (mytts module).
+import com.chmouel.liseur.mytts.MyReadAloudSpeed
 import com.chmouel.liseur.providers.ServerConnections
 import com.chmouel.liseur.providers.ServiceAccounts
 import com.chmouel.liseur.providers.ServicesScreen
@@ -738,11 +740,12 @@ internal class SpeechReadAloud(
     }
 
     /** How fast reading aloud plays, one of [ReadAloudSpeed.STEPS]. */
-    val speed: StateFlow<Float> = settings.settings.map { ReadAloudSpeed.of(it.readAloudSpeed) }
+    // Fork hook: steps come from the mytts module (0.5x..3x in 0.1).
+    val speed: StateFlow<Float> = settings.settings.map { MyReadAloudSpeed.of(it.readAloudSpeed) }
         .distinctUntilChanged()
         .stateIn(scope, SharingStarted.Eagerly, 1f)
 
-    suspend fun setSpeed(speed: Float) = settings.setReadAloudSpeed(ReadAloudSpeed.of(speed))
+    suspend fun setSpeed(speed: Float) = settings.setReadAloudSpeed(MyReadAloudSpeed.of(speed))
 
     /** How many sentences each request carries, within [AppSettings.SENTENCES_PER_REQUEST]. */
     val sentencesPerRequest: Flow<Int> = settings.settings

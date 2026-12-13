@@ -50,6 +50,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 |---|---|---|---|
 | MoxhiMT — dịch Trung→Việt trên máy | Đang dùng, đã xác nhận trên máy thật | Cách dịch chạy mô hình ONNX ngay trên điện thoại (không cần mạng/khóa API), **chọn được 4 mô hình** trong Cài đặt: MoxhiMT-60 int8 ~87 MB (mặc định), MoxhiMT-30 FP32 ~234 MB, HachimiMT-30 int8 ~57 MB, HachimiMT-60-QT fp16 ~150 MB — tải/cài độc lập, đổi tức thì. Kèm: đọc song ngữ Trung–Việt khi dịch trang, lời thoại trong ngoặc in nghiêng (khung dịch luôn nghiêng; trên trang có công tắc riêng, mặc định tắt), sách phồn thể tự hiện chữ giản thể. | [`docs/fork/moxhimt.md`](docs/fork/moxhimt.md) |
 | Hy-MT3 — dịch trên máy, đa ngôn ngữ | **Đã gỡ (12/2026)** | Model 1.8B chạy trên máy dịch quá chậm (~6 chữ/giây trên chip MediaTek), không cứu được bằng cấu hình. Bài học còn giữ trong file chi tiết. | [`docs/fork/hyllm.md`](docs/fork/hyllm.md) |
+| mytts — tốc độ đọc 0,5×–3× bước 0,1 | Đang dùng, đã xác nhận trên máy thật | Nút tốc độ trong trình đọc to thành tiếng thay danh sách cứng 6 mức (0,75–2×) bằng **thanh trượt 26 mức bước 0,1** kèm nút nhanh 1×/1,5×/2×; nút chu kỳ qua tai nghe đi theo cùng các bậc. Module riêng `mytts/`, code gốc `ReadAloudSpeed.kt` giữ nguyên. | [`docs/fork/mytts.md`](docs/fork/mytts.md) |
 
 ## Bảng chỗ nối vào code gốc
 
@@ -69,6 +70,10 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ và nghiêng thoại, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` | xóa tham số, lần gắn, dòng gọi, import |
 | 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (27 chuỗi, 5 tên không dịch: `moxhi_label` + 4 tên mô hình) | xóa các dòng `moxhi_` |
+| `app/src/main/.../tts/SpeechReadAloud.kt` | `speed` + `setSpeed` đổi hướng về `MyReadAloudSpeed.of` (mytts) | xóa import + khôi phục 2 dòng dùng `ReadAloudSpeed` |
+| `app/src/main/.../tts/ReadAloudPlayer.kt` | gọi `MySpeedButton` thay `SpeedButton` của gốc | xóa import + đổi lại tên gọi |
+| `app/src/main/.../tts/ReadAloudService.kt` | nút chu kỳ tốc độ + nhãn MediaSession đi qua `MyReadAloudSpeed` | xóa import + khôi phục 2 dòng gọi hàm gốc |
+| `app/src/main/.../tts/PcmOutput.kt` | ngân sách stall chia theo `MyReadAloudSpeed.minimum()` | xóa import + khôi phục 1 dòng |
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
