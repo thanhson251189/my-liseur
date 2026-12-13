@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork (MY_CHANGES.md): the self-update APK waits in cache/myupdate/ for the installer. -->
+<paths>
+    <cache-path name="myupdate" path="myupdate/" />
+</paths>

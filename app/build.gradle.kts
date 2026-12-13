@@ -54,7 +54,8 @@ android {
         applicationId = "com.chmouel.liseur"
         minSdk = 26
         targetSdk = 37
-        versionCode = 119
+        // Fork hook (MY_CHANGES.md, rule 10): bumped with every fork release.
+        versionCode = 120
         versionName = "0.37.0"
         // Fork hook (MY_CHANGES.md): this source build's fork number, bumped
         // together with versionCode at every fork release (fork.1 predates

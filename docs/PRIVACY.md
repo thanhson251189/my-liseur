@@ -183,6 +183,22 @@ included. Each saved catalog can be removed from Remote libraries like any
 other, and the presets are HTTPS addresses. The presets shipped in the app
 decide which sites are offered; the four above are what this version offers.
 
+### App updates from GitHub (fork builds)
+
+This fork's builds can check this fork's GitHub releases
+(`github.com/thanhson251189/my-liseur`) for a newer build: automatically,
+at most once a day when the app opens, or when you tap **App updates** in
+Settings → About. The check is an ordinary HTTPS request to
+`api.github.com`; GitHub sees the connection metadata (such as your IP
+address) and the app version in the request's User-Agent, nothing else —
+no account, no identifier of the device, no reading state. If you choose
+**Download & install**, the APK for your build variant downloads from
+GitHub over HTTPS and is checked against the release SHA-256 digest
+before Android's installer opens. Turn off **Check automatically once a
+day** in that dialog to stop the automatic checks; the manual check then
+remains the only way the app asks GitHub about releases. This check
+exists only in this fork's builds.
+
 ### A dictionary site, if you enable it
 
 Looking a word up online is off by default. When you switch it on, Liseur
