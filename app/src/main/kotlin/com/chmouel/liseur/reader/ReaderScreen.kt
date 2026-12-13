@@ -2994,6 +2994,8 @@ internal fun ReaderScreen(
     // the page translation, so the page restyles at once instead of keeping the old swaps.
     // The model choice joins them: switching set clears the saved sentences (the choice
     // change already re-keys their identity), so the visible page must re-translate too.
+    // So do the context-window switch and the term list: both change what the model is
+    // asked, and with it the identity every saved sentence is cached under.
     val moxhiSwitches = remember { com.chmouel.liseur.mymoxhimt.MoxhiPreferences(context.applicationContext) }
     LaunchedEffect(moxhiSwitches) {
         var first = true
@@ -3001,7 +3003,9 @@ internal fun ReaderScreen(
             moxhiSwitches.bilingual,
             moxhiSwitches.italicDialogue,
             moxhiSwitches.modelChoice,
-        ) { bilingual, italic, model -> bilingual to italic }.collect {
+            moxhiSwitches.contextWindow,
+            moxhiSwitches.termsRevision,
+        ) { bilingual, italic, model, window, terms -> bilingual to italic }.collect {
             if (first) {
                 first = false
                 return@collect

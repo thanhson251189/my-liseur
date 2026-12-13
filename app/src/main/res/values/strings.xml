@@ -1712,22 +1712,35 @@
     <string name="moxhi_download">Download model</string>
     <string name="moxhi_downloading">Downloading… %1$d MB</string>
     <string name="moxhi_failed">Download failed. Check the connection and try again.</string>
+    <string name="moxhi_checksum_failed">The downloaded model is not the one Liseur was built for. Try again, or pick another model.</string>
     <string name="moxhi_check_updates">Check for updates</string>
-    <string name="moxhi_update_available">A newer model is on Hugging Face.</string>
+    <string name="moxhi_update_available">A newer model is on Hugging Face. Liseur keeps using the model it was checked against until the app is updated.</string>
     <string name="moxhi_up_to_date">This is the latest model from Hugging Face.</string>
     <string name="moxhi_delete">Delete model</string>
     <string name="moxhi_bilingual">Show the original sentence</string>
     <string name="moxhi_bilingual_detail">On translated pages, the original sentence appears above its translation.</string>
+    <string name="moxhi_context">Translate with the text before</string>
+    <string name="moxhi_context_detail">Each sentence goes to the model with some of the text ahead of it, so a dropped subject comes out right. Slower, and the model was trained one sentence at a time.</string>
+    <string name="moxhi_benchmark">Speed test</string>
+    <string name="moxhi_benchmark_title">Model speed on this phone</string>
+    <string name="moxhi_benchmark_running">Testing… %1$d of %2$d sentences</string>
+    <string name="moxhi_benchmark_result">%1$s: %2$d ms per sentence, %3$d ms with the text before, %4$d MB on disk</string>
+    <string name="moxhi_terms">Terms to keep consistent</string>
+    <string name="moxhi_terms_detail">Names and words the translation must write the same way everywhere. A term only applies to sentences whose original contains it.</string>
+    <string name="moxhi_term_add">Add a term</string>
+    <string name="moxhi_term_source">Word in the book</string>
+    <string name="moxhi_term_wanted">Write it as</string>
+    <string name="moxhi_term_found">The model writes: %1$s</string>
     <string name="moxhi_credit">Model by DanVP (Hugging Face): MoxhiMT-60, Apache-2.0; ONNX build by yennguyen45, CC BY 4.0.</string>
     <string name="moxhi_model">Translation model</string>
     <string name="moxhi_model_60" translatable="false">MoxhiMT-60</string>
     <string name="moxhi_model_30" translatable="false">MoxhiMT-30</string>
     <string name="moxhi_model_hachimi" translatable="false">HachimiMT-30</string>
     <string name="moxhi_model_hachimi60" translatable="false">HachimiMT-60-QT</string>
-    <string name="moxhi_model_60_detail">Newer, stronger on xianxia terms. Downloads about 87 MB.</string>
-    <string name="moxhi_model_30_detail">The original smaller model. Downloads about 234 MB.</string>
-    <string name="moxhi_model_hachimi_detail">The fastest, smallest model, another writing style. Downloads about 57 MB.</string>
-    <string name="moxhi_model_hachimi60_detail">Community favourite for web novels, paragraph level. Downloads about 150 MB.</string>
+    <string name="moxhi_model_60_detail">Newest and the quickest here: about 2 s a sentence on a Galaxy S21. Downloads about 87 MB.</string>
+    <string name="moxhi_model_30_detail">The original model in full precision, and the slowest: about 4.3 s a sentence on a Galaxy S21. Downloads about 234 MB.</string>
+    <string name="moxhi_model_hachimi_detail">The smallest, another writing style: about 3.2 s a sentence on a Galaxy S21. Downloads about 57 MB.</string>
+    <string name="moxhi_model_hachimi60_detail">Community favourite for web novels, paragraph level: about 2.9 s a sentence on a Galaxy S21. Downloads about 150 MB.</string>
     <string name="moxhi_simplify">Show traditional Chinese books in simplified characters</string>
     <string name="moxhi_simplify_detail">Applies when a Chinese book is opened. The book file itself is not changed.</string>
     <string name="moxhi_italic">Italicize dialogue on translated pages</string>

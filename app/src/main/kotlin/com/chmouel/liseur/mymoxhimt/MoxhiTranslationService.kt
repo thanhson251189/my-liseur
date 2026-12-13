@@ -74,14 +74,40 @@ internal class MoxhiTranslationService(
 
     // The running set's own fingerprint, plus the decoding methods: a
     // newer model, a different set, or a decoding change gets a new
-    // identity, so sentences are not served from the old cache.
+    // identity, so sentences are not served from the old cache. The reader's
+    // terms join it for the same reason: a sentence saved before a term existed
+    // was answered without it.
     override fun model(s: AppSettings): String? {
         val set = selected.value
         val suffix = if (set.gen > 1) "-g${set.gen}" else ""
+        // Turning the window on changes what the model answers, so it changes the cache too.
+        val window = if (preferences.contextWindow.value) "-ctx1" else ""
+        val revision = preferences.termsRevision.value
+        val terms = if (revision > 0) "-gl$revision" else ""
         return stores.getValue(set).storedVersion(MoxhiModelFiles.encoderOf(set))
             ?.sha256?.take(12)
-            ?.let { "$it-${set.name}-beam${set.beamWidth}$suffix" }
+            ?.let { "$it-${set.name}-beam${set.beamWidth}$suffix$window$terms" }
     }
+
+    /**
+     * Adds [source] to the reader's terms, recording what the running model answers
+     * for the bare word as the rendering to look for. That is why the term costs one
+     * model run to add: the replacement then swaps a form the model really writes,
+     * never a form the app imagined it would.
+     */
+    suspend fun learnTerm(source: String, wanted: String) {
+        val word = source.trim()
+        val form = wanted.trim()
+        if (word.isEmpty() || form.isEmpty()) return
+        val found = runCatching { translateWith(selected.value, word) }.getOrNull().orEmpty().trim()
+        preferences.addTerm(MoxhiTerm(word, found, form))
+    }
+
+    /**
+     * With the fork's switch on, the sentences before a passage go into the
+     * model with it, so upstream gathers that window and keeps its cache by it.
+     */
+    override fun usesContext(s: AppSettings) = preferences.contextWindow.value
 
     override suspend fun targets(source: String?): Map<String, PairState>? {
         if (source != null && !TranslationLanguages.same(source, SOURCE)) return emptyMap()
@@ -104,7 +130,13 @@ internal class MoxhiTranslationService(
         if (!TranslationLanguages.same(target, TARGET)) throw TranslationError.Unsupported()
         if (!stores.getValue(selected.value).isDownloaded()) throw TranslationError.NotDownloaded()
         val output = try {
-            inference.withLock { withContext(Dispatchers.IO) { translator().translate(passage) } }
+            inference.withLock {
+                withContext(Dispatchers.IO) {
+                    // The window arrives only while the fork's switch is on; upstream
+                    // already answers OFF (null) when its own context setting is off.
+                    translator().translate(passage, context.takeIf { preferences.contextWindow.value })
+                }
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Throwable) {
@@ -112,7 +144,18 @@ internal class MoxhiTranslationService(
             // failure escaping as a bare exception takes the reader down with it.
             throw moxhiFailure(error)
         }
-        return output.trim().ifEmpty { throw TranslationError.Empty() }
+        val polished = MoxhiPolish.repair(passage, output)
+        if (polished != output) {
+            // Counted, never quoted: how often the repair fires is the evidence that
+            // it is worth keeping; the sentence itself is the reader's book.
+            android.util.Log.d("moxhi-polish", "repaired")
+        }
+        val kept = MoxhiGlossary.apply(passage, polished, preferences.terms.value)
+        if (kept != polished) {
+            // Counted, never quoted: how often a term fires, not what the book says.
+            android.util.Log.d("moxhi-glossary", "applied")
+        }
+        return kept.ifEmpty { throw TranslationError.Empty() }
     }
 
     /** The sets whole on this phone, in picker order; comparing is worth it with two or more. */
@@ -120,22 +163,23 @@ internal class MoxhiTranslationService(
 
     /**
      * [passage] translated by [set] without disturbing the running choice: the
-     * comparison asks every downloaded set the same passage. A set's own session
+     * comparison asks every downloaded set the same passage, and the speed test
+     * asks it again with [context] in front to time the window. A set's own session
      * is the held one; any other opens for the call and closes again, and every
      * run holds [inference], so the phone never works two model sessions at once.
      * Throws [TranslationError].
      */
-    suspend fun translateWith(set: MoxhiModelSet, passage: String): String {
+    suspend fun translateWith(set: MoxhiModelSet, passage: String, context: String? = null): String {
         if (!stores.getValue(set).isDownloaded()) throw TranslationError.NotDownloaded()
         val output = try {
             inference.withLock {
                 withContext(Dispatchers.IO) {
                     if (set == selected.value) {
-                        translator().translate(passage)
+                        translator().translate(passage, context)
                     } else {
                         val opened = openTranslator(set)
                         try {
-                            opened.translate(passage)
+                            opened.translate(passage, context)
                         } finally {
                             runCatching { opened.close() }
                         }
@@ -147,7 +191,18 @@ internal class MoxhiTranslationService(
         } catch (error: Throwable) {
             throw moxhiFailure(error)
         }
-        return output.trim().ifEmpty { throw TranslationError.Empty() }
+        val polished = MoxhiPolish.repair(passage, output)
+        if (polished != output) {
+            // Counted, never quoted: how often the repair fires is the evidence that
+            // it is worth keeping; the sentence itself is the reader's book.
+            android.util.Log.d("moxhi-polish", "repaired")
+        }
+        val kept = MoxhiGlossary.apply(passage, polished, preferences.terms.value)
+        if (kept != polished) {
+            // Counted, never quoted: how often a term fires, not what the book says.
+            android.util.Log.d("moxhi-glossary", "applied")
+        }
+        return kept.ifEmpty { throw TranslationError.Empty() }
     }
 
     /**
@@ -174,12 +229,14 @@ internal class MoxhiTranslationService(
         refresh()
     }
 
-    /** Whether the chosen set's repo has moved on since the download on this phone. */
-    suspend fun updateAvailable(): Boolean {
-        val store = stores.getValue(selected.value)
-        if (!store.isDownloaded()) return false
-        return MoxhiModelFiles.filesFor(selected.value).any { store.needsDownload(it) }
-    }
+    /**
+     * Whether the repo of the chosen set holds a newer model than the commit
+     * this fork pinned, or null when the repo cannot be asked. The pinned
+     * bytes never change under the app, so this is a notice, not an offer:
+     * a new commit runs the author's sample sentence first, then ships in
+     * an app update.
+     */
+    suspend fun updateAvailable(): Boolean? = stores.getValue(selected.value).repoDrift()
 
     /** Takes the chosen set's files off this phone. Call off the main thread: it deletes and closes. */
     suspend fun deleteModel() {
@@ -242,6 +299,7 @@ internal class MoxhiTranslationService(
             config = config,
             keepIds = keepIds,
             beamWidth = set.beamWidth,
+            setLabel = set.name,
         )
     }
 

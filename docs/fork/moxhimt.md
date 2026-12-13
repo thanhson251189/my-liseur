@@ -40,23 +40,47 @@ File: `MoxhiModelFiles.kt` (khai báo) và `MoxhiModelStore.kt` (tải về).
   QT không kèm `tokenizer.json` — nên danh sách file của HACHIMI60 lấy
   `tokenizer.json` từ repo moxhimt-60-web, bốn file còn lại từ `fp16/` của
   repo mình, gồm cả `trim_meta.json`.
-- Mỗi bộ 4–5 file theo link `/resolve/main/` (không khóa cứng bản cũ):
-  `config.json`, `tokenizer.json`, hai đồ thị ONNX, và riêng HACHIMI60 thêm
-  `trim_meta.json` (bảng ánh xạ từ vựng cắt) — tên file khác nhau giữa các
-  bộ nên code gọi theo VAI TRÒ (`encoderOf`/`decoderOf`), không gọi tên chữ.
+- Mỗi bộ 4–5 file, lấy ở **commit đã chốt** (`MoxhiModelSet.revision`) chứ không
+  theo nhánh `main`: `config.json`, `tokenizer.json`, hai đồ thị ONNX, và riêng
+  HACHIMI60 thêm `trim_meta.json` (bảng ánh xạ từ vựng cắt) — tên file khác nhau
+  giữa các bộ nên code gọi theo VAI TRÒ (`encoderOf`/`decoderOf`), không gọi tên
+  chữ. Mỗi file còn mang `sha256` + `size` của bản đã kiểm (12/2026):
+
+  | Bộ | Repo | Commit chốt |
+  |---|---|---|
+  | MOXHI60 | `yennguyen45/moxhimt-60-web` | `907cfd51a52aaaac6323fa8bd749aeb00020c2f3` |
+  | MOXHI30 | `DanVP/MoxhiMT-30-onnx` | `d075b5cf2fbde5a458577bcb7eb16878456374ba` |
+  | HACHIMI30 | `DanVP/HachimiMT-30-zh-vi-onnx` | `119842e40220585a54f943ca494ddfc89edf0df5` |
+  | HACHIMI60 | `DungxND/HachimiMT-60-QT-ONNX` | `aeffd97762af7268082d88b58995929b7375d08d` |
+
+  SHA của đồ thị ONNX lấy từ `lfs.oid` mà Hugging Face báo về cho file; SHA của
+  `config.json`/`tokenizer.json`/`trim_meta.json` (file git thường) thì tự tải về
+  và tính. Đã đối chiếu: cả 17 file `.meta` trên máy thật khớp bảng này từng chữ,
+  nên người dùng cũ **không phải tải lại** sau khi nâng cấp app.
 - Nơi lưu: `noBackupFilesDir/mymoxhimt/<model-60|model-30|model-hachimi30|model-hachimi60>/`
-  (không vào sao lưu). Mỗi file tải xong có 1 file `.meta` ghi etag, kích
-  thước, SHA-256 lúc tải. Hai dọn đường mòn một lần lúc mở app: thư mục
-  `fp32` cũ bị xóa, thư mục `model` cũ (bản 60 đơn bộ) được đổi tên thành
-  `model-60`.
+  (không vào sao lưu). Mỗi file tải xong có 1 file `.meta` ghi kích thước và
+  SHA-256 lúc tải (bản app cũ còn ghi `etag` — parser bỏ qua dòng lạ nên đọc
+  được cả record cũ). Hai dọn đường mòn một lần lúc mở app: thư mục `fp32` cũ bị
+  xóa, thư mục `model` cũ (bản 60 đơn bộ) được đổi tên thành `model-60`.
 - Cách tải (quan trọng nhất là không bao giờ làm hỏng bản cũ):
   1. Tải từng file vào thư mục tạm `staging/` trước, ghi SHA-256 trong lúc tải.
   2. File nào tải thiếu (lệch kích thước khai báo) thì báo lỗi, dừng ngay.
-  3. Chỉ khi **đủ mọi file** nguyên vẹn mới thay bản cũ (đổi tên file vào chỗ chính,
-     rồi mới ghi `.meta`). Đang tải dở mà mất mạng/hủy thì bản cũ vẫn dùng được.
-- Cách biết repo có mô hình mới: hỏi repo bằng HEAD từng file, so với `.meta`:
-  có etag thì etag quyết định, không có thì so kích thước. Khác là tải lại.
-  Nút "Check for updates" trong cài đặt MoxhiMT dùng đúng cách này.
+  3. **Digest phải khớp chữ ký đã chốt**: lệch thì xóa file tạm và tải lại một
+     lần nữa (CDN hỏng ăn nhiều khả hơn repo đổi); vẫn lệch thì báo
+     `MoxhiChecksumMismatch` — bytes chưa kiểm chứng không bao giờ vào tới thư mục
+     mô hình, và UI nói rõ "không đúng mô hình app được dựng cho" chứ không phải
+     "kiểm tra mạng".
+  4. Chỉ khi **đủ mọi file** nguyên vẹn và khớp mới thay bản cũ (đổi tên file vào
+     chỗ chính, rồi mới ghi `.meta`). Đang tải dở mà mất mạng/hủy thì bản cũ vẫn
+     dùng được.
+- Cách biết repo có mô hình mới: `MoxhiUpdates.drifted` hỏi danh sách file của
+  nhánh `main` (`GET /api/models/<repo>/tree/main?recursive=true`, vài KB), so
+  `lfs.oid` với SHA đã chốt (file LFS) hoặc `size` (file git thường). Khác thì báo
+  "repo có bản mới" — app **không tự tải bản đó**: commit mới phải chạy lại câu mẫu
+  của tác giả (`hack/reproducer/moxhi60check`) rồi mới được chốt vào code, và tới
+  tay người đọc qua bản cập nhật app. Lý do đổi sang GET: `HEAD /resolve/…` của
+  Hugging Face trả 404, nên cách cũ (HEAD từng file, so etag) chưa bao giờ thật sự
+  báo được gì.
 - Link `/resolve/` của Hugging Face trả về chuyển hướng sang CDN nên bộ tải
   phải đi theo chuyển hướng, và không gửi kèm khóa bí mật nào (không cần khóa).
 
@@ -126,6 +150,59 @@ Luồng chạy một câu:
    Đổi tên đầu vào đều lấy từ tên thật trong file mô hình (kiểm tra lúc chạy thử).
 4. Dịch chạy tuần tự, một câu một lúc, trên luồng nền — không chạy song song
    hai lần cùng lúc để khỏi ngốn RAM.
+5. Khi bật công tắc **"Translate with the text before"**
+   (`MoxhiPreferences.contextWindow`, mặc định **TẮT**), câu trước được nối vào
+   đầu nguồn để mô hình đoán đúng chủ ngữ bị tỉnh lược trong chữ Hán:
+   - App gốc đã gom sẵn cửa sổ câu trước: `TranslationService.usesContext` →
+     `SentenceRequests.context` → `TranslationContext.window`. MoxhiMT chỉ cần trả
+     `usesContext = true` là nhận được chuỗi đó, **không phải sửa code gốc**.
+   - `MoxhiOnnxTranslator.jointSource` giữ lại **vài câu cuối vừa chỗ 512 vị trí**
+     (trừ phần câu đang dịch và `MoxhiContext.RESERVE` = 8 mã số). Cắt từ ĐẦU cửa sổ,
+     không cắt từ đuôi: `boundToPositions` giữ N mã số đầu tiên, nối mù là câu cần
+     dịch bị chặt mất đuôi.
+   - Câu trả lời được tách lại bằng `MoxhiContext.sentences` và chỉ lấy **phần cuối**
+     khi số phần khớp đúng số câu đã gửi. Lệch số là mô hình gộp hoặc nuốt câu →
+     **chạy lại riêng câu cần dịch** (thà dịch thiếu mạch còn hơn hiện chữ của câu khác).
+   - Bật công tắc đổi luôn định danh cache (`-ctx1` trong
+     `MoxhiTranslationService.model`) và `ReaderScreen` chạy lại dịch trang, nên
+     không bao giờ thấy lẫn bản dịch có mạch và không mạch.
+   - Giá phải trả: một câu có thể tốn hai lượt chạy khi tách hỏng. Logcat tag
+     **`moxhi-run`** ghi mỗi câu một dòng (`set=… ms=… src=… ctx=… joint=… rssKb=…`),
+     nên tỷ lệ tách hỏng và tốc độ từng bộ đo được ngay, không cần nối gì thêm.
+   - **Đo trên máy thật (12/2026): mặc định vẫn TẮT.** Nút "Speed test" chạy danh sách
+     cố định qua cả bốn bộ trên Samsung SM-G991B (Exynos 2100, Android 15, bản dev
+     0.37.0-dev), trung vị thời gian một câu:
+
+     | Bộ | Một mình (lần 1 / lần 2) | Kèm ngữ cảnh (lần 1 / lần 2) | Câu từ chối tách |
+     |---|---|---|---|
+     | MoxhiMT-60 | 1,97 / 2,00 s | 4,70 / 4,75 s | 7/16 |
+     | MoxhiMT-30 FP32 | 4,38 / 4,25 s | 7,09 / 7,18 s | 11/16 |
+     | HachimiMT-30 | 3,20 / 3,23 s | 5,00 / 5,01 s | 9/16 |
+     | HachimiMT-60-QT | 2,81 / 2,91 s | 4,49 / 4,56 s | 12/16 |
+
+     Hai lần chạy cách nhau 13 phút trên cùng máy, lệch ~3% — đủ ổn để bốn dòng mô tả
+     trong app ghi một con số tròn. (Lần đo trước đó ra số nhỏ hơn hẳn vì danh sách khi ấy
+     mới có 12 câu ngắn; bốn câu dài thêm vào sau này kéo trung vị lên, nên số cũ **không**
+     so được với số mới — đổi danh sách câu là đổi luôn thước.)
+
+     Phép thử quyết định là câu cố tình tỉnh lược chủ ngữ ("沉吟片刻，缓缓开口说道…"
+     đứng sau "叶尘闻言，眉头微微皱起。"): chạy **một mình** ra "Trầm ngâm giây lát,
+     chậm rãi mở lời: …" (đúng, chỉ thiếu chủ ngữ); chạy **kèm câu trước** thì mô hình
+     gộp hai câu và phần đuôi cắt giữa lời trích dẫn. Luật nhận mới (mục dưới) từ chối
+     cái đuôi ấy và dịch lại một mình, nên kết quả cuối cùng vẫn là bản không ngữ cảnh
+     nhưng tốn thêm ~2 giây. Trên họ Marian 60M này, ngữ cảnh **không** sửa được đại từ;
+     nó chỉ làm trang dịch chậm gấp đôi và phí thêm ~1/3 số câu. Muốn thử thì bật, đọc
+     kết quả trên máy của mình rồi tắt.
+   - **Luật nhận đuôi (`MoxhiContext.tail`, 12/2026)**: số phần phải khớp số câu đã gửi,
+     phần đuôi phải có chữ, và phải **kết thúc bằng dấu chấm câu** (kể cả dấu đóng ngoặc).
+     Hai điều sau sinh ra từ chính phép thử trên máy: đuôi "“" trơ trọi và đuôi
+     "…mở lời: “Chuyện" là hai bản dịch hỏng lọt qua luật cũ.
+   - **Đồ thị merged không đánh giá được trên PC.** `ContextProbe.java`
+     (`hack/reproducer/moxhi60check/`) nạp đúng hai đồ thị merged bằng ONNX Runtime
+     desktop 1.32.0 — int8 MoxhiMT-60 cho ra toàn dấu gạch, FP32 MoxhiMT-30 cho câu lặp —
+     trong khi **cùng file đó** chạy trên điện thoại trả đúng câu mẫu của tác giả ("Hắn
+     ngẩng đầu lên, nhìn thấy Kiếm Trủng dưới ánh trăng."). Mọi kết luận về cách đồ thị
+     merged lượng tử hóa vì thế chỉ lấy từ máy thật.
 
 ## 4. Beam search: cách chọn câu dịch hay nhất
 
@@ -163,7 +240,11 @@ bản FP32 của MoxhiMT-30 (~234 MB) mà mô hình lại to mới hơn.
 Định danh cache: `MoxhiTranslationService.model()` trả dấu vân SHA-256 của
 file encoder thuộc **bộ đang chọn**, kèm nhãn bộ (`MOXHI60`/`MOXHI30`/
 `HACHIMI30`/`HACHIMI60`), số beam (`-beam4`) và nhãn thế hệ giải mã
-(`-gN`, chỉ ghi khi N > 1 — `HACHIMI60` đang ở `-g2` vì lỗi keep_ids). Đổi
+(`-gN`, chỉ ghi khi N > 1 — cả bốn bộ lên `-g2`, riêng `HACHIMI60` `-g3`:
+bump 12/2026 vì câu trả lời giờ qua `MoxhiPolish` sửa dấu câu, bản cache cũ mang
+dấu câu hỏng không được quay lại). Ngoài ra `-ctx1` khi bật cửa sổ ngữ cảnh và
+`-gl{revision}` mỗi lần người đọc thêm/xóa thuật ngữ (`MoxhiPreferences.termsRevision`).
+Đổi
 bộ, đổi mô hình trong repo, hay đổi cách giải mã đều đổi định danh — bản
 dịch cache cũ (kể cả bản dịch sai thời bug) không bị lấy lại nhầm.
 
@@ -191,7 +272,10 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
 - Hàng cài đặt của MoxhiMT gồm: hàng chọn mô hình (**nút thả** danh sách —
   4 tên không xếp nổi thành hàng nút song song, nhất là sau khi dịch), kèm
   dòng mô tả bộ đang chọn (dung lượng, đặc điểm), trạng thái tải, nút
-  tải/xóa, tiến độ theo MB, nút kiểm tra cập nhật, và 3 công tắc ở mục 6–7.
+  tải/xóa, tiến độ theo MB, nút kiểm tra cập nhật, nút **Speed test** (đo ms/câu và MB
+  trên chính máy này, số liệu cho bảng mô tả ở mục 3), mục **Terms to keep consistent**
+  (bảng thuật ngữ của người đọc, xem cuối mục 5), và 4 công tắc ở mục 6–7 cùng
+  **cửa sổ ngữ cảnh** (mục 3.5, mặc định tắt).
   Dòng cuối ghi công: DanVP (MoxhiMT, Apache-2.0), ngocdang83 (HachimiMT,
   CC-BY-4.0), yennguyen45 + DungxND (các bản xuất ONNX). Mỗi bộ mô hình tải
   vào thư mục riêng (`model-60`, `model-30`, `model-hachimi30`,
@@ -215,6 +299,63 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
   cả đi qua `inference` nên không bao giờ hai phiên chạy song song. Kết quả
   hiển thị từng bộ (tên + chữ "In use" cho bộ đang chạy + bản dịch nghiêng
   thoại + nút chép), lỗi thì ghi một dòng, không văng gì thêm.
+
+### Sửa dấu câu sau dịch (`MoxhiPolish.kt`, 12/2026)
+
+Đo trên máy thật (bốn bộ × mười sáu câu, xem mục 3) cho thấy mô hình dịch câu dài
+**đúng và không lặp**, nhưng khoảng **một câu trên năm** về với dấu câu hỏng. Ba dạng,
+sửa hết bằng luật cơ học, không thêm/bớt/chữ nào:
+
+| Hỏng | Ví dụ mô hình trả ra | Sửa thành |
+|---|---|---|
+| Ngoặc thẳng `"…"` (sách dùng `“…”`) | `nói: "Việc này cần bàn."` | `nói: “Việc này cần bàn.”` |
+| Thiếu dấu kết thúc | `…gió cũng không dám thổi nữa` | `…gió cũng không dám thổi nữa.` |
+| Mở ngoặc rồi quên nói gì | `…chậm rãi mở lời: “` | `…chậm rãi mở lời:` |
+
+- Dấu thêm vào **lấy theo câu gốc tiếng Trung**: gốc kết `？` thì thêm `?`, `！` thì
+  `!`, `。` thì `.`; gốc không có dấu kết thì **không thêm** (đừng bịa dấu chấm cho một
+  dòng bỏ lửng). Dấu đặt **bên trong** ngoặc đóng: `Nói: “X.”`.
+- Câu cụt giữa thì vẫn để nguyên chỗ cụt: đó là giới hạn của mô hình, app không được
+  viết thêm chữ vào.
+- Gọi ở `MoxhiTranslationService.translate()` **và** `translateWith()` (khung So sánh
+  mô hình + Speed test cũng thấy bản đã sửa). Vì câu lưu cache đổi hình thức nên cả bốn
+  bộ bump `gen` — xem mục 4.
+- Đo lại trên máy sau khi sửa: **0/64** câu còn ngoặc thẳng hoặc thiếu dấu kết thúc.
+  Mỗi lần sửa, app ghi một dòng `moxhi-polish: repaired` (chỉ đếm, **không** ghi chữ của
+  sách) nên tỷ lệ này kiểm tra lại được bất cứ lúc nào bằng `make dev-logcat`.
+- Ăn theo: `MoxhiDialogueText` tìm cặp ngoặc `“…”` để in nghiêng lời thoại — ngoặc thẳng
+  và ngoặc hở chính là lý do vài câu thoại không được nghiêng. Sửa dấu câu làm tính năng
+  nghiêng chạy đúng thường hơn.
+
+### Bảng thuật ngữ của người đọc (`MoxhiGlossary.kt`, 12/2026)
+
+Mô hình 60M dịch từng câu độc lập, nên một nhân vật trang 10 là "Diệp Trần" mà trang
+300 lại là "trần Diệp", và một thuật ngữ như 剑冢 khi thì ra âm Hán Việt khi thì ra
+nghĩa đen. Không cách nào bảo mô hình điều đó, nên app giữ bảng từ điển riêng của
+người đọc và vá sau khi dịch.
+
+- **Mỗi mục ba chữ**: `source` (từ trong sách), `found` (dạng mô hình hay viết ra),
+  `wanted` (dạng người đọc muốn). `found` **không do app đoán**: khi thêm từ, app hỏi
+  chính mô hình một lượt (`learnTerm` → `translateWith(selected, word)`) và ghi lại câu
+  trả lời. Vì thế lệnh swap nhắm vào chữ mô hình thật sự viết, không phải chữ app tưởng.
+- **Hai dạng bị thay, không phải một** — đây là bài học từ máy thật (12/2026): từ
+  "iPhone" hỏi riêng thì mô hình trả `iPhonee`, nhưng nhúng trong câu thì nó viết
+  nguyên `iPhone`. Chỉ tin `found` thì luật không bắn (đo được: 0 lần áp dụng). Nên
+  `apply` swap cả `found` **lẫn** `source`, dài hơn xét trước.
+- **Điều kiện an toàn**: chỉ áp dụng cho câu mà **bản gốc có chứa** `source`; bản dịch
+  không có từ đó thì không đụng gì cả. Quét một lượt từ trái sang, thay xong không đọc
+  lại vùng đã thay, nên thuật ngữ này không thể phá text do thuật ngữ khác vừa sinh.
+- `found` ngắn hơn 2 ký tự bị bỏ (một âm tiết rất dễ là chữ thường tình cờ trùng);
+  `source` thì luôn được xét, vì chữ Hán còn sót trong bản tiếng Việt nghĩa là mô hình
+  chưa dịch nổi từ đó — vá lại là đúng.
+- **Đổi danh mục là đổi cache**: `model()` gắn thêm `-gl{revision}`, bộ đếm tăng mỗi lần
+  thêm/xóa; câu lưu trước khi có thuật ngữ đã được trả lời *không có* thuật ngữ nên phải
+  dịch lại. `ReaderScreen` (fork hook) cũng theo dõi `termsRevision` để dịch lại trang
+  đang đọc ngay.
+- Lưu trong `SharedPreferences` "mymoxhimt" key `terms` (mảng JSON), **không** đi vào sao
+  lưu/đồng bộ settings — đây là dữ liệu của fork, bản gốc không cần biết.
+- Chưa làm (và nên làm sau): tự phát hiện tên riêng từ sách rồi gợi ý, áp theo từng
+  quyển thay vì toàn cục, và cho phép nhập danh sách từ file.
 
 ## 6. Hiện thị song ngữ và in nghiêng hội thoại
 
@@ -379,6 +520,28 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
   chương. Đã sửa thành tra map một lượt (kèm test hồi quy 12.000 chương
   trong `ChapterMapTest`). Đây là lỗi code gốc (`companion/ChapterMap.kt`),
   ghi vào bảng chỗ nối của MY_CHANGES.md.
+- **Chữ ký mô hình (12/2026)**: 17 file `.meta` trên máy thật (SM-G991B, cả bốn
+  bộ đã tải) đối từng chữ với bảng chốt trong `MoxhiModelFiles` — khớp hết, nên
+  nâng cấp app không buộc ai tải lại. URL theo commit (`/resolve/<40 ký tự>/`) đã
+  gọi thật và trả đúng kích thước đã ghi. Cũng đo ra `HEAD /resolve/…` của
+  Hugging Face trả **404**: cách "Check for updates" cũ vì thế chưa từng báo được
+  gì, nay chuyển sang `GET /api/models/<repo>/tree/main`.
+- **Bảng thuật ngữ (12/2026)**: thêm mục iPhone qua Cài đặt trên máy thật — hàng hiển thị
+  "smartphone ← iPhone" kèm "The model writes: iPhonee" (một lượt mô hình chạy để học dạng
+  của nó). Chạy Speed test: lần đầu **0** câu áp dụng vì trong câu mô hình viết nguyên
+  "iPhone" chứ không phải "iPhonee"; sau khi cho swap cả dạng gốc, log báo **2** lần áp
+  dụng và câu trả lời ghi "Hắn lấy ra smartphone chụp một tấm ảnh…". Thuật ngữ thử nghiệm
+  đã xóa khỏi máy sau khi đo.
+- **Sửa dấu câu (12/2026)**: chạy Speed test với danh sách 16 câu (bốn bộ × 16 câu ×
+  hai lượt = 128 lần chạy), `moxhi-polish` báo **27 lần sửa** — khoảng một câu trên năm.
+  Chạy lại luật sửa lên chính 64 câu trả lời đã log: **0/64** còn ngoặc thẳng `"` hoặc
+  thiếu dấu kết thúc. Số này đếm lại được bằng `make dev-logcat` sau này.
+- **Đo tốc độ trên máy thật (12/2026)**: chạy nút Speed test trên SM-G991B với cả bốn
+  bộ đã tải, hai lần — số ở mục 3; bảng `MoxhiBenchmark.MEASURED` giữ số của lần chạy
+  mát hơn và test `every set carries its measured speed` bắt buộc bộ mới cũng phải có
+  số. Lần đo bác hai chỗ mô tả cũ sai: HachimiMT-30 **không** nhanh nhất (chậm hơn
+  MoxhiMT-60 ~1,7×) và MoxhiMT-60 mới là bộ nhanh nhất, nên cả bốn line mô tả viết lại
+  theo số đo, kèm tên máy tham chiếu và khoảng lệch giữa hai lần chạy.
 - **Crash bản release khi chạy mô hình (12/2026)**: R8 full mode cắt các
   constructor/method của `ai.onnxruntime` mà chỉ native JNI gọi tới (AAR chỉ
   keep telemetry), bản dev/debug không minify nên không thấy. Đã thêm
@@ -404,16 +567,29 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
   và đồ thị cắt từ vựng bắt buộc map keep_ids chiều ra lẫn chiều vào.
 - Giấy phép: ưu tiên Apache/MIT/CC-BY; mô hình CC-BY-NC chỉ dùng cá nhân —
   ghi credit đúng tác giả cả mô hình lẫn bản xuất.
+- **Chốt bản trước khi chạy (12/2026)**: bộ mới chỉ được nối khi mỗi file có
+  `revision` (commit HEAD của repo lúc đó) + `sha256` + `size` ghi thẳng vào
+  `MoxhiModelFiles.filesFor`, và test `each set is direct repo links` bắt buộc
+  đủ cả ba. App không bao giờ lấy bytes chưa chốt: repo đổi là thành báo
+  "có mô hình mới", không thành mô hình mới trên máy người đọc.
 
 ### Giới hạn còn lại
 
 - File mô hình int8 chỉ ~87 MB (đã đổi từ FP32 ~234 MB sang bản lượng tử
   của MoxhiMT-60, 12/2026).
 - Bản xuất ONNX int8 do người dùng cộng đồng (yennguyen45) duy trì, không
-  phải chính chủ DanVP — nếu repo đó đổi/biến mất, cần tự xuất hoặc tìm bản
-  khác (kiểm tra chữ ký đồ thị bằng `hack/reproducer/moxhi60check`).
+  phải chính chủ DanVP. Chữ ký đã chốt nên repo có bị sửa cũng **không** đổi
+  được mô hình trên máy người đọc; vẫn còn hai việc khi repo đổi/biến mất:
+  hết đường lấy lại file (cần tự xuất hoặc tìm bản khác — kiểm chữ ký đồ thị
+  bằng `hack/reproducer/moxhi60check`) và bản mới phải chờ bản cập nhật app.
+- File hỏng do bit-rot trên bộ nhớ điện thoại chỉ lộ ra khi ONNX chịu nạp
+  hoặc khi bấm tải lại: `.meta` được tin theo, app không tự băm lại ~87 MB.
 - Mô hình 60M trần vẫn có giới hạn: câu dài có thể lặp/trôi nghĩa, tên riêng
   và từ hiếm hay sai; dịch theo câu nên mất mạch nối (đại từ dễ đoán sai).
+- **Mạch giữa các câu chưa cải thiện được bằng cửa sổ ngữ cảnh** (đo 12/2026,
+  mục 3.5): họ Marian này không nhận câu trước làm ngữ cảnh — bật công tắc chỉ
+  thêm ~2 giây/câu. Hướng đáng thử tiếp thay nó là bảng thuật ngữ tên riêng
+  (glossary) giữ nhất quán giữa các câu, không phải nối câu vào đồ thị.
 - Chuyển phồn thể mới đổi theo từng chữ, chưa đổi theo cụm từ.
 - Giấy phép: mô hình gốc Apache-2.0 (giữ NOTICE của tác giả khi phân phối),
   bản xuất ONNX CC-BY-4.0 — thoáng hơn hẳn CC BY-NC trước đây.
@@ -437,7 +613,8 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 File mới hoàn toàn của tính năng này (xóa thư mục là gỡ hết):
 `app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/` gồm `MoxhiModelFiles`,
 `MoxhiModelStore`, `MoxhiTokenizer`, `MoxhiConfig`, `MoxhiOnnxTranslator`,
-`MoxhiBeamSearch`, `MoxhiTranslationService`, `MoxhiSettingsRows`,
+`MoxhiBeamSearch`, `MoxhiContext`, `MoxhiPolish`, `MoxhiGlossary`, `MoxhiBenchmark`,
+`MoxhiTranslationService`, `MoxhiSettingsRows`,
 `MoxhiPreferences`, `MoxhiDialogueText`, `MoxhiCompare.kt`,
 `MoxhiTextConverter`, `MoxhiSimplifiedContainer`; thư mục test
 `app/src/test/.../mymoxhimt/`; và `app/src/main/assets/mymoxhimt/trad_simp.txt`.

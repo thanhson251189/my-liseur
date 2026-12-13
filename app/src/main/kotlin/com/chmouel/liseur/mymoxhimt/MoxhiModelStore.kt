@@ -19,8 +19,8 @@ import okhttp3.Request
  * this fork's folder reads or writes here yet.
  *
  * Downloads land in a staging folder and replace the old set only when
- * every file arrived whole, so an interrupted update keeps the previous
- * model set intact and usable.
+ * every file arrived whole and matched its pin, so an interrupted update
+ * keeps the previous model set intact and usable.
  */
 internal class MoxhiModelStore(
     context: Context,
@@ -56,10 +56,15 @@ internal class MoxhiModelStore(
         return MoxhiDownloadedVersion.parse(runCatching { meta.readText() }.getOrNull() ?: return null)
     }
 
-    /** A present file with no readable record of its download does not count. */
+    /**
+     * Whether this phone holds exactly the pinned file: the record written
+     * when it was fetched names the expected digest, and the bytes there
+     * now are the expected length. A truncated, rotated or pre-pinning
+     * copy reads as missing and gets fetched again.
+     */
     fun isDownloaded(modelFile: MoxhiModelFile): Boolean {
         val file = file(modelFile)
-        return file.isFile && file.length() > 0 && storedVersion(modelFile) != null
+        return file.isFile && modelFile.isWhole(storedVersion(modelFile), file.length())
     }
 
     fun isDownloaded(): Boolean = files.all(::isDownloaded)
@@ -70,40 +75,41 @@ internal class MoxhiModelStore(
         root.deleteRecursively()
     }
 
-    /** The repo's current version of [modelFile], or null when it cannot be asked. */
-    suspend fun checkRemote(modelFile: MoxhiModelFile): MoxhiRemoteVersion? =
-        withContext(Dispatchers.IO) {
-            val request = Request.Builder().head().url(modelFile.url).build()
-            try {
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    MoxhiRemoteVersion(
-                        etag = response.header("ETag"),
-                        size = response.header("Content-Length")?.toLongOrNull() ?: -1L,
-                    )
-                }
-            } catch (_: IOException) {
-                null
-            }
-        }
-
     /**
-     * Whether [modelFile] should be fetched again: missing, or the repo
-     * has moved on since it was downloaded. When the repo cannot be
-     * asked, an existing download is kept as is.
+     * Whether the repo's `main` has moved past the commit these files are
+     * pinned to, or null when it cannot be asked. Only this fork's pin
+     * runs: a newer model reaches phones through a code change that re-ran
+     * the author's sample sentence against it. Files borrowed from another
+     * set are not asked about, since that set reports them itself.
      */
-    suspend fun needsDownload(modelFile: MoxhiModelFile): Boolean {
-        if (!isDownloaded(modelFile)) return true
-        val stored = storedVersion(modelFile) ?: return true
-        val remote = checkRemote(modelFile) ?: return false
-        return !stored.matches(remote)
+    suspend fun repoDrift(): Boolean? = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(MoxhiUpdates.treeUrl(set.repo)).build()
+        try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val source = response.body.source()
+                // A list larger than the cap is not read; guessing from it is worse than saying nothing.
+                if (source.request(TREE_BYTES + 1L)) return@use null
+                MoxhiUpdates.drifted(source.buffer.readUtf8(), files.filter { it.repo == set.repo })
+            }
+        } catch (_: IOException) {
+            null
+        }
     }
 
     /**
-     * Fetches every file that is missing or stale, reporting
-     * [onProgress] with the bytes of the file in flight. Throws
-     * [IOException] (or [CancellationException]) without touching the
-     * files already on disk.
+     * Whether [modelFile] must be fetched again: not on disk, or no longer
+     * the pinned bytes. The repo is never asked, so this is cheap and
+     * works with no connection.
+     */
+    fun needsDownload(modelFile: MoxhiModelFile): Boolean = !isDownloaded(modelFile)
+
+    /**
+     * Fetches every file the phone does not already hold as the pinned
+     * bytes, reporting [onProgress] with the bytes of the file in flight.
+     * Throws [MoxhiChecksumMismatch] when a file will not match its pin,
+     * or [IOException] (or [CancellationException]) for anything else,
+     * without touching the files already on disk.
      */
     suspend fun downloadMissing(
         onProgress: (modelFile: MoxhiModelFile, fileBytes: Long, fileTotal: Long) -> Unit = { _, _, _ -> },
@@ -135,6 +141,10 @@ internal class MoxhiModelStore(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (mismatch: MoxhiChecksumMismatch) {
+                // The repo did not give back the bytes this fork verified:
+                // said plainly, since "check your connection" would mislead.
+                throw mismatch
             } catch (_: IOException) {
                 throw IOException("Downloading ${set.repo} failed")
             } finally {
@@ -143,7 +153,30 @@ internal class MoxhiModelStore(
         }
     }
 
+    /**
+     * [modelFile] in [target], its digest taken as the bytes arrive. A
+     * transfer whose length or digest does not match the pin is deleted and
+     * tried once more — a bad CDN edge is likelier than a changed repo —
+     * and only then reported, so unverified bytes never reach a model run.
+     */
     private suspend fun downloadTo(
+        modelFile: MoxhiModelFile,
+        target: File,
+        onProgress: (MoxhiModelFile, Long, Long) -> Unit,
+    ): MoxhiDownloadedVersion {
+        var failure: IOException? = null
+        for (attempt in 1..2) {
+            try {
+                return verify(modelFile, fetch(modelFile, target, onProgress))
+            } catch (e: IOException) {
+                target.delete()
+                if (e is MoxhiChecksumMismatch || attempt == 2) failure = e
+            }
+        }
+        throw failure ?: IOException("Downloading ${modelFile.path} failed")
+    }
+
+    private suspend fun fetch(
         modelFile: MoxhiModelFile,
         target: File,
         onProgress: (MoxhiModelFile, Long, Long) -> Unit,
@@ -172,15 +205,19 @@ internal class MoxhiModelStore(
             if (total > 0 && written != total) {
                 throw IOException("Truncated download of ${modelFile.path}")
             }
-            return MoxhiDownloadedVersion(
-                etag = response.header("ETag"),
-                size = written,
-                sha256 = digest.digest().joinToString("") { "%02x".format(it) },
-            )
+            return MoxhiDownloadedVersion(size = written, sha256 = digest.digest().joinToString("") { "%02x".format(it) })
         }
     }
 
+    private fun verify(modelFile: MoxhiModelFile, version: MoxhiDownloadedVersion): MoxhiDownloadedVersion {
+        if (version.sha256 != modelFile.sha256 || version.size != modelFile.size) throw MoxhiChecksumMismatch(modelFile)
+        return version
+    }
+
     companion object {
+        // A repo's file list is a few kilobytes; more than this is not it.
+        private const val TREE_BYTES = 512L * 1024
+
         // Redirects stay on: the repo's /resolve/ links answer with a
         // redirect to its CDN. No secret is sent, so following it is safe.
         // No call timeout: a 116 MB file on a slow link may take a while,

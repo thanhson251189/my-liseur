@@ -14,6 +14,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,8 +60,10 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
     val bilingual by service.bilingual.collectAsState()
     val simplifyReading by service.preferences.simplifyReading.collectAsState()
     val italicDialogue by service.preferences.italicDialogue.collectAsState()
+    val contextWindow by service.preferences.contextWindow.collectAsState()
     val scope = rememberCoroutineScope()
     var updateState by remember(set) { mutableStateOf<Boolean?>(null) }
+    var benchmarking by remember(set) { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         // Fork-only model picker: which downloadable set translates now.
         // A dropdown rather than a segmented row: four brand names do not
@@ -140,6 +143,11 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                     Text(stringResource(R.string.moxhi_delete))
                 }
             }
+            // Its own row: three buttons side by side do not survive translated
+            // labels at a large font scale.
+            TextButton(onClick = { benchmarking = true }) {
+                Text(stringResource(R.string.moxhi_benchmark))
+            }
             when (updateState) {
                 true -> Text(
                     stringResource(R.string.moxhi_update_available),
@@ -152,6 +160,9 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 null -> Unit
+            }
+            if (benchmarking) {
+                MoxhiBenchmarkDialog(service) { benchmarking = false }
             }
         }
         ListItem(
@@ -187,6 +198,18 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.moxhi_context)) },
+            supportingContent = { Text(stringResource(R.string.moxhi_context_detail)) },
+            trailingContent = {
+                Switch(
+                    checked = contextWindow,
+                    onCheckedChange = { service.preferences.setContextWindow(it) },
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+        MoxhiTermsSection(service)
         Text(
             text = stringResource(R.string.moxhi_credit),
             style = MaterialTheme.typography.bodySmall,
@@ -218,12 +241,17 @@ internal fun MoxhiDownloadDialog(service: MoxhiTranslationService, onReady: () -
     )
 }
 
-/** One download run for the chosen model set: a button, then progress in MB. [onDownloaded] fires once, when the set is whole. */
+/**
+ * One download run for the chosen model set: a button, then progress in MB.
+ * [onDownloaded] fires once, when the set is whole. A file that will not
+ * match its pin is reported apart from a network failure: the second says
+ * try again, the first says the repo is not what this app was built for.
+ */
 @Composable
 private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(MoxhiDownloadOutcome.None) }
     var downloadedMb by remember { mutableLongStateOf(0L) }
     var totalMb by remember { mutableLongStateOf(-1L) }
     if (busy) {
@@ -236,7 +264,7 @@ private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded
         Button(
             onClick = {
                 busy = true
-                failed = false
+                failed = MoxhiDownloadOutcome.None
                 scope.launch(Dispatchers.IO) {
                     try {
                         service.downloadModel { downloaded, total ->
@@ -248,9 +276,12 @@ private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded
                     } catch (cancelled: CancellationException) {
                         busy = false
                         throw cancelled
+                    } catch (_: MoxhiChecksumMismatch) {
+                        busy = false
+                        failed = MoxhiDownloadOutcome.Integrity
                     } catch (_: Exception) {
                         busy = false
-                        failed = true
+                        failed = MoxhiDownloadOutcome.Network
                     }
                 }
             },
@@ -258,12 +289,109 @@ private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded
             Text(stringResource(R.string.moxhi_download))
         }
     }
-    if (failed) {
-        Text(
-            text = stringResource(R.string.moxhi_failed),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(top = 4.dp),
+    when (failed) {
+        MoxhiDownloadOutcome.None -> Unit
+        MoxhiDownloadOutcome.Integrity -> MoxhiDownloadError(R.string.moxhi_checksum_failed)
+        MoxhiDownloadOutcome.Network -> MoxhiDownloadError(R.string.moxhi_failed)
+    }
+}
+
+/** How a download run ended: only that it did, never the file or the digest. */
+private enum class MoxhiDownloadOutcome { None, Network, Integrity }
+
+@Composable
+private fun MoxhiDownloadError(text: Int) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+/**
+ * The reader's own term list: a name or a word from the book, and how they want it
+ * written. Adding one costs a single model run — the app asks the model what it
+ * itself writes for that word, so the swap later on targets a form that really
+ * appears in the answers rather than one the app guessed (see [MoxhiGlossary]).
+ */
+@Composable
+private fun MoxhiTermsSection(service: MoxhiTranslationService) {
+    val terms by service.preferences.terms.collectAsState()
+    val scope = rememberCoroutineScope()
+    var adding by remember { mutableStateOf(false) }
+    var source by remember { mutableStateOf("") }
+    var wanted by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    Text(
+        text = stringResource(R.string.moxhi_terms),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Text(
+        text = stringResource(R.string.moxhi_terms_detail),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    terms.forEach { term ->
+        ListItem(
+            headlineContent = { Text("${term.wanted} ← ${term.source}") },
+            supportingContent = term.found.takeIf { it.isNotBlank() && it != term.wanted }
+                ?.let { found -> { Text(stringResource(R.string.moxhi_term_found, found)) } },
+            trailingContent = {
+                TextButton(onClick = { service.preferences.removeTerm(term) }) {
+                    Text(stringResource(R.string.remove))
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+    TextButton(onClick = { adding = true }, enabled = !busy) {
+        Text(stringResource(R.string.moxhi_term_add))
+    }
+    if (adding) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) adding = false },
+            title = { Text(stringResource(R.string.moxhi_term_add)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = source,
+                        onValueChange = { source = it },
+                        label = { Text(stringResource(R.string.moxhi_term_source)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = wanted,
+                        onValueChange = { wanted = it },
+                        label = { Text(stringResource(R.string.moxhi_term_wanted)) },
+                        singleLine = true,
+                        modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
+                    )
+                    if (busy) {
+                        LinearProgressIndicator(modifier = Modifier.padding(top = 8.dp).fillMaxWidth())
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy && source.isNotBlank() && wanted.isNotBlank(),
+                    onClick = {
+                        busy = true
+                        scope.launch(Dispatchers.IO) {
+                            service.learnTerm(source, wanted)
+                            busy = false
+                            adding = false
+                            source = ""
+                            wanted = ""
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

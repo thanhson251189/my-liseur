@@ -20,6 +20,9 @@ internal class MoxhiPreferences(context: Context) {
     private val simplifyReadingState = sharedSimplifyReading(prefs)
     private val italicDialogueState = sharedItalicDialogue(prefs)
     private val modelChoiceState = sharedModelChoice(prefs)
+    private val contextWindowState = sharedContextWindow(prefs)
+    private val termsState = sharedTerms(prefs)
+    private val termsRevisionState = sharedTermsRevision(prefs)
 
     /** Whether the translation sheet shows the original sentence above the translation. */
     val bilingual: StateFlow<Boolean> get() = bilingualState.asStateFlow()
@@ -53,16 +56,56 @@ internal class MoxhiPreferences(context: Context) {
         modelChoiceState.value = value
     }
 
+    /**
+     * Whether the sentences before a passage go into the model with it, so a
+     * dropped Chinese subject gets read right. Off: the model is trained on
+     * single sentence pairs, and a joint source costs a second decode whenever
+     * it refuses to split back apart.
+     */
+    val contextWindow: StateFlow<Boolean> get() = contextWindowState.asStateFlow()
+
+    fun setContextWindow(value: Boolean) {
+        prefs.edit().putBoolean(KEY_CONTEXT_WINDOW, value).apply()
+        contextWindowState.value = value
+    }
+
+    /** The reader's terms, in the order they were added. See [MoxhiGlossary]. */
+    val terms: StateFlow<List<MoxhiTerm>> get() = termsState.asStateFlow()
+
+    /**
+     * Bumped whenever the term list changes, and mixed into the cache identity:
+     * sentences saved before a term was added answered without it, so they have to
+     * be translated again rather than shown beside the new ones.
+     */
+    val termsRevision: StateFlow<Int> get() = termsRevisionState.asStateFlow()
+
+    fun addTerm(term: MoxhiTerm) = saveTerms(termsState.value + term)
+
+    fun removeTerm(term: MoxhiTerm) = saveTerms(termsState.value - term)
+
+    private fun saveTerms(list: List<MoxhiTerm>) {
+        val revision = termsRevisionState.value + 1
+        prefs.edit().putString(KEY_TERMS, MoxhiGlossary.encode(list)).putInt(KEY_TERMS_REVISION, revision).apply()
+        termsState.value = list
+        termsRevisionState.value = revision
+    }
+
     private companion object {
         const val KEY_BILINGUAL = "bilingual"
         const val KEY_SIMPLIFY_READING = "simplify_reading"
         const val KEY_ITALIC_DIALOGUE = "italic_dialogue"
         const val KEY_MODEL_CHOICE = "model_set"
+        const val KEY_CONTEXT_WINDOW = "context_window"
+        const val KEY_TERMS = "terms"
+        const val KEY_TERMS_REVISION = "terms_revision"
 
         private var sharedBilingualState: MutableStateFlow<Boolean>? = null
         private var sharedSimplifyState: MutableStateFlow<Boolean>? = null
         private var sharedItalicState: MutableStateFlow<Boolean>? = null
         private var sharedModelState: MutableStateFlow<MoxhiModelSet>? = null
+        private var sharedContextWindowState: MutableStateFlow<Boolean>? = null
+        private var sharedTermsListState: MutableStateFlow<List<MoxhiTerm>>? = null
+        private var sharedTermsRevisionValue: MutableStateFlow<Int>? = null
 
         @Synchronized
         private fun sharedBilingual(prefs: SharedPreferences): MutableStateFlow<Boolean> =
@@ -85,5 +128,20 @@ internal class MoxhiPreferences(context: Context) {
                 runCatching { MoxhiModelSet.valueOf(prefs.getString(KEY_MODEL_CHOICE, null) ?: "") }
                     .getOrDefault(MoxhiModelSet.MOXHI60),
             ).also { sharedModelState = it }
+
+        @Synchronized
+        private fun sharedContextWindow(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedContextWindowState ?: MutableStateFlow(prefs.getBoolean(KEY_CONTEXT_WINDOW, false))
+                .also { sharedContextWindowState = it }
+
+        @Synchronized
+        private fun sharedTerms(prefs: SharedPreferences): MutableStateFlow<List<MoxhiTerm>> =
+            sharedTermsListState ?: MutableStateFlow(MoxhiGlossary.decode(prefs.getString(KEY_TERMS, "[]") ?: "[]"))
+                .also { sharedTermsListState = it }
+
+        @Synchronized
+        private fun sharedTermsRevision(prefs: SharedPreferences): MutableStateFlow<Int> =
+            sharedTermsRevisionValue ?: MutableStateFlow(prefs.getInt(KEY_TERMS_REVISION, 0))
+                .also { sharedTermsRevisionValue = it }
     }
 }
