@@ -36,6 +36,9 @@ class SentenceTranslations(
     private val cache: PageTranslationCache,
     private val preceding: PrecedingText? = null,
     private val book: (suspend (href: String) -> BookFacts?)? = null,
+    // Fork hook (MY_CHANGES.md): the reader's word rules, applied to every answer the page
+    // shows and the voice speaks; saved translations stay raw, so an edit needs no cache clear.
+    private val correct: (String) -> String = { it },
 ) {
     private val requests = SentenceRequests(translator, preceding, book)
     private data class PageFailure(
@@ -222,10 +225,12 @@ class SentenceTranslations(
             val prepared = requests.prepare(sentence, fallback, identity)
             val cached = cache.get(prepared.key)
             if (translator.answering() != identity) continue
-            cached.translation?.let { return Translated(it, identity) }
+            // Fork hook (MY_CHANGES.md): corrections ride the answer out, never into the cache.
+            cached.translation?.let { return Translated(correct(it), identity) }
             if (cached.refused) throw BoundFailure(identity, TranslationError.Refused())
             val answer = cache.request(identity) { translatedAdmitted(sentence, fallback, identity) }
-            if (answer != null) return answer
+            // Fork hook (MY_CHANGES.md): the fresh answer too, whose cache.put above kept the raw text.
+            if (answer != null) return Translated(correct(answer.text), answer.by)
         }
     }
 

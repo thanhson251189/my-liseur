@@ -56,6 +56,11 @@ android {
         targetSdk = 37
         versionCode = 119
         versionName = "0.37.0"
+        // Fork hook (MY_CHANGES.md): this source build's fork number, bumped
+        // together with versionCode at every fork release (fork.1 predates
+        // the field, so the first build carrying it is fork.2). The
+        // self-updater compares release tags against it.
+        buildConfigField("int", "FORK_BUILD", "2")
     }
 
     signingConfigs {
@@ -165,6 +170,13 @@ android {
     // default language is declared in res/resources.properties.
     androidResources {
         generateLocaleConfig = true
+    }
+
+    // Fork hook (MY_CHANGES.md): the fork ships a partial values-vi (its own
+    // feature strings only), which would otherwise fail lint as thousands of
+    // untranslated upstream strings.
+    lint {
+        disable += "MissingTranslation"
     }
 
     packaging {

@@ -1,0 +1,146 @@
+# textfix — Sửa từ & Dọn rác
+
+## Tên tính năng — trạng thái (đã nối, đã xác nhận trên máy thật 12/2026)
+
+- **Mục đích**: hai việc đọc truyện mạng gây khó chịu:
+  1. **Sửa từ** — gặp từ/câu dịch hoặc chữ trong sách không vừa ý, bôi đen,
+     gõ lại đúng ý mình; lần sau những chữ đó xuất hiện (kể cả trong bản
+     dịch) tự hiện theo ý đã sửa.
+  2. **Xóa rác** — dọn mấy đoạn quảng cáo lặp lại ở mọi chương và mấy
+     chương trùng tên chép lại nhau (bằng chứng thường gặp của EPUB quét
+     từ web: cùng một tên chương lặp liên tục).
+  Quy tắc do người đọc tạo, áp dụng lúc hiển thị; **file EPUB gốc không
+  bao giờ bị sửa**.
+
+- **Cách chạy**:
+
+  ```
+  Mở sách (ReaderViewModel.onCreatePublication / WholeBookPublication)
+    ├─ TextFixFeature.wrap(container …)      → TextFixContainer: mỗi trang HTML
+    │    quét text-node, thay theo quy tắc + bỏ đoạn quảng cáo lặp
+    │    + bỏ dòng tiêu đề chương lặp lại trong trang + sửa tag <p> lồng hỏng
+    │    (hộp "This page contains the following errors" của WebView biến mất)
+    └─ TextFixFeature.cleanManifest(…)       → mục lục/spine: chương trùng tên
+         nội dung giống hệt → ẩn khỏi mục lục VÀ bỏ khỏi readingOrder
+         trùng tên nhưng chữ khác (converter cắt chương) → chỉ ẩn khỏi mục lục,
+         vẫn đọc đủ từng mảnh
+
+  Dịch trang (SentenceTranslations.translated)
+    └─ tham số correct: sửa bản dịch SAU khi tra cache — cache luôn giữ
+       bản thô, đổi quy tắc không phải xóa cache; áp cả trang lẫn giọng đọc
+  ```
+
+  Quy tắc lưu Room DB riêng `mytextfix.db` (không đụng `LiseurDatabase`);
+  công tắc ở `SharedPreferences` riêng `mytextfix`.
+
+- **File mới** (tất cả trong `app/src/main/kotlin/com/chmouel/liseur/mytextfix/`):
+
+  | File | Việc |
+  |---|---|
+  | `TextFixData.kt` | entity `TextFixRule` + DAO + DB Room riêng `mytextfix.db` |
+  | `TextFixStore.kt` | kho dùng chung một tiến trình (`TextFix.get`): rules flow, revision, CRUD, `correctTranslation` |
+  | `TextFixPreferences.kt` | 4 công tắc: sửa chữ sách gốc / sửa bản dịch / dọn rác / bỏ qua chương copy |
+  | `TextFixEngine.kt` | so khớp thuần JVM: không phân biệt hoa thường, quy tắc dài thắng trước, replace rỗng = xóa |
+  | `TextFixHtml.kt` | quét HTML giữ nguyên tag/script/style/comments, chỉ sửa text-node (theo khuôn `MoxhiTextConverter`) |
+  | `TextFixContainer.kt` | `Container<Resource>` bọc trang HTML (khuôn `MoxhiSimplifiedContainer`) |
+  | `JunkDetect.kt` | thuần: chuẩn hóa, chữ ký đoạn lặp (≥3 chương và ≥½ mẫu, dài ≥12 ký tự), ghép đôi chương trùng tên, bỏ `<p>` rác, **bỏ dòng tiêu đề chương lặp lại trong trang** (`stripRepeats`), **sửa tag `<p>` lồng nhau làm WebView báo lỗi** (`repairParagraphs`), giải entity |
+  | `TextFixFeature.kt` | điểm gọi cho 2 chỗ mở sách: `wrap` (lấy mẫu 16 chương rải đều tìm chữ ký rác) + `cleanManifest` (lọc TOC/spine, cache digest = cỡ file + 8KB đầu, chặn nhóm >150) |
+  | `TextFixRuleDialog.kt` | hộp thoại từ nút "Sửa từ": ô Thay bằng điền sẵn chữ bôi đen, chọn phạm vi, nút "Xóa sạch" |
+  | `TextFixManagerScreen.kt` | màn Quản lý trong Cài đặt: 4 công tắc + danh sách quy tắc (bật/tắt, sửa, xóa, thêm tay) |
+
+  Test: `app/src/test/.../mytextfix/` — `TextFixEngineTest`, `TextFixHtmlTest`,
+  `JunkDetectTest` (19 test).
+
+- **Luồng dùng**: bôi đen trong trang (kể cả trang đã dịch) → nút **"Sửa từ"**
+  trên thanh công cụ chọn văn bản → ô "Thay bằng" đã điền sẵn chữ bôi đen →
+  sửa thành chữ muốn → **Lưu** (hoặc **Xóa sạch** để xóa hẳn). Chọn phạm vi
+  "Mọi sách" / "Sách này". Quản lý ở Cài đặt → "Sửa từ & dọn rác".
+  Đổi quy tắc/công tắc: bản dịch đang chạy tự làm lại ngay (điểm nối
+  revision trong `ReaderScreen`); chữ sách gốc áp dụng từ lần mở sách kế
+  tiếp (container chốt snapshot quy tắc lúc mở, giống công tắc giản thể
+  Moxhi).
+
+- **Chỗ nối trong code gốc** (đều có comment `Fork hook`; khớp bảng
+  MY_CHANGES.md):
+
+  | File | Chỗ nối |
+  |---|---|
+  | `reader/ReaderViewModel.kt` | tham số ctor `textFix` (mặc định null cho test); 2 dòng trong `onCreatePublication` (wrap container, cleanManifest); 1 dòng gắn trong factory |
+  | `translate/WholeBookPublication.kt` | 1 `private val textFix`; wrap + cleanManifest trong `onCreatePublication` (dịch cả sách cũng không dịch quảng cáo) |
+  | `translate/SentenceTranslations.kt` | tham số `correct` (mặc định nguyên văn); áp ở 2 điểm trả lời trong `translated()` — sau cache, trước `cache.put` ghi bản thô |
+  | `reader/annotations/SelectionPopup.kt` | trường `onFixText` + 1 nút cuối hàng ActionButtons |
+  | `reader/ReaderScreen.kt` | state `fixSelection`; truyền `correct` khi dựng `SentenceTranslations`; LaunchedEffect revision chạy lại `changeTranslation`; cung cấp `onFixText`; render dialog |
+  | `ui/navigation/Routes.kt` | route `TextFix` (4 dòng nhỏ) |
+  | `MainActivity.kt` | `onOpenTextFix` + nhánh render route |
+  | `ui/settings/SettingsScreen.kt` | tham số `onOpenTextFix` + 1 `ConnectionRow` |
+  | 10 file `res/values*/strings.xml` | chuỗi `textfix_*` (22; kèm thư mục mới `values-vi`) |
+  | `app/build.gradle.kts` | khối `lint { disable += "MissingTranslation" }` — `values-vi` chỉ dịch chuỗi của fork, không dịch hết kho chuỗi gốc |
+
+- **Đã kiểm tra** (12/2026, máy dev Windows):
+  - `testPlayDebugUnitTest --tests com.chmouel.liseur.mytextfix.*` → 19/19 pass.
+  - `testPlayDebugUnitTest` toàn sàn: các suite liên quan chỗ nối đều xanh
+    (`SentenceTranslationsTest` 18, `PageTranslationTest` 31, `RoutesTest` 21,
+    `WholeBookPublicationTest` 2, tts `TranslatedSpeech`/`ReadAloudPlayback`).
+    224 test khác đỏ vì **lỗi môi trường Windows có sẵn** (Robolectric sqlite
+    từ chối đường dẫn temp Windows; `SegmentedChoiceRowTest` dò đường dẫn
+    POSIX) — đã đối chứng bằng baseline `git stash`: đỏ y hệt khi không có
+    thay đổi này.
+  - `compilePlayDebugKotlin`, `compileFossDebugKotlin`: pass.
+  - `lintPlayDebug`: 0 lỗi; `assemblePlayDebug`: build được APK.
+  - **Đã xác nhận trên máy thật** (Galaxy S21, Android 15, build `.dev`):
+    mở sách Việt → giữ từ → "Sửa từ" (nút hiện cuối thanh hành động, kéo
+    thanh sang trái để thấy) → dialog điền sẵn chữ bôi đen ở cả hai ô →
+    sửa "rồi"→"xong" phạm vi Mọi sách → Save → tắt/mở lại app →
+    trang hiện `"Đến xong sao?"`. Quy tắc XÓA: bôi đen cả dòng
+    "Nguồn: truyenyy.pro" (kéo handle phủ hết dòng) → "Xóa sạch" → mở lại
+    sách → dòng quảng cáo biến mất. Sách dịch Trung→Việt (诡舍 qua
+    txt2epub): mỗi chương lặp tiêu đề 3 lần + tag `<p><p>` hỏng — bật dọn
+    rác rồi mở lại → trang chỉ còn 1 dòng tiêu đề, **hộp lỗi XML của
+    WebView mất hẳn**, bản dịch cũng không dịch hai dòng tiêu đề dư.
+    Sách không rác (`Thời Gian Chi Chủ`, 1939 mục TOC duy nhất) → TOC giữ
+    nguyên, không ẩn nhầm. Màn Quản lý trong Cài đặt → Reading hiển thị
+    đúng 4 công tắc tiếng Việt. Lưu ý khi test: sửa race seed rules bằng
+    `TextFixStore.awaitLoaded()`; kéo handle/scroll bar phải làm TRƯỚC khi
+    mở dialog vì ESC đóng luôn dialog.
+  - **Chưa kiểm tra trên máy thật**: luồng bản dịch (cần tải mô hình
+    MoxhiMT + sách Trung), tự động dọn quảng cáo lặp và chương trùng tên
+    trên sách rác thật.
+
+- **Cách gỡ bỏ**: xóa thư mục `mytextfix` (main + test + assets không có gì),
+  `values-vi`, `app/schemas/com.chmouel.liseur.mytextfix/`, khối `lint` trong
+  `app/build.gradle.kts`, các khối `Fork hook (MY_CHANGES.md): word…`, các
+  dòng `textfix_`, route `TextFix`. App về đúng như bản gốc.
+
+- **Lưu ý / giới hạn đã biết**:
+  - Quy tắc khớp chuỗi con không phân biệt hoa thường; **không** nối entity:
+    nếu sách ghi `&agrave;` mà người dùng bôi đen "à" thì không khớp (hiếm
+    gặp vì EPUB quét web thường UTF-8 thẳng).
+  - Quy tắc khớp trong từng text-node; một từ bị tag chẽ đôi (rất hiếm vì
+    converter thường để câu nguyên khối) nằm ngoài phạm vi.
+  - Sửa chữ sách gốc làm **dịch chuyển nhẹ bookmark/highlight** cũ nằm quanh
+    chỗ sửa (Readium định vị theo text). Trang mới mở tính lại locator từ
+    bytes đã sửa nên vị trí đọc mới luôn đúng.
+  - `bookUrl` của quy tắc theo sách lấy từ identifier phía reader (`bookId`);
+    đường whole-book dùng URI file — quy tắc riêng-sách vì thế chắc chắn ăn
+    ở reader, còn ở luồng dịch cả sách chỉ quy tắc toàn cục chắc chắn khớp.
+  - Chữ ký rác phát hiện từ 16 chương rải đều; quảng cáo chỉ xuất hiện ở
+    một số chương khác mẫu thì không bắt được — người dùng tự bôi đen "Xóa sạch".
+  - Chương bị ẩn khỏi readingOrder: nếu đang đọc dở trong chương đó, app rơi
+    về vị trí kế tiếp theo cơ chế `resumeTarget` sẵn có của Readium/Liseur.
+  - Module thuần Kotlin + Room + Compose, không gọi mạng, không Gemini/ML
+    Kit → `foss` an toàn; `mytextfix.db` nằm ngoài backup/sync (không thuộc
+    `liseur.db`, không đụng `RemoteAccountRepository`).
+  - Lưu quy tắc khi **đang nghe đọc bản dịch** qua instance SentenceTranslations
+    chung: câu đã chấp nhận trong phiên giữ nguyên chữ cũ; câu mới đọc tới
+    hoặc mở lại sách sẽ theo quy tắc mới.
+  - `values-vi` là thư mục mới của fork (app gốc không có tiếng Việt); khi
+    merge repo gốc chỉ việc giữ nguyên thư mục này.
+
+## Kiểm tra sau khi kéo code gốc
+
+1. Dò lại bảng chỗ nối ở MY_CHANGES.md (đặc biệt `SentenceTranslations.translated`
+   và `onCreatePublication` hay bị đổi).
+2. `gradlew testPlayDebugUnitTest --tests "com.chmouel.liseur.mytextfix.*"`
+   (play).
+3. Mở một sách EPUB rác thật trên máy: thử bôi đen → Sửa từ → tắt/bật sách;
+   kiểm tra mục lục sạch và lật trang nhảy qua chương copy.

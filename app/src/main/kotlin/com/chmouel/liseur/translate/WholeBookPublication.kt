@@ -40,6 +40,9 @@ internal class TranslationPublicationOpener(context: Context) {
     }
     private val retriever = permissionSafeAssetRetriever(context.contentResolver, localOnly)
     private val opener = PublicationOpener(DefaultPublicationParser(context, localOnly, retriever, pdfFactory = null))
+    // Fork hook (MY_CHANGES.md): word rules and junk cleaning also serve whole-book translation,
+    // so advertisements are never asked of a paid service.
+    private val textFix = com.chmouel.liseur.mytextfix.TextFixFeature(context)
 
     suspend fun <T> withPublication(
         url: AbsoluteUrl,
@@ -57,6 +60,8 @@ internal class TranslationPublicationOpener(context: Context) {
                 asset,
                 allowUserInteraction = false,
                 onCreatePublication = {
+                    // Fork hook (MY_CHANGES.md): pages are read for translation through the word rules.
+                    container = textFix.wrap(container, manifest, openJob, url.toString())
                     if (maxChapterBytes != null) {
                         val chaptersFit = runBlocking(openJob ?: EmptyCoroutineContext) {
                             manifest.readingOrder.all { link ->
@@ -69,6 +74,8 @@ internal class TranslationPublicationOpener(context: Context) {
                         if (!chaptersFit) throw TranslationError.Unsupported()
                     }
                     headingTableOfContents(openJob)
+                    // Fork hook (MY_CHANGES.md): copy chapters leave the whole-book walk too.
+                    manifest = textFix.cleanManifest(manifest, container, openJob)
                 },
             ).getOrElse { throw IOException("Cannot read the EPUB") }
             try {

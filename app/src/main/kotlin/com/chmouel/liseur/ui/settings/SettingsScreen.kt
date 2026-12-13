@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SpaceDashboard
+import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.TextFormat
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -89,6 +90,8 @@ import com.chmouel.liseur.ui.settings.search.ExpandForSettingsFocus
 import com.chmouel.liseur.ui.settings.search.SettingsEntries
 import com.chmouel.liseur.ui.settings.search.settingsAnchor
 import com.chmouel.liseur.ui.windowWidth
+// Fork hook (MY_CHANGES.md): self-update row in the About group.
+import com.chmouel.liseur.myupdate.MyUpdateSettingsRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -113,6 +116,8 @@ fun SettingsScreen(
     onOpenAccount: () -> Unit,
     onOpenReadingAppearance: () -> Unit,
     onOpenReadingNavigation: () -> Unit,
+    // Fork hook (MY_CHANGES.md): opens this fork's word-fix manager.
+    onOpenTextFix: () -> Unit = {},
     onOpenWatchedFolders: () -> Unit = {},
     onOpenHiddenBooks: () -> Unit,
     libraryFolders: Flow<List<LibraryFolder>>,
@@ -246,6 +251,14 @@ fun SettingsScreen(
                         },
                         onClick = onOpenReadingNavigation,
                         modifier = Modifier.settingsAnchor(SettingsEntries.ReadingNavigation),
+                    )
+                    // Fork hook (MY_CHANGES.md): word rules and junk cleaning.
+                    RowDivider()
+                    ConnectionRow(
+                        icon = { Icon(Icons.Outlined.Spellcheck, contentDescription = null) },
+                        title = stringResource(R.string.textfix_title),
+                        subtitle = stringResource(R.string.textfix_subtitle),
+                        onClick = onOpenTextFix,
                     )
                     flavorReadingRows()
                 }
@@ -464,6 +477,9 @@ fun SettingsScreen(
                         onClick = onOpenAbout,
                         modifier = Modifier.settingsAnchor(SettingsEntries.About),
                     )
+                    // Fork hook (MY_CHANGES.md): self-update from this fork's GitHub releases.
+                    RowDivider()
+                    MyUpdateSettingsRow()
                     RowDivider()
                     ConnectionRow(
                         icon = { Icon(Icons.Outlined.FavoriteBorder, contentDescription = null) },

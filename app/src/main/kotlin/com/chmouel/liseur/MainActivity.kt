@@ -192,6 +192,9 @@ import com.chmouel.liseur.ui.settings.search.SettingsEntries
 import com.chmouel.liseur.ui.settings.search.SettingsFocus
 import com.chmouel.liseur.ui.settings.search.SettingsSearchScreen
 import com.chmouel.liseur.ui.settings.search.settingsAnchor
+// Fork hook (MY_CHANGES.md): self-update check + dialog.
+import com.chmouel.liseur.myupdate.MyUpdateController
+import com.chmouel.liseur.myupdate.MyUpdateHost
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -253,6 +256,11 @@ class MainActivity : ComponentActivity() {
                             container.usageReporting.setScreen(tag)
                         },
                     )
+                    // Fork hook (MY_CHANGES.md): daily fork-release check + update dialog.
+                    LaunchedEffect(Unit) {
+                        MyUpdateController.get(this@MainActivity).onAppStart()
+                    }
+                    MyUpdateHost()
                 }
             }
         }
@@ -615,6 +623,8 @@ private fun LiseurApp(
             onOpenAccount = { openPage(Route.ServerAccount) },
             onOpenReadingAppearance = { openPage(Route.ReadingAppearance) },
             onOpenReadingNavigation = { openPage(Route.ReadingNavigation) },
+            // Fork hook (MY_CHANGES.md): word-fix manager row.
+            onOpenTextFix = { openPage(Route.TextFix) },
             onOpenWatchedFolders = { openPage(Route.WatchedFolders) },
             onOpenSettingsBackup = { openPage(Route.SettingsBackup) },
             onOpenHiddenBooks = { openPage(Route.HiddenBooks) },
@@ -1283,6 +1293,13 @@ private fun LiseurApp(
                     Route.VocabularySettings -> {
                         NestedPage {
                             VocabularySettingsScreen(settings, repository, onBack = back)
+                        }
+                    }
+
+                    // Fork hook (MY_CHANGES.md): word-fix manager.
+                    Route.TextFix -> {
+                        NestedPage {
+                            com.chmouel.liseur.mytextfix.TextFixManagerScreen(onBack = back)
                         }
                     }
 

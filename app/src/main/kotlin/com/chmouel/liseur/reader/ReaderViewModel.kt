@@ -211,6 +211,8 @@ class ReaderViewModel(
     resumeListeningRequested: Boolean = false,
     // Fork hook (MY_CHANGES.md): traditional→simplified reading conversion; null in tests.
     private val scriptConversion: MoxhiScriptConversion? = null,
+    // Fork hook (MY_CHANGES.md): word rules and junk cleaning rewrite pages and contents at open; null in tests.
+    private val textFix: com.chmouel.liseur.mytextfix.TextFixFeature? = null,
 ) : ViewModel() {
 
     /**
@@ -1509,7 +1511,11 @@ class ReaderViewModel(
                                 )
                                 // Fork hook (MY_CHANGES.md): traditional Chinese books open in simplified characters.
                                 scriptConversion?.let { container = it.wrapIfTraditional(container, manifest, openJob) }
+                                // Fork hook (MY_CHANGES.md): word rules and repeated junk rewrite the served pages.
+                                textFix?.let { container = it.wrap(container, manifest, openJob, bookId) }
                                 headingTableOfContents(openJob)
+                                // Fork hook (MY_CHANGES.md): copy chapters leave the contents, and the reading order.
+                                textFix?.let { manifest = it.cleanManifest(manifest, container, openJob) }
                             },
                         )
                             .also { openedPublication = it.getOrNull() }
@@ -3753,6 +3759,8 @@ class ReaderViewModel(
                     pausedListening = container.pausedListening,
                     resumeListeningRequested = resumeListening,
                     scriptConversion = MoxhiScriptConversion(application),
+                    // Fork hook (MY_CHANGES.md): word rules and junk cleaning.
+                    textFix = com.chmouel.liseur.mytextfix.TextFixFeature(application),
                 )
             }
         }

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -84,6 +85,8 @@ class SelectionActions(
     val onDelete: (() -> Unit)? = null,
     /** Translates the passage, when a service can. */
     val onTranslate: (() -> Unit)? = null,
+    // Fork hook (MY_CHANGES.md): saves the selected words as a word-rule to rewrite future occurrences.
+    val onFixText: (() -> Unit)? = null,
     /** The translate button's label, as the chosen service's terms word it. */
     @param:StringRes val translateLabel: Int = R.string.translation_action,
     /** Reads aloud from here, where the build can. */
@@ -389,6 +392,26 @@ private fun ActionButtons(
                         style = selectionLabelStyle(buttonSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+        }
+    }
+    // Fork hook (MY_CHANGES.md): the word-rule button, after the configured actions.
+    actions.onFixText?.let { onFix ->
+        val fixLabel = stringResource(R.string.textfix_action)
+        Row(
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(50))
+                .clickable(role = Role.Button, onClick = onFix)
+                .semantics { contentDescription = fixLabel }
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Spellcheck, contentDescription = null)
+            Text(
+                fixLabel,
+                modifier = Modifier.padding(start = 6.dp),
+                style = selectionLabelStyle(buttonSize),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

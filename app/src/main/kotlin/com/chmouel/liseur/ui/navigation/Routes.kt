@@ -40,6 +40,8 @@ sealed interface Route {
     /** The Vocabulary Builder opened straight on its review, leaving it when the review closes. */
     data object VocabularyReview : Route
     data object VocabularySettings : Route
+    // Fork hook (MY_CHANGES.md): this fork's word-fix and junk-clean manager page.
+    data object TextFix : Route
     data object Notes : Route
     data object Stats : Route
     data class BookStats(val bookUrl: String, val title: String) : Route
@@ -76,6 +78,8 @@ internal val Route.tag: String
         Route.Vocabulary -> "Vocabulary"
         Route.VocabularyReview -> "VocabularyReview"
         Route.VocabularySettings -> "VocabularySettings"
+        // Fork hook (MY_CHANGES.md): word-fix manager.
+        Route.TextFix -> "TextFix"
         Route.Notes -> "Notes"
         Route.Stats -> "Stats"
         is Route.BookStats -> "BookStats"
@@ -87,6 +91,7 @@ private val objectRoutes: Map<String, Route> = listOf(
     Route.ReadingNavigation, Route.PageTaps, Route.ReadAloud, Route.Translation, Route.ReadingCompanion, Route.Services,
     Route.WatchedFolders, Route.HiddenBooks, Route.ServerAccount, Route.GoogleDrive, Route.Hardcover, Route.BrowseLibraries, Route.Licences,
     Route.About, Route.Support, Route.Notes, Route.Stats, Route.Vocabulary, Route.VocabularyReview, Route.VocabularySettings,
+    Route.TextFix, // Fork hook (MY_CHANGES.md): word-fix manager.
 ).associateBy { it.tag }
 
 /**
@@ -155,6 +160,7 @@ val Route.isSettingsPage: Boolean
         Route.Translation, Route.ReadingCompanion, Route.Services, Route.SettingsBackup,
         Route.WatchedFolders, Route.HiddenBooks, Route.About, Route.Support,
         Route.ServerAccount, Route.GoogleDrive, Route.Hardcover, Route.VocabularySettings,
+        Route.TextFix, // Fork hook (MY_CHANGES.md): word-fix manager.
         -> true
         else -> false
     }

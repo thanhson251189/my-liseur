@@ -1,0 +1,52 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Fork (MY_CHANGES.md): word rules and junk cleaning. -->
+    <string name="textfix_title">Sửa từ &amp; dọn rác</string>
+    <string name="textfix_subtitle">Đổi những từ không vừa ý, bỏ quảng cáo lặp và chương trùng</string>
+    <string name="textfix_action">Sửa từ</string>
+    <string name="textfix_dialog_title">Sửa những chữ này</string>
+    <string name="textfix_find">Tìm</string>
+    <string name="textfix_replace">Thay bằng</string>
+    <string name="textfix_remove_it">Xóa sạch</string>
+    <string name="textfix_scope_global">Mọi sách</string>
+    <string name="textfix_scope_book">Sách này</string>
+    <string name="textfix_dialog_note">Bản dịch đổi ngay. Chữ trong sách gốc đổi từ lần mở sách kế tiếp.</string>
+    <string name="textfix_switches">Chế độ</string>
+    <string name="textfix_reading">Sửa từ trong chữ sách gốc</string>
+    <string name="textfix_reading_detail">Áp dụng khi mở sách, giống chế độ chữ giản thể.</string>
+    <string name="textfix_translation">Sửa từ trong bản dịch</string>
+    <string name="textfix_junk">Dọn quảng cáo lặp</string>
+    <string name="textfix_junk_detail">Đoạn lặp lại và dòng tiêu đề chương bị chép dư bị bỏ khỏi trang; tag đoạn lồng hỏng được sửa (hết hộp lỗi); chương trùng tên chép lại chương trước bị ẩn khỏi mục lục.</string>
+    <string name="textfix_skip_copies">Bỏ qua chương trùng khi đọc</string>
+    <string name="textfix_skip_copies_detail">Lật trang sẽ nhảy qua chương đã ẩn; tắt để đọc tiếp như cũ.</string>
+    <string name="textfix_rules">Quy tắc</string>
+    <string name="textfix_add_rule">Thêm quy tắc</string>
+    <string name="textfix_no_rules">Chưa có quy tắc nào. Bôi đen chữ trong sách rồi bấm “Sửa từ”, hoặc thêm tay tại đây.</string>
+    <string name="textfix_edit">Sửa</string>
+    <!-- Fork (MY_CHANGES.md): tự cập nhật từ GitHub Release của fork. -->
+    <string name="myupdate_title">Cập nhật ứng dụng</string>
+    <string name="myupdate_current_version">Phiên bản hiện tại: %1$s</string>
+    <string name="myupdate_subtitle_new">Bản mới %1$s đã sẵn sàng</string>
+    <string name="myupdate_checking">Đang kiểm tra các bản phát hành trên GitHub…</string>
+    <string name="myupdate_up_to_date">Bạn đang dùng bản mới nhất (%1$s).</string>
+    <string name="myupdate_available_title">Có bản cập nhật mới</string>
+    <string name="myupdate_available_body">Bản %1$s đã có. Bạn đang dùng %2$s.</string>
+    <string name="myupdate_asset_size">%1$s · %2$s MB</string>
+    <string name="myupdate_no_asset">Bản phát hành này không có APK cho bản app của bạn. Mở GitHub Release để lấy nó.</string>
+    <string name="myupdate_download_install">Tải và cài đặt</string>
+    <string name="myupdate_downloading">Đang tải… %1$d%%</string>
+    <string name="myupdate_downloading_unknown">Đang tải…</string>
+    <string name="myupdate_ready_install">Tải xong. Cài bản mới?</string>
+    <string name="myupdate_install">Cài đặt</string>
+    <string name="myupdate_allow_installs">Cho phép cài</string>
+    <string name="myupdate_allow_installs_body">Android cần quyền của bạn để cài bản cập nhật từ trong Liseur.</string>
+    <string name="myupdate_open_github">Mở trang GitHub Release</string>
+    <string name="myupdate_later">Để sau</string>
+    <string name="myupdate_close">Đóng</string>
+    <string name="myupdate_cancel">Hủy</string>
+    <string name="myupdate_error_check">Không kiểm tra được cập nhật. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="myupdate_error_download">Tải thất bại. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="myupdate_error_verify">File tải về không khớp mã kiểm tra của bản phát hành nên chưa cài gì cả.</string>
+    <string name="myupdate_retry">Thử lại</string>
+    <string name="myupdate_auto_check">Tự kiểm tra mỗi ngày một lần</string>
+    <string name="myupdate_auto_check_detail">Khi mở app, hỏi GitHub bản fork mới nhất, tối đa một lần mỗi ngày.</string>
+</resources>

@@ -880,6 +880,8 @@ internal fun ReaderScreen(
     var vocabularySource by remember { mutableStateOf<Pair<DefinitionQuery, VocabularyOccurrence>?>(null) }
     var dictionaryTranslation by remember { mutableStateOf<DefinitionQuery?>(null) }
     var translatePassage by remember { mutableStateOf<ActiveSelection?>(null) }
+    // Fork hook (MY_CHANGES.md): the words a selection's "Fix" action is about to turn into a rule.
+    var fixSelection by remember { mutableStateOf<String?>(null) }
     // The page translated sentence by sentence, while it is; see [TranslatedPages].
     var pageTranslation by remember { mutableStateOf<PageTranslation<Locator>?>(null) }
     // A stopped run, until the book's words are back: a selection made meanwhile still shows its translations.
@@ -2879,7 +2881,14 @@ internal fun ReaderScreen(
             open = {
                 shared?.translations?.takeIf { it.acquire() }
                     ?: translate.openPage(source, target, wholeBook?.bookUrl ?: readAloud?.bookId)?.let {
-                        SentenceTranslations(it, pageTranslations, PublicationContext.preceding(publication, source), bookFacts)
+                        // Fork hook (MY_CHANGES.md): the reader's word rules fix every translation the
+                        // page shows and the voice speaks; the shared sentence cache keeps the raw text.
+                        SentenceTranslations(
+                            it,
+                            pageTranslations,
+                            PublicationContext.preceding(publication, source),
+                            bookFacts,
+                        ) { com.chmouel.liseur.mytextfix.TextFix.get(context.applicationContext).correctTranslation(it, wholeBook?.bookUrl ?: readAloud?.bookId) }
                     }
             },
             close = SentenceTranslations::release,
@@ -2990,6 +2999,23 @@ internal fun ReaderScreen(
             moxhiSwitches.bilingual,
             moxhiSwitches.italicDialogue,
         ) { bilingual, italic -> bilingual to italic }.collect {
+            if (first) {
+                first = false
+                return@collect
+            }
+            if (pageTranslated || pageTranslation != null) {
+                val mode = pageTranslationModes.saved() ?: return@collect
+                changeTranslation(mode.source, mode.target) {}
+            }
+        }
+    }
+
+    // Fork hook (MY_CHANGES.md): a word-rule or switch change re-runs the page translation,
+    // so newly fixed words show without leaving the book.
+    val textFixStore = remember { com.chmouel.liseur.mytextfix.TextFix.get(context.applicationContext) }
+    LaunchedEffect(textFixStore) {
+        var first = true
+        textFixStore.revision.collect {
             if (first) {
                 first = false
                 return@collect
@@ -5524,6 +5550,13 @@ internal fun ReaderScreen(
                 null
             },
             translateLabel = translateLabel,
+            // Fork hook (MY_CHANGES.md): "Fix" turns the shown words into a rule of the word-fix module.
+            onFixText = {
+                actOnDisplayedText { text ->
+                    if (text.isNotBlank()) fixSelection = text
+                    dismissSelection()
+                }
+            },
             onReadAloud = readAloud
                 ?.takeIf { readAloudFeature.isAvailable && readAloudConfigured }
                 ?.let { reading ->
@@ -5954,6 +5987,16 @@ internal fun ReaderScreen(
                     val href = passage.locator.href.toString()
                     bookFacts(ResourceAddress.canonicalPath(href) ?: href)
                 },
+            )
+        }
+
+        // Fork hook (MY_CHANGES.md): the word-rule dialog, seeded with the selection.
+        fixSelection?.let { selected ->
+            com.chmouel.liseur.mytextfix.TextFixRuleDialog(
+                initialFind = selected,
+                bookUrl = wholeBook?.bookUrl ?: readAloud?.bookId,
+                bookTitle = publication.metadata.title,
+                onDismiss = { fixSelection = null },
             )
         }
 
