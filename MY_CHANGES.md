@@ -108,6 +108,12 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.37.0-fork.4** (13/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.37.0-fork.4`, versionCode 122,
+  release kèm `app-play-release.apk` (220 MB) + `app-foss-release.apk` (159 MB). Nội dung:
+  chữ ký mô hình (revision + SHA-256), sửa dấu câu, bảng thuật ngữ, nút Speed test và số
+  đo thật trong mô tả mô hình. Chưa cài bản release lên máy thật để smoke test (chỉ mới
+  bản `.dev`) — coi mục "Đã kiểm tra" của `docs/fork/moxhimt.md`.
 - **v0.37.0-fork.1** (12/2026): tag + release GitHub kèm 2 APK release ký
   bằng khóa riêng của fork (`github.com/thanhson251189/my-liseur` → Releases).
   Khóa nằm ở `Documents\liseur-fork-signing` — **mất thư mục đó là hết đường
