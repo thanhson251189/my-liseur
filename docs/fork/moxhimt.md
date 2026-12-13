@@ -40,11 +40,11 @@ File: `MoxhiModelFiles.kt` (khai báo) và `MoxhiModelStore.kt` (tải về).
   QT không kèm `tokenizer.json` — nên danh sách file của HACHIMI60 lấy
   `tokenizer.json` từ repo moxhimt-60-web, bốn file còn lại từ `fp16/` của
   repo mình, gồm cả `trim_meta.json`.
-- Mỗi bộ: 4 file theo link `/resolve/main/` (không khóa cứng bản cũ):
-  `config.json`, `tokenizer.json`, và hai đồ thị ONNX — tên file khác nhau
-  giữa các bộ nên code gọi theo VAI TRÒ (`encoderOf`/`decoderOf`), không gọi
-  tên chữ.
-- Nơi lưu: `noBackupFilesDir/mymoxhimt/<model-60|model-30|model-hachimi30>/`
+- Mỗi bộ 4–5 file theo link `/resolve/main/` (không khóa cứng bản cũ):
+  `config.json`, `tokenizer.json`, hai đồ thị ONNX, và riêng HACHIMI60 thêm
+  `trim_meta.json` (bảng ánh xạ từ vựng cắt) — tên file khác nhau giữa các
+  bộ nên code gọi theo VAI TRÒ (`encoderOf`/`decoderOf`), không gọi tên chữ.
+- Nơi lưu: `noBackupFilesDir/mymoxhimt/<model-60|model-30|model-hachimi30|model-hachimi60>/`
   (không vào sao lưu). Mỗi file tải xong có 1 file `.meta` ghi etag, kích
   thước, SHA-256 lúc tải. Hai dọn đường mòn một lần lúc mở app: thư mục
   `fp32` cũ bị xóa, thư mục `model` cũ (bản 60 đơn bộ) được đổi tên thành
@@ -52,7 +52,7 @@ File: `MoxhiModelFiles.kt` (khai báo) và `MoxhiModelStore.kt` (tải về).
 - Cách tải (quan trọng nhất là không bao giờ làm hỏng bản cũ):
   1. Tải từng file vào thư mục tạm `staging/` trước, ghi SHA-256 trong lúc tải.
   2. File nào tải thiếu (lệch kích thước khai báo) thì báo lỗi, dừng ngay.
-  3. Chỉ khi **đủ cả 4 file** nguyên vẹn mới thay bản cũ (đổi tên file vào chỗ chính,
+  3. Chỉ khi **đủ mọi file** nguyên vẹn mới thay bản cũ (đổi tên file vào chỗ chính,
      rồi mới ghi `.meta`). Đang tải dở mà mất mạng/hủy thì bản cũ vẫn dùng được.
 - Cách biết repo có mô hình mới: hỏi repo bằng HEAD từng file, so với `.meta`:
   có etag thì etag quyết định, không có thì so kích thước. Khác là tải lại.
@@ -160,10 +160,12 @@ Beam search giữ **4 ứng viên** cùng lúc, đúng như hướng dẫn của
 dùng bản lượng tử int8 của MoxhiMT-60 (~87 MB tổng), nhẹ hơn và nhanh hơn
 bản FP32 của MoxhiMT-30 (~234 MB) mà mô hình lại to mới hơn.
 
-Định danh cache: `MoxhiTranslationService.model()` trả dấu vân của file
-encoder bộ đang chọn kèm nhãn bộ (`NEW`/`OLD`) và hậu tố `-beam4`. Đổi mô
-hình, đổi sang bộ khác hoặc đổi cách giải mã là đổi định danh, bản dịch cũ
-trong cache không bị lấy lại nhầm.
+Định danh cache: `MoxhiTranslationService.model()` trả dấu vân SHA-256 của
+file encoder thuộc **bộ đang chọn**, kèm nhãn bộ (`MOXHI60`/`MOXHI30`/
+`HACHIMI30`/`HACHIMI60`), số beam (`-beam4`) và nhãn thế hệ giải mã
+(`-gN`, chỉ ghi khi N > 1 — `HACHIMI60` đang ở `-g2` vì lỗi keep_ids). Đổi
+bộ, đổi mô hình trong repo, hay đổi cách giải mã đều đổi định danh — bản
+dịch cache cũ (kể cả bản dịch sai thời bug) không bị lấy lại nhầm.
 
 ## 5. Nối vào app thành cách dịch MoxhiMT
 
@@ -177,11 +179,16 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
   quen thuộc: chưa tải (`NotDownloaded`), cặp ngôn ngữ không hỗ trợ
   (`Unsupported`), rỗng (`Empty`), mô hình trục trặc (`Failed` — chỉ ghi
   tên loại lỗi, không bao giờ ghi nội dung câu).
-- Hàng cài đặt của MoxhiMT gồm: hàng chọn mô hình (MoxhiMT-60 / MoxhiMT-30,
-  kèm dung lượng của bộ đang chọn), trạng thái mô hình, nút tải/xóa, tiến độ
-  tải theo MB, nút kiểm tra cập nhật, và 3 công tắc ở mục 6–7. Dòng cuối
-  ghi công tác giả DanVP (mô hình, Apache-2.0) + bản xuất ONNX của
-  yennguyen45 (CC BY-4.0).
+- Hàng cài đặt của MoxhiMT gồm: hàng chọn mô hình (**nút thả** danh sách —
+  4 tên không xếp nổi thành hàng nút song song, nhất là sau khi dịch), kèm
+  dòng mô tả bộ đang chọn (dung lượng, đặc điểm), trạng thái tải, nút
+  tải/xóa, tiến độ theo MB, nút kiểm tra cập nhật, và 3 công tắc ở mục 6–7.
+  Dòng cuối ghi công: DanVP (MoxhiMT, Apache-2.0), ngocdang83 (HachimiMT,
+  CC-BY-4.0), yennguyen45 + DungxND (các bản xuất ONNX). Mỗi bộ mô hình tải
+  vào thư mục riêng (`model-60`, `model-30`, `model-hachimi30`,
+  `model-hachimi60`) nên cài nhiều bộ rồi đổi qua lại không phải tải lại;
+  dọn đường mòn: thư mục `fp32` cũ bị xóa, thư mục `model` cũ đổi tên thành
+  `model-60` (một lần, lúc mở app).
 
 ## 6. Hiện thị song ngữ và in nghiêng hội thoại
 
@@ -341,6 +348,27 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
   nhóm `translate` và 1 test `HeadingTableOfContentsOpeningTest`.
 
 ## 9. Giới hạn đã biết và hướng nâng cấp
+
+### Nguyên lý chọn mô hình (đúc kết 12/2026, áp dụng khi thêm bộ mới)
+
+- Chỉ nhận mô hình **ONNX dạng Marian seq2seq cỡ ≤ ~60M tham số** chạy được
+  bằng ONNX Runtime Android đã có trong app — không thêm thư viện nặng
+  (llama-bro/BGGUF đã thử và bỏ: Android cấm chạy nhị phân tự tải, GGUF lại
+  chậm ~6 chữ/giây cỡ 1.8B).
+- Ưu tiên **có bản xuất ONNX sẵn + tokenizer khớp khuôn** `tokenizer.json`
+  (BPE + byte-fallback) mà `MoxhiTokenizer.kt` đọc được; nếu nhà xuất không
+  kèm `tokenizer.json` thì phải chứng minh dùng chung được bảng của bộ khác
+  (đối SHA file spm) như HACHIMI60 đã làm.
+- Loại mô hình có `max_position_embeddings` nhỏ (Hirashiba 128: cắt cụt câu
+  dài) và mô hình đa ngữ quá khổ (NLLB-600M: ~600 MB, văn phong web-novel
+  kém hẳn mô hình chuyên).
+- **Bao giờ cũng chạy `Moxhi60Run.java` với câu mẫu của tác giả trước khi
+  nối code** — hai bài học đắt: graph q8 có thể hỏng tĩnh (đo được trên PC),
+  và đồ thị cắt từ vựng bắt buộc map keep_ids chiều ra lẫn chiều vào.
+- Giấy phép: ưu tiên Apache/MIT/CC-BY; mô hình CC-BY-NC chỉ dùng cá nhân —
+  ghi credit đúng tác giả cả mô hình lẫn bản xuất.
+
+### Giới hạn còn lại
 
 - File mô hình int8 chỉ ~87 MB (đã đổi từ FP32 ~234 MB sang bản lượng tử
   của MoxhiMT-60, 12/2026).
