@@ -258,9 +258,12 @@ internal class MoxhiTranslationService(
      */
     suspend fun switchModel(set: MoxhiModelSet) {
         if (set == selected.value) return
-        preferences.setModelChoice(set)
+        // Close held session and clear saved sentence cache BEFORE emitting the new
+        // modelChoice so observers (ReaderScreen, WebNovel) never re-translate
+        // against old cached rows or the previous session.
         inference.withLock { closeHeld() }
         savedTranslations?.value?.clear()
+        preferences.setModelChoice(set)
         refresh()
     }
 

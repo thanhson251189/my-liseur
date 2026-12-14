@@ -139,6 +139,11 @@ internal fun TranslationSettingsEntry(feature: ServiceTranslate, onClick: () -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TranslationSettingsScreen(feature: ServiceTranslate, onBack: () -> Unit, services: Boolean) {
+    // Fork hook (MY_CHANGES.md): defer reader page re-translation while translation settings are open.
+    DisposableEffect(Unit) {
+        com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.enterSettings()
+        onDispose { com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.exitSettings() }
+    }
     // Opened in place, so it works the same from the reader.
     var managing by rememberSaveable { mutableStateOf(services) }
     if (managing) {
@@ -1004,6 +1009,8 @@ private fun SavedTranslationsGroup(
                             failed = try {
                                 val clears = if (clearAccount) accountClears?.everyWork().orEmpty() else emptyList()
                                 saved.clear(clears)
+                                // Fork hook (MY_CHANGES.md): re-translate an open page after saved translations are cleared.
+                                com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.notifyCacheCleared()
                                 if (clears.isNotEmpty()) requestFullSync()
                                 false
                             } catch (e: CancellationException) {

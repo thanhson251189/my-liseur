@@ -199,4 +199,28 @@ class WebNovelLogicTest {
         val parts = splitDescriptionForTranslation("  Line one\n\nLine two exceeds cap ", maxChars = 15)
         assertEquals(listOf("Line one", "Line tw…"), parts)
     }
+
+    @Test
+    fun `displaySessionKey changes whenever model, context, terms, app settings or cacheEpoch change`() {
+        val base = displaySessionKey(
+            sourceLang = SourceLanguage.ZH,
+            targetPref = "",
+            zhProvider = "",
+            otherProvider = "",
+            appProvider = "moxhimt",
+            appTarget = "vi",
+            moxhiModel = "MOXHI60",
+            moxhiContext = false,
+            moxhiTermsRevision = 0,
+            cacheEpoch = 0,
+            multiline = false,
+            text = "没钱修什么仙？",
+        )
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "HACHIMI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", true, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", false, 1, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "mlkit", "vi", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "en", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", false, 0, 1, false, "没钱修什么仙？"))
+    }
 }

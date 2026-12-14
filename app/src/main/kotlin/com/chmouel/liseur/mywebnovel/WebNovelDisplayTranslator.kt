@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.chmouel.liseur.container
 import com.chmouel.liseur.data.settings.ServerSettings
+import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import com.chmouel.liseur.mymoxhimt.MoxhiTextConverter
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import com.chmouel.liseur.translate.PairState
@@ -24,6 +25,9 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -119,6 +123,28 @@ internal fun translationCacheKey(
     return digest.joinToString("") { "%02x".format(it) }
 }
 
+/**
+ * Pure session-cache key for Compose display translation items: mixes every
+ * setting that changes which engine or model translates [text], so switching
+ * MoxhiMT models, glossary terms, context window, or app translation settings
+ * forces a fresh translation instead of serving a stale session hit.
+ */
+internal fun displaySessionKey(
+    sourceLang: SourceLanguage,
+    targetPref: String,
+    zhProvider: String,
+    otherProvider: String,
+    appProvider: String?,
+    appTarget: String?,
+    moxhiModel: String,
+    moxhiContext: Boolean,
+    moxhiTermsRevision: Int,
+    cacheEpoch: Int,
+    multiline: Boolean,
+    text: String,
+): String =
+    "${sourceLang.name}|$targetPref|$zhProvider|$otherProvider|${appProvider.orEmpty()}|${appTarget.orEmpty()}|$moxhiModel|$moxhiContext|$moxhiTermsRevision|$cacheEpoch|$multiline|${text.trim()}"
+
 internal fun splitDescriptionForTranslation(raw: String, maxChars: Int = 1200): List<String> {
     val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
     if (lines.isEmpty()) return emptyList()
@@ -150,6 +176,8 @@ class WebNovelDisplayTranslator internal constructor(
     private val sessionCache = ConcurrentHashMap<String, SessionCacheEntry>()
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val concurrencyGate = Semaphore(permits = 2)
+    private val _cacheEpoch = MutableStateFlow(0)
+    val cacheEpoch: StateFlow<Int> get() = _cacheEpoch.asStateFlow()
 
     private val t2sConverter: MoxhiTextConverter? by lazy {
         runCatching {
@@ -223,6 +251,7 @@ class WebNovelDisplayTranslator internal constructor(
     fun clearMemoryCache() {
         resolvedCache.clear()
         sessionCache.clear()
+        _cacheEpoch.value = _cacheEpoch.value + 1
     }
 
     internal suspend fun translate(
@@ -423,9 +452,41 @@ internal fun rememberTranslatedText(
     val targetPref by webNovel.prefs.displayTargetLang.collectAsState()
     val zhProvider by webNovel.prefs.zhDisplayProvider.collectAsState()
     val otherProvider by webNovel.prefs.otherDisplayProvider.collectAsState()
+    val appSettings by context.container.appSettings.settings.collectAsState(initial = null)
+    val moxhiPrefs = remember(context) { MoxhiPreferences(context.applicationContext) }
+    val moxhiModel by moxhiPrefs.modelChoice.collectAsState()
+    val moxhiContext by moxhiPrefs.contextWindow.collectAsState()
+    val moxhiTermsRevision by moxhiPrefs.termsRevision.collectAsState()
+    val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
 
-    val sessionKey = remember(text, sourceLang, targetPref, zhProvider, otherProvider, multiline) {
-        "${sourceLang.name}|$targetPref|$zhProvider|$otherProvider|$multiline|${text.trim()}"
+    val sessionKey = remember(
+        text,
+        sourceLang,
+        targetPref,
+        zhProvider,
+        otherProvider,
+        appSettings?.translationProvider,
+        appSettings?.translationTarget,
+        moxhiModel,
+        moxhiContext,
+        moxhiTermsRevision,
+        cacheEpoch,
+        multiline,
+    ) {
+        displaySessionKey(
+            sourceLang = sourceLang,
+            targetPref = targetPref,
+            zhProvider = zhProvider,
+            otherProvider = otherProvider,
+            appProvider = appSettings?.translationProvider,
+            appTarget = appSettings?.translationTarget,
+            moxhiModel = moxhiModel.name,
+            moxhiContext = moxhiContext,
+            moxhiTermsRevision = moxhiTermsRevision,
+            cacheEpoch = cacheEpoch,
+            multiline = multiline,
+            text = text,
+        )
     }
     var translated by remember(sessionKey) {
         mutableStateOf(webNovel.displayTranslator.peekSession(sessionKey))

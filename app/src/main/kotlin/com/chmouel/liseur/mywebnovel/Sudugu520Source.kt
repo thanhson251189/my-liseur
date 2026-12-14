@@ -51,8 +51,42 @@ object Sudugu520Source : WebNovelSource {
         baseUrl: String,
         bookPath: String,
     ): WebNovelDetail {
-        val resp = client.getHtml(resolveUrl(baseUrl, bookPath))
-        return parseDetail(resp.html, baseUrl, bookPath)
+        val initialUrl = resolveUrl(baseUrl, bookPath)
+        val firstResp = client.getHtml(initialUrl)
+        val firstPageUrl = firstResp.finalUrl.ifBlank { initialUrl }
+        val baseDetail = parseDetail(firstResp.html, baseUrl, bookPath)
+        val firstToc = parseTocPage(firstResp.html, baseUrl, firstPageUrl)
+
+        val allChapters = ArrayList<WebNovelChapterRef>(firstToc.chapters.size)
+        val seenPaths = HashSet<String>(firstToc.chapters.size)
+        for (ch in firstToc.chapters) {
+            if (seenPaths.add(ch.chapterPath)) {
+                allChapters += ch.copy(index = allChapters.size)
+            }
+        }
+
+        val visited = HashSet<String>()
+        visited += toRelativePath(firstPageUrl, baseUrl).substringBefore('#')
+        var previousPageUrl = firstPageUrl
+        var nextPath = firstToc.nextPagePath
+        var pages = 1
+        while (nextPath != null && nextPath !in visited && pages < MAX_TOC_PAGES) {
+            visited += nextPath
+            pages++
+            val pageUrl = resolveUrl(baseUrl, nextPath)
+            val resp = client.getHtml(pageUrl, referer = previousPageUrl)
+            val effectiveUrl = resp.finalUrl.ifBlank { pageUrl }
+            val tocPage = parseTocPage(resp.html, baseUrl, effectiveUrl)
+            for (ch in tocPage.chapters) {
+                if (seenPaths.add(ch.chapterPath)) {
+                    allChapters += ch.copy(index = allChapters.size)
+                }
+            }
+            previousPageUrl = effectiveUrl
+            nextPath = tocPage.nextPagePath
+        }
+
+        return baseDetail.copy(chapters = allChapters)
     }
 
     override suspend fun chapterContent(
@@ -80,10 +114,15 @@ object Sudugu520Source : WebNovelSource {
         val host = extractHost(trimmed) ?: return null
         val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
         if (host !in knownHosts) return null
-        val rel = toRelativePath(trimmed, effectiveBaseUrl)
+        val rel = toRelativePath(trimmed, effectiveBaseUrl).substringBefore('#')
         val match = BOOK_OR_CHAPTER_PATH_REGEX.find(rel) ?: return null
         return "/${match.groupValues[1]}/"
     }
+
+    internal data class ParsedTocPage(
+        val chapters: List<WebNovelChapterRef>,
+        val nextPagePath: String?,
+    )
 
     internal data class ParsedChapterPage(
         val paragraphs: List<String>,
@@ -148,16 +187,7 @@ object Sudugu520Source : WebNovelSource {
         val description = doc.select(".des p").joinToString("\n\n") { it.text().trim() }
             .ifBlank { doc.selectFirst(".des")?.text()?.trim().orEmpty() }
 
-        val chapters = doc.select("#list ul li a").mapIndexedNotNull { _, anchor ->
-            val chTitle = anchor.text().trim()
-            val chHref = anchor.attr("href").trim()
-            if (chTitle.isEmpty() || chHref.isEmpty()) return@mapIndexedNotNull null
-            WebNovelChapterRef(
-                index = 0,
-                chapterPath = toRelativePath(chHref, baseUrl),
-                title = chTitle,
-            )
-        }.mapIndexed { idx, ref -> ref.copy(index = idx) }
+        val chapters = parseTocPage(html, baseUrl, resolveUrl(baseUrl, bookPath)).chapters
 
         return WebNovelDetail(
             sourceId = id,
@@ -169,6 +199,41 @@ object Sudugu520Source : WebNovelSource {
             description = description,
             chapters = chapters,
         )
+    }
+
+    internal fun parseTocPage(html: String, baseUrl: String, pageUrl: String): ParsedTocPage {
+        val effectivePageUrl = normalizeDirectoryPageUrl(pageUrl)
+        val doc = Jsoup.parse(html, effectivePageUrl)
+        val chapters = doc.select("#list ul li a").mapIndexedNotNull { _, anchor ->
+            val chTitle = anchor.text().trim()
+            val rawHref = anchor.attr("href").trim()
+            if (chTitle.isEmpty() || rawHref.isEmpty()) return@mapIndexedNotNull null
+            val resolved = anchor.absUrl("href").ifBlank { rawHref }.substringBefore('#')
+            WebNovelChapterRef(
+                index = 0,
+                chapterPath = toRelativePath(resolved, baseUrl),
+                title = chTitle,
+            )
+        }.mapIndexed { idx, ref -> ref.copy(index = idx) }
+
+        val nextAnchor = doc.select("#pages a, .pages a")
+            .firstOrNull { it.text().trim() == "下一页" }
+        val rawNextHref = nextAnchor?.attr("href")?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.startsWith("javascript", ignoreCase = true) }
+        val nextPagePath = rawNextHref?.let { raw ->
+            val parentDir = effectivePageUrl.substringBeforeLast('/') + "/"
+            val resolved = nextAnchor.absUrl("href").ifBlank { resolveUrl(parentDir, raw) }.substringBefore('#')
+            toRelativePath(resolved, baseUrl)
+        }
+
+        return ParsedTocPage(chapters = chapters, nextPagePath = nextPagePath)
+    }
+
+    private fun normalizeDirectoryPageUrl(pageUrl: String): String {
+        val clean = pageUrl.substringBefore('#').trim()
+        if (clean.endsWith("/")) return clean
+        val lastSegment = clean.substringAfterLast('/')
+        return if ('.' in lastSegment) clean else "$clean/"
     }
 
     internal fun parseChapterPage(html: String, baseUrl: String): ParsedChapterPage {
@@ -197,7 +262,8 @@ object Sudugu520Source : WebNovelSource {
         return text
     }
 
+    private const val MAX_TOC_PAGES = 50
     private const val MAX_SUBPAGES = 15
-    private val BOOK_OR_CHAPTER_PATH_REGEX = Regex("""^/(\d+)(?:/(?:\d+(?:-\d+)?\.html)?)?$""")
+    private val BOOK_OR_CHAPTER_PATH_REGEX = Regex("""^/(\d+)(?:/(?:(?:\d+(?:-\d+)?|p-\d+)\.html)?)?$""")
     private val NOISE_LINE_REGEX = Regex("""^[,，.。?？!！\d\s]{1,8}$""")
 }

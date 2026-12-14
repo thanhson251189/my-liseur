@@ -5,12 +5,15 @@ import android.net.Uri
 import androidx.room.Room
 import com.chmouel.liseur.R
 import com.chmouel.liseur.container
+import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -34,6 +37,28 @@ class WebNovel private constructor(context: Context) {
 
     val downloader: WebNovelDownloader by lazy { WebNovelDownloader(scope, this) }
     val displayTranslator: WebNovelDisplayTranslator by lazy { WebNovelDisplayTranslator(this) }
+
+    init {
+        val moxhiPrefs = MoxhiPreferences(appContext)
+        val currentModel = moxhiPrefs.modelChoice.value.name
+        val previousModel = prefs.lastMoxhiModel()
+        if (previousModel != null && previousModel != currentModel) {
+            scope.launch {
+                dao.clearTranslations()
+                displayTranslator.clearMemoryCache()
+            }
+        }
+        if (previousModel != currentModel) {
+            prefs.setLastMoxhiModel(currentModel)
+        }
+        scope.launch {
+            moxhiPrefs.modelChoice.drop(1).collect { next ->
+                dao.clearTranslations()
+                displayTranslator.clearMemoryCache()
+                prefs.setLastMoxhiModel(next.name)
+            }
+        }
+    }
 
     internal val epubDir: File
         get() = File(appContext.filesDir, EPUB_DIR).apply { if (!exists()) mkdirs() }

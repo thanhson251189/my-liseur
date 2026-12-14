@@ -91,7 +91,9 @@
 1. Tạo object mới implement `WebNovelSource` trong `app/src/main/kotlin/com/chmouel/liseur/mywebnovel/`.
 2. Khai báo đủ `contentType`, `language`, `tags` và `isNsfw` (để bộ lọc tag và công tắc `Ẩn nguồn 18+` tự hoạt động đúng).
 3. Chuẩn hóa mọi URL sách/chương qua `toRelativePath(...)` và `resolveUrl(...)`, đồng thời cài `matchBookPath(url, effectiveBaseUrl)` sao cho khớp **cả** `effectiveBaseUrl` (domain người dùng sửa) **lẫn** `defaultBaseUrl`.
-4. Kiểm tra cấu trúc trang chương: nếu web chia 1 chương thành nhiều trang con (`-2.html`, `-3.html` như `sudugu520`), nối vòng lặp lấy đủ các trang trước khi trả text sạch.
+4. Kiểm tra cấu trúc mục lục và trang chương trên truyện dài (>1.000 chương):
+   - Nếu web **phân trang mục lục** (`p-2.html#dir` như `sudugu520`), lặp lấy đủ mọi trang mục lục, resolve link tương đối theo URL thư mục sách (không phải gốc domain) và khử trùng theo `chapterPath`.
+   - Nếu web chia 1 chương thành nhiều trang con (`-2.html`, `-3.html` như `sudugu520`), nối vòng lặp lấy đủ các trang trước khi trả text sạch.
 5. Kiểm tra trực tiếp HTML thật của trang chủ/xếp hạng/tìm kiếm/chi tiết/chương bằng request thực tế để xác nhận encoding (`UTF-8` hay `GBK`) và phát hiện sớm WAF/Cloudflare trả `403`.
 6. Đăng ký nguồn mới vào `WebNovelSourceRegistry` (và cập nhật tên/chuỗi nếu cần).
 7. Lưu HTML mẫu tối giản vào test và bổ sung unit test parser trong `app/src/test/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourcesParserTest.kt`.
@@ -105,6 +107,11 @@
 - **HTML gốc từ server lỗi sẵn encoding**: một số truyện cũ trên `txt520.com` (ví dụ `/kehuan/43947.html`) bản thân HTML server trả về đã chứa sẵn `\xef\xbf\xbd` (`U+FFFD`) xen byte GBK; cần kiểm tra raw bytes trên nhiều đầu sách khác nhau trước khi kết luận lỗi charset của app.
 - **Tách flavor `foss` / `play` & ID dịch vụ dịch**: `WebNovelQueryTranslator` và `WebNovelDisplayTranslator` bắt buộc chỉ gọi qua interface `ServiceTranslate`/`TranslationService` trong `src/main/` (không tham chiếu trực tiếp ML Kit/Gemini của `src/play/`), lọc bỏ `MoxhiTranslationService.ID` cho cặp không phải Trung→Việt vì MoxhiMT chỉ dịch một chiều `Trung → Việt`, và lưu ý ID của Server AI là `ServerSettings.SERVER_PROVIDER` (`"openai"`, không phải `"server"`).
 - **Escape dấu nháy trong `strings.xml`**: Android AAPT bắt buộc escape `\'` trong chuỗi tiếng Pháp/Ý (`values-fr`, `values-it`); tránh để script sinh XML nuốt mất dấu `\`.
+- **Mục lục phân trang trên `sudugu520`**: truyện dài (~>968 chương, như `/14/`) chia mục lục sang `p-2.html#dir`, `p-3.html#dir`… trong `#pages a` (`"下一页"`). Khi parse phải resolve link tương đối theo URL thư mục sách (`/14/`) thay vì gốc domain và cắt bỏ `#dir`, đồng thời khử trùng theo `chapterPath`. (Đã kiểm tra trực tiếp 2 nguồn tiếng Trung còn lại trên truyện dài: `piaotia` `/html/1/1705/` trả đủ 2.694 chương và `txt520` `/kehuan/43947.html` trả đủ 1.479 chương trên một trang duy nhất, không phân trang mục lục.)
+- **Xóa cache dịch khi đổi mô hình (`WebNovelDisplayTranslator` & `MoxhiTranslationService`)**:
+  - `displaySessionKey(...)` trong `rememberTranslatedText` và `DisplayTranslateBar` phải đưa đủ `moxhiModel`, `moxhiContext`, `moxhiTermsRevision`, `appProvider`, `appTarget` và `cacheEpoch` vào key để Compose tự hủy cache phiên và dịch lại ngay khi đổi mô hình/thuật ngữ/công cụ.
+  - `WebNovel` theo dõi `MoxhiPreferences.modelChoice` (cả lúc khởi tạo qua `lastMoxhiModel` lẫn khi đang chạy) để gọi `dao.clearTranslations()` và `displayTranslator.clearMemoryCache()`.
+  - `MoxhiTranslationService.switchModel()` đóng session giữ sẵn và xóa `savedTranslations` **trước** khi phát `preferences.setModelChoice(set)` để `ReaderScreen`/`WebNovel` không dịch lại dính cache cũ.
 
 ## Kiểm tra sau khi kéo code gốc (upstream merge)
 

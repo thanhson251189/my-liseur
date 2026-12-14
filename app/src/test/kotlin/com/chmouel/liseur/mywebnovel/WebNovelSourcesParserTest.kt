@@ -84,10 +84,77 @@ class WebNovelSourcesParserTest {
             server.close()
         }
 
-        // Direct URL matching on both default and custom domain.
+        // Direct URL matching on both default and custom domain (including paginated TOC URLs).
         assertEquals("/14/", Sudugu520Source.matchBookPath("https://www.sudugu520.com/14/86.html", "https://mirror.sudugu.org"))
+        assertEquals("/14/", Sudugu520Source.matchBookPath("https://www.sudugu520.com/14/p-2.html#dir", "https://www.sudugu520.com"))
         assertEquals("/14/", Sudugu520Source.matchBookPath("https://mirror.sudugu.org/14/", "https://mirror.sudugu.org"))
         assertNull(Sudugu520Source.matchBookPath("https://other.com/14/", "https://www.sudugu520.com"))
+    }
+
+    @Test
+    fun `sudugu520 follows paginated table of contents across pages`() = runTest {
+        val page1Html = """
+            <div class="container">
+              <div class="item">
+                <a href="/14/#dir"><img src="/files/cover/c1.jpg"/></a>
+                <div class="itemtxt">
+                  <h1><a href="/14/#dir">没钱修什么仙？</a></h1>
+                  <p><span>连载中</span></p>
+                  <p><a href="/zuozhe/">作者：熊狼狗</a></p>
+                </div>
+              </div>
+              <div class="des"><p>简介</p></div>
+              <div id="list"><ul>
+                <li><a href="/14/86.html">第1章</a></li>
+                <li><a href="/14/87.html">第2章</a></li>
+              </ul></div>
+              <div id="pages" class="pages bb">
+                <span class="gl">上一页</span>
+                <a class="gr" href="p-2.html#dir">下一页</a>
+              </div>
+            </div>
+        """.trimIndent()
+        val page2Html = """
+            <div id="list"><ul>
+              <li><a href="/14/87.html">第2章</a></li>
+              <li><a href="/14/88.html">第3章</a></li>
+              <li><a href="/14/89.html">第4章</a></li>
+            </ul></div>
+            <div id="pages" class="pages bb">
+              <a class="gl" href="/14/#dir">上一页</a>
+              <a class="gr" href="p-3.html#dir">下一页</a>
+            </div>
+        """.trimIndent()
+        val page3Html = """
+            <div id="list"><ul>
+              <li><a href="/14/90.html">第5章</a></li>
+            </ul></div>
+            <div id="pages" class="pages bb">
+              <a class="gl" href="p-2.html#dir">上一页</a>
+              <span class="gr">下一页</span>
+            </div>
+        """.trimIndent()
+
+        val server = MockWebServer()
+        server.enqueue(MockResponse(body = page1Html))
+        server.enqueue(MockResponse(body = page2Html))
+        server.enqueue(MockResponse(body = page3Html))
+        server.start()
+        try {
+            val baseUrl = server.url("/").toString().trimEnd('/')
+            val detail = Sudugu520Source.detail(WebNovelHttp(), baseUrl, "/14/")
+            assertEquals("没钱修什么仙？", detail.title)
+            assertEquals("熊狼狗", detail.author)
+            assertEquals(5, detail.chapters.size)
+            assertEquals(listOf("/14/86.html", "/14/87.html", "/14/88.html", "/14/89.html", "/14/90.html"), detail.chapters.map { it.chapterPath })
+            assertEquals(listOf(0, 1, 2, 3, 4), detail.chapters.map { it.index })
+            assertEquals(3, server.requestCount)
+            assertEquals("/14/", server.takeRequest().url.encodedPath)
+            assertEquals("/14/p-2.html", server.takeRequest().url.encodedPath)
+            assertEquals("/14/p-3.html", server.takeRequest().url.encodedPath)
+        } finally {
+            server.close()
+        }
     }
 
     @Test

@@ -82,6 +82,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.chmouel.liseur.R
+import com.chmouel.liseur.container
+import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -1335,9 +1337,23 @@ internal fun DisplayTranslateBar(
     val targetPref by webNovel.prefs.displayTargetLang.collectAsState()
     val zhProvider by webNovel.prefs.zhDisplayProvider.collectAsState()
     val otherProvider by webNovel.prefs.otherDisplayProvider.collectAsState()
+    val appSettings by context.container.appSettings.settings.collectAsState(initial = null)
+    val moxhiPrefs = remember(context) { MoxhiPreferences(context.applicationContext) }
+    val moxhiModel by moxhiPrefs.modelChoice.collectAsState()
+    val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
     var status by remember(sourceLang) { mutableStateOf<DisplayServiceStatus?>(null) }
 
-    LaunchedEffect(checked, sourceLang, targetPref, zhProvider, otherProvider) {
+    LaunchedEffect(
+        checked,
+        sourceLang,
+        targetPref,
+        zhProvider,
+        otherProvider,
+        appSettings?.translationProvider,
+        appSettings?.translationTarget,
+        moxhiModel,
+        cacheEpoch,
+    ) {
         status = if (checked) {
             webNovel.displayTranslator.inspectStatus(context, sourceLang)
         } else {

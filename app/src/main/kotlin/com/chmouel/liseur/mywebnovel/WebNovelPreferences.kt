@@ -152,6 +152,12 @@ class WebNovelPreferences internal constructor(context: Context) {
         sourceConfigsState.value = emptyMap()
     }
 
+    internal fun lastMoxhiModel(): String? = prefs.getString(KEY_LAST_MOXHI_MODEL, null)
+
+    internal fun setLastMoxhiModel(modelName: String) {
+        prefs.edit().putString(KEY_LAST_MOXHI_MODEL, modelName).apply()
+    }
+
     @Synchronized
     private fun updateSourceConfig(
         sourceId: String,
@@ -197,6 +203,7 @@ class WebNovelPreferences internal constructor(context: Context) {
         private const val KEY_OFFLINE_DELAY_SEC = "offline_delay_seconds"
         private const val KEY_OFFLINE_SMART = "offline_smart_throttle"
         private const val KEY_SOURCE_CONFIGS = "source_configs"
+        private const val KEY_LAST_MOXHI_MODEL = "last_moxhi_model"
 
         const val TARGET_LANG_APP_DEFAULT = ""
         const val PROVIDER_AUTO = ""

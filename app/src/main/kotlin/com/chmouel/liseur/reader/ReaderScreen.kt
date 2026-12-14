@@ -2993,6 +2993,27 @@ internal fun ReaderScreen(
     // The book is saved as translated, whether or not this opening has put a translation on the page yet.
     var translationMarked by remember { mutableStateOf(false) }
 
+    // Fork hook (MY_CHANGES.md): shared setting stores and snapshot used to re-translate stale pages.
+    val moxhiSwitches = remember { com.chmouel.liseur.mymoxhimt.MoxhiPreferences(context.applicationContext) }
+    val textFixStore = remember { com.chmouel.liseur.mytextfix.TextFix.get(context.applicationContext) }
+    val appSettingsStore = context.container.appSettings
+    var explicitPageChanges by remember { mutableIntStateOf(0) }
+    var appliedTranslationSettings by remember {
+        mutableStateOf<com.chmouel.liseur.mymoxhimt.PageTranslationSettingsSnapshot?>(null)
+    }
+
+    suspend fun currentTranslationSettingsSnapshot(): com.chmouel.liseur.mymoxhimt.PageTranslationSettingsSnapshot =
+        com.chmouel.liseur.mymoxhimt.pageTranslationSettingsSnapshot(
+            app = appSettingsStore.settings.first(),
+            bilingual = moxhiSwitches.bilingual.value,
+            italicDialogue = moxhiSwitches.italicDialogue.value,
+            modelChoice = moxhiSwitches.modelChoice.value,
+            contextWindow = moxhiSwitches.contextWindow.value,
+            termsRevision = moxhiSwitches.termsRevision.value,
+            textFixRevision = textFixStore.revision.value,
+            cacheClearRevision = com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.cacheClearRevision.value,
+        )
+
     // The reader turned translation off for this book: it opens in its own words from now on.
     fun stopTranslatingBook() {
         // The voice reads the translation: it goes quiet before the book's words come back,
@@ -3000,6 +3021,7 @@ internal fun ReaderScreen(
         if (listeningTranslatedNow) readAloudFeature.stop()
         readAloud?.bookId?.let(readAloudFeature::cancelChoice)
         stopTranslatingPage()
+        appliedTranslationSettings = null
         translationResumedCue = false
         translationMarked = false
         val appContext = context.applicationContext
@@ -3129,8 +3151,10 @@ internal fun ReaderScreen(
         if (shared == null) readAloudFeature.stop()
         stopTranslatingPage()
         val attempt = pageTranslationStarts.get()
+        var boundSnapshot: com.chmouel.liseur.mymoxhimt.PageTranslationSettingsSnapshot? = null
         return startPageTranslation(
             open = {
+                boundSnapshot = currentTranslationSettingsSnapshot()
                 shared?.translations?.takeIf { it.acquire() }
                     ?: translate.openPage(source, target, bookUrl ?: readAloud?.bookId)?.let {
                         // Fork hook (MY_CHANGES.md): the reader's word rules fix every translation the
@@ -3163,6 +3187,7 @@ internal fun ReaderScreen(
             // The page's length changes under the footer's screen count.
             layoutGeneration++
             pageTranslation = run
+            appliedTranslationSettings = boundSnapshot
             run.start(start, TranslatedPages.key(start))
             pageTranslationModes.remember(PageTranslationModes.Mode(source, target))
             translationMarked = true
@@ -3187,25 +3212,35 @@ internal fun ReaderScreen(
      */
     fun changeTranslation(source: String?, target: String, save: suspend () -> Unit) {
         val asked = pageTranslationStarts.get()
-        effectScope.launch {
-            save()
-            // A Stop pressed while saving stays stopped.
-            if (pageTranslationStarts.get() != asked) return@launch
-            stopTranslatingPage()
-            // Taken before the wait: a start or read aloud meanwhile supersedes this change.
-            val attempt = pageTranslationStarts.get()
-            // Measured on the book's words, with the restore finished rather than cut short by the new run.
-            if (pageTranslated) {
-                withTimeoutOrNull(RESTORE_WAIT_MS) { snapshotFlow { pageTranslated }.first { !it } } ?: run {
-                    Toast.makeText(context, R.string.translation_page_change_failed, Toast.LENGTH_SHORT).show()
-                    return@launch
+        effectScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            explicitPageChanges++
+            try {
+                save()
+                // A Stop pressed while saving stays stopped.
+                if (pageTranslationStarts.get() != asked) return@launch
+                stopTranslatingPage()
+                // Taken before the wait: a start or read aloud meanwhile supersedes this change.
+                val attempt = pageTranslationStarts.get()
+                // Measured on the book's words, with the restore finished rather than cut short by the new run.
+                if (pageTranslated) {
+                    withTimeoutOrNull(RESTORE_WAIT_MS) { snapshotFlow { pageTranslated }.first { !it } } ?: run {
+                        Toast.makeText(context, R.string.translation_page_change_failed, Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
                 }
+                if (pageTranslationStarts.get() != attempt) return@launch
+                val nav = navigatorNow ?: return@launch
+                val place = placeOnScreen(nav)
+                    ?: run {
+                        settleLayout()
+                        placeOnScreen(nav)
+                    }
+                    ?: capture(nav, nav.currentLocator.value)
+                if (pageTranslationStarts.get() != attempt || navigatorNow !== nav) return@launch
+                startTranslatingPage(nav, place, source, target)
+            } finally {
+                explicitPageChanges--
             }
-            if (pageTranslationStarts.get() != attempt) return@launch
-            val nav = navigatorNow ?: return@launch
-            val place = placeOnScreen(nav) ?: return@launch
-            if (pageTranslationStarts.get() != attempt || navigatorNow !== nav) return@launch
-            startTranslatingPage(nav, place, source, target)
         }
     }
 
@@ -3242,48 +3277,78 @@ internal fun ReaderScreen(
         if (startTranslatingPage(nav, start, mode.source, mode.target)) translationResumedCue = true
     }
 
-    // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual and dialogue-italic switches re-run
-    // the page translation, so the page restyles at once instead of keeping the old swaps.
-    // The model choice joins them: switching set clears the saved sentences (the choice
-    // change already re-keys their identity), so the visible page must re-translate too.
-    // So do the context-window switch and the term list: both change what the model is
-    // asked, and with it the identity every saved sentence is cached under.
-    val moxhiSwitches = remember { com.chmouel.liseur.mymoxhimt.MoxhiPreferences(context.applicationContext) }
-    LaunchedEffect(moxhiSwitches) {
-        var first = true
-        kotlinx.coroutines.flow.combine(
-            moxhiSwitches.bilingual,
-            moxhiSwitches.italicDialogue,
-            moxhiSwitches.modelChoice,
-            moxhiSwitches.contextWindow,
-            moxhiSwitches.termsRevision,
-        ) { bilingual, italic, model, window, terms -> bilingual to italic }.collect {
-            if (first) {
-                first = false
-                return@collect
-            }
-            if (pageTranslated || pageTranslation != null) {
-                val mode = pageTranslationModes.saved() ?: return@collect
-                changeTranslation(mode.source, mode.target) {}
-            }
+    // Fork hook (MY_CHANGES.md): MoxhiMT switches (bilingual, dialogue italics, model set,
+    // context window, terms), TextFix rules, cache clears, and upstream translation settings
+    // re-run an active page translation from its live language pair once settings close.
+    val latestTranslationSettings by remember(moxhiSwitches, textFixStore, appSettingsStore) {
+        combine(
+            combine(
+                moxhiSwitches.bilingual,
+                moxhiSwitches.italicDialogue,
+                moxhiSwitches.modelChoice,
+            ) { bilingual, italic, model -> Triple(bilingual, italic, model) },
+            combine(
+                moxhiSwitches.contextWindow,
+                moxhiSwitches.termsRevision,
+            ) { window, terms -> window to terms },
+            textFixStore.revision,
+            com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.cacheClearRevision,
+            appSettingsStore.settings,
+        ) { displayAndModel, contextAndTerms, textFixRev, clearRev, app ->
+            com.chmouel.liseur.mymoxhimt.pageTranslationSettingsSnapshot(
+                app = app,
+                bilingual = displayAndModel.first,
+                italicDialogue = displayAndModel.second,
+                modelChoice = displayAndModel.third,
+                contextWindow = contextAndTerms.first,
+                termsRevision = contextAndTerms.second,
+                textFixRevision = textFixRev,
+                cacheClearRevision = clearRev,
+            )
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val trackerSettingsOpen by com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.isOpen
+        .collectAsStateWithLifecycle()
+    val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val lifecycleStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val refreshUiLocale by rememberUpdatedState(LocalConfiguration.current.locales[0])
+    LaunchedEffect(
+        latestTranslationSettings,
+        appliedTranslationSettings,
+        translationSettingsOpen,
+        trackerSettingsOpen,
+        explicitPageChanges,
+        pageTranslated,
+        pageTranslation,
+        lifecycleStarted,
+    ) {
+        val applied = appliedTranslationSettings
+        val latest = latestTranslationSettings
+        if (
+            !com.chmouel.liseur.mymoxhimt.shouldRetranslatePage(
+                applied = applied,
+                latest = latest,
+                pageActive = pageTranslated || pageTranslation != null,
+                settingsOpen = translationSettingsOpen || trackerSettingsOpen,
+                explicitChangesInFlight = explicitPageChanges,
+                lifecycleStarted = lifecycleStarted,
+            )
+        ) {
+            return@LaunchedEffect
         }
-    }
-
-    // Fork hook (MY_CHANGES.md): a word-rule or switch change re-runs the page translation,
-    // so newly fixed words show without leaving the book.
-    val textFixStore = remember { com.chmouel.liseur.mytextfix.TextFix.get(context.applicationContext) }
-    LaunchedEffect(textFixStore) {
-        var first = true
-        textFixStore.revision.collect {
-            if (first) {
-                first = false
-                return@collect
-            }
-            if (pageTranslated || pageTranslation != null) {
-                val mode = pageTranslationModes.saved() ?: return@collect
-                changeTranslation(mode.source, mode.target) {}
-            }
-        }
+        val mode = com.chmouel.liseur.mymoxhimt.activePageTranslationMode(
+            activeMode = pageTranslation?.let { PageTranslationModes.Mode(it.translator.source, it.translator.target) },
+            restoringMode = restoringPageTranslation?.let { PageTranslationModes.Mode(it.translator.source, it.translator.target) },
+            savedMode = { pageTranslationModes.saved() },
+        ) ?: return@LaunchedEffect
+        val nextMode = com.chmouel.liseur.mymoxhimt.resolveRetranslateMode(
+            currentMode = mode,
+            applied = checkNotNull(applied),
+            latest = checkNotNull(latest),
+            uiLocale = refreshUiLocale,
+        )
+        appliedTranslationSettings = latest
+        changeTranslation(nextMode.source, nextMode.target) {}
     }
 
     LaunchedEffect(translationResumedCue) {

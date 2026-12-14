@@ -64,6 +64,11 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
       `com.chmouel.liseur`), và trên Android 15 thiếu `sqlite3` trong `run-as`
       thì kéo DB bằng `adb exec-out "run-as com.chmouel.liseur.dev cat databases/<ten>.db"`
       (+ `-wal`) để đọc trên máy tính.
+    - Nguồn truyện mạng (`mywebnovel`): khi thêm nguồn mới, bắt buộc kiểm tra
+      trên truyện dài (>1.000 chương) xem **mục lục có phân trang** (như
+      `sudugu520` dùng `p-2.html#dir`) và **chương có chia nhiều trang con**
+      hay không; luôn resolve link phân trang tương đối theo URL thư mục
+      sách (không phải gốc domain) và khử trùng theo `chapterPath`.
     - Chi tiết bất biến của từng module ghi ở mục "Bất biến cần giữ"
       trong `docs/fork/<tên>.md`.
 
@@ -112,8 +117,9 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../translate/TranslationSheet.kt` | 3 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại MoxhiMT (truyền họ phông nghiêng vào `BodyContent`); nút "So sánh mô hình" MoxhiMT (`MoxhiCompareAction`) | xóa các khối Fork hook + import |
 | `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` + `italic` vào `PageSwap`; cờ `italicDialogue` vào `SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
 | `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ + cờ nghiêng thoại theo công tắc MoxhiMT trong translator của trang | xóa các override + import |
+| `app/src/main/.../translate/TranslationSettingsScreen.kt` | báo cho `TranslationSettingsTracker` lúc mở/đóng màn hình cài đặt dịch (trì hoãn dịch lại trang tới khi đóng) và lúc bấm xóa bản dịch đã lưu | xóa `DisposableEffect` + lời gọi `notifyCacheCleared()` |
 | `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; `pre-wrap` cho đoạn song ngữ; tạm mở bọc/bọc lại span nghiêng khi nhận swap mới (giữ nguyên node gốc) và mở bọc khi restore | xóa các khối Fork hook trong JS + dòng JSON |
-| `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ, nghiêng thoại, **bộ mô hình chọn**, **cửa sổ ngữ cảnh** và **bảng thuật ngữ**, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
+| `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ, nghiêng thoại, **bộ mô hình chọn**, **cửa sổ ngữ cảnh**, **bảng thuật ngữ**, **cài đặt dịch của app gốc** (`translationProvider`/model/ngôn ngữ đích/ngữ cảnh) và sự kiện xóa cache; trì hoãn tới khi đóng cài đặt dịch, ưu tiên cặp ngôn ngữ của lượt đang chạy (kể cả truyện web chưa lên kệ) rồi chạy lại `changeTranslation` | xóa các khối Fork hook `moxhiSwitches`/`PageTranslationSettingsSnapshot` |
 | `app/src/main/.../companion/ChapterMap.kt` | (lỗi gốc, không phải tính năng) `of()` tra vị trí file bằng map thay vì quét lại cả reading order cho từng mục mục lục — hết ANR khi mở truyện vài nghìn chương | khôi phục vòng quét `readingOrder.indices.filter` |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` | xóa tham số, lần gắn, dòng gọi, import |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (textfix) tham số `textFix` (mặc định null), 1 dòng gắn trong `factory`, 2 dòng trong `onCreatePublication` (`wrap` + `cleanManifest`) | xóa các khối Fork hook textfix |

@@ -419,9 +419,12 @@ người đọc và vá sau khi dịch.
   Nhận diện "mở đầu đoạn" dùng `PageSentence.follows(câu trước)` (cùng phần tử
   và văn bản trước nối tiếp câu trước), không chỉ so selector/href — cách cũ
   hụt ở đoạn có selector null khiến thụt không đều;
-  (2) đổi công tắc song ngữ là dịch trang chạy lại ngay (khôi phục trang rồi
-  dịch lại từ đầu trang, cache vẫn là bản dịch thuần nên không tốn dịch lại) —
-  móc nối ở `ReaderScreen` quan sát `MoxhiPreferences.bilingual`;
+  (2) đổi công tắc song ngữ/nghiêng thoại/mô hình/thuật ngữ/ngữ cảnh hoặc cài đặt dịch
+  gốc (provider/model/ngôn ngữ đích/xóa cache) thì `ReaderScreen` đợi người dùng đóng
+  màn hình `TranslationSettingsScreen` (`TranslationSettingsTracker`) để khỏi làm rụng
+  hộp thoại đang mở rồi mới khôi phục trang và chạy lại `changeTranslation`; cặp ngôn ngữ
+  lấy từ lượt dịch đang chạy (hoặc lượt đang khôi phục) trước khi rơi về `pageTranslationModes.saved()`
+  nên truyện web chưa thêm vào kệ (`books`) cũng cập nhật ngay trên trang;
   (3) mọi instance `MoxhiPreferences` dùng chung một `StateFlow` cho mỗi
   công tắc (trước đây mỗi instance có flow riêng nên khung dịch/cài đặt có
   thể lệch nhau) — khung dịch nay ẩn/hiện câu gốc đúng theo công tắc,
