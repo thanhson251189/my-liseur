@@ -175,4 +175,31 @@
     <string name="webnovel_display_translate_chip">Dịch hiển thị</string>
     <string name="webnovel_display_needs_download">Cần tải gói ngôn ngữ/mô hình (%1$s)</string>
     <string name="webnovel_display_unavailable">Chưa có công cụ sẵn sàng cho cặp ngôn ngữ này</string>
+    <!-- Fork (MY_CHANGES.md): dịch trước theo chương & toàn bộ sách chạy nền. -->
+    <string name="pretranslate_title">Dịch trước</string>
+    <string name="pretranslate_mode_off">Tắt</string>
+    <string name="pretranslate_mode_ahead">Trước N chương</string>
+    <string name="pretranslate_mode_whole">Toàn bộ sách</string>
+    <string name="pretranslate_mode_off_detail">Chỉ dịch các câu ở màn hình đang đọc.</string>
+    <string name="pretranslate_mode_ahead_detail">Tự động dịch tiếp phần còn lại của chương hiện tại và N chương kế tiếp.</string>
+    <string name="pretranslate_mode_whole_detail">Dịch nền toàn bộ sách bắt đầu từ chương đang đọc, giữ chạy khi chuyển app.</string>
+    <string name="pretranslate_ahead_chapters">Số chương dịch trước</string>
+    <string name="pretranslate_ahead_chapters_detail">Tự cuốn chiếu tiến lên theo vị trí đang đọc (1–20).</string>
+    <string name="pretranslate_on_device_only">Chỉ chạy với dịch trên máy</string>
+    <string name="pretranslate_on_device_only_detail">Tránh tốn token khi dùng Gemini hoặc máy chủ AI trả phí.</string>
+    <string name="pretranslate_progress">Chương %1$d/%2$d · %3$d câu đã dịch</string>
+    <string name="pretranslate_completed">Xong %1$d chương · %2$d câu mới (%3$d từ cache)</string>
+    <string name="pretranslate_paused">Tạm dừng ở %1$d/%2$d chương</string>
+    <string name="pretranslate_reader_running">Đang dịch trước %1$d/%2$d ch · %3$d câu</string>
+    <string name="pretranslate_reader_paused">Dịch trước tạm dừng (%1$d/%2$d ch)</string>
+    <string name="pretranslate_pause">Tạm dừng</string>
+    <string name="pretranslate_resume">Tiếp tục</string>
+    <string name="pretranslate_stop">Dừng</string>
+    <string name="pretranslate_decrease_chapters">Giảm số chương</string>
+    <string name="pretranslate_increase_chapters">Tăng số chương</string>
+    <string name="pretranslate_error_network">Mất kết nối mạng</string>
+    <string name="pretranslate_error_not_downloaded">Chưa tải mô hình dịch</string>
+    <string name="pretranslate_error_not_set_up">Dịch vụ dịch chưa cấu hình</string>
+    <string name="pretranslate_error_rate_limited">Dịch vụ giới hạn tốc độ</string>
+    <string name="pretranslate_error_other">Đã dừng do lỗi</string>
 </resources>

@@ -3022,6 +3022,8 @@ internal fun ReaderScreen(
         readAloud?.bookId?.let(readAloudFeature::cancelChoice)
         stopTranslatingPage()
         appliedTranslationSettings = null
+        com.chmouel.liseur.mypretranslate.PreTranslate.get(context.applicationContext)
+            .stopAheadForBook(bookUrl ?: readAloud?.bookId)
         translationResumedCue = false
         translationMarked = false
         val appContext = context.applicationContext
@@ -3349,6 +3351,80 @@ internal fun ReaderScreen(
         )
         appliedTranslationSettings = latest
         changeTranslation(nextMode.source, nextMode.target) {}
+    }
+
+    // Fork hook (MY_CHANGES.md): pre-translate the next N chapters or the whole book in background,
+    // yielding whenever the visible page is actively translating.
+    val preTranslateController = remember {
+        com.chmouel.liseur.mypretranslate.PreTranslate.get(context.applicationContext)
+    }
+    val preTranslateMode by preTranslateController.prefs.mode.collectAsStateWithLifecycle()
+    val preTranslateAhead by preTranslateController.prefs.aheadChapters.collectAsStateWithLifecycle()
+    val preTranslateOnDeviceOnly by preTranslateController.prefs.onDeviceOnly.collectAsStateWithLifecycle()
+    val preTranslateBookUrl = bookUrl ?: readAloud?.bookId
+    val navLocator by remember(navigator) {
+        navigator?.currentLocator ?: flowOf(null)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val currentChapterIndex = remember(publication, navLocator) {
+        val raw = navLocator?.href?.toString() ?: return@remember -1
+        val currentHref = ResourceAddress.canonicalPath(raw) ?: raw
+        publication.readingOrder.indexOfFirst { link ->
+            val linkRaw = link.url().toString()
+            (ResourceAddress.canonicalPath(linkRaw) ?: linkRaw) == currentHref
+        }
+    }
+    val pageTranslationState by remember(pageTranslation) {
+        pageTranslation?.state ?: flowOf(null)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val visiblePageBusyNow = pageTranslation != null &&
+        (pageTranslationState == null || pageTranslationState == com.chmouel.liseur.translate.PageTranslationState.Translating)
+    LaunchedEffect(visiblePageBusyNow) {
+        preTranslateController.setVisiblePageBusy(visiblePageBusyNow)
+    }
+    val preTranslateIdentity = com.chmouel.liseur.mypretranslate.preTranslateIdentityKey(latestTranslationSettings)
+    LaunchedEffect(
+        pageTranslation,
+        reflowableText,
+        preTranslateBookUrl,
+        currentChapterIndex,
+        preTranslateMode,
+        preTranslateAhead,
+        preTranslateOnDeviceOnly,
+        preTranslateIdentity,
+    ) {
+        val run = pageTranslation
+        val bookId = preTranslateBookUrl
+        if (
+            run != null &&
+            reflowableText &&
+            bookId != null &&
+            currentChapterIndex >= 0 &&
+            com.chmouel.liseur.mypretranslate.shouldAutoPreTranslate(
+                mode = preTranslateMode,
+                onDeviceOnly = preTranslateOnDeviceOnly,
+                destination = run.translator.destination,
+            )
+        ) {
+            preTranslateController.syncReaderWindow(
+                bookUrl = bookId,
+                bookTitle = publication.metadata.title,
+                publication = publication,
+                currentChapterIndex = currentChapterIndex,
+                source = run.translator.source,
+                target = run.translator.target,
+                mode = preTranslateMode,
+                aheadChapters = preTranslateAhead,
+                identityKey = preTranslateIdentity,
+            )
+        } else {
+            preTranslateController.stopAheadForBook(bookId)
+        }
+    }
+    DisposableEffect(preTranslateBookUrl) {
+        onDispose {
+            preTranslateController.setVisiblePageBusy(false)
+            preTranslateController.stopAheadForBook(preTranslateBookUrl)
+        }
     }
 
     LaunchedEffect(translationResumedCue) {
@@ -4992,6 +5068,13 @@ internal fun ReaderScreen(
                         )
                     }
                 }
+                // Fork hook (MY_CHANGES.md): compact background pre-translation status pill above PageBar.
+                com.chmouel.liseur.mypretranslate.PreTranslateReaderStrip(
+                    bookUrl = preTranslateBookUrl,
+                    theme = readingTheme,
+                    visible = chromeVisible,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
                 pageTranslation?.let { run ->
                     val state by run.state.collectAsStateWithLifecycle()
                     translate.PageBar(

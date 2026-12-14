@@ -2762,4 +2762,31 @@
     <string name="webnovel_display_translate_chip">Traduzir</string>
     <string name="webnovel_display_needs_download">Pacote ou modelo necessário (%1$s)</string>
     <string name="webnovel_display_unavailable">Nenhum tradutor pronto para este par de idiomas</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Pré-tradução em segundo plano</string>
+    <string name="pretranslate_mode_off">Desativada</string>
+    <string name="pretranslate_mode_ahead">Próximos capítulos</string>
+    <string name="pretranslate_mode_whole">Livro inteiro</string>
+    <string name="pretranslate_mode_off_detail">Traduz apenas as frases da tela atual.</string>
+    <string name="pretranslate_mode_ahead_detail">Traduz o restante do capítulo atual e os próximos enquanto você lê.</string>
+    <string name="pretranslate_mode_whole_detail">Traduz o livro inteiro em segundo plano a partir do capítulo atual.</string>
+    <string name="pretranslate_ahead_chapters">Capítulos para pré-traduzir</string>
+    <string name="pretranslate_ahead_chapters_detail">Avança automaticamente conforme a leitura (1–20).</string>
+    <string name="pretranslate_on_device_only">Apenas tradutores no dispositivo</string>
+    <string name="pretranslate_on_device_only_detail">Protege APIs pagas contra solicitações automáticas.</string>
+    <string name="pretranslate_progress">Capítulo %1$d/%2$d · %3$d traduzidas</string>
+    <string name="pretranslate_completed">Concluído %1$d capítulos · %2$d traduzidas (%3$d em cache)</string>
+    <string name="pretranslate_paused">Pausado em %1$d/%2$d capítulos</string>
+    <string name="pretranslate_reader_running">Pré-traduzindo %1$d/%2$d cap · %3$d frases</string>
+    <string name="pretranslate_reader_paused">Pré-tradução pausada (%1$d/%2$d cap)</string>
+    <string name="pretranslate_pause">Pausar</string>
+    <string name="pretranslate_resume">Retomar</string>
+    <string name="pretranslate_stop">Parar</string>
+    <string name="pretranslate_decrease_chapters">Diminuir capítulos</string>
+    <string name="pretranslate_increase_chapters">Aumentar capítulos</string>
+    <string name="pretranslate_error_network">Rede indisponível</string>
+    <string name="pretranslate_error_not_downloaded">Modelo de tradução não baixado</string>
+    <string name="pretranslate_error_not_set_up">Serviço de tradução não configurado</string>
+    <string name="pretranslate_error_rate_limited">Limite de solicitações atingido</string>
+    <string name="pretranslate_error_other">Interrompido por um erro</string>
 </resources>

@@ -2777,4 +2777,31 @@
     <string name="webnovel_display_translate_chip">Translate titles</string>
     <string name="webnovel_display_needs_download">Language pack or model needed (%1$s)</string>
     <string name="webnovel_display_unavailable">No ready translator for this language pair</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Background pre-translation</string>
+    <string name="pretranslate_mode_off">Off</string>
+    <string name="pretranslate_mode_ahead">Next chapters</string>
+    <string name="pretranslate_mode_whole">Whole book</string>
+    <string name="pretranslate_mode_off_detail">Only translate sentences on the current screen.</string>
+    <string name="pretranslate_mode_ahead_detail">Translates the rest of the current chapter and the next chapters while reading.</string>
+    <string name="pretranslate_mode_whole_detail">Translates the whole book in the background, starting from your current chapter.</string>
+    <string name="pretranslate_ahead_chapters">Chapters to pre-translate</string>
+    <string name="pretranslate_ahead_chapters_detail">Shifts forward automatically as you read on (1–20).</string>
+    <string name="pretranslate_on_device_only">On-device translators only</string>
+    <string name="pretranslate_on_device_only_detail">Protects paid AI or server APIs from automatic background requests.</string>
+    <string name="pretranslate_progress">Chapter %1$d/%2$d · %3$d translated</string>
+    <string name="pretranslate_completed">Done %1$d chapters · %2$d translated (%3$d cached)</string>
+    <string name="pretranslate_paused">Paused at %1$d/%2$d chapters</string>
+    <string name="pretranslate_reader_running">Pre-translating %1$d/%2$d ch · %3$d sentences</string>
+    <string name="pretranslate_reader_paused">Pre-translation paused (%1$d/%2$d ch)</string>
+    <string name="pretranslate_pause">Pause</string>
+    <string name="pretranslate_resume">Resume</string>
+    <string name="pretranslate_stop">Stop</string>
+    <string name="pretranslate_decrease_chapters">Decrease chapters</string>
+    <string name="pretranslate_increase_chapters">Increase chapters</string>
+    <string name="pretranslate_error_network">Network unavailable</string>
+    <string name="pretranslate_error_not_downloaded">Translation model not downloaded</string>
+    <string name="pretranslate_error_not_set_up">Translation service not set up</string>
+    <string name="pretranslate_error_rate_limited">Rate limited by service</string>
+    <string name="pretranslate_error_other">Stopped on an unexpected error</string>
 </resources>

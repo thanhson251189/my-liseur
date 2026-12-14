@@ -2893,4 +2893,31 @@
     <string name="webnovel_display_translate_chip">Přeložit</string>
     <string name="webnovel_display_needs_download">Vyžadován jazykový balíček nebo model (%1$s)</string>
     <string name="webnovel_display_unavailable">Žádný připravený překladač pro tento jazykový pár</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Předběžný překlad</string>
+    <string name="pretranslate_mode_off">Vypnuto</string>
+    <string name="pretranslate_mode_ahead">Další kapitoly</string>
+    <string name="pretranslate_mode_whole">Celá kniha</string>
+    <string name="pretranslate_mode_off_detail">Překládá pouze věty na aktuální obrazovce.</string>
+    <string name="pretranslate_mode_ahead_detail">Přeloží zbytek aktuální kapitoly a další kapitoly během čtení.</string>
+    <string name="pretranslate_mode_whole_detail">Přeloží celou knihu na pozadí od aktuální kapitoly.</string>
+    <string name="pretranslate_ahead_chapters">Počet kapitol dopředu</string>
+    <string name="pretranslate_ahead_chapters_detail">Automaticky se posouvá podle polohy čtení (1–20).</string>
+    <string name="pretranslate_on_device_only">Pouze překlad v zařízení</string>
+    <string name="pretranslate_on_device_only_detail">Chrání placené služby před automatickými požadavky.</string>
+    <string name="pretranslate_progress">Kapitola %1$d/%2$d · %3$d přeloženo</string>
+    <string name="pretranslate_completed">Hotovo %1$d kapitol · %2$d přeloženo (%3$d z mezipaměti)</string>
+    <string name="pretranslate_paused">Pozastaveno na %1$d/%2$d kapitolách</string>
+    <string name="pretranslate_reader_running">Předběžný překlad %1$d/%2$d kap · %3$d vět</string>
+    <string name="pretranslate_reader_paused">Předběžný překlad pozastaven (%1$d/%2$d kap)</string>
+    <string name="pretranslate_pause">Pozastavit</string>
+    <string name="pretranslate_resume">Pokračovat</string>
+    <string name="pretranslate_stop">Zastavit</string>
+    <string name="pretranslate_decrease_chapters">Snížit počet kapitol</string>
+    <string name="pretranslate_increase_chapters">Zvýšit počet kapitol</string>
+    <string name="pretranslate_error_network">Síť není dostupná</string>
+    <string name="pretranslate_error_not_downloaded">Překladový model není stažen</string>
+    <string name="pretranslate_error_not_set_up">Překladová služba není nastavena</string>
+    <string name="pretranslate_error_rate_limited">Omezení rychlosti služby</string>
+    <string name="pretranslate_error_other">Zastaveno kvůli chybě</string>
 </resources>

@@ -94,6 +94,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Fork (MY_CHANGES.md): keeps whole-book background pre-translation alive. -->
+        <service
+            android:name=".mypretranslate.PreTranslateService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <activity
             android:name=".MainActivity"
             android:windowSoftInputMode="adjustResize"

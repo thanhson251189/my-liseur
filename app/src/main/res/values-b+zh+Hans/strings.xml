@@ -2610,4 +2610,31 @@
     <string name="webnovel_display_translate_chip">翻译显示</string>
     <string name="webnovel_display_needs_download">需要下载语言包或模型（%1$s）</string>
     <string name="webnovel_display_unavailable">当前语言对没有可用的翻译引擎</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">后台预翻译</string>
+    <string name="pretranslate_mode_off">关闭</string>
+    <string name="pretranslate_mode_ahead">提前 N 章</string>
+    <string name="pretranslate_mode_whole">整本书</string>
+    <string name="pretranslate_mode_off_detail">仅翻译当前屏幕上显示的句子。</string>
+    <string name="pretranslate_mode_ahead_detail">阅读时自动翻译当前章节剩余部分及后续章节。</string>
+    <string name="pretranslate_mode_whole_detail">从当前章节开始在后台翻译整本书。</string>
+    <string name="pretranslate_ahead_chapters">预翻译章节数</string>
+    <string name="pretranslate_ahead_chapters_detail">随阅读进度自动向后滚动（1–20）。</string>
+    <string name="pretranslate_on_device_only">仅使用本地翻译引擎</string>
+    <string name="pretranslate_on_device_only_detail">防止付费 AI 或服务器接口被自动后台调用。</string>
+    <string name="pretranslate_progress">第 %1$d/%2$d 章 · 已翻译 %3$d 句</string>
+    <string name="pretranslate_completed">已完成 %1$d 章 · 新翻译 %2$d 句（缓存 %3$d 句）</string>
+    <string name="pretranslate_paused">已暂停（%1$d/%2$d 章）</string>
+    <string name="pretranslate_reader_running">预翻译 %1$d/%2$d 章 · %3$d 句</string>
+    <string name="pretranslate_reader_paused">预翻译已暂停（%1$d/%2$d 章）</string>
+    <string name="pretranslate_pause">暂停</string>
+    <string name="pretranslate_resume">继续</string>
+    <string name="pretranslate_stop">停止</string>
+    <string name="pretranslate_decrease_chapters">减少章节数</string>
+    <string name="pretranslate_increase_chapters">增加章节数</string>
+    <string name="pretranslate_error_network">网络不可用</string>
+    <string name="pretranslate_error_not_downloaded">翻译模型未下载</string>
+    <string name="pretranslate_error_not_set_up">翻译服务未配置</string>
+    <string name="pretranslate_error_rate_limited">请求频率受限</string>
+    <string name="pretranslate_error_other">发生错误已暂停</string>
 </resources>

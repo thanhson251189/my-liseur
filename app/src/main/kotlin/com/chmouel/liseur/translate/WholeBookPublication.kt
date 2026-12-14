@@ -46,6 +46,8 @@ internal class TranslationPublicationOpener(context: Context) {
     // Fork hook (MY_CHANGES.md): word rules and junk cleaning also serve whole-book translation,
     // so advertisements are never asked of a paid service.
     private val textFix = com.chmouel.liseur.mytextfix.TextFixFeature(context)
+    // Fork hook (MY_CHANGES.md): overlay cached mywebnovel chapters during background pre-translation.
+    private val webNovel = com.chmouel.liseur.mywebnovel.WebNovelFeature(context)
 
     suspend fun <T> withPublication(
         url: AbsoluteUrl,
@@ -64,6 +66,8 @@ internal class TranslationPublicationOpener(context: Context) {
                 asset,
                 allowUserInteraction = false,
                 onCreatePublication = {
+                    // Fork hook (MY_CHANGES.md): cached mywebnovel chapters serve offline pre-translation cleanly.
+                    webNovel.wrap(container, bookUrl)?.let { container = it }
                     // Fork hook (MY_CHANGES.md): traditional Chinese books translate in simplified characters.
                     container = scriptConversion.wrapIfTraditional(container, manifest, openJob)
                     // Fork hook (MY_CHANGES.md): pages are read for translation through the word rules.

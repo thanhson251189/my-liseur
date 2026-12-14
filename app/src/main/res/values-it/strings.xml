@@ -2693,4 +2693,31 @@
     <string name="webnovel_display_translate_chip">Traduci</string>
     <string name="webnovel_display_needs_download">Pacchetto o modello richiesto (%1$s)</string>
     <string name="webnovel_display_unavailable">Nessun traduttore pronto per questa coppia di lingue</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Pre-traduzione in background</string>
+    <string name="pretranslate_mode_off">Disattivata</string>
+    <string name="pretranslate_mode_ahead">Capitoli successivi</string>
+    <string name="pretranslate_mode_whole">Intero libro</string>
+    <string name="pretranslate_mode_off_detail">Traduce solo le frasi nella schermata corrente.</string>
+    <string name="pretranslate_mode_ahead_detail">Traduce il resto del capitolo attuale e quelli successivi durante la lettura.</string>
+    <string name="pretranslate_mode_whole_detail">Traduce tutto il libro in background partendo dal capitolo corrente.</string>
+    <string name="pretranslate_ahead_chapters">Capitoli da pre-tradurre</string>
+    <string name="pretranslate_ahead_chapters_detail">Avanza automaticamente con la lettura (1–20).</string>
+    <string name="pretranslate_on_device_only">Solo traduttori sul dispositivo</string>
+    <string name="pretranslate_on_device_only_detail">Protegge le API a pagamento dalle richieste automatiche.</string>
+    <string name="pretranslate_progress">Capitolo %1$d/%2$d · %3$d tradotte</string>
+    <string name="pretranslate_completed">Completati %1$d capitoli · %2$d tradotte (%3$d in cache)</string>
+    <string name="pretranslate_paused">In pausa a %1$d/%2$d capitoli</string>
+    <string name="pretranslate_reader_running">Pre-traduzione %1$d/%2$d cap · %3$d frasi</string>
+    <string name="pretranslate_reader_paused">Pre-traduzione in pausa (%1$d/%2$d cap)</string>
+    <string name="pretranslate_pause">Pausa</string>
+    <string name="pretranslate_resume">Riprendi</string>
+    <string name="pretranslate_stop">Interrompi</string>
+    <string name="pretranslate_decrease_chapters">Riduci capitoli</string>
+    <string name="pretranslate_increase_chapters">Aumenta capitoli</string>
+    <string name="pretranslate_error_network">Rete non disponibile</string>
+    <string name="pretranslate_error_not_downloaded">Modello di traduzione non scaricato</string>
+    <string name="pretranslate_error_not_set_up">Servizio di traduzione non configurato</string>
+    <string name="pretranslate_error_rate_limited">Limite di richieste raggiunto</string>
+    <string name="pretranslate_error_other">Interrotto per un errore</string>
 </resources>

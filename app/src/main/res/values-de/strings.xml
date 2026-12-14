@@ -2705,4 +2705,31 @@
     <string name="webnovel_display_translate_chip">Übersetzen</string>
     <string name="webnovel_display_needs_download">Sprachpaket oder Modell nötig (%1$s)</string>
     <string name="webnovel_display_unavailable">Kein bereiter Übersetzer für dieses Sprachpaar</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Vorab-Übersetzung</string>
+    <string name="pretranslate_mode_off">Aus</string>
+    <string name="pretranslate_mode_ahead">Nächste Kapitel</string>
+    <string name="pretranslate_mode_whole">Ganzes Buch</string>
+    <string name="pretranslate_mode_off_detail">Übersetzt nur Sätze auf dem aktuellen Bildschirm.</string>
+    <string name="pretranslate_mode_ahead_detail">Übersetzt den Rest des aktuellen Kapitels und weitere Kapitel beim Lesen.</string>
+    <string name="pretranslate_mode_whole_detail">Übersetzt das ganze Buch im Hintergrund ab dem aktuellen Kapitel.</string>
+    <string name="pretranslate_ahead_chapters">Vorab-Kapitel</string>
+    <string name="pretranslate_ahead_chapters_detail">Verschiebt sich automatisch beim Weiterlesen (1–20).</string>
+    <string name="pretranslate_on_device_only">Nur lokale Übersetzer</string>
+    <string name="pretranslate_on_device_only_detail">Schützt kostenpflichtige APIs vor automatischen Anfragen.</string>
+    <string name="pretranslate_progress">Kapitel %1$d/%2$d · %3$d übersetzt</string>
+    <string name="pretranslate_completed">%1$d Kapitel fertig · %2$d übersetzt (%3$d aus Cache)</string>
+    <string name="pretranslate_paused">Pausiert bei %1$d/%2$d Kapiteln</string>
+    <string name="pretranslate_reader_running">Vorab %1$d/%2$d Kap · %3$d Sätze</string>
+    <string name="pretranslate_reader_paused">Vorab-Übersetzung pausiert (%1$d/%2$d Kap)</string>
+    <string name="pretranslate_pause">Pause</string>
+    <string name="pretranslate_resume">Fortsetzen</string>
+    <string name="pretranslate_stop">Stopp</string>
+    <string name="pretranslate_decrease_chapters">Kapitel verringern</string>
+    <string name="pretranslate_increase_chapters">Kapitel erhöhen</string>
+    <string name="pretranslate_error_network">Netzwerk nicht verfügbar</string>
+    <string name="pretranslate_error_not_downloaded">Übersetzungsmodell nicht heruntergeladen</string>
+    <string name="pretranslate_error_not_set_up">Übersetzungsdienst nicht eingerichtet</string>
+    <string name="pretranslate_error_rate_limited">Anfragelimit erreicht</string>
+    <string name="pretranslate_error_other">Wegen eines Fehlers gestoppt</string>
 </resources>

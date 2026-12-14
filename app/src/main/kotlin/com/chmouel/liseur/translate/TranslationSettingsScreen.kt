@@ -269,6 +269,8 @@ internal fun TranslationSettingsScreen(feature: ServiceTranslate, onBack: () -> 
                     }
                     TestRow(feature, service, chosen && configured)
                 }
+                // Fork hook (MY_CHANGES.md): rolling N-chapter & whole-book pre-translation settings.
+                com.chmouel.liseur.mypretranslate.PreTranslateSettingsGroup()
                 Column(Modifier.settingsAnchor(SettingsEntries.WholeBookTranslations)) {
                     WholeBookTranslationsGroup()
                 }

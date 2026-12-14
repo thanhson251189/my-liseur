@@ -2861,4 +2861,31 @@
     <string name="webnovel_display_translate_chip">Перевод</string>
     <string name="webnovel_display_needs_download">Требуется языковой пакет или модель (%1$s)</string>
     <string name="webnovel_display_unavailable">Нет готового переводчика для этой пары языков</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Предварительный перевод</string>
+    <string name="pretranslate_mode_off">Выкл.</string>
+    <string name="pretranslate_mode_ahead">Следующие главы</string>
+    <string name="pretranslate_mode_whole">Вся книга</string>
+    <string name="pretranslate_mode_off_detail">Переводятся только предложения на текущем экране.</string>
+    <string name="pretranslate_mode_ahead_detail">Переводит остаток текущей главы и следующие главы во время чтения.</string>
+    <string name="pretranslate_mode_whole_detail">Переводит всю книгу в фоне начиная с текущей главы.</string>
+    <string name="pretranslate_ahead_chapters">Глав вперёд</string>
+    <string name="pretranslate_ahead_chapters_detail">Окно автоматически сдвигается по мере чтения (1–20).</string>
+    <string name="pretranslate_on_device_only">Только локальные переводчики</string>
+    <string name="pretranslate_on_device_only_detail">Защищает платные API от автоматических запросов.</string>
+    <string name="pretranslate_progress">Глава %1$d/%2$d · %3$d переведено</string>
+    <string name="pretranslate_completed">Готово %1$d глав · %2$d переведено (%3$d из кэша)</string>
+    <string name="pretranslate_paused">Пауза на %1$d/%2$d главах</string>
+    <string name="pretranslate_reader_running">Предперевод %1$d/%2$d гл · %3$d фраз</string>
+    <string name="pretranslate_reader_paused">Предперевод на паузе (%1$d/%2$d гл)</string>
+    <string name="pretranslate_pause">Пауза</string>
+    <string name="pretranslate_resume">Продолжить</string>
+    <string name="pretranslate_stop">Остановить</string>
+    <string name="pretranslate_decrease_chapters">Уменьшить число глав</string>
+    <string name="pretranslate_increase_chapters">Увеличить число глав</string>
+    <string name="pretranslate_error_network">Сеть недоступна</string>
+    <string name="pretranslate_error_not_downloaded">Модель перевода не загружена</string>
+    <string name="pretranslate_error_not_set_up">Служба перевода не настроена</string>
+    <string name="pretranslate_error_rate_limited">Превышен лимит запросов</string>
+    <string name="pretranslate_error_other">Остановлено из-за ошибки</string>
 </resources>

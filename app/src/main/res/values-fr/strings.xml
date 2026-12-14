@@ -2693,4 +2693,31 @@
     <string name="webnovel_display_translate_chip">Traduire</string>
     <string name="webnovel_display_needs_download">Pack de langue ou modèle requis (%1$s)</string>
     <string name="webnovel_display_unavailable">Aucun traducteur prêt pour cette paire de langues</string>
+    <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
+    <string name="pretranslate_title">Prétraduction en arrière-plan</string>
+    <string name="pretranslate_mode_off">Désactivé</string>
+    <string name="pretranslate_mode_ahead">Chapitres suivants</string>
+    <string name="pretranslate_mode_whole">Livre entier</string>
+    <string name="pretranslate_mode_off_detail">Traduit uniquement les phrases affichées à l\'écran.</string>
+    <string name="pretranslate_mode_ahead_detail">Traduit le reste du chapitre actuel et les suivants pendant la lecture.</string>
+    <string name="pretranslate_mode_whole_detail">Traduit tout le livre en arrière-plan à partir du chapitre en cours.</string>
+    <string name="pretranslate_ahead_chapters">Chapitres à prétraduire</string>
+    <string name="pretranslate_ahead_chapters_detail">Avance automatiquement selon votre position (1–20).</string>
+    <string name="pretranslate_on_device_only">Traducteurs locaux uniquement</string>
+    <string name="pretranslate_on_device_only_detail">Protège les API payantes contre les requêtes automatiques.</string>
+    <string name="pretranslate_progress">Chapitre %1$d/%2$d · %3$d traduits</string>
+    <string name="pretranslate_completed">%1$d chapitres terminés · %2$d traduits (%3$d en cache)</string>
+    <string name="pretranslate_paused">En pause à %1$d/%2$d chapitres</string>
+    <string name="pretranslate_reader_running">Prétraduction %1$d/%2$d ch · %3$d phrases</string>
+    <string name="pretranslate_reader_paused">Prétraduction en pause (%1$d/%2$d ch)</string>
+    <string name="pretranslate_pause">Pause</string>
+    <string name="pretranslate_resume">Reprendre</string>
+    <string name="pretranslate_stop">Arrêter</string>
+    <string name="pretranslate_decrease_chapters">Diminuer les chapitres</string>
+    <string name="pretranslate_increase_chapters">Augmenter les chapitres</string>
+    <string name="pretranslate_error_network">Réseau indisponible</string>
+    <string name="pretranslate_error_not_downloaded">Modèle de traduction non téléchargé</string>
+    <string name="pretranslate_error_not_set_up">Service de traduction non configuré</string>
+    <string name="pretranslate_error_rate_limited">Limite de débit atteinte</string>
+    <string name="pretranslate_error_other">Arrêt suite à une erreur</string>
 </resources>
