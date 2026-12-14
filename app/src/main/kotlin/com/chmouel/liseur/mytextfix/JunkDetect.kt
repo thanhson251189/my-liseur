@@ -90,9 +90,9 @@ internal object JunkDetect {
      */
     fun repairParagraphs(html: String): String {
         var current = html
-        while (NESTED_OPEN.containsMatchIn(current)) {
-            val next = NESTED_CLOSE.replace(NESTED_OPEN.replace(current, ""), "</p>")
-            if (next == current) break
+        repeat(MAX_REPAIR_PASSES) {
+            val next = NESTED_PAIR.replace(current, "$1")
+            if (next == current) return current
             current = next
         }
         return current
@@ -153,27 +153,77 @@ internal object JunkDetect {
     /** The basic named entities a scraped paragraph hides behind, numeric ones included. */
     fun decodeEntities(text: String): String {
         if (!text.contains('&')) return text
-        var out = text
-            .replace("&nbsp;", " ").replace("&#160;", " ")
-            .replace("&amp;", "&").replace("&lt;", "<")
-            .replace("&gt;", ">").replace("&quot;", "\"")
-            .replace("&apos;", "'").replace("&#39;", "'")
-        // Other numeric references are rare; decode them one pass rather than not at all.
-        out = NUMERIC.replace(out) { match ->
-            val code = match.groupValues[1].toIntOrNull() ?: return@replace match.value
-            code.takeIf { it in 32..0x10FFFF }?.let { String(Character.toChars(it)) } ?: match.value
+        return ENTITY.replace(text) { match ->
+            decodeSingleEntity(match.groupValues[1]) ?: match.value
         }
-        return out
+    }
+
+    /**
+     * Decodes HTML/XML entities in [text] while recording each decoded character's
+     * `[origStart, origEnd)` byte/char span in [text] so untouched entities can be
+     * copied verbatim when rewriting XML text nodes.
+     */
+    internal fun decodeEntitiesMapped(
+        text: String,
+        onSegment: (decoded: String, origStart: Int, origEnd: Int) -> Unit,
+    ) {
+        if (!text.contains('&')) {
+            for (i in text.indices) onSegment(text[i].toString(), i, i + 1)
+            return
+        }
+        var cursor = 0
+        for (match in ENTITY.findAll(text)) {
+            val start = match.range.first
+            val end = match.range.last + 1
+            for (i in cursor until start) {
+                onSegment(text[i].toString(), i, i + 1)
+            }
+            val decoded = decodeSingleEntity(match.groupValues[1])
+            if (decoded != null) {
+                onSegment(decoded, start, end)
+            } else {
+                for (i in start until end) {
+                    onSegment(text[i].toString(), i, i + 1)
+                }
+            }
+            cursor = end
+        }
+        for (i in cursor until text.length) {
+            onSegment(text[i].toString(), i, i + 1)
+        }
+    }
+
+    private fun decodeSingleEntity(body: String): String? = when (body) {
+        "nbsp" -> " "
+        "amp" -> "&"
+        "lt" -> "<"
+        "gt" -> ">"
+        "quot" -> "\""
+        "apos" -> "'"
+        else -> if (body.startsWith("#")) {
+            val code = if (body.length > 1 && (body[1] == 'x' || body[1] == 'X')) {
+                body.substring(2).toIntOrNull(16)
+            } else {
+                body.substring(1).toIntOrNull()
+            }
+            code?.takeIf { it in 32..0x10FFFF && it !in 0xD800..0xDFFF }
+                ?.let { String(Character.toChars(it)) }
+        } else {
+            null
+        }
     }
 
     private const val MIN_REPEAT_CHARS = 8
     private const val MAX_TITLE_ECHO_BLOCKS = 4
-    private val BLOCK = Regex("<p\\b[^>]*>(.*?)</p>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val BLOCKS = Regex("(?is)<(p|h[1-6])\\b[^>]*>.*?</\\1>")
-    private val NESTED_OPEN = Regex("(?is)<p\\b[^>]*>(?=\\s*<p\\b)")
-    private val NESTED_CLOSE = Regex("(?is)</p>(?:\\s*</p>)+")
+    private const val MAX_REPAIR_PASSES = 8
+    private val BLOCK = Regex(
+        "<p(?:\\s+[^<>]*?)?(?<!/)>(.*?)</p>",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
+    private val BLOCKS = Regex("(?is)<(p|h[1-6])(?:\\s+[^<>]*?)?(?<!/)>.*?</\\1>")
+    private val NESTED_PAIR = Regex("(?is)<p(?:\\s+[^<>]*?)?(?<!/)>\\s*(<p(?:\\s+[^<>]*?)?(?<!/)>.*?</p>)\\s*</p>")
     private val STRIP_TAGS = Regex("<[^>]+>")
-    private val NUMERIC = Regex("&#(\\d{1,6});")
+    private val ENTITY = Regex("&(#x[0-9a-fA-F]{1,6}|#\\d{1,7}|[a-zA-Z]+);")
 }
 
 /**

@@ -1,11 +1,15 @@
 package com.chmouel.liseur.myupdate
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
@@ -23,7 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -31,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.settings.ConnectionRow
 import com.chmouel.liseur.ui.settings.RowDivider
-import java.util.Locale
 
 /**
  * The Settings → About row for this fork's self-update: the current fork
@@ -67,6 +72,7 @@ internal fun MyUpdateSettingsRow() {
                     MyUpdateState.FailureKind.CHECK -> R.string.myupdate_error_check
                     MyUpdateState.FailureKind.DOWNLOAD -> R.string.myupdate_error_download
                     MyUpdateState.FailureKind.VERIFY -> R.string.myupdate_error_verify
+                    MyUpdateState.FailureKind.INSTALL -> R.string.myupdate_error_install
                 },
             ) to true
 
@@ -120,7 +126,7 @@ internal fun MyUpdateHost() {
             )
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 MyUpdateStateText(state, controller, canInstall)
                 if (state is MyUpdateState.Available ||
                     state is MyUpdateState.ReadyToInstall
@@ -131,9 +137,16 @@ internal fun MyUpdateHost() {
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
+                        .padding(top = 12.dp)
+                        .toggleable(
+                            value = autoCheck,
+                            role = Role.Switch,
+                            onValueChange = { controller.preferences.setAutoCheck(it) },
+                        )
+                        .padding(vertical = 4.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.myupdate_auto_check))
@@ -145,7 +158,7 @@ internal fun MyUpdateHost() {
                     }
                     Switch(
                         checked = autoCheck,
-                        onCheckedChange = { controller.preferences.setAutoCheck(it) },
+                        onCheckedChange = null,
                     )
                 }
             }
@@ -188,7 +201,15 @@ internal fun MyUpdateHost() {
                     }
                 }
 
-                is MyUpdateState.UpToDate -> {
+                is MyUpdateState.Checking -> {
+                    TextButton(onClick = { controller.dismiss() }) {
+                        Text(stringResource(R.string.myupdate_cancel))
+                    }
+                }
+
+                is MyUpdateState.UpToDate,
+                is MyUpdateState.Failed,
+                -> {
                     TextButton(onClick = { controller.dismiss() }) {
                         Text(stringResource(R.string.myupdate_close))
                     }
@@ -233,10 +254,21 @@ private fun MyUpdateStateText(
                     controller.currentLabel,
                 ),
             )
+            if (current.release.body.isNotBlank()) {
+                Text(
+                    text = current.release.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
             val asset = current.asset
             if (asset != null) {
-                val sizeMb = remember(asset.sizeBytes) {
-                    String.format(Locale.US, "%.0f", asset.sizeBytes / 1_048_576.0)
+                val locale = LocalLocale.current.platformLocale
+                val sizeMb = remember(asset.sizeBytes, locale) {
+                    val mb = asset.sizeBytes / 1_048_576.0
+                    val pattern = if (mb < 10.0) "%.1f" else "%.0f"
+                    String.format(locale, pattern, mb)
                 }
                 Text(
                     stringResource(R.string.myupdate_asset_size, asset.name, sizeMb),
@@ -293,6 +325,7 @@ private fun MyUpdateStateText(
                         MyUpdateState.FailureKind.CHECK -> R.string.myupdate_error_check
                         MyUpdateState.FailureKind.DOWNLOAD -> R.string.myupdate_error_download
                         MyUpdateState.FailureKind.VERIFY -> R.string.myupdate_error_verify
+                        MyUpdateState.FailureKind.INSTALL -> R.string.myupdate_error_install
                     },
                 ),
             )

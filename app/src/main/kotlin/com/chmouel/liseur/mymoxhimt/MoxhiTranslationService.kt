@@ -11,6 +11,7 @@ import com.chmouel.liseur.translate.SavedTranslations
 import com.chmouel.liseur.translate.TranslationError
 import com.chmouel.liseur.translate.TranslationLanguages
 import com.chmouel.liseur.translate.TranslationService
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -57,7 +60,23 @@ internal class MoxhiTranslationService(
 
     /** Bumped whenever a download/delete may have changed what is on disk. */
     private val diskTick = MutableStateFlow(0)
+    internal val diskRevision: StateFlow<Int> get() = diskTick.asStateFlow()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private var comparePassage: String? = null
+    private val compareResults = androidx.compose.runtime.mutableStateMapOf<MoxhiModelSet, MoxhiCompareOutcome>()
+
+    internal fun compareCacheFor(passage: String): MutableMap<MoxhiModelSet, MoxhiCompareOutcome> {
+        if (comparePassage != passage) {
+            comparePassage = passage
+            compareResults.clear()
+        }
+        return compareResults
+    }
+
+    init {
+        serviceScope.launch { stores.values.forEach { it.migrateLegacyFolders() } }
+    }
 
     private val _downloadState = MutableStateFlow<MoxhiDownloadState>(MoxhiDownloadState.Idle)
     val downloadState: StateFlow<MoxhiDownloadState> get() = _downloadState.asStateFlow()
@@ -78,12 +97,13 @@ internal class MoxhiTranslationService(
 
     override val configured: Flow<Boolean> =
         combine(selected, diskTick) { set, _ -> stores.getValue(set).isDownloaded() }
+            .flowOn(Dispatchers.IO)
             .distinctUntilChanged()
 
     fun storeFor(set: MoxhiModelSet): MoxhiModelStore = stores.getValue(set)
 
     override suspend fun refresh() {
-        diskTick.value = diskTick.value + 1
+        diskTick.update { it + 1 }
     }
 
     override fun destination(s: AppSettings): String? = null
@@ -116,9 +136,13 @@ internal class MoxhiTranslationService(
         val word = source.trim()
         val form = wanted.trim()
         if (word.isEmpty() || form.isEmpty()) return false
-        if (!stores.getValue(selected.value).isDownloaded()) return false
+        val currentSet = selected.value
+        val downloaded = withContext(Dispatchers.IO) { stores.getValue(currentSet).isDownloaded() }
+        if (!downloaded) return false
         val found = try {
-            translateWith(selected.value, word).trim()
+            // Learn the model's un-glossed output (punctuation repaired only) so updating
+            // an existing term does not record the old glossary's replacement as `found`.
+            translateWith(currentSet, word, applyGlossary = false).trim()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -154,13 +178,22 @@ internal class MoxhiTranslationService(
             throw TranslationError.Unsupported()
         }
         if (!TranslationLanguages.same(target, TARGET)) throw TranslationError.Unsupported()
-        if (!stores.getValue(selected.value).isDownloaded()) throw TranslationError.NotDownloaded()
+        val cancelledFlag = AtomicBoolean(false)
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) cancelledFlag.set(true)
+        }
         val output = try {
             inference.withLock {
                 withContext(Dispatchers.IO) {
-                    // The window arrives only while the fork's switch is on; upstream
-                    // already answers OFF (null) when its own context setting is off.
-                    translator().translate(passage, context.takeIf { preferences.contextWindow.value })
+                    currentCoroutineContext().ensureActive()
+                    if (!stores.getValue(selected.value).isDownloaded()) {
+                        throw TranslationError.NotDownloaded()
+                    }
+                    translator().translate(
+                        text = passage,
+                        context = context.takeIf { preferences.contextWindow.value },
+                        isCancelled = cancelledFlag::get,
+                    )
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -169,6 +202,8 @@ internal class MoxhiTranslationService(
             // The sheet, the page and the book flows only handle TranslationError: a model
             // failure escaping as a bare exception takes the reader down with it.
             throw moxhiFailure(error)
+        } finally {
+            cancelHandle?.dispose()
         }
         return postProcess(passage, output)
     }
@@ -183,8 +218,12 @@ internal class MoxhiTranslationService(
      * run holds [inference], so the phone never works two model sessions at once.
      * Throws [TranslationError].
      */
-    suspend fun translateWith(set: MoxhiModelSet, passage: String, context: String? = null): String =
-        withModelSession(set) { runTranslate -> runTranslate(passage, context) }
+    suspend fun translateWith(
+        set: MoxhiModelSet,
+        passage: String,
+        context: String? = null,
+        applyGlossary: Boolean = true,
+    ): String = withModelSession(set, applyGlossary) { runTranslate -> runTranslate(passage, context) }
 
     /**
      * Opens [set]'s session once across all calls inside [block] while holding
@@ -193,54 +232,64 @@ internal class MoxhiTranslationService(
      */
     suspend fun <T> withModelSession(
         set: MoxhiModelSet,
+        applyGlossary: Boolean = true,
         block: suspend (translate: suspend (passage: String, context: String?) -> String) -> T,
     ): T {
-        if (!stores.getValue(set).isDownloaded()) throw TranslationError.NotDownloaded()
-        return inference.withLock {
-            withContext(Dispatchers.IO) {
-                val owned: MoxhiOnnxTranslator? = if (set == selected.value) null else {
-                    try {
-                        openTranslator(set)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Throwable) {
-                        throw moxhiFailure(error)
-                    }
-                }
-                val session = owned ?: try {
-                    translator()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Throwable) {
-                    throw moxhiFailure(error)
-                }
-                try {
-                    block { passage, context ->
-                        currentCoroutineContext().ensureActive()
-                        val raw = try {
-                            session.translate(passage, context)
+        val cancelledFlag = AtomicBoolean(false)
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause is CancellationException) cancelledFlag.set(true)
+        }
+        return try {
+            inference.withLock {
+                withContext(Dispatchers.IO) {
+                    currentCoroutineContext().ensureActive()
+                    if (!stores.getValue(set).isDownloaded()) throw TranslationError.NotDownloaded()
+                    val owned: MoxhiOnnxTranslator? = if (set == selected.value) null else {
+                        try {
+                            openTranslator(set)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Throwable) {
                             throw moxhiFailure(error)
                         }
-                        postProcess(passage, raw)
                     }
-                } finally {
-                    if (owned != null) runCatching { owned.close() }
+                    val session = owned ?: try {
+                        translator()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        throw moxhiFailure(error)
+                    }
+                    try {
+                        block { passage, context ->
+                            currentCoroutineContext().ensureActive()
+                            val raw = try {
+                                session.translate(passage, context, isCancelled = cancelledFlag::get)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Throwable) {
+                                throw moxhiFailure(error)
+                            }
+                            postProcess(passage, raw, applyGlossary = applyGlossary)
+                        }
+                    } finally {
+                        if (owned != null) runCatching { owned.close() }
+                    }
                 }
             }
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 
-    private fun postProcess(passage: String, output: String): String {
+    private fun postProcess(passage: String, output: String, applyGlossary: Boolean = true): String {
         val polished = MoxhiPolish.repair(passage, output)
         if (polished != output) {
             // Counted, never quoted: how often the repair fires is the evidence that
             // it is worth keeping; the sentence itself is the reader's book.
             android.util.Log.d("moxhi-polish", "repaired")
         }
-        val kept = MoxhiGlossary.apply(passage, polished, preferences.terms.value)
+        val kept = if (applyGlossary) MoxhiGlossary.apply(passage, polished, preferences.terms.value) else polished
         if (kept != polished) {
             // Counted, never quoted: how often a term fires, not what the book says.
             android.util.Log.d("moxhi-glossary", "applied")
@@ -303,27 +352,42 @@ internal class MoxhiTranslationService(
     fun startDownload(set: MoxhiModelSet = selected.value) {
         if (downloadJob?.isActive == true) return
         val store = stores.getValue(set)
-        val initialTotal = MoxhiModelFiles.filesFor(set).filter(store::needsDownload).sumOf { it.size }
+        val estimatedTotal = MoxhiModelFiles.filesFor(set).sumOf { it.size }
         downloadCancelledByUser = false
-        _downloadState.value = MoxhiDownloadState.Running(set, 0L, initialTotal)
+        _downloadState.value = MoxhiDownloadState.Running(set, 0L, estimatedTotal)
         MoxhiDownloadService.start(appContext)
-        downloadJob = serviceScope.launch {
+        lateinit var launched: Job
+        launched = serviceScope.launch {
+            val myJob = currentCoroutineContext()[Job]
             try {
                 store.downloadMissing { _, downloaded, total ->
-                    _downloadState.value = MoxhiDownloadState.Running(set, downloaded, total)
+                    if (downloadJob === myJob) {
+                        _downloadState.value = MoxhiDownloadState.Running(set, downloaded, total)
+                    }
                 }
-                refresh()
-                _downloadState.value = MoxhiDownloadState.Idle
+                if (downloadJob === myJob) {
+                    refresh()
+                    _downloadState.value = MoxhiDownloadState.Idle
+                }
             } catch (cancelled: CancellationException) {
-                if (downloadCancelledByUser) store.clearStaging()
-                _downloadState.value = MoxhiDownloadState.Idle
+                if (downloadJob === myJob || downloadCancelledByUser) {
+                    store.clearStaging()
+                    if (downloadJob === myJob) {
+                        _downloadState.value = MoxhiDownloadState.Idle
+                    }
+                }
                 throw cancelled
             } catch (_: MoxhiChecksumMismatch) {
-                _downloadState.value = MoxhiDownloadState.Failed(set, integrity = true)
+                if (downloadJob === myJob) {
+                    _downloadState.value = MoxhiDownloadState.Failed(set, integrity = true)
+                }
             } catch (_: Exception) {
-                _downloadState.value = MoxhiDownloadState.Failed(set, integrity = false)
+                if (downloadJob === myJob) {
+                    _downloadState.value = MoxhiDownloadState.Failed(set, integrity = false)
+                }
             }
         }
+        downloadJob = launched
     }
 
     /** Cancels an active download, clearing partial staged files when requested by the user. */
@@ -332,7 +396,7 @@ internal class MoxhiTranslationService(
         val active = downloadJob
         downloadJob = null
         active?.cancel()
-        if (active == null && clearStaging) {
+        if (clearStaging) {
             serviceScope.launch { stores.values.forEach { it.clearStaging() } }
         }
         _downloadState.value = MoxhiDownloadState.Idle
@@ -347,20 +411,21 @@ internal class MoxhiTranslationService(
      */
     suspend fun updateAvailable(): Boolean? = stores.getValue(selected.value).repoDrift()
 
-    /** Takes the chosen set's files off this phone. Call off the main thread: it deletes and closes. */
-    suspend fun deleteModel() {
-        val set = selected.value
+    /** Takes [set]'s files off this phone. Call off the main thread: it deletes and closes. */
+    suspend fun deleteModel(set: MoxhiModelSet = selected.value) {
         val running = _downloadState.value
         if (running is MoxhiDownloadState.Running && running.set == set) {
             cancelDownload(clearStaging = true)
         }
-        inference.withLock { closeHeld() }
+        if (set == selected.value) {
+            inference.withLock { closeHeld() }
+        }
         stores.getValue(set).deleteAll()
-        diskTick.value = diskTick.value + 1
+        diskTick.update { it + 1 }
     }
 
-    fun deleteModelAsync() {
-        serviceScope.launch { deleteModel() }
+    fun deleteModelAsync(set: MoxhiModelSet = selected.value) {
+        serviceScope.launch { deleteModel(set) }
     }
 
     @Composable

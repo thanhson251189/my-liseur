@@ -344,13 +344,18 @@ private fun Translation(
             }
         }
         val eInk = LocalEInk.current
+        val moxhiItalic = if (service is com.chmouel.liseur.mymoxhimt.MoxhiTranslationService) {
+            service.italicDialogue.collectAsState().value
+        } else {
+            false
+        }
         // The translation fades in where "Translating…" was; e-paper shows it at once.
         Crossfade(targetState = body, animationSpec = if (eInk) snap() else tween(FADE_MS), label = "translation") {
             BodyContent(
                 it,
-                // Fork hook (MY_CHANGES.md): MoxhiMT dialogue gets a real slanted face,
+                // Fork hook (MY_CHANGES.md): MoxhiMT dialogue gets a real slanted face when enabled,
                 // not the theme's near-upright serif italic.
-                dialogueItalicFamily = if (service?.id == MoxhiTranslationService.ID) moxhiDialogueItalicFamily() else null,
+                dialogueItalicFamily = if (moxhiItalic) moxhiDialogueItalicFamily() else null,
             )
         }
         Spacer(Modifier.height(12.dp))

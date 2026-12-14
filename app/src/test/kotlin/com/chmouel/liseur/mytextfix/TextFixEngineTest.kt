@@ -89,4 +89,18 @@ class TextFixEngineTest {
         val engineFromNfcRule = TextFixEngine.of(listOf(rule(nfc, "Bạch Nhi")), null)
         assertEquals("Bạch Nhi cười.", engineFromNfcRule.apply("$nfd cười."))
     }
+
+    @Test
+    fun `rules match source text containing nbsp or zero-width chars symmetrically`() {
+        val engine = TextFixEngine.of(listOf(rule("Tiểu Bạch", "Bạch Nhi")), null)
+        assertEquals("Bạch Nhi bước\u00A0vào.", engine.apply("Tiểu\u00A0\u200BBạch bước\u00A0vào."))
+        assertTrue(engine.touches("Tiểu\u200B Bạch"))
+    }
+
+    @Test
+    fun `normalizeReplaceInput preserves intentional spaces`() {
+        assertEquals(" ", normalizeReplaceInput(" "))
+        val engine = TextFixEngine.of(listOf(rule("-", " ")), null)
+        assertEquals("A B", engine.apply("A-B"))
+    }
 }

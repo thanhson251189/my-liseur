@@ -106,7 +106,7 @@ internal fun WebNovelDetailScreen(
     val downloadProgress = downloadMap[bookKey]
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
 
-    var loading by rememberSaveable(bookKey) { mutableStateOf(false) }
+    var loading by remember(bookKey) { mutableStateOf(false) }
     var loadError by rememberSaveable(bookKey) { mutableStateOf<String?>(null) }
     var openingReader by remember { mutableStateOf(false) }
     var descExpanded by rememberSaveable(bookKey) { mutableStateOf(false) }
@@ -119,7 +119,7 @@ internal fun WebNovelDetailScreen(
     var showQuickSettings by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
 
-    fun refreshDetail() {
+    fun refreshDetail(silent: Boolean = false) {
         if (source == null || loading) return
         loading = true
         loadError = null
@@ -129,7 +129,9 @@ internal fun WebNovelDetailScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                loadError = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                if (!silent) {
+                    loadError = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                }
             } finally {
                 loading = false
             }
@@ -138,8 +140,21 @@ internal fun WebNovelDetailScreen(
 
     LaunchedEffect(bookKey) {
         if (source != null) {
-            refreshDetail()
+            val hasCached = webNovel.dao.getChapters(bookKey).isNotEmpty()
+            refreshDetail(silent = hasCached)
         }
+    }
+
+    var seenDownloadStatus by remember(bookKey) { mutableStateOf(downloadProgress?.status) }
+    LaunchedEffect(downloadProgress?.status) {
+        val progress = downloadProgress
+        val current = progress?.status
+        if (seenDownloadStatus == DownloadStatus.RUNNING && current == DownloadStatus.COMPLETED) {
+            snackbarHostState.showSnackbar(
+                resources.getString(R.string.webnovel_download_completed, progress.completedCount),
+            )
+        }
+        seenDownloadStatus = current
     }
 
     fun openChapterInReader(chapterIndex: Int?, chapterTitle: String?) {
@@ -266,12 +281,19 @@ internal fun WebNovelDetailScreen(
         )
     }
 
-    val filteredChapters = remember(chapterStatuses, chapterFilter, reversedOrder) {
+    val displaySnapshot = LocalDisplayTranslateSnapshot.current ?: rememberDisplayTranslateSnapshot(webNovel)
+    val filteredChapters = remember(chapterStatuses, chapterFilter, reversedOrder, translateDisplay, displaySnapshot) {
         val base = if (chapterFilter.isBlank()) {
             chapterStatuses
         } else {
             val q = chapterFilter.trim().lowercase()
-            chapterStatuses.filter { it.title.lowercase().contains(q) }
+            chapterStatuses.filter { ch ->
+                if (ch.title.lowercase().contains(q)) return@filter true
+                if (!translateDisplay) return@filter false
+                val sessionKey = displaySnapshot.sessionKey(ch.title, sourceLang, multiline = false)
+                val translated = webNovel.displayTranslator.peekSession(sessionKey)
+                translated?.lowercase()?.contains(q) == true
+            }
         }
         if (reversedOrder) base.asReversed() else base
     }
@@ -332,11 +354,11 @@ internal fun WebNovelDetailScreen(
                                 onClick = {
                                     menuOpen = false
                                     scope.launch {
-                                        val file = webNovel.rebuildEpubAndMaybeShelve(bookKey, addToShelf = true)
-                                        val msg = if (file != null) {
+                                        val ok = webNovel.shelveBook(bookKey)
+                                        val msg = if (ok) {
                                             resources.getString(R.string.webnovel_added_to_shelf)
                                         } else {
-                                            resources.getString(R.string.webnovel_open_reader_failed)
+                                            resources.getString(R.string.webnovel_add_to_shelf_failed)
                                         }
                                         snackbarHostState.showSnackbar(msg)
                                     }
@@ -513,7 +535,15 @@ internal fun WebNovelDetailScreen(
                                 Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null)
                             }
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.webnovel_read_online))
+                            Text(
+                                stringResource(
+                                    if (totalCount > 0 && downloadedCount >= totalCount) {
+                                        R.string.webnovel_read_offline
+                                    } else {
+                                        R.string.webnovel_read_online
+                                    },
+                                ),
+                            )
                         }
                         OutlinedButton(
                             enabled = totalCount > 0,
@@ -577,6 +607,12 @@ internal fun WebNovelDetailScreen(
                                                 Icon(
                                                     Icons.Outlined.PlayArrow,
                                                     contentDescription = stringResource(R.string.webnovel_resume),
+                                                )
+                                            }
+                                            IconButton(onClick = { webNovel.downloader.clearStatus(bookKey) }) {
+                                                Icon(
+                                                    Icons.Outlined.Close,
+                                                    contentDescription = stringResource(R.string.close),
                                                 )
                                             }
                                         }

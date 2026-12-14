@@ -3023,7 +3023,7 @@ internal fun ReaderScreen(
         stopTranslatingPage()
         appliedTranslationSettings = null
         com.chmouel.liseur.mypretranslate.PreTranslate.get(context.applicationContext)
-            .stopAheadForBook(bookUrl ?: readAloud?.bookId)
+            .stopForBook(bookUrl ?: readAloud?.bookId)
         translationResumedCue = false
         translationMarked = false
         val appContext = context.applicationContext
@@ -3349,7 +3349,6 @@ internal fun ReaderScreen(
             latest = checkNotNull(latest),
             uiLocale = refreshUiLocale,
         )
-        appliedTranslationSettings = latest
         changeTranslation(nextMode.source, nextMode.target) {}
     }
 
@@ -3394,6 +3393,7 @@ internal fun ReaderScreen(
     ) {
         val run = pageTranslation
         val bookId = preTranslateBookUrl
+        val identity = preTranslateIdentity ?: return@LaunchedEffect
         if (
             run != null &&
             reflowableText &&
@@ -3414,7 +3414,7 @@ internal fun ReaderScreen(
                 target = run.translator.target,
                 mode = preTranslateMode,
                 aheadChapters = preTranslateAhead,
-                identityKey = preTranslateIdentity,
+                identityKey = identity,
             )
         } else {
             preTranslateController.stopAheadForBook(bookId)

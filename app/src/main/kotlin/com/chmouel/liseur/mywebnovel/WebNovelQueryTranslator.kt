@@ -5,7 +5,9 @@ import com.chmouel.liseur.container
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import com.chmouel.liseur.translate.PairState
 import com.chmouel.liseur.translate.ServiceTranslate
+import com.chmouel.liseur.translate.TranslationLanguages
 import com.chmouel.liseur.translate.TranslationService
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -47,6 +49,17 @@ private fun containsJapaneseCharacters(text: String): Boolean =
 private fun isPureAsciiLatin(text: String): Boolean =
     text.all { ch -> ch.code in 0x20..0x7E }
 
+internal fun inferQuerySourceTag(query: String, locale: Locale = Locale.getDefault()): String {
+    if (query.any { it in VIETNAMESE_SPECIFIC_CHARS || it.code in 0x1EA0..0x1EF9 }) {
+        return "vi"
+    }
+    return locale.language.takeIf { it.isNotBlank() && it != "und" } ?: "en"
+}
+
+private val VIETNAMESE_SPECIFIC_CHARS = setOf(
+    'ă', 'Ă', 'â', 'Â', 'đ', 'Đ', 'ê', 'Ê', 'ô', 'Ô', 'ơ', 'Ơ', 'ư', 'Ư',
+)
+
 /**
  * Translates a search keyword into [target] using the app's configured
  * multi-directional translation service (skipping MoxhiMT since it only
@@ -66,6 +79,9 @@ internal object WebNovelQueryTranslator {
         val services = feature.services.filter { it.id != MoxhiTranslationService.ID }
         if (services.isEmpty()) return QueryTranslateResult.Unavailable
 
+        val trimmedQuery = query.trim()
+        val inferredSource = inferQuerySourceTag(trimmedQuery)
+
         // Prefer the user's selected provider when it supports this pair; otherwise fall back.
         val chosenId = settings.translationProvider
         val ordered = if (chosenId != null && chosenId != MoxhiTranslationService.ID) {
@@ -78,15 +94,15 @@ internal object WebNovelQueryTranslator {
         for (service in ordered) {
             val ready = runCatching { service.configured.first() }.getOrDefault(false)
             if (!ready) continue
-            val pairState = pairStateFor(service, target.bcp47)
+            val pairState = pairStateFor(service, inferredSource, target.bcp47)
             when (pairState) {
                 PairState.Ready -> {
                     return try {
                         val raw = withTimeout(TIMEOUT_MS) {
                             feature.translate(
                                 service = service,
-                                passage = query.trim(),
-                                source = "vi",
+                                passage = trimmedQuery,
+                                source = if (service.detectsLanguage) null else inferredSource,
                                 target = target.bcp47,
                             )
                         }
@@ -114,12 +130,15 @@ internal object WebNovelQueryTranslator {
         }
     }
 
-    private suspend fun pairStateFor(service: TranslationService, targetTag: String): PairState {
-        val map = runCatching { service.targets("vi") }.getOrNull() ?: return PairState.Ready
-        map[targetTag]?.let { return it }
-        val base = targetTag.substringBefore('-').lowercase()
-        return map.entries.firstOrNull { (k, _) ->
-            k.equals(base, ignoreCase = true) || k.substringBefore('-').equals(base, ignoreCase = true)
-        }?.value ?: PairState.Unsupported
+    private suspend fun pairStateFor(
+        service: TranslationService,
+        sourceTag: String,
+        targetTag: String,
+    ): PairState {
+        val map = runCatching { service.targets(sourceTag) }.getOrNull() ?: return PairState.Ready
+        map.entries.firstOrNull { (k, _) -> TranslationLanguages.same(k, targetTag) }?.let {
+            return it.value
+        }
+        return PairState.Unsupported
     }
 }

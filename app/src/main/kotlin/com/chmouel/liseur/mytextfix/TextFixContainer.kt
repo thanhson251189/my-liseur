@@ -1,5 +1,6 @@
 package com.chmouel.liseur.mytextfix
 
+import java.nio.charset.Charset
 import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.data.Container
@@ -20,7 +21,8 @@ internal class TextFixContainer(
         val resource = delegate.get(url) ?: return null
         if (!isHtml(url)) return resource
         return resource.map { bytes ->
-            Try.success(fixHtml(bytes.decodeToString(), engine, junk, stripRepeats).encodeToByteArray())
+            val (html, charset) = decodeHtmlBytes(bytes)
+            Try.success(fixHtml(html, engine, junk, stripRepeats).toByteArray(charset))
         }
     }
 
@@ -30,4 +32,34 @@ internal class TextFixContainer(
         val path = url.toString().substringBefore('?').substringBefore('#').lowercase()
         return path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm")
     }
+}
+
+private val XML_ENCODING = Regex("""(?i)\bencoding\s*=\s*["']([a-zA-Z0-9._-]+)["']""")
+private val META_CHARSET = Regex("""(?i)\bcharset\s*=\s*["']?\s*([a-zA-Z0-9._-]+)""")
+
+internal fun decodeHtmlBytes(bytes: ByteArray): Pair<String, Charset> {
+    val charset = detectHtmlCharset(bytes)
+    return String(bytes, charset) to charset
+}
+
+private fun detectHtmlCharset(bytes: ByteArray): Charset {
+    if (bytes.size >= 3 &&
+        bytes[0] == 0xEF.toByte() &&
+        bytes[1] == 0xBB.toByte() &&
+        bytes[2] == 0xBF.toByte()
+    ) {
+        return Charsets.UTF_8
+    }
+    if (bytes.size >= 2) {
+        if (bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) return Charsets.UTF_16BE
+        if (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) return Charsets.UTF_16LE
+    }
+    val head = String(bytes, 0, minOf(bytes.size, 2048), Charsets.ISO_8859_1)
+    val declared = XML_ENCODING.find(head)?.groupValues?.get(1)
+        ?: META_CHARSET.find(head)?.groupValues?.get(1)
+    if (declared != null) {
+        val parsed = runCatching { Charset.forName(declared) }.getOrNull()
+        if (parsed != null) return parsed
+    }
+    return Charsets.UTF_8
 }

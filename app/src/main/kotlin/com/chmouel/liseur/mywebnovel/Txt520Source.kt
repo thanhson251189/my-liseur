@@ -72,7 +72,7 @@ object Txt520Source : WebNovelSource {
         val host = extractHost(trimmed) ?: return null
         val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
         if (host !in knownHosts) return null
-        val rel = toRelativePath(trimmed, effectiveBaseUrl)
+        val rel = extractNormalizedPath(trimmed) ?: toRelativePath(trimmed, effectiveBaseUrl)
         return BOOK_PATH_REGEX.find(rel)?.value
     }
 
@@ -137,7 +137,8 @@ object Txt520Source : WebNovelSource {
     }
 
     internal fun parseDetail(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
-        val doc = Jsoup.parse(html, baseUrl)
+        val pageUrl = resolveUrl(baseUrl, bookPath)
+        val doc = Jsoup.parse(html, pageUrl)
         val title = doc.selectFirst(".nav_name h1")?.text()?.trim().orEmpty()
         val authorEl = doc.selectFirst(".nav_autor")?.clone()
         authorEl?.select("label")?.remove()
@@ -154,9 +155,10 @@ object Txt520Source : WebNovelSource {
         val chapters = mutableListOf<WebNovelChapterRef>()
         for (a in doc.select(".main_content .list li a[href]")) {
             val chTitle = a.text().trim()
-            val href = a.attr("href").trim()
-            if (chTitle.isEmpty() || href.isEmpty()) continue
-            val chPath = toRelativePath(href, baseUrl)
+            val rawHref = a.attr("href").trim()
+            if (chTitle.isEmpty() || rawHref.isEmpty()) continue
+            val resolved = a.absUrl("href").ifBlank { rawHref }.substringBefore('#')
+            val chPath = toRelativePath(resolved, baseUrl)
             if (!seen.add(chPath)) continue
             chapters += WebNovelChapterRef(index = chapters.size, chapterPath = chPath, title = chTitle)
         }
@@ -175,11 +177,14 @@ object Txt520Source : WebNovelSource {
         val doc = Jsoup.parse(html)
         val content = doc.selectFirst(".box-artic .content, .content") ?: return ""
         content.select("script, style, ins").remove()
-        val ps = content.select("p")
-            .map { cleanLine(it.text()) }
-            .filter { isUsefulLine(it) }
-        if (ps.isNotEmpty()) return ps.joinToString("\n\n")
-        return content.wholeText().lines()
+        content.select("br").after("\n")
+        val paragraphs = content.select("p")
+        val lines = if (paragraphs.isNotEmpty()) {
+            paragraphs.flatMap { p -> p.wholeText().lines() }
+        } else {
+            content.wholeText().lines()
+        }
+        return lines
             .map { cleanLine(it) }
             .filter { isUsefulLine(it) }
             .joinToString("\n\n")

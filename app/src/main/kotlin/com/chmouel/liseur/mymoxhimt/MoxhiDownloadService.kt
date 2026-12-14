@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.chmouel.liseur.LiseurApplication
@@ -37,6 +38,9 @@ class MoxhiDownloadService : Service() {
     private var observer: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
+    @Volatile
+    private var inForeground = false
+
     private val moxhiService: MoxhiTranslationService?
         get() = ((application as? LiseurApplication)?.container?.translate as? ServiceTranslate)
             ?.services
@@ -59,9 +63,15 @@ class MoxhiDownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val service = moxhiService
         if (intent?.action == ACTION_CANCEL) {
-            promote(notification(null))
+            observer?.cancel()
+            observer = null
             service?.cancelDownload(clearStaging = true)
-            stopDownloadForeground(startId)
+            if (inForeground) {
+                stopDownloadForeground(startId)
+            } else {
+                releaseWakeLock()
+                stopSelfResult(startId)
+            }
             return START_NOT_STICKY
         }
         val initial = service?.downloadState?.value as? MoxhiDownloadState.Running
@@ -144,9 +154,11 @@ class MoxhiDownloadService : Service() {
         } else {
             startForeground(ID, notification)
         }
+        inForeground = true
     }
 
     private fun stopDownloadForeground(startId: Int) {
+        inForeground = false
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelfResult(startId)
@@ -169,10 +181,17 @@ class MoxhiDownloadService : Service() {
             ?: getString(R.string.moxhi_download)
         val downloadedMb = (state?.downloadedBytes ?: 0L) / 1_000_000L
         val total = state?.totalBytes ?: -1L
+        val contentText = if (total > 0L && state != null) {
+            val totalMb = (total / 1_000_000L).coerceAtLeast(1L)
+            val percent = (state.downloadedBytes * 100L / total).toInt().coerceIn(0, 100)
+            getString(R.string.moxhi_downloading_progress, downloadedMb, totalMb, percent)
+        } else {
+            getString(R.string.moxhi_downloading, downloadedMb)
+        }
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
-            .setContentText(getString(R.string.moxhi_downloading, downloadedMb))
+            .setContentText(contentText)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -189,6 +208,7 @@ class MoxhiDownloadService : Service() {
     }
 
     companion object {
+        private const val TAG = "MoxhiDownloadService"
         private const val CHANNEL = "moxhi_model_download"
         private const val ID = 4103
         private const val ACTION_CANCEL = "com.chmouel.liseur.mymoxhimt.CANCEL_DOWNLOAD"
@@ -196,6 +216,8 @@ class MoxhiDownloadService : Service() {
         fun start(context: Context) {
             runCatching {
                 ContextCompat.startForegroundService(context, Intent(context, MoxhiDownloadService::class.java))
+            }.onFailure {
+                Log.w(TAG, "Failed to start model download foreground service", it)
             }
         }
     }

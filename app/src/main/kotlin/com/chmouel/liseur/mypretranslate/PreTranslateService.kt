@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.chmouel.liseur.MainActivity
@@ -35,6 +36,9 @@ class PreTranslateService : Service() {
     private var observer: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
+    @Volatile
+    private var inForeground = false
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(
             AppLocales.overrideConfiguration(newBase)?.let(newBase::createConfigurationContext) ?: newBase,
@@ -54,15 +58,27 @@ class PreTranslateService : Service() {
         val controller = PreTranslate.get(applicationContext)
         when (intent?.action) {
             ACTION_PAUSE -> {
-                promote(notification(null))
+                observer?.cancel()
+                observer = null
                 controller.pause()
-                stopPreTranslateForeground(startId)
+                if (inForeground) {
+                    stopPreTranslateForeground(startId)
+                } else {
+                    releaseWakeLock()
+                    stopSelfResult(startId)
+                }
                 return START_NOT_STICKY
             }
             ACTION_STOP -> {
-                promote(notification(null))
+                observer?.cancel()
+                observer = null
                 controller.stop()
-                stopPreTranslateForeground(startId)
+                if (inForeground) {
+                    stopPreTranslateForeground(startId)
+                } else {
+                    releaseWakeLock()
+                    stopSelfResult(startId)
+                }
                 return START_NOT_STICKY
             }
         }
@@ -123,7 +139,8 @@ class PreTranslateService : Service() {
             "$packageName:mypretranslate",
         ).apply {
             setReferenceCounted(false)
-            acquire(30 * 60 * 1_000L)
+            // Matches Android 15's 6-hour dataSync limit and upstream WholeBookTranslationService.
+            acquire(WAKE_LOCK_TIMEOUT_MS)
         }
         synchronized(this) {
             wakeLock?.let { if (it.isHeld) it.release() }
@@ -146,9 +163,11 @@ class PreTranslateService : Service() {
         } else {
             startForeground(ID, notification)
         }
+        inForeground = true
     }
 
     private fun stopPreTranslateForeground(startId: Int) {
+        inForeground = false
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelfResult(startId)
@@ -187,7 +206,7 @@ class PreTranslateService : Service() {
             getString(R.string.translation_loading)
         }
         val builder = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)
@@ -205,14 +224,18 @@ class PreTranslateService : Service() {
     }
 
     companion object {
+        private const val TAG = "PreTranslateService"
         private const val CHANNEL = "mypretranslate"
         private const val ID = 4104
+        private const val WAKE_LOCK_TIMEOUT_MS = 6L * 60 * 60 * 1_000L
         private const val ACTION_PAUSE = "com.chmouel.liseur.mypretranslate.PAUSE"
         private const val ACTION_STOP = "com.chmouel.liseur.mypretranslate.STOP"
 
         fun start(context: Context) {
             runCatching {
                 ContextCompat.startForegroundService(context, Intent(context, PreTranslateService::class.java))
+            }.onFailure {
+                Log.w(TAG, "Failed to start pre-translation foreground service", it)
             }
         }
     }

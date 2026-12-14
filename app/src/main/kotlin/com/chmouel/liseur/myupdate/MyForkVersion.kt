@@ -37,20 +37,24 @@ internal data class MyForkVersion(
         fun parseTag(tag: String): MyForkVersion? =
             TAG.matchEntire(tag.trim())?.let { match ->
                 val (major, minor, patch, fork) = match.destructured
-                MyForkVersion(
-                    major.toInt(), minor.toInt(), patch.toInt(),
-                    fork.toIntOrNull() ?: 0,
-                )
+                val parsedMajor = major.toIntOrNull() ?: return null
+                val parsedMinor = minor.toIntOrNull() ?: return null
+                val parsedPatch = patch.toIntOrNull() ?: return null
+                val parsedFork = if (fork.isEmpty()) 0 else (fork.toIntOrNull() ?: return null)
+                MyForkVersion(parsedMajor, parsedMinor, parsedPatch, parsedFork)
             }
 
         /** The installed build: its versionName triple plus its embedded fork number. */
         fun installed(versionName: String, forkBuild: Int): MyForkVersion? {
             val match = NAME_PREFIX.find(versionName.trim()) ?: return null
             val (major, minor, patch) = match.destructured
+            val parsedMajor = major.toIntOrNull() ?: return null
+            val parsedMinor = minor.toIntOrNull() ?: return null
+            val parsedPatch = patch.toIntOrNull() ?: return null
             val forkInName = NAME_FORK.find(versionName)
                 ?.groupValues?.get(1)?.toIntOrNull()
             return MyForkVersion(
-                major.toInt(), minor.toInt(), patch.toInt(),
+                parsedMajor, parsedMinor, parsedPatch,
                 forkInName ?: forkBuild,
             )
         }
@@ -72,6 +76,7 @@ internal data class MyRelease(
     val version: MyForkVersion,
     val pageUrl: String,
     val assets: List<MyReleaseAsset>,
+    val body: String = "",
 ) {
     /**
      * The APK built for this flavor (`app-foss-release.apk` /
@@ -88,6 +93,7 @@ internal data class MyRelease(
 
 /** Reads the `/releases/latest` reply. Anything unusable is null, never a crash. */
 internal object MyReleaseParser {
+    private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
 
     fun parse(json: String): MyRelease? = runCatching {
         val root = JSONObject(json)
@@ -102,12 +108,20 @@ internal object MyReleaseParser {
             val asset = array.optJSONObject(index) ?: continue
             val name = asset.optString("name")
             val url = asset.optString("browser_download_url")
-            if (name.isBlank() || url.isBlank()) continue
-            val digest = asset.optString("digest")
-                .removePrefix("sha256:")
-                .trim()
-                .lowercase()
-                .takeIf { it.isNotBlank() }
+            if (name.isBlank() || !url.startsWith("https://", ignoreCase = true)) continue
+            val digest = if (asset.isNull("digest")) {
+                null
+            } else {
+                val raw = asset.optString("digest", "").trim().lowercase()
+                when {
+                    raw.isEmpty() -> null
+                    raw.startsWith("sha256:") -> {
+                        val hex = raw.removePrefix("sha256:").trim()
+                        if (SHA256_HEX.matches(hex)) hex else "invalid:$raw"
+                    }
+                    else -> "invalid:$raw"
+                }
+            }
             assets += MyReleaseAsset(
                 name = name,
                 url = url,
@@ -115,11 +129,15 @@ internal object MyReleaseParser {
                 sha256 = digest,
             )
         }
+        val rawPageUrl = if (root.isNull("html_url")) "" else root.optString("html_url", "")
+        val pageUrl = rawPageUrl.takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty()
+        val body = if (root.isNull("body")) "" else root.optString("body", "").trim()
         MyRelease(
             tag = tag,
             version = version,
-            pageUrl = root.optString("html_url"),
+            pageUrl = pageUrl,
             assets = assets,
+            body = body,
         )
     }.getOrNull()
 }

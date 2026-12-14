@@ -91,4 +91,21 @@ class MyReleaseParserTest {
         assertEquals("checksums.txt", release.assets[0].name)
         assertNull(release.assets[0].sha256)
     }
+
+    @Test
+    fun `null digest stays null instead of literal null string`() {
+        val json = """{"tag_name":"v0.37.0-fork.2","html_url":"https://example.test/r","body":"Fixed update checks","assets":[{"name":"app-foss-release.apk","browser_download_url":"https://example.test/a.apk","size":10,"digest":null}]}"""
+        val release = MyReleaseParser.parse(json)!!
+        assertEquals("Fixed update checks", release.body)
+        assertNull(release.assets[0].sha256)
+    }
+
+    @Test
+    fun `non-sha256 or malformed digest fails verification instead of passing`() {
+        val json = """{"tag_name":"v0.37.0-fork.2","html_url":"http://insecure.example/r","assets":[{"name":"app-foss-release.apk","browser_download_url":"https://example.test/a.apk","size":10,"digest":"sha512:abcd"},{"name":"bad.apk","browser_download_url":"http://example.test/b.apk","size":10}]}"""
+        val release = MyReleaseParser.parse(json)!!
+        assertEquals("", release.pageUrl)
+        assertEquals(1, release.assets.size)
+        assertEquals("invalid:sha512:abcd", release.assets[0].sha256)
+    }
 }

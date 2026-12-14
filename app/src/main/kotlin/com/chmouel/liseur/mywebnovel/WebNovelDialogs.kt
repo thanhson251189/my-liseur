@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -285,15 +287,20 @@ internal fun DownloadRangeDialog(
     val offlineDelay by webNovel.prefs.offlineDelaySeconds.collectAsState()
     val smartThrottle by webNovel.prefs.offlineSmartThrottle.collectAsState()
     val defaultFrom = (firstUndownloadedIndex + 1).coerceIn(1, maxOf(1, totalChapters))
-    var fromText by rememberSaveable { mutableStateOf(defaultFrom.toString()) }
-    var toText by rememberSaveable { mutableStateOf(totalChapters.coerceAtLeast(1).toString()) }
+    var fromText by rememberSaveable(totalChapters, firstUndownloadedIndex) { mutableStateOf(defaultFrom.toString()) }
+    var toText by rememberSaveable(totalChapters, firstUndownloadedIndex) {
+        mutableStateOf(totalChapters.coerceAtLeast(1).toString())
+    }
     var rangeError by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.webnovel_download_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 val nextEnd = (firstUndownloadedIndex + 50).coerceAtMost(totalChapters)
                 if (firstUndownloadedIndex < totalChapters) {
                     OutlinedButton(

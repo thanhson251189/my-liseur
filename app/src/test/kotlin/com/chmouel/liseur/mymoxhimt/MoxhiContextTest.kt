@@ -73,4 +73,13 @@ class MoxhiContextTest {
         )
         assertEquals("Đi đâu thế?", MoxhiContext.tail("Sao vậy? Đi đâu thế?", 2))
     }
+
+    @Test
+    fun `ellipsis, decimal numbers and corner brackets do not split prematurely`() {
+        assertEquals(
+            listOf("Chương 1.5 bắt đầu…", "“Thật sao?!”", "「Được rồi。」"),
+            MoxhiContext.sentences("Chương 1.5 bắt đầu… “Thật sao?!” 「Được rồi。」"),
+        )
+        assertEquals("「Được rồi。」", MoxhiContext.tail("Đoạn trước. 「Được rồi。」", 2))
+    }
 }

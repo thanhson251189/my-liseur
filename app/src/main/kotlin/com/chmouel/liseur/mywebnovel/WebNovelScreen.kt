@@ -57,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -88,6 +89,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
@@ -107,6 +109,33 @@ private data class FederatedSourceResult(
     val error: String? = null,
 )
 
+private class WebNovelHomeState {
+    var selectedTab by mutableIntStateOf(0)
+    var searchInput by mutableStateOf("")
+    var activeSearchQuery by mutableStateOf<String?>(null)
+    var searchInFlight by mutableStateOf(false)
+    var searchCompletedCount by mutableIntStateOf(0)
+    var searchTargetTotal by mutableIntStateOf(0)
+    var searchResults by mutableStateOf<List<FederatedSourceResult>>(emptyList())
+    var translatedTerms by mutableStateOf<Map<SourceLanguage, String>>(emptyMap())
+    var translateNoticeRes by mutableStateOf<Int?>(null)
+    var searchJob: Job? = null
+    var collapsedGroupIds by mutableStateOf(emptySet<String>())
+}
+
+private class BrowseSourceState {
+    var sectionIndex by mutableIntStateOf(0)
+    var query by mutableStateOf("")
+    var searchMode by mutableStateOf(false)
+    var loading by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
+    var items by mutableStateOf<List<WebNovelSummary>>(emptyList())
+    var translatedTerm by mutableStateOf<String?>(null)
+    var translateNoticeRes by mutableStateOf<Int?>(null)
+    var loadedSectionIndex by mutableIntStateOf(-1)
+    var loadJob: Job? = null
+}
+
 /**
  * Self-contained navigation host for the `mywebnovel` module.
  * Keeps `Routes.kt` and `MainActivity.kt` down to a single `Route.WebNovel` hook.
@@ -118,11 +147,14 @@ fun WebNovelHost(
 ) {
     val context = LocalContext.current
     val webNovel = remember(context) { WebNovel.get(context) }
+    val displaySnapshot = rememberDisplayTranslateSnapshot(webNovel)
 
     var activeSourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailSourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailBookPath by rememberSaveable { mutableStateOf<String?>(null) }
     var cachedSummary by remember { mutableStateOf<WebNovelSummary?>(null) }
+    val homeState = remember { WebNovelHomeState() }
+    val browseStates = remember { HashMap<String, BrowseSourceState>() }
 
     val navState: WebNovelNavState = when {
         detailSourceId != null && detailBookPath != null -> WebNovelNavState.BookDetail(
@@ -154,47 +186,54 @@ fun WebNovelHost(
         navigateBack()
     }
 
-    when (navState) {
-        is WebNovelNavState.BookDetail -> {
-            WebNovelDetailScreen(
-                sourceId = navState.sourceId,
-                bookPath = navState.bookPath,
-                initialSummary = navState.summary,
-                webNovel = webNovel,
-                onBack = navigateBack,
-                onOpenTranslationSettings = onOpenTranslationSettings,
-            )
-        }
-        is WebNovelNavState.BrowseSource -> {
-            val source = WebNovelSourceRegistry.findById(navState.sourceId)
-            if (source == null) {
-                activeSourceId = null
-            } else {
-                WebNovelBrowseSourceScreen(
-                    source = source,
+    CompositionLocalProvider(LocalDisplayTranslateSnapshot provides displaySnapshot) {
+        when (navState) {
+            is WebNovelNavState.BookDetail -> {
+                WebNovelDetailScreen(
+                    sourceId = navState.sourceId,
+                    bookPath = navState.bookPath,
+                    initialSummary = navState.summary,
                     webNovel = webNovel,
                     onBack = navigateBack,
                     onOpenTranslationSettings = onOpenTranslationSettings,
-                    onOpenBook = { summary ->
+                )
+            }
+            is WebNovelNavState.BrowseSource -> {
+                val source = WebNovelSourceRegistry.findById(navState.sourceId)
+                if (source == null) {
+                    activeSourceId = null
+                } else {
+                    val browseState = remember(source.id) {
+                        browseStates.getOrPut(source.id) { BrowseSourceState() }
+                    }
+                    WebNovelBrowseSourceScreen(
+                        source = source,
+                        webNovel = webNovel,
+                        state = browseState,
+                        onBack = navigateBack,
+                        onOpenTranslationSettings = onOpenTranslationSettings,
+                        onOpenBook = { summary ->
+                            cachedSummary = summary
+                            detailSourceId = summary.sourceId
+                            detailBookPath = summary.bookPath
+                        },
+                    )
+                }
+            }
+            WebNovelNavState.Home -> {
+                WebNovelHomeScreen(
+                    webNovel = webNovel,
+                    state = homeState,
+                    onBack = onBack,
+                    onOpenTranslationSettings = onOpenTranslationSettings,
+                    onOpenSource = { src -> activeSourceId = src.id },
+                    onOpenBook = { src, bookPath, summary ->
                         cachedSummary = summary
-                        detailSourceId = summary.sourceId
-                        detailBookPath = summary.bookPath
+                        detailSourceId = src.id
+                        detailBookPath = bookPath
                     },
                 )
             }
-        }
-        WebNovelNavState.Home -> {
-            WebNovelHomeScreen(
-                webNovel = webNovel,
-                onBack = onBack,
-                onOpenTranslationSettings = onOpenTranslationSettings,
-                onOpenSource = { src -> activeSourceId = src.id },
-                onOpenBook = { src, bookPath, summary ->
-                    cachedSummary = summary
-                    detailSourceId = src.id
-                    detailBookPath = bookPath
-                },
-            )
         }
     }
 }
@@ -203,6 +242,7 @@ fun WebNovelHost(
 @Composable
 private fun WebNovelHomeScreen(
     webNovel: WebNovel,
+    state: WebNovelHomeState,
     onBack: () -> Unit,
     onOpenTranslationSettings: () -> Unit,
     onOpenSource: (WebNovelSource) -> Unit,
@@ -221,9 +261,10 @@ private fun WebNovelHomeScreen(
     val savedBooks by webNovel.observeSavedBooks().collectAsState(initial = emptyList())
     val downloadMap by webNovel.downloader.progress.collectAsState()
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0 = Sources, 1 = Saved
-    var searchInput by rememberSaveable { mutableStateOf("") }
-    var activeSearchQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    val supportedTypes = remember { WebNovelSourceRegistry.sources.map { it.contentType }.toSet() }
+    val supportedLangs = remember { WebNovelSourceRegistry.sources.map { it.language }.toSet() }
+    val supportedTags = remember { WebNovelSourceRegistry.sources.flatMap { it.tags }.toSet() }
+    val hasAdultSources = remember(supportedTags) { SourceTag.ADULT_18 in supportedTags }
 
     // Filter state preserved across rotation.
     var filterTypes by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -240,15 +281,6 @@ private fun WebNovelHomeScreen(
         )
     }
 
-    var searchInFlight by remember { mutableStateOf(false) }
-    var searchCompletedCount by remember { mutableIntStateOf(0) }
-    var searchTargetTotal by remember { mutableIntStateOf(0) }
-    var searchResults by remember { mutableStateOf<List<FederatedSourceResult>>(emptyList()) }
-    var translatedTerms by remember { mutableStateOf<Map<SourceLanguage, String>>(emptyMap()) }
-    var translateNoticeRes by remember { mutableStateOf<Int?>(null) }
-    var searchJob by remember { mutableStateOf<Job?>(null) }
-    var collapsedGroupIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
-
     var editingSource by remember { mutableStateOf<WebNovelSource?>(null) }
     var showPasteLink by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -258,29 +290,30 @@ private fun WebNovelHomeScreen(
         val trimmed = rawQuery.trim()
         if (trimmed.isEmpty()) return
         keyboard?.hide()
-        searchJob?.cancel()
+        state.searchJob?.cancel()
 
         val candidates = WebNovelSourceRegistry.sources.filter { src ->
             val enabled = sourceConfigs[src.id]?.enabled ?: true
             enabled && filter.matches(src, hideAdult)
         }
-        activeSearchQuery = trimmed
-        searchResults = emptyList()
-        translatedTerms = emptyMap()
-        translateNoticeRes = null
+        state.activeSearchQuery = trimmed
+        state.searchResults = emptyList()
+        state.translatedTerms = emptyMap()
+        state.translateNoticeRes = null
 
         if (candidates.isEmpty()) {
-            searchInFlight = false
-            searchCompletedCount = 0
-            searchTargetTotal = 0
+            state.searchInFlight = false
+            state.searchCompletedCount = 0
+            state.searchTargetTotal = 0
             return
         }
 
-        searchInFlight = true
-        searchCompletedCount = 0
-        searchTargetTotal = candidates.size
+        state.searchInFlight = true
+        state.searchCompletedCount = 0
+        state.searchTargetTotal = candidates.size
 
-        searchJob = scope.launch {
+        state.searchJob = scope.launch {
+            val myJob = currentCoroutineContext()[Job]
             try {
                 // Step 1: Translate query once per target language if enabled and needed.
                 val queriesByLang = HashMap<SourceLanguage, String>()
@@ -291,14 +324,14 @@ private fun WebNovelHomeScreen(
                         when (val res = WebNovelQueryTranslator.translate(context, trimmed, lang)) {
                             is QueryTranslateResult.Success -> queriesByLang[lang] = res.translated
                             QueryTranslateResult.NeedsLanguagePack ->
-                                translateNoticeRes = R.string.webnovel_translate_needs_pack
+                                state.translateNoticeRes = R.string.webnovel_translate_needs_pack
                             QueryTranslateResult.Unavailable ->
-                                translateNoticeRes = R.string.webnovel_translate_unavailable
+                                state.translateNoticeRes = R.string.webnovel_translate_unavailable
                             is QueryTranslateResult.Failed ->
-                                translateNoticeRes = R.string.webnovel_translate_failed
+                                state.translateNoticeRes = R.string.webnovel_translate_failed
                         }
                     }
-                    translatedTerms = queriesByLang
+                    state.translatedTerms = queriesByLang
                 }
 
                 // Step 2: Query every matching enabled source in parallel with per-source timeout.
@@ -321,25 +354,30 @@ private fun WebNovelHomeScreen(
                             )
                         }
                         accumulated[src.id] = result
-                        searchCompletedCount = accumulated.size
-                        searchResults = candidates.mapNotNull { accumulated[it.id] }
+                        if (state.searchJob === myJob) {
+                            state.searchCompletedCount = accumulated.size
+                            state.searchResults = candidates.mapNotNull { accumulated[it.id] }
+                        }
                     }
                 }
                 jobs.awaitAll()
             } finally {
-                searchInFlight = false
+                if (state.searchJob === myJob) {
+                    state.searchInFlight = false
+                }
             }
         }
     }
 
     fun clearSearch() {
-        searchJob?.cancel()
-        searchInput = ""
-        activeSearchQuery = null
-        searchResults = emptyList()
-        translatedTerms = emptyMap()
-        translateNoticeRes = null
-        searchInFlight = false
+        state.searchJob?.cancel()
+        state.searchJob = null
+        state.searchInput = ""
+        state.activeSearchQuery = null
+        state.searchResults = emptyList()
+        state.translatedTerms = emptyMap()
+        state.translateNoticeRes = null
+        state.searchInFlight = false
     }
 
     editingSource?.let { src ->
@@ -446,15 +484,15 @@ private fun WebNovelHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedTextField(
-                    value = searchInput,
-                    onValueChange = { searchInput = it },
+                    value = state.searchInput,
+                    onValueChange = { state.searchInput = it },
                     placeholder = { Text(stringResource(R.string.webnovel_search_all_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { runFederatedSearch(searchInput) }),
+                    keyboardActions = KeyboardActions(onSearch = { runFederatedSearch(state.searchInput) }),
                     trailingIcon = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (searchInput.isNotEmpty() || activeSearchQuery != null) {
+                            if (state.searchInput.isNotEmpty() || state.activeSearchQuery != null) {
                                 IconButton(onClick = { clearSearch() }) {
                                     Icon(
                                         Icons.Outlined.Close,
@@ -463,8 +501,8 @@ private fun WebNovelHomeScreen(
                                 }
                             }
                             IconButton(
-                                enabled = searchInput.isNotBlank(),
-                                onClick = { runFederatedSearch(searchInput) },
+                                enabled = state.searchInput.isNotBlank(),
+                                onClick = { runFederatedSearch(state.searchInput) },
                             ) {
                                 Icon(
                                     Icons.Outlined.Search,
@@ -499,15 +537,15 @@ private fun WebNovelHomeScreen(
                     )
                 }
 
-                if (translatedTerms.isNotEmpty()) {
+                if (state.translatedTerms.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        for ((lang, term) in translatedTerms) {
+                        for ((lang, term) in state.translatedTerms) {
                             FilterChip(
                                 selected = true,
-                                onClick = { searchInput = term },
+                                onClick = { state.searchInput = term },
                                 label = {
                                     Text(
                                         text = "${stringResource(languageLabelRes(lang))}: \"$term\"",
@@ -520,7 +558,7 @@ private fun WebNovelHomeScreen(
                     }
                 }
 
-                translateNoticeRes?.let { msgRes ->
+                state.translateNoticeRes?.let { msgRes ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -537,110 +575,136 @@ private fun WebNovelHomeScreen(
                     }
                 }
 
-                // Filter chips + Display Translate + Hide 18+ toggle.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilterChip(
-                        selected = translateDisplay,
-                        onClick = { webNovel.prefs.setTranslateDisplay(!translateDisplay) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Outlined.Translate,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                if (translateDisplay) {
+                    DisplayTranslateBar(
+                        webNovel = webNovel,
+                        sourceLang = SourceLanguage.ZH,
+                        checked = translateDisplay,
+                        onCheckedChange = webNovel.prefs::setTranslateDisplay,
+                        onOpenTranslationSettings = onOpenTranslationSettings,
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { webNovel.prefs.setTranslateDisplay(true) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Outlined.Translate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = { Text(stringResource(R.string.webnovel_display_translate_chip)) },
+                        )
+                    }
+                }
+
+                val showSourceFilters = state.activeSearchQuery != null || state.selectedTab == 0
+                if (showSourceFilters) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (hasAdultSources) {
+                            FilterChip(
+                                selected = hideAdult,
+                                onClick = { webNovel.prefs.setHideAdultSources(!hideAdult) },
+                                label = { Text(stringResource(R.string.webnovel_hide_adult)) },
                             )
-                        },
-                        label = { Text(stringResource(R.string.webnovel_display_translate_chip)) },
-                    )
-                    FilterChip(
-                        selected = hideAdult,
-                        onClick = { webNovel.prefs.setHideAdultSources(!hideAdult) },
-                        label = { Text(stringResource(R.string.webnovel_hide_adult)) },
-                    )
-                    ContentType.entries.forEach { type ->
-                        val selected = type in filter.contentTypes
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                val next = filter.toggleContentType(type)
-                                filterTypes = next.contentTypes.map { it.name }
-                            },
-                            label = { Text(stringResource(contentTypeLabelRes(type))) },
-                        )
-                    }
-                    SourceLanguage.entries.forEach { lang ->
-                        if (lang == SourceLanguage.OTHER) return@forEach
-                        val selected = lang in filter.languages
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                val next = filter.toggleLanguage(lang)
-                                filterLangs = next.languages.map { it.name }
-                            },
-                            label = { Text(stringResource(languageLabelRes(lang))) },
-                        )
-                    }
-                    SourceTag.entries.forEach { tag ->
-                        if (hideAdult && tag == SourceTag.ADULT_18) return@forEach
-                        val selected = tag in filter.tags
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                val next = filter.toggleTag(tag)
-                                filterTags = next.tags.map { it.name }
-                            },
-                            label = { Text(stringResource(tagLabelRes(tag))) },
-                        )
-                    }
-                    if (!filter.isEmpty) {
-                        TextButton(
-                            onClick = {
-                                filterTypes = emptyList()
-                                filterLangs = emptyList()
-                                filterTags = emptyList()
-                            },
-                        ) {
-                            Text(stringResource(R.string.webnovel_clear_filters))
+                        }
+                        if (supportedTypes.size > 1) {
+                            ContentType.entries.filter { it in supportedTypes }.forEach { type ->
+                                val selected = type in filter.contentTypes
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        val next = filter.toggleContentType(type)
+                                        filterTypes = next.contentTypes.map { it.name }
+                                    },
+                                    label = { Text(stringResource(contentTypeLabelRes(type))) },
+                                )
+                            }
+                        }
+                        if (supportedLangs.count { it != SourceLanguage.OTHER } > 1) {
+                            SourceLanguage.entries
+                                .filter { it != SourceLanguage.OTHER && it in supportedLangs }
+                                .forEach { lang ->
+                                    val selected = lang in filter.languages
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = {
+                                            val next = filter.toggleLanguage(lang)
+                                            filterLangs = next.languages.map { it.name }
+                                        },
+                                        label = { Text(stringResource(languageLabelRes(lang))) },
+                                    )
+                                }
+                        }
+                        SourceTag.entries
+                            .filter { it in supportedTags && !(hideAdult && it == SourceTag.ADULT_18) }
+                            .forEach { tag ->
+                                val selected = tag in filter.tags
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        val next = filter.toggleTag(tag)
+                                        filterTags = next.tags.map { it.name }
+                                    },
+                                    label = { Text(stringResource(tagLabelRes(tag))) },
+                                )
+                            }
+                        if (!filter.isEmpty) {
+                            TextButton(
+                                onClick = {
+                                    filterTypes = emptyList()
+                                    filterLangs = emptyList()
+                                    filterTags = emptyList()
+                                },
+                            ) {
+                                Text(stringResource(R.string.webnovel_clear_filters))
+                            }
                         }
                     }
                 }
             }
 
-            if (activeSearchQuery != null) {
+            if (state.activeSearchQuery != null) {
                 FederatedSearchContent(
                     webNovel = webNovel,
-                    query = activeSearchQuery!!,
-                    inFlight = searchInFlight,
-                    completedCount = searchCompletedCount,
-                    totalCount = searchTargetTotal,
-                    results = searchResults,
+                    query = state.activeSearchQuery!!,
+                    inFlight = state.searchInFlight,
+                    completedCount = state.searchCompletedCount,
+                    totalCount = state.searchTargetTotal,
+                    results = state.searchResults,
                     translateDisplay = translateDisplay,
-                    collapsedIds = collapsedGroupIds.toSet(),
+                    collapsedIds = state.collapsedGroupIds,
                     onToggleCollapse = { id ->
-                        collapsedGroupIds = if (id in collapsedGroupIds) {
-                            collapsedGroupIds - id
+                        state.collapsedGroupIds = if (id in state.collapsedGroupIds) {
+                            state.collapsedGroupIds - id
                         } else {
-                            collapsedGroupIds + id
+                            state.collapsedGroupIds + id
                         }
                     },
-                    onRetry = { runFederatedSearch(activeSearchQuery!!) },
+                    onRetry = { runFederatedSearch(state.activeSearchQuery!!) },
                     onOpenBook = { src, summary -> onOpenBook(src, summary.bookPath, summary) },
                 )
             } else {
-                PrimaryTabRow(selectedTabIndex = selectedTab) {
+                PrimaryTabRow(selectedTabIndex = state.selectedTab) {
                     Tab(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
+                        selected = state.selectedTab == 0,
+                        onClick = { state.selectedTab = 0 },
                         text = { Text(stringResource(R.string.webnovel_tab_sources)) },
                     )
                     Tab(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
+                        selected = state.selectedTab == 1,
+                        onClick = { state.selectedTab = 1 },
                         text = {
                             Text(
                                 stringResource(R.string.webnovel_tab_saved, savedBooks.size),
@@ -649,7 +713,7 @@ private fun WebNovelHomeScreen(
                     )
                 }
 
-                if (selectedTab == 0) {
+                if (state.selectedTab == 0) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(visibleSources, key = { it.id }) { source ->
                             val isEnabled = sourceConfigs[source.id]?.enabled ?: true
@@ -842,62 +906,100 @@ private fun FederatedSearchContent(
 private fun WebNovelBrowseSourceScreen(
     source: WebNovelSource,
     webNovel: WebNovel,
+    state: BrowseSourceState,
     onBack: () -> Unit,
     onOpenTranslationSettings: () -> Unit,
     onOpenBook: (WebNovelSummary) -> Unit,
 ) {
+    val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
+    val snackbarHostState = remember { SnackbarHostState() }
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
-    var sectionIndex by rememberSaveable(source.id) { mutableIntStateOf(0) }
-    var query by rememberSaveable(source.id) { mutableStateOf("") }
-    var searchMode by rememberSaveable(source.id) { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var items by remember { mutableStateOf<List<WebNovelSummary>>(emptyList()) }
+    val translateQuery by webNovel.prefs.translateSearchQuery.collectAsState()
     var editing by remember { mutableStateOf(false) }
     var showQuickSettings by remember { mutableStateOf(false) }
 
-    fun loadBrowse(idx: Int) {
+    fun loadBrowse(idx: Int, force: Boolean = false) {
         val section = source.browseSections.getOrNull(idx) ?: return
-        loading = true
-        error = null
-        scope.launch {
+        if (!force && !state.searchMode && state.loadedSectionIndex == idx && state.items.isNotEmpty() && state.error == null) {
+            return
+        }
+        state.loadJob?.cancel()
+        state.loading = true
+        state.error = null
+        state.loadJob = scope.launch {
+            val myJob = currentCoroutineContext()[Job]
             try {
-                items = source.browse(webNovel.http, webNovel.effectiveBaseUrl(source), section.id)
+                state.items = source.browse(webNovel.http, webNovel.effectiveBaseUrl(source), section.id)
+                state.loadedSectionIndex = idx
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                if (state.loadJob === myJob) {
+                    state.error = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                }
             } finally {
-                loading = false
+                if (state.loadJob === myJob) {
+                    state.loading = false
+                }
             }
         }
     }
 
     fun runSearch() {
-        val clean = query.trim()
+        val clean = state.query.trim()
         if (clean.isEmpty()) return
         keyboard?.hide()
-        searchMode = true
-        loading = true
-        error = null
-        scope.launch {
+        state.loadJob?.cancel()
+        state.searchMode = true
+        state.loading = true
+        state.error = null
+        state.translatedTerm = null
+        state.translateNoticeRes = null
+        state.loadJob = scope.launch {
+            val myJob = currentCoroutineContext()[Job]
             try {
-                items = source.search(webNovel.http, webNovel.effectiveBaseUrl(source), clean)
+                val effectiveQuery = if (translateQuery && needsQueryTranslation(clean, source.language)) {
+                    when (val res = WebNovelQueryTranslator.translate(context, clean, source.language)) {
+                        is QueryTranslateResult.Success -> {
+                            state.translatedTerm = res.translated
+                            res.translated
+                        }
+                        QueryTranslateResult.NeedsLanguagePack -> {
+                            state.translateNoticeRes = R.string.webnovel_translate_needs_pack
+                            clean
+                        }
+                        QueryTranslateResult.Unavailable -> {
+                            state.translateNoticeRes = R.string.webnovel_translate_unavailable
+                            clean
+                        }
+                        is QueryTranslateResult.Failed -> {
+                            state.translateNoticeRes = R.string.webnovel_translate_failed
+                            clean
+                        }
+                    }
+                } else {
+                    clean
+                }
+                state.items = source.search(webNovel.http, webNovel.effectiveBaseUrl(source), effectiveQuery)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                if (state.loadJob === myJob) {
+                    state.error = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                }
             } finally {
-                loading = false
+                if (state.loadJob === myJob) {
+                    state.loading = false
+                }
             }
         }
     }
 
-    LaunchedEffect(source.id, sectionIndex, searchMode) {
-        if (!searchMode) loadBrowse(sectionIndex)
+    LaunchedEffect(source.id, state.sectionIndex, state.searchMode) {
+        if (!state.searchMode) loadBrowse(state.sectionIndex)
     }
 
     if (editing) {
@@ -906,7 +1008,7 @@ private fun WebNovelBrowseSourceScreen(
             webNovel = webNovel,
             onDismiss = { editing = false },
             onSaved = {
-                if (searchMode) runSearch() else loadBrowse(sectionIndex)
+                if (state.searchMode) runSearch() else loadBrowse(state.sectionIndex, force = true)
             },
         )
     }
@@ -915,13 +1017,18 @@ private fun WebNovelBrowseSourceScreen(
         WebNovelQuickSettingsDialog(
             webNovel = webNovel,
             onDismiss = { showQuickSettings = false },
-            onAllCacheCleared = {},
+            onAllCacheCleared = {
+                scope.launch {
+                    snackbarHostState.showSnackbar(resources.getString(R.string.webnovel_cache_cleared))
+                }
+            },
             onOpenTranslationSettings = onOpenTranslationSettings,
         )
     }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(source.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -956,20 +1063,23 @@ private fun WebNovelBrowseSourceScreen(
                 .padding(padding),
         ) {
             OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+                value = state.query,
+                onValueChange = { state.query = it },
                 placeholder = { Text(stringResource(R.string.webnovel_search_source_hint, source.name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { runSearch() }),
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (query.isNotEmpty() || searchMode) {
+                        if (state.query.isNotEmpty() || state.searchMode) {
                             IconButton(
                                 onClick = {
-                                    query = ""
-                                    searchMode = false
-                                    loadBrowse(sectionIndex)
+                                    state.query = ""
+                                    state.translatedTerm = null
+                                    state.translateNoticeRes = null
+                                    if (state.searchMode) {
+                                        state.searchMode = false
+                                    }
                                 },
                             ) {
                                 Icon(
@@ -978,7 +1088,7 @@ private fun WebNovelBrowseSourceScreen(
                                 )
                             }
                         }
-                        IconButton(enabled = query.isNotBlank(), onClick = { runSearch() }) {
+                        IconButton(enabled = state.query.isNotBlank(), onClick = { runSearch() }) {
                             Icon(
                                 Icons.Outlined.Search,
                                 contentDescription = stringResource(R.string.webnovel_search_action),
@@ -991,6 +1101,43 @@ private fun WebNovelBrowseSourceScreen(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             )
 
+            state.translatedTerm?.let { term ->
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    FilterChip(
+                        selected = true,
+                        onClick = { state.query = term },
+                        label = {
+                            Text(
+                                text = "${stringResource(languageLabelRes(source.language))}: \"$term\"",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                }
+            }
+
+            state.translateNoticeRes?.let { msgRes ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(msgRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onOpenTranslationSettings) {
+                        Text(stringResource(R.string.webnovel_open_translation_settings))
+                    }
+                }
+            }
+
             DisplayTranslateBar(
                 webNovel = webNovel,
                 sourceLang = source.language,
@@ -1000,22 +1147,22 @@ private fun WebNovelBrowseSourceScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
 
-            if (!searchMode && source.browseSections.size > 1) {
-                PrimaryTabRow(selectedTabIndex = sectionIndex.coerceIn(0, source.browseSections.lastIndex)) {
+            if (!state.searchMode && source.browseSections.size > 1) {
+                PrimaryTabRow(selectedTabIndex = state.sectionIndex.coerceIn(0, source.browseSections.lastIndex)) {
                     source.browseSections.forEachIndexed { idx, section ->
                         Tab(
-                            selected = sectionIndex == idx,
-                            onClick = { sectionIndex = idx },
+                            selected = state.sectionIndex == idx,
+                            onClick = { state.sectionIndex = idx },
                             text = { Text(stringResource(browseKindLabelRes(section.kind))) },
                         )
                     }
                 }
             }
 
-            if (loading) {
+            if (state.loading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
-            error?.let { err ->
+            state.error?.let { err ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1028,26 +1175,26 @@ private fun WebNovelBrowseSourceScreen(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { if (searchMode) runSearch() else loadBrowse(sectionIndex) }) {
+                    TextButton(onClick = { if (state.searchMode) runSearch() else loadBrowse(state.sectionIndex, force = true) }) {
                         Text(stringResource(R.string.myupdate_retry))
                     }
                 }
             }
 
-            if (!loading && error == null && items.isEmpty()) {
+            if (!state.loading && state.error == null && state.items.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = stringResource(R.string.webnovel_search_no_results, query.ifBlank { source.name }),
+                        text = stringResource(R.string.webnovel_search_no_results, state.query.ifBlank { source.name }),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(items, key = { it.bookPath }) { item ->
+                    items(state.items, key = { it.bookPath }) { item ->
                         NovelSummaryRow(
                             summary = item,
                             sourceLang = source.language,
@@ -1203,6 +1350,11 @@ private fun SavedBookRow(
                 source?.let { SmallTagBadge(it.name) }
                 if (book.shelved) {
                     SmallTagBadge(stringResource(R.string.webnovel_on_shelf_badge))
+                }
+                if (progress?.status == DownloadStatus.PAUSED) {
+                    SmallTagBadge(stringResource(R.string.webnovel_download_paused_badge))
+                } else if (progress?.status == DownloadStatus.FAILED) {
+                    SmallTagBadge(stringResource(R.string.webnovel_download_failed_badge))
                 }
                 if (book.totalChapters > 0) {
                     Text(

@@ -10,7 +10,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -24,11 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.R
@@ -52,22 +60,24 @@ object MyReadAloudSpeed {
     /** 0.5 to 3.0 in 0.1 steps, built from integers so every value is exact. */
     val STEPS: List<Float> = (5..30).map { it / 10f }
 
+    /** Practical steps for the notification / headset media-key cycle. */
+    val CYCLE_STEPS: List<Float> = listOf(0.8f, 1f, 1.2f, 1.5f, 1.8f, 2f, 2.5f)
+
     /** The slowest offered speed; the playback stall budget is scaled by it. */
     fun minimum(): Float = STEPS.first()
 
     /** The offered speed nearest [stored], so a value from an older or edited backup still plays. */
     fun of(stored: Float): Float =
-        if (stored.isNaN()) 1f else STEPS.minBy { abs(it - stored) }
+        if (!stored.isFinite()) 1f else STEPS.minBy { abs(it - stored) }
 
     /** "1", "1.3" or "0,5": the number as [locale] writes it, without trailing zeros. */
     fun number(speed: Float, locale: Locale): String =
         NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed)
 
-    /** The next step after [current], wrapping at the ends: what the media-key cycle sends. */
+    /** The next step after [current] in [CYCLE_STEPS], wrapping at the ends: what the media-key cycle sends. */
     fun next(current: Float): Float {
         val snapped = of(current)
-        val index = STEPS.indexOf(snapped)
-        return STEPS[(index + 1) % STEPS.size]
+        return CYCLE_STEPS.firstOrNull { it > snapped + 0.01f } ?: CYCLE_STEPS.first()
     }
 
     /** "1.3×" for the media-session display name. */
@@ -80,11 +90,15 @@ object MyReadAloudSpeed {
 internal fun MySpeedButton(feature: SpeechReadAloud) {
     val scope = rememberCoroutineScope()
     val speed by feature.speed.collectAsStateWithLifecycle()
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = LocalLocale.current.platformLocale
     val description = stringResource(R.string.read_aloud_speed)
     var open by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf<Float?>(null) }
     val shown = dragging ?: speed
+    val shownLabel = stringResource(
+        R.string.read_aloud_speed_value,
+        MyReadAloudSpeed.number(shown, locale),
+    )
     Box {
         MyTextControlButton(description, { open = true }) {
             Text(
@@ -93,26 +107,63 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                     MyReadAloudSpeed.number(speed, locale),
                 ),
                 style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         DropdownMenu(
             expanded = open,
             onDismissRequest = {
                 open = false
-                dragging = null
+                dragging?.let { chosen ->
+                    dragging = null
+                    scope.launch { feature.setSpeed(chosen) }
+                }
             },
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .widthIn(min = 280.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    stringResource(
-                        R.string.read_aloud_speed_value,
-                        MyReadAloudSpeed.number(shown, locale),
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    IconButton(
+                        enabled = MyReadAloudSpeed.of(shown) > MyReadAloudSpeed.STEPS.first(),
+                        onClick = {
+                            val idx = MyReadAloudSpeed.STEPS.indexOf(MyReadAloudSpeed.of(shown))
+                            if (idx > 0) {
+                                dragging = null
+                                scope.launch { feature.setSpeed(MyReadAloudSpeed.STEPS[idx - 1]) }
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Outlined.Remove, contentDescription = null)
+                    }
+                    Text(
+                        shownLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        enabled = MyReadAloudSpeed.of(shown) < MyReadAloudSpeed.STEPS.last(),
+                        onClick = {
+                            val idx = MyReadAloudSpeed.STEPS.indexOf(MyReadAloudSpeed.of(shown))
+                            if (idx in 0 until MyReadAloudSpeed.STEPS.lastIndex) {
+                                dragging = null
+                                scope.launch { feature.setSpeed(MyReadAloudSpeed.STEPS[idx + 1]) }
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null)
+                    }
+                }
                 Slider(
                     value = (shown * 10).roundToInt().toFloat(),
                     onValueChange = { dragging = it.roundToInt() / 10f },
@@ -124,21 +175,41 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                     },
                     valueRange = 5f..30f,
                     steps = 24,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = description
+                            stateDescription = shownLabel
+                        },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(1f, 1.5f, 2f).forEach { preset ->
-                        TextButton(
-                            onClick = {
-                                dragging = null
-                                scope.launch { feature.setSpeed(preset) }
-                            },
-                        ) {
-                            Text(
-                                stringResource(
-                                    R.string.read_aloud_speed_value,
-                                    MyReadAloudSpeed.number(preset, locale),
-                                ),
-                            )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                ) {
+                    listOf(0.8f, 1f, 1.5f, 2f).forEach { preset ->
+                        val label = stringResource(
+                            R.string.read_aloud_speed_value,
+                            MyReadAloudSpeed.number(preset, locale),
+                        )
+                        val selected = abs(MyReadAloudSpeed.of(shown) - preset) < 0.01f
+                        if (selected) {
+                            FilledTonalButton(
+                                onClick = {
+                                    dragging = null
+                                    scope.launch { feature.setSpeed(preset) }
+                                },
+                            ) {
+                                Text(label, maxLines = 1)
+                            }
+                        } else {
+                            TextButton(
+                                onClick = {
+                                    dragging = null
+                                    scope.launch { feature.setSpeed(preset) }
+                                },
+                            ) {
+                                Text(label, maxLines = 1)
+                            }
                         }
                     }
                 }

@@ -16,13 +16,14 @@ Toàn bộ logic nằm trong `app/src/main/kotlin/com/chmouel/liseur/mytts/`:
   - `STEPS = (5..30).map { it / 10f }` → 0,5×…3,0× bước 0,1 (26 mức, dựng
     từ số nguyên để mỗi giá trị đúng tuyệt đối, không lệch 1 ulp).
   - `of()` làm tròn về mức gần nhất (giá trị backup cũ/edited vẫn chạy),
-    `next()` cho nút chu kỳ tốc độ trên tai nghe, `number()`/`commandLabel()`
+    `next()` cho nút chu kỳ tốc độ trên tai nghe xoay qua các mức chuẩn
+    (`0.8×, 1×, 1.2×, 1.5×, 1.8×, 2×, 2.5×`), `number()`/`commandLabel()`
     in theo locale (`0,5` ở tiếng Pháp…), `minimum()` cho ngân sách stall.
   - `MySpeedButton` — giữ nguyên khuôn nút "1×" mở DropdownMenu của app,
-    nhưng bên trong là **thanh trượt** 0,5→3 bước 0,1 (chỉ ghi `setSpeed` khi nhả
-    tay ở `onValueChangeFinished` để kéo mượt không giật) kèm nhãn số hiện
-    hành và 3 nút nhanh 1× / 1,5× / 2×. Nhảy 26 dòng danh sách sẽ tràn
-    màn hình nên đổi sang trượt.
+    nhưng bên trong là **thanh trượt** 0,5→3 bước 0,1 đủ rộng kèm nút `-`/`+`
+    (chỉ ghi `setSpeed` khi nhả tay ở `onValueChangeFinished` hoặc khi đóng menu
+    để kéo mượt không giật) và 4 nút nhanh 0,8× / 1× / 1,5× / 2×. Nhảy 26 dòng
+    danh sách sẽ tràn màn hình nên đổi sang trượt.
 - Test JVM: `app/src/test/kotlin/com/chmouel/liseur/mytts/MyReadAloudSpeedTest.kt`
   (dải, làm tròn, chu kỳ, định dạng locale).
 

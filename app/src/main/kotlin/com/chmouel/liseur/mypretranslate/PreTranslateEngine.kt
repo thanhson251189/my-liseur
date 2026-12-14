@@ -99,10 +99,13 @@ internal suspend fun preTranslateChapter(
                     }
                     if (answer.by == identity && translator.answering() == identity) {
                         cache.put(request.key, answer.text, lookup.stamp)
+                        translated++
+                        onSentenceDone(true, false, false)
+                        resolved = true
+                    } else {
+                        // Settings or model changed mid-sentence: abort so controller restarts with the new config.
+                        return ChapterTranslateStats(translated = translated, cached = cached, failed = failed)
                     }
-                    translated++
-                    onSentenceDone(true, false, false)
-                    resolved = true
                 }
             }
         }

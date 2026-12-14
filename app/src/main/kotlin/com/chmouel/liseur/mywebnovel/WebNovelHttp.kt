@@ -1,5 +1,6 @@
 package com.chmouel.liseur.mywebnovel
 
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
@@ -16,6 +17,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 
 data class HttpHtmlResponse(
     val finalUrl: String,
@@ -139,8 +141,9 @@ class WebNovelHttp internal constructor(
                             message = "HTTP $code",
                         )
                     }
-                    val bytes = resp.body.bytes()
-                    val resolvedCharset = detectCharset(resp.body.contentType()?.charset(), bytes, charset)
+                    val body = resp.body
+                    val bytes = readBoundedBytes(body, MAX_HTML_BYTES)
+                    val resolvedCharset = detectCharset(body.contentType()?.charset(), bytes, charset)
                     HttpHtmlResponse(
                         finalUrl = resp.request.url.toString(),
                         html = bytes.toString(resolvedCharset),
@@ -155,21 +158,47 @@ class WebNovelHttp internal constructor(
             }
         }
 
+    private fun readBoundedBytes(body: ResponseBody, maxBytes: Int): ByteArray {
+        val len = body.contentLength()
+        if (len > maxBytes) {
+            throw WebNovelHttpException(message = "Response too large")
+        }
+        val out = ByteArrayOutputStream(len.toInt().coerceIn(4096, 65_536))
+        val buffer = ByteArray(8192)
+        var total = 0
+        body.byteStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > maxBytes) {
+                    throw WebNovelHttpException(message = "Response too large")
+                }
+                out.write(buffer, 0, read)
+            }
+        }
+        return out.toByteArray()
+    }
+
     private fun detectCharset(headerCharset: Charset?, bytes: ByteArray, fallback: Charset): Charset {
         if (headerCharset != null) return headerCharset
-        // Inspect the first 1 KiB for <meta charset=...> when headers omit charset.
-        val head = bytes.copyOfRange(0, minOf(bytes.size, 1024)).toString(Charsets.ISO_8859_1).lowercase()
-        return when {
-            "charset=gbk" in head || "charset=gb2312" in head || "charset=\"gbk" in head ->
-                Charset.forName("GBK")
-            "charset=utf-8" in head || "charset=\"utf-8" in head ->
-                Charsets.UTF_8
+        // Inspect the first 4 KiB for <meta charset=...> or http-equiv Content-Type when headers omit charset.
+        val head = bytes.copyOfRange(0, minOf(bytes.size, CHARSET_SCAN_BYTES))
+            .toString(Charsets.ISO_8859_1)
+            .lowercase()
+        val declared = CHARSET_META_REGEX.find(head)?.groupValues?.getOrNull(1)
+        return when (declared) {
+            "gb18030", "gbk", "gb2312" -> Charset.forName("GB18030")
+            "utf-8", "utf8" -> Charsets.UTF_8
             else -> fallback
         }
     }
 
     internal companion object {
         private const val MAX_COVER_BYTES = 5 * 1024 * 1024
+        private const val MAX_HTML_BYTES = 8 * 1024 * 1024
+        private const val CHARSET_SCAN_BYTES = 4096
+        private val CHARSET_META_REGEX = Regex("""charset\s*=\s*["']?([a-z0-9_-]+)""")
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
 
@@ -192,12 +221,13 @@ class WebNovelHttp internal constructor(
         private val store = ConcurrentHashMap<String, MutableList<Cookie>>()
 
         override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
-            val host = url.host.lowercase()
-            val list = store.getOrPut(host) { mutableListOf() }
-            synchronized(list) {
-                for (cookie in cookies) {
+            val now = System.currentTimeMillis()
+            for (cookie in cookies) {
+                val domain = cookie.domain.lowercase().ifBlank { url.host.lowercase() }
+                val list = store.getOrPut(domain) { mutableListOf() }
+                synchronized(list) {
                     list.removeAll { it.name == cookie.name && it.path == cookie.path }
-                    if (cookie.expiresAt > System.currentTimeMillis()) {
+                    if (cookie.expiresAt > now) {
                         list.add(cookie)
                     }
                 }
@@ -206,12 +236,26 @@ class WebNovelHttp internal constructor(
 
         override fun loadForRequest(url: HttpUrl): List<Cookie> {
             val host = url.host.lowercase()
-            val list = store[host] ?: return emptyList()
-            val now = System.currentTimeMillis()
-            synchronized(list) {
-                list.removeAll { it.expiresAt <= now }
-                return list.filter { it.matches(url) }
+            val candidates = ArrayList<String>(4)
+            var current = host
+            while (current.isNotEmpty()) {
+                candidates += current
+                val dot = current.indexOf('.')
+                if (dot < 0 || dot >= current.lastIndex) break
+                current = current.substring(dot + 1)
             }
+            val now = System.currentTimeMillis()
+            val out = mutableListOf<Cookie>()
+            for (domain in candidates) {
+                val list = store[domain] ?: continue
+                synchronized(list) {
+                    list.removeAll { it.expiresAt <= now }
+                    for (cookie in list) {
+                        if (cookie.matches(url)) out += cookie
+                    }
+                }
+            }
+            return out
         }
     }
 }

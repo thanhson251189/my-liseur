@@ -31,15 +31,18 @@ internal class SessionFallbackPageTranslationCache(
         val lookup = delegate.get(key)
         val fallback = lock.withLock {
             if (lookup.stamp != MISSED_STAMP) {
-                if (lastStamp != null && lastStamp != lookup.stamp) {
-                    entries.clear()
+                val current = lastStamp
+                if (current == null || lookup.stamp > current) {
+                    if (current != null) entries.clear()
+                    lastStamp = lookup.stamp
                 }
-                lastStamp = lookup.stamp
             }
             if (lookup.translation != null || lookup.refused) {
                 null
-            } else {
+            } else if (lookup.stamp == MISSED_STAMP || lastStamp == null || lookup.stamp >= lastStamp!!) {
                 entries[key]
+            } else {
+                null
             }
         }
         return if (fallback != null) lookup.copy(translation = fallback) else lookup
@@ -49,8 +52,12 @@ internal class SessionFallbackPageTranslationCache(
         delegate.put(key, value, stamp)
         if (stamp == MISSED_STAMP) return
         lock.withLock {
-            if (lastStamp == null || lastStamp == stamp) {
+            val current = lastStamp
+            if (current == null || stamp > current) {
+                if (current != null) entries.clear()
                 lastStamp = stamp
+                entries[key] = value
+            } else if (stamp == current) {
                 entries[key] = value
             }
         }

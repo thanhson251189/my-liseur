@@ -213,7 +213,11 @@ class AppContainer(
             metadataDao = database.bookMetadataDao(),
             glossaryDao = database.glossaryDao(),
             onBooksForgetting = { readingTracker.forgettingBooks(it) },
-            onBooksForgotten = { urls, committed -> readingTracker.forgotBooks(urls, committed) },
+            onBooksForgotten = { urls, committed ->
+                readingTracker.forgotBooks(urls, committed)
+                // Fork hook (MY_CHANGES.md): drop per-book word rules once a book leaves the library.
+                if (committed) urls.forEach { com.chmouel.liseur.mytextfix.TextFix.get(context).deleteBook(it) }
+            },
             trackerKeeps = { readingTracker.keeps(it) },
         )
 
@@ -275,10 +279,12 @@ class AppContainer(
      */
     suspend fun clearBookTranslations(bookUrl: String) {
         val clears = accountTranslationClears.forBook(bookUrl)
-        if (clears.isEmpty() && !savedTranslationsOpening.isInitialized() && !savedTranslationsFile.exists()) return
+        val hasFallback = sessionFallbackCaches.containsKey(bookUrl)
+        if (!hasFallback && clears.isEmpty() && !savedTranslationsOpening.isInitialized() && !savedTranslationsFile.exists()) return
         wholeBookTranslations.pause(bookUrl)
         wholeBookTranslations.invalidatePreparation(bookUrl)
         savedTranslations.clearBook(bookUrl, clears)
+        com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.notifyCacheCleared()
         if (clears.isNotEmpty()) requestBookSync(bookUrl)
     }
 
@@ -444,15 +450,19 @@ class AppContainer(
         }
     }
 
+    private val sessionFallbackCaches = java.util.concurrent.ConcurrentHashMap<String, com.chmouel.liseur.mypretranslate.SessionFallbackPageTranslationCache>()
+
     /** [bookUrl]'s saved page translations, the store opened only once a page is translated. */
     fun pageTranslations(bookUrl: String): PageTranslationCache =
         object : PageTranslationCache {
-            // Fork hook (MY_CHANGES.md): keep a stamp-aware session fallback so unimported books
-            // also reuse translations across Stop -> Restart without re-translating from scratch.
+            // Fork hook (MY_CHANGES.md): share a single stamp-aware session fallback per bookUrl
+            // so Reader and PreTranslateController reuse translations for unimported EPUBs.
             private val book: PageTranslationCache by lazy {
-                com.chmouel.liseur.mypretranslate.SessionFallbackPageTranslationCache(
-                    savedTranslations.forBook(bookUrl),
-                )
+                sessionFallbackCaches.getOrPut(bookUrl) {
+                    com.chmouel.liseur.mypretranslate.SessionFallbackPageTranslationCache(
+                        savedTranslations.forBook(bookUrl),
+                    )
+                }
             }
 
             override suspend fun get(key: String) = book.get(key)

@@ -4,12 +4,15 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class DownloadStatus {
     RUNNING,
@@ -77,11 +80,31 @@ class WebNovelDownloader internal constructor(
         _progress.update { it - bookKey }
     }
 
+    fun pauseAll() {
+        val activeJobs = jobs.keys.toList()
+        for (key in activeJobs) {
+            jobs.remove(key)?.cancel()
+        }
+        _progress.update { current ->
+            if (current.values.none { it.status == DownloadStatus.RUNNING }) return@update current
+            current.mapValues { (_, prog) ->
+                if (prog.status == DownloadStatus.RUNNING) prog.copy(status = DownloadStatus.PAUSED) else prog
+            }
+        }
+    }
+
     private suspend fun runDownload(bookKey: String, range: IntRange) {
-        val book = webNovel.dao.getBook(bookKey) ?: return
+        val myJob = currentCoroutineContext()[Job]
+        val book = webNovel.dao.getBook(bookKey) ?: run {
+            if (myJob != null) jobs.remove(bookKey, myJob)
+            return
+        }
         val chapters = webNovel.dao.getChapters(bookKey)
         val targets = chapters.filter { it.chapterIndex in range }
-        if (targets.isEmpty()) return
+        if (targets.isEmpty()) {
+            if (myJob != null) jobs.remove(bookKey, myJob)
+            return
+        }
 
         val totalTarget = targets.size
         var completed = targets.count { it.contentText != null }
@@ -144,6 +167,9 @@ class WebNovelDownloader internal constructor(
                         throw e
                     } catch (e: Exception) {
                         lastErr = e
+                        if (e is WebNovelHttpException && e.statusCode in PERMANENT_HTTP_CODES) {
+                            break
+                        }
                         val retryAfter = (e as? WebNovelHttpException)?.retryAfterSeconds
                         val decision = throttle.onRetryableAttemptFailure(attempt, retryAfter)
                         if (decision is BackoffDecision.RetryAfterDelay) {
@@ -170,11 +196,18 @@ class WebNovelDownloader internal constructor(
                         fetchedSinceBuild = 0
                     }
                 } else {
-                    val afterFail = throttle.onChapterFailed()
-                    if (afterFail is BackoffDecision.PauseRecommended) {
-                        pausedForSafety = true
-                        safetyError = lastErr?.message ?: "Rate limited"
-                        break
+                    val err = lastErr
+                    val rateLimitedOrBlocked =
+                        err !is WebNovelHttpException || err.isRateLimitedOrBlocked
+                    if (rateLimitedOrBlocked) {
+                        val afterFail = throttle.onChapterFailed()
+                        if (afterFail is BackoffDecision.PauseRecommended) {
+                            pausedForSafety = true
+                            safetyError = err?.message ?: "Rate limited"
+                            break
+                        }
+                    } else if (safetyError == null) {
+                        safetyError = err.message
                     }
                 }
             }
@@ -200,7 +233,9 @@ class WebNovelDownloader internal constructor(
             }
         } catch (e: CancellationException) {
             if (fetchedSinceBuild > 0) {
-                runCatching { webNovel.rebuildEpubAndMaybeShelve(bookKey, addToShelf = book.shelved) }
+                withContext(NonCancellable) {
+                    runCatching { webNovel.rebuildEpubAndMaybeShelve(bookKey, addToShelf = book.shelved) }
+                }
             }
             throw e
         } catch (e: Exception) {
@@ -209,11 +244,16 @@ class WebNovelDownloader internal constructor(
                 map + (bookKey to cur.copy(status = DownloadStatus.FAILED, errorMessage = e.message))
             }
         } finally {
-            jobs.remove(bookKey)
+            if (myJob != null) {
+                jobs.remove(bookKey, myJob)
+            } else {
+                jobs.remove(bookKey)
+            }
         }
     }
 
     private companion object {
         const val REBUILD_INTERVAL_CHAPTERS = 50
+        val PERMANENT_HTTP_CODES = setOf(404, 410)
     }
 }

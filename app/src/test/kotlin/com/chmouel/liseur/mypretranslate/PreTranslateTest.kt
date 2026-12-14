@@ -299,4 +299,59 @@ class PreTranslateTest {
         val inside = File(webDir, "my web novel.epub").apply { writeText("epub") }
         assertTrue(isWebNovelEpubPath(inside.absolutePath, webDir))
     }
+
+    @Test
+    fun `sessionFallback never rolls lastStamp backward on out-of-order stale gets`() = runTest {
+        val delegate = DroppingPageTranslationCache().apply { stamp = 1L }
+        val cache = SessionFallbackPageTranslationCache(delegate)
+
+        cache.put("old", "v1", stamp = 1L)
+        delegate.stamp = 3L
+        cache.put("new", "v3", stamp = 3L)
+
+        // Simulate a late/stale lookup from an older stamp arriving out of order.
+        delegate.stamp = 1L
+        val staleLookup = cache.get("new")
+        assertNull(staleLookup.translation)
+
+        delegate.stamp = 3L
+        assertEquals("v3", cache.get("new").translation)
+    }
+
+    @Test
+    fun `preTranslateChapter aborts without counting when translator identity shifts mid-sentence`() = runTest {
+        val cache = MemoryPageTranslationCache()
+        val translator = object : SentenceTranslator {
+            override val source = "zh"
+            override val target = "vi"
+            override val destination: String? = null
+            var identity = "moxhi|MOXHI60|zh|vi"
+
+            override suspend fun answering(): String = identity
+
+            override suspend fun translate(
+                sentence: String,
+                context: String?,
+                identity: String,
+                book: BookFacts?,
+            ): Translated {
+                this.identity = "moxhi|HACHIMI60|zh|vi"
+                return Translated("vi:$sentence", identity)
+            }
+
+            override fun close() = Unit
+        }
+        val list = listOf(PageSentence("s1", "ch1.xhtml", "#p1", null))
+        var idx = 0
+        val sentences = PageSentences { list.getOrNull(idx++) }
+        val stats = preTranslateChapter(
+            sentences = sentences,
+            targetHref = "ch1.xhtml",
+            translator = translator,
+            requests = SentenceRequests(translator, null, null),
+            cache = cache,
+            visiblePageBusy = MutableStateFlow(false),
+        )
+        assertEquals(ChapterTranslateStats(translated = 0, cached = 0, failed = 0), stats)
+    }
 }

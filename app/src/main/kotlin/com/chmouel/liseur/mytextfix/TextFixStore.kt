@@ -3,12 +3,14 @@ package com.chmouel.liseur.mytextfix
 import android.content.Context
 import android.os.Looper
 import androidx.room.Room
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -36,8 +38,16 @@ class TextFixStore internal constructor(context: Context) {
 
     private val mutableRevision = MutableStateFlow(0)
 
-    /** Counts rule and switch changes the reader should react to, such as re-running a page translation. */
+    /** Counts rule and translation-switch changes the reader should react to, such as re-running a page translation. */
     val revision: StateFlow<Int> = mutableRevision.asStateFlow()
+
+    private val cachedEngines = ConcurrentHashMap<String, TextFixEngine>()
+
+    @Volatile
+    private var loaded = false
+
+    @Volatile
+    private var seededFromDb = false
 
     /** Reads the kept rules, then follows the table; safe to call repeatedly. */
     internal fun start() {
@@ -45,22 +55,23 @@ class TextFixStore internal constructor(context: Context) {
         loaded = true
         scope.launch {
             db.rules().observe().collect {
+                seededFromDb = true
                 // The first emission repeats the seed; only real changes should stir the reader.
                 if (it != mutableRules.value) {
+                    cachedEngines.clear()
                     mutableRules.value = it
-                    mutableRevision.value++
+                    mutableRevision.update { rev -> rev + 1 }
                 }
             }
         }
         if (Looper.myLooper() != Looper.getMainLooper()) {
             runBlocking(Dispatchers.IO) {
+                cachedEngines.clear()
                 mutableRules.value = db.rules().all()
+                seededFromDb = true
             }
         }
     }
-
-    @Volatile
-    private var loaded = false
 
     /**
      * Blocks until the rules are in memory. Holders that must not miss a
@@ -69,14 +80,19 @@ class TextFixStore internal constructor(context: Context) {
      * fills in a moment later, which a screen can wait for.
      */
     internal fun awaitLoaded() {
-        if (Looper.myLooper() == Looper.getMainLooper()) return
+        if (seededFromDb || Looper.myLooper() == Looper.getMainLooper()) return
         runBlocking(Dispatchers.IO) {
-            if (mutableRules.value.isEmpty()) mutableRules.value = db.rules().all()
+            if (!seededFromDb) {
+                cachedEngines.clear()
+                mutableRules.value = db.rules().all()
+                seededFromDb = true
+            }
         }
     }
 
-    /** The engine for one book: global rules and its own, if [TextFixPreferences.fixReading] allows anything. */
-    internal fun engineFor(bookUrl: String?): TextFixEngine = TextFixEngine.of(mutableRules.value, bookUrl)
+    /** The engine for one book: global rules and its own, cached per book until rules change. */
+    internal fun engineFor(bookUrl: String?): TextFixEngine =
+        cachedEngines.getOrPut(bookUrl.orEmpty()) { TextFixEngine.of(mutableRules.value, bookUrl) }
 
     /** Word rules applied to a translation about to be shown or spoken. */
     fun correctTranslation(text: String, bookUrl: String?): String {
@@ -86,21 +102,40 @@ class TextFixStore internal constructor(context: Context) {
 
     /** Remembers [find] becoming [replace] for every book or just [bookUrl]; an empty [replace] removes it. */
     fun add(find: String, replace: String, bookUrl: String?, bookTitle: String?) {
-        val rule = TextFixRule(
-            find = normalizeRuleInput(find),
-            replace = normalizeRuleInput(replace),
-            bookUrl = bookUrl,
-            bookTitle = bookTitle,
-            updatedAt = System.currentTimeMillis(),
-        )
-        if (rule.find.isEmpty()) return
-        scope.launch { db.rules().upsert(rule) }
+        val cleanFind = normalizeRuleInput(find)
+        val cleanReplace = normalizeReplaceInput(replace)
+        if (cleanFind.isEmpty()) return
+        val now = System.currentTimeMillis()
+        scope.launch {
+            val existing = db.rules().all().firstOrNull {
+                it.bookUrl == bookUrl && normalizeRuleInput(it.find).equals(cleanFind, ignoreCase = true)
+            }
+            val rule = existing?.copy(
+                find = cleanFind,
+                replace = cleanReplace,
+                bookTitle = bookTitle ?: existing.bookTitle,
+                enabled = true,
+                updatedAt = now,
+            ) ?: TextFixRule(
+                find = cleanFind,
+                replace = cleanReplace,
+                bookUrl = bookUrl,
+                bookTitle = bookTitle,
+                updatedAt = now,
+            )
+            db.rules().upsert(rule)
+        }
+    }
+
+    /** Restores a previously deleted rule (used for Undo in the manager screen). */
+    internal fun restore(rule: TextFixRule) {
+        scope.launch { db.rules().upsert(rule.copy(id = 0, updatedAt = System.currentTimeMillis())) }
     }
 
     fun update(rule: TextFixRule) {
         val changed = rule.copy(
             find = normalizeRuleInput(rule.find),
-            replace = normalizeRuleInput(rule.replace),
+            replace = normalizeReplaceInput(rule.replace),
             updatedAt = System.currentTimeMillis(),
         )
         if (changed.find.isEmpty()) return
@@ -111,28 +146,29 @@ class TextFixStore internal constructor(context: Context) {
         scope.launch { db.rules().delete(id) }
     }
 
+    fun deleteBook(bookUrl: String) {
+        scope.launch { db.rules().deleteBook(bookUrl) }
+    }
+
     fun setEnabled(id: Long, enabled: Boolean) {
         scope.launch { db.rules().setEnabled(id, enabled, System.currentTimeMillis()) }
     }
 
     fun setFixReading(value: Boolean) {
         prefs.setFixReading(value)
-        mutableRevision.value++
     }
 
     fun setFixTranslation(value: Boolean) {
         prefs.setFixTranslation(value)
-        mutableRevision.value++
+        mutableRevision.update { rev -> rev + 1 }
     }
 
     fun setCleanJunk(value: Boolean) {
         prefs.setCleanJunk(value)
-        mutableRevision.value++
     }
 
     fun setSkipCopies(value: Boolean) {
         prefs.setSkipCopies(value)
-        mutableRevision.value++
     }
 }
 

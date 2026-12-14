@@ -32,14 +32,18 @@ internal object MoxhiContext {
         var index = 0
         while (index < text.length) {
             val char = text[index]
+            val prev = if (index > 0) text[index - 1] else null
             index++
             if (char.isWhitespace() && current.isEmpty()) continue
             current.append(char)
-            if (char in TERMINATORS) {
-                // A closing quote or bracket belongs to the sentence it ends.
-                val next = text.getOrNull(index)
-                if (next != null && next in CLOSERS) {
-                    current.append(next)
+            val isDecimalDot = char == '.' && prev?.isDigit() == true && text.getOrNull(index)?.isDigit() == true
+            if (char in TERMINATORS && !isDecimalDot) {
+                while (index < text.length && text[index] in TERMINATORS) {
+                    current.append(text[index])
+                    index++
+                }
+                while (index < text.length && text[index] in CLOSERS) {
+                    current.append(text[index])
                     index++
                 }
                 add(parts, current.toString())
@@ -82,5 +86,5 @@ internal object MoxhiContext {
     }
 
     private const val TERMINATORS = "。！？.!?…"
-    private const val CLOSERS = "”\"’)）»"
+    private const val CLOSERS = "”\"’)）»」』"
 }

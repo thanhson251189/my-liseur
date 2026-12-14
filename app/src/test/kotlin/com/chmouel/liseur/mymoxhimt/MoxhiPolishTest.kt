@@ -90,4 +90,10 @@ class MoxhiPolishTest {
         assertEquals("Chương 1.5 Trở về", MoxhiPolish.repair("第1.5章 归来", "Chương 1.5 Trở về"))
         assertEquals("“Ngươi đi đâu?” hắn nghĩ", MoxhiPolish.repair("“你去哪？”他想", "“Ngươi đi đâu?” hắn nghĩ"))
     }
+
+    @Test
+    fun `corner quotes keep terminator inside instead of appending trailing period`() {
+        assertEquals("「Đi thôi。」", MoxhiPolish.repair("「走吧。」", "「Đi thôi。」"))
+        assertEquals("「Đi thôi.」", MoxhiPolish.repair("「走吧。」", "「Đi thôi」"))
+    }
 }

@@ -1,18 +1,20 @@
 package com.chmouel.liseur.mymoxhimt
 
-import android.os.Debug
-import android.util.Log
 import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
+import android.os.Debug
+import android.util.Log
+import com.chmouel.liseur.BuildConfig
 import java.io.Closeable
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.nio.ShortBuffer
+import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 
 /**
@@ -84,23 +86,33 @@ internal class MoxhiOnnxTranslator private constructor(
      * split that way is the model refusing the joint input, and the sentence is
      * then translated alone.
      */
-    fun translate(text: String, context: String? = null): String = synchronized(lock) {
+    fun translate(
+        text: String,
+        context: String? = null,
+        isCancelled: () -> Boolean = { false },
+    ): String = synchronized(lock) {
+        if (isCancelled()) throw CancellationException("Moxhi translation cancelled")
         val started = System.nanoTime()
         val passage = boundToPositions(tokenizer.encode(text), config.maxPositionEmbeddings, config.eosId)
         jointSource(context, passage)?.let { joint ->
-            val answer = MoxhiContext.tail(tokenizer.decode(run(joint.ids)), joint.parts)
+            val answer = MoxhiContext.tail(tokenizer.decode(run(joint.ids, isCancelled)), joint.parts)
             if (answer != null) {
-                // One line per translated sentence, the tag `make dev-logcat` shows.
-                // Never the sentence: a book's text has no business in a log.
-                Log.i("moxhi-run", "set=$setLabel ms=${(System.nanoTime() - started) / 1_000_000}" +
-                    " src=${passage.size} ctx=${joint.parts - 1} joint=true rssKb=${Debug.getPss()}")
+                logSentence(started, passage.size, joint.parts - 1, joint = true)
                 return answer
             }
         }
-        val alone = tokenizer.decode(run(passage))
-        Log.i("moxhi-run", "set=$setLabel ms=${(System.nanoTime() - started) / 1_000_000}" +
-            " src=${passage.size} ctx=0 joint=${context?.isNotBlank() == true} rssKb=${Debug.getPss()}")
+        val alone = tokenizer.decode(run(passage, isCancelled))
+        logSentence(started, passage.size, ctx = 0, joint = context?.isNotBlank() == true)
         alone
+    }
+
+    private fun logSentence(startedNs: Long, src: Int, ctx: Int, joint: Boolean) {
+        val elapsed = (System.nanoTime() - startedNs) / 1_000_000
+        if (BuildConfig.DEBUG) {
+            Log.i("moxhi-run", "set=$setLabel ms=$elapsed src=$src ctx=$ctx joint=$joint rssKb=${Debug.getPss()}")
+        } else {
+            Log.i("moxhi-run", "set=$setLabel ms=$elapsed src=$src ctx=$ctx joint=$joint")
+        }
     }
 
     /**
@@ -112,23 +124,27 @@ internal class MoxhiOnnxTranslator private constructor(
     private fun jointSource(context: String?, passage: List<Int>): Joint? {
         if (context.isNullOrBlank()) return null
         var budget = config.maxPositionEmbeddings - passage.size - MoxhiContext.RESERVE
-        val kept = mutableListOf<String>()
+        val kept = ArrayDeque<List<Int>>()
         for (sentence in MoxhiContext.sentences(context).asReversed()) {
-            val size = tokenizer.encode(sentence, addEos = false).size
-            if (size > budget) break
-            kept.add(0, sentence)
-            budget -= size
+            val encoded = tokenizer.encode(sentence, addEos = false)
+            if (encoded.size > budget) break
+            kept.addFirst(encoded)
+            budget -= encoded.size
         }
         if (kept.isEmpty()) return null
         // The passage already ends with eos, and its own tokens must survive:
         // a source cut at the cap loses the answer's subject instead of its echo.
-        return Joint(kept.flatMap { tokenizer.encode(it, addEos = false) } + passage, kept.size + 1)
+        val ids = ArrayList<Int>(kept.sumOf { it.size } + passage.size)
+        for (chunk in kept) ids.addAll(chunk)
+        ids.addAll(passage)
+        return Joint(ids, kept.size + 1)
     }
 
     private class Joint(val ids: List<Int>, val parts: Int)
 
     /** [sourceIds] through the encoder and the beam; the generated ids. Call holding [lock]. */
-    private fun run(sourceIds: List<Int>): List<Int> {
+    private fun run(sourceIds: List<Int>, isCancelled: () -> Boolean): List<Int> {
+        if (isCancelled()) throw CancellationException("Moxhi translation cancelled")
         var sourceTensor: OnnxTensor? = null
         var attentionTensor: OnnxTensor? = null
         val pastTensors = mutableListOf<OnnxTensor>()
@@ -222,6 +238,7 @@ internal class MoxhiOnnxTranslator private constructor(
                 // normalised pick (reproduced on PC). Greedy stops at the
                 // first finished hypothesis.
                 while (live.isNotEmpty() && steps < maxNewTokens && finished.size < beamWidth) {
+                    if (isCancelled()) throw CancellationException("Moxhi translation cancelled")
                     steps++
                     val logitsPerBeam = live.map { beam ->
                         // keepIds trims only the OUTPUT side; the decoder's
@@ -236,7 +253,7 @@ internal class MoxhiOnnxTranslator private constructor(
                     if (beamWidth == 1 && finished.isNotEmpty()) break
                     live = nextLive
                 }
-                val best = MoxhiBeamSearch.best(finished + live)
+                val best = MoxhiBeamSearch.best(finished.ifEmpty { live })
                 best?.tokens?.map { keepIds?.get(it) ?: it }.orEmpty()
             } finally {
                 encoderResult.close()

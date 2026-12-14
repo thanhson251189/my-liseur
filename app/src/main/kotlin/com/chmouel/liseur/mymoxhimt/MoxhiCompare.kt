@@ -74,6 +74,9 @@ internal fun MoxhiCompareAction(service: MoxhiTranslationService, passage: Strin
     }
     if (open) {
         val running by service.selected.collectAsState()
+        val italicDialogue by service.italicDialogue.collectAsState()
+        val results = remember(service, passage) { service.compareCacheFor(passage) }
+        var confirmUse by remember { mutableStateOf<MoxhiModelSet?>(null) }
         Dialog(onDismissRequest = { open = false }) {
             Surface(shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
                 Column(
@@ -94,20 +97,24 @@ internal fun MoxhiCompareAction(service: MoxhiTranslationService, passage: Strin
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
                     )
-                    val results = remember(whole, passage) { mutableStateMapOf<MoxhiModelSet, MoxhiCompareOutcome>() }
                     LaunchedEffect(service, passage, whole) {
                         whole.forEach { set ->
+                            val existing = results[set]
+                            if (existing is MoxhiCompareOutcome.Done) return@forEach
                             results[set] = MoxhiCompareOutcome.Busy
-                            results[set] = try {
+                            val outcome = try {
                                 MoxhiCompareOutcome.Done(service.translateWith(set, passage))
                             } catch (cancelled: CancellationException) {
+                                results.remove(set)
                                 throw cancelled
                             } catch (_: Exception) {
                                 MoxhiCompareOutcome.Failed
                             }
+                            results[set] = outcome
                         }
                     }
                     whole.forEach { set ->
+                        val outcome = results[set] ?: MoxhiCompareOutcome.Waiting
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -116,34 +123,69 @@ internal fun MoxhiCompareAction(service: MoxhiTranslationService, passage: Strin
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f),
                                 )
-                                if (set == running) Text(
-                                    stringResource(R.string.moxhi_compare_in_use),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                                if (set == running) {
+                                    Text(
+                                        stringResource(R.string.moxhi_compare_in_use),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                } else if (outcome is MoxhiCompareOutcome.Done) {
+                                    TextButton(onClick = { confirmUse = set }) {
+                                        Text(stringResource(R.string.moxhi_use_model))
+                                    }
+                                }
                             }
-                            CompareResult(results[set] ?: MoxhiCompareOutcome.Busy)
+                            CompareResult(outcome, italicDialogue = italicDialogue)
                         }
                     }
                 }
             }
         }
+        confirmUse?.let { wanted ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { confirmUse = null },
+                title = { Text(stringResource(R.string.moxhi_switch_title)) },
+                text = { Text(stringResource(R.string.moxhi_switch_body)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmUse = null
+                            service.switchModelAsync(wanted)
+                            open = false
+                        },
+                    ) {
+                        Text(stringResource(R.string.moxhi_switch_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmUse = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
+        }
     }
 }
 
 /** What one set answered for the compared passage. */
-private sealed interface MoxhiCompareOutcome {
+internal sealed interface MoxhiCompareOutcome {
+    data object Waiting : MoxhiCompareOutcome
     data object Busy : MoxhiCompareOutcome
     data class Done(val text: String) : MoxhiCompareOutcome
     data object Failed : MoxhiCompareOutcome
 }
 
 @Composable
-private fun CompareResult(outcome: MoxhiCompareOutcome) {
+private fun CompareResult(outcome: MoxhiCompareOutcome, italicDialogue: Boolean) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     when (outcome) {
+        MoxhiCompareOutcome.Waiting -> Text(
+            stringResource(R.string.moxhi_waiting),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         MoxhiCompareOutcome.Busy -> Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -155,7 +197,10 @@ private fun CompareResult(outcome: MoxhiCompareOutcome) {
         is MoxhiCompareOutcome.Done -> Row(verticalAlignment = Alignment.Top) {
             SelectionContainer(Modifier.weight(1f)) {
                 Text(
-                    text = MoxhiDialogueText.annotated(outcome.text, moxhiDialogueItalicFamily()),
+                    text = MoxhiDialogueText.annotated(
+                        outcome.text,
+                        if (italicDialogue) moxhiDialogueItalicFamily() else null,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

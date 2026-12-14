@@ -13,64 +13,71 @@ package com.chmouel.liseur.mytextfix
  */
 internal fun fixHtml(html: String, engine: TextFixEngine, junk: Set<String>, stripRepeats: Boolean): String {
     if (engine.empty && junk.isEmpty() && !stripRepeats) return html
-    val out = StringBuilder(html.length)
+    // Repair nested paragraphs and strip junk/echoes BEFORE applying word rules,
+    // because junk signatures were sampled from the original book text.
+    var current = if (stripRepeats) JunkDetect.repairParagraphs(html) else html
+    if (junk.isNotEmpty()) current = JunkDetect.stripBlocks(current, junk)
+    if (stripRepeats) current = JunkDetect.stripRepeats(current)
+    if (engine.empty && junk.isEmpty()) return current
+
+    val out = StringBuilder(current.length)
     var at = 0
     var rawTag: String? = null
-    while (at < html.length) {
+    while (at < current.length) {
         if (rawTag != null) {
-            val close = html.indexOf("</$rawTag", at, ignoreCase = true)
+            val close = current.indexOf("</$rawTag", at, ignoreCase = true)
             if (close < 0) {
-                out.append(html.substring(at))
+                out.append(current.substring(at))
                 break
             }
-            out.append(html.substring(at, close))
+            out.append(current.substring(at, close))
             at = close
             rawTag = null
             continue
         }
-        if (html[at] != '<') {
-            // One text node up to the next tag: a whole junk node goes,
-            // what stays gets its word rules.
-            var end = html.indexOf('<', at)
-            if (end < 0) end = html.length
-            val text = html.substring(at, end)
+        if (current[at] != '<') {
+            var end = current.indexOf('<', at)
+            if (end < 0) end = current.length
+            val text = current.substring(at, end)
             val whole = if (junk.isEmpty()) "" else JunkDetect.normalize(JunkDetect.decodeEntities(text))
-            val insideParagraph = end < html.length && html.startsWith("</p", end, ignoreCase = true)
+            val insideParagraph = end + 3 <= current.length &&
+                current.startsWith("</p", end, ignoreCase = true) &&
+                (end + 3 == current.length || current[end + 3] == '>' || current[end + 3].isWhitespace())
             if (!insideParagraph && whole.isNotEmpty() && whole in junk) {
-                // removed with the node
+                // removed junk text node outside <p>
             } else if (!engine.empty) {
-                out.append(engine.apply(text, ::escapeXmlText))
+                out.append(applyRulesToXmlText(text, engine))
             } else {
                 out.append(text)
             }
             at = end
             continue
         }
-        if (html.startsWith("<!--", at)) {
-            val end = html.indexOf("-->", at + 4)
-            val stop = if (end < 0) html.length else end + 3
-            out.append(html.substring(at, stop))
+        if (current.startsWith("<!--", at)) {
+            val end = current.indexOf("-->", at + 4)
+            val stop = if (end < 0) current.length else end + 3
+            out.append(current.substring(at, stop))
             at = stop
             continue
         }
-        if (html.startsWith("<![CDATA[", at)) {
-            val end = html.indexOf("]]>", at + 9)
-            val stop = if (end < 0) html.length else end + 3
-            out.append(html.substring(at, stop))
+        if (current.startsWith("<![CDATA[", at)) {
+            val end = current.indexOf("]]>", at + 9)
+            val stop = if (end < 0) current.length else end + 3
+            out.append(current.substring(at, stop))
             at = stop
             continue
         }
         // A tag: copy it whole (quoted attribute values may hold a '>').
         var nameStart = at + 1
-        val closing = nameStart < html.length && html[nameStart] == '/'
+        val closing = nameStart < current.length && current[nameStart] == '/'
         if (closing) nameStart++
         var nameEnd = nameStart
-        while (nameEnd < html.length && html[nameEnd].isLetterOrDigit()) nameEnd++
-        val tagName = html.substring(nameStart, nameEnd).lowercase()
+        while (nameEnd < current.length && current[nameEnd].isLetterOrDigit()) nameEnd++
+        val tagName = current.substring(nameStart, nameEnd).lowercase()
         var scan = nameEnd
         var quote: Char? = null
-        while (scan < html.length) {
-            val scanned = html[scan]
+        while (scan < current.length) {
+            val scanned = current[scan]
             if (quote != null) {
                 if (scanned == quote) quote = null
             } else if (scanned == '"' || scanned == '\'') {
@@ -80,19 +87,42 @@ internal fun fixHtml(html: String, engine: TextFixEngine, junk: Set<String>, str
             }
             scan++
         }
-        val tagEnd = if (scan < html.length) scan + 1 else html.length
-        out.append(html.substring(at, tagEnd))
-        val selfClosing = tagEnd >= 2 && html[tagEnd - 2] == '/'
+        val tagEnd = if (scan < current.length) scan + 1 else current.length
+        out.append(current.substring(at, tagEnd))
+        val selfClosing = tagEnd >= 2 && current[tagEnd - 2] == '/'
         if (!closing && !selfClosing && (tagName == "script" || tagName == "style")) {
             rawTag = tagName
         }
         at = tagEnd
     }
-    // Flatten broken nested <p><p>…</p></p> before stripping junk blocks so a dropped ad
-    // never leaves an unmatched closing </p> behind.
-    val repaired = if (stripRepeats) JunkDetect.repairParagraphs(out.toString()) else out.toString()
-    val cleaned = if (junk.isEmpty()) repaired else JunkDetect.stripBlocks(repaired, junk)
-    return if (stripRepeats) JunkDetect.stripRepeats(cleaned) else cleaned
+    return out.toString()
+}
+
+private fun applyRulesToXmlText(rawText: String, engine: TextFixEngine): String {
+    if ('&' !in rawText) return engine.apply(rawText, ::escapeXmlText)
+    val decoded = StringBuilder(rawText.length)
+    val origStarts = ArrayList<Int>(rawText.length)
+    val origEnds = ArrayList<Int>(rawText.length)
+    JunkDetect.decodeEntitiesMapped(rawText) { piece, start, end ->
+        for (ch in piece) {
+            decoded.append(ch)
+            origStarts.add(start)
+            origEnds.add(end)
+        }
+    }
+    val matches = engine.findMatches(decoded.toString())
+    if (matches.isEmpty()) return rawText
+    val out = StringBuilder(rawText.length)
+    var rawCursor = 0
+    for (match in matches) {
+        val rawStart = origStarts[match.start]
+        val rawEnd = origEnds[match.end - 1]
+        if (rawStart > rawCursor) out.append(rawText, rawCursor, rawStart)
+        out.append(escapeXmlText(match.replace))
+        rawCursor = rawEnd
+    }
+    if (rawCursor < rawText.length) out.append(rawText, rawCursor, rawText.length)
+    return out.toString()
 }
 
 private fun escapeXmlText(text: String): String {

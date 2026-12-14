@@ -1738,6 +1738,17 @@
     <string name="moxhi_switch_title">Trocar o modelo de tradução?</string>
     <string name="moxhi_switch_body">O novo modelo vai traduzir de novo conforme você lê. As traduções de páginas salvas são apagadas: o cache não consegue saber qual modelo escreveu cada frase.</string>
     <string name="moxhi_switch_confirm">Trocar</string>
+    <string name="moxhi_downloading_progress">Baixando… %1$d / %2$d MB (%3$d%%)</string>
+    <string name="moxhi_hide_download">Ocultar</string>
+    <string name="moxhi_cancel_download">Cancelar download</string>
+    <string name="moxhi_downloading_other">Outro modelo (%1$s) está sendo baixado no momento.</string>
+    <string name="moxhi_benchmark_failed">O teste de velocidade falhou. Verifique se o modelo foi baixado e tente novamente.</string>
+    <string name="moxhi_term_learn_failed">Não foi possível aprender este termo com o modelo atual.</string>
+    <string name="moxhi_use_model">Usar</string>
+    <string name="moxhi_waiting">Aguardando…</string>
+    <string name="moxhi_credit_hachimi30">Modelo por ngocdang83 (Hugging Face): HachimiMT-30; build ONNX por DanVP.</string>
+    <string name="moxhi_credit_hachimi60">Modelo por ngocdang83 (Hugging Face): HachimiMT-60-QT; build ONNX por DungxND.</string>
+    <string name="moxhi_downloaded_size">Baixado (%1$d MB)</string>
     <string name="translation_settings_privacy">Os trechos traduzidos são enviados a %1$s.</string>
     <string name="translation_settings_target">Traduzir para</string>
     <string name="translation_settings_target_app">%1$s, o idioma do app</string>
@@ -2611,6 +2622,8 @@
     <string name="textfix_add_rule">Adicionar regra</string>
     <string name="textfix_no_rules">Nenhuma regra ainda. Selecione palavras no livro e toque em “Corrigir”, ou adicione uma aqui.</string>
     <string name="textfix_edit">Editar</string>
+    <string name="textfix_search_hint">Pesquisar regras…</string>
+    <string name="textfix_rule_deleted">Regra “%1$s” removida</string>
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Atualizações do aplicativo</string>
     <string name="myupdate_current_version">Versão atual: %1$s</string>
@@ -2635,6 +2648,7 @@
     <string name="myupdate_error_check">Não foi possível verificar atualizações. Verifique a conexão e tente novamente.</string>
     <string name="myupdate_error_download">O download falhou. Verifique a conexão e tente novamente.</string>
     <string name="myupdate_error_verify">O arquivo baixado não corresponde à soma de verificação da versão: nada foi instalado.</string>
+    <string name="myupdate_error_install">Não foi possível iniciar o instalador do Android para este APK.</string>
     <string name="myupdate_retry">Tentar novamente</string>
     <string name="myupdate_auto_check">Verificar automaticamente uma vez por dia</string>
     <string name="myupdate_auto_check_detail">Ao abrir o app, consulta o GitHub pela versão mais recente do fork, no máximo uma vez por dia.</string>
@@ -2762,6 +2776,12 @@
     <string name="webnovel_display_translate_chip">Traduzir</string>
     <string name="webnovel_display_needs_download">Pacote ou modelo necessário (%1$s)</string>
     <string name="webnovel_display_unavailable">Nenhum tradutor pronto para este par de idiomas</string>
+    <string name="webnovel_chapter_fallback">Capítulo %1$d</string>
+    <string name="webnovel_read_offline">Ler</string>
+    <string name="webnovel_download_completed">Download concluído (%1$d capítulos)</string>
+    <string name="webnovel_download_paused_badge">Pausado</string>
+    <string name="webnovel_download_failed_badge">Erro</string>
+    <string name="webnovel_add_to_shelf_failed">Não foi possível adicionar à estante</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Pré-tradução em segundo plano</string>
     <string name="pretranslate_mode_off">Desativada</string>
@@ -2776,6 +2796,7 @@
     <string name="pretranslate_on_device_only_detail">Protege APIs pagas contra solicitações automáticas.</string>
     <string name="pretranslate_progress">Capítulo %1$d/%2$d · %3$d traduzidas</string>
     <string name="pretranslate_completed">Concluído %1$d capítulos · %2$d traduzidas (%3$d em cache)</string>
+    <string name="pretranslate_skipped_chapters">%1$d capítulos da web não armazenados em cache ignorados</string>
     <string name="pretranslate_paused">Pausado em %1$d/%2$d capítulos</string>
     <string name="pretranslate_reader_running">Pré-traduzindo %1$d/%2$d cap · %3$d frases</string>
     <string name="pretranslate_reader_paused">Pré-tradução pausada (%1$d/%2$d cap)</string>

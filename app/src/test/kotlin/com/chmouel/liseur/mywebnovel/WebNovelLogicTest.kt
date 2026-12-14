@@ -1,5 +1,6 @@
 package com.chmouel.liseur.mywebnovel
 
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -222,5 +223,43 @@ class WebNovelLogicTest {
         assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "mlkit", "vi", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
         assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "en", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
         assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", false, 0, 1, false, "没钱修什么仙？"))
+    }
+
+    @Test
+    fun `toRelativePath keeps cross-host CDN URLs and strips same-host origins`() {
+        assertEquals("/files/c1.jpg", toRelativePath("https://www.sudugu520.com/files/c1.jpg", "https://sudugu520.com"))
+        assertEquals(
+            "https://cdn.otherhost.net/covers/123.jpg",
+            toRelativePath("https://cdn.otherhost.net/covers/123.jpg", "https://www.sudugu520.com"),
+        )
+        assertEquals("/14/p-2.html", extractNormalizedPath("https://www.sudugu520.com/14/p-2.html?from=share#dir"))
+    }
+
+    @Test
+    fun `inferQuerySourceTag detects Vietnamese diacritics and respects device locale otherwise`() {
+        assertEquals("vi", inferQuerySourceTag("Đấu phá thương khung", Locale.ENGLISH))
+        assertEquals("vi", inferQuerySourceTag("Tu tiên truyện", Locale.ENGLISH))
+        assertEquals("en", inferQuerySourceTag("Shadow Slave", Locale.ENGLISH))
+        assertEquals("fr", inferQuerySourceTag("Shadow Slave", Locale.FRENCH))
+    }
+
+    @Test
+    fun `mergeChaptersList preserves downloaded content while updating titles and appending new chapters`() {
+        val bookKey = "sudugu520|/14/"
+        val existing = listOf(
+            WebChapterEntity(bookKey, 0, "/14/1.html", "Old Ch 1", contentText = "Downloaded body", downloadedAt = 100L),
+            WebChapterEntity(bookKey, 1, "/14/2.html", "Ch 2", contentText = null),
+        )
+        val remote = listOf(
+            WebNovelChapterRef(0, "/14/1.html", "New Ch 1"),
+            WebNovelChapterRef(1, "/14/2.html", "Ch 2"),
+            WebNovelChapterRef(2, "/14/3.html", "Ch 3"),
+        )
+        val merged = mergeChaptersList(bookKey, existing, remote)
+        assertEquals(3, merged.size)
+        assertEquals("New Ch 1", merged[0].title)
+        assertEquals("Downloaded body", merged[0].contentText)
+        assertEquals(2, merged[2].chapterIndex)
+        assertEquals("Ch 3", merged[2].title)
     }
 }

@@ -12,12 +12,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.chmouel.liseur.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -116,7 +119,7 @@ internal suspend fun runMoxhiBenchmark(
 ): List<MoxhiBenchmark.Result> = withContext(Dispatchers.IO) {
     val sets = service.downloadedSets()
     val samples = MoxhiBenchmark.SENTENCES
-    val total = sets.size * samples.size * 2
+    val total = sets.size * (samples.size * 2 - 1).coerceAtLeast(0)
     var done = 0
     sets.map { set ->
         service.withModelSession(set) { translate ->
@@ -132,17 +135,19 @@ internal suspend fun runMoxhiBenchmark(
                 alone += (System.nanoTime() - beganAlone) / 1_000_000
                 onProgress(++done, total)
 
-                val beganJoint = System.nanoTime()
                 val prev = samples.getOrNull(at - 1)
-                val withContext = translate(sentence, prev)
-                joint += (System.nanoTime() - beganJoint) / 1_000_000
-                // An alone run is deterministic, so an identical joint answer when a
-                // previous sentence was passed means the model refused the window.
-                if (prev != null && withContext == answer) misplits++
-                // These sentences are the app's own fixed samples, never the reader's
-                // book, so their answers may be logged: they are the switch's evidence.
-                Log.i("moxhi-bench", "set=${set.name} at=$at alone=[$answer] joint=[$withContext]")
-                onProgress(++done, total)
+                if (prev != null) {
+                    val beganJoint = System.nanoTime()
+                    val withContext = translate(sentence, prev)
+                    joint += (System.nanoTime() - beganJoint) / 1_000_000
+                    // An alone run is deterministic, so an identical joint answer when a
+                    // previous sentence was passed means the model refused the window.
+                    if (withContext == answer) misplits++
+                    Log.i("moxhi-bench", "set=${set.name} at=$at alone=[$answer] joint=[$withContext]")
+                    onProgress(++done, total)
+                } else {
+                    Log.i("moxhi-bench", "set=${set.name} at=$at alone=[$answer]")
+                }
             }
             // Memory is deliberately not measured here: the native heap's high-water mark
             // is process-wide and the first set loads before anything is compared, so a
@@ -167,6 +172,13 @@ internal sealed interface MoxhiBenchmarkState {
 @Composable
 internal fun MoxhiBenchmarkDialog(service: MoxhiTranslationService, onDismiss: () -> Unit) {
     val state by service.benchmarkState.collectAsState()
+    val isRunning = state is MoxhiBenchmarkState.Idle || state is MoxhiBenchmarkState.Running
+    val view = LocalView.current
+    DisposableEffect(view, isRunning) {
+        val prev = view.keepScreenOn
+        if (isRunning) view.keepScreenOn = true
+        onDispose { view.keepScreenOn = prev }
+    }
     LaunchedEffect(Unit) {
         service.startBenchmark()
     }
@@ -175,27 +187,39 @@ internal fun MoxhiBenchmarkDialog(service: MoxhiTranslationService, onDismiss: (
         onDismiss()
     }
     AlertDialog(
-        onDismissRequest = closeDialog,
+        onDismissRequest = { if (!isRunning) closeDialog() },
+        properties = DialogProperties(dismissOnClickOutside = !isRunning),
         title = { Text(stringResource(R.string.moxhi_benchmark_title)) },
         text = {
             Column(Modifier.padding(top = 8.dp).verticalScroll(rememberScrollState())) {
                 when (val current = state) {
                     MoxhiBenchmarkState.Failed -> Text(
-                        stringResource(R.string.moxhi_compare_failed),
+                        stringResource(R.string.moxhi_benchmark_failed),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
                     )
                     MoxhiBenchmarkState.Idle, is MoxhiBenchmarkState.Running -> {
                         val running = current as? MoxhiBenchmarkState.Running
                         val done = running?.done ?: 0
                         val total = running?.total ?: 0
-                        LinearProgressIndicator(
-                            progress = { if (total > 0) done.toFloat() / total else 0f },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            stringResource(R.string.moxhi_benchmark_running, done, total),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        if (total > 0) {
+                            LinearProgressIndicator(
+                                progress = { (done.toFloat() / total).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(
+                                stringResource(R.string.moxhi_benchmark_running, done, total),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Text(
+                                stringResource(R.string.translation_loading),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
                     }
                     is MoxhiBenchmarkState.Done -> current.results.forEach { result ->
                         Text(
@@ -213,7 +237,11 @@ internal fun MoxhiBenchmarkDialog(service: MoxhiTranslationService, onDismiss: (
                 }
             }
         },
-        confirmButton = { TextButton(onClick = closeDialog) { Text(stringResource(R.string.close)) } },
+        confirmButton = {
+            TextButton(onClick = closeDialog) {
+                Text(stringResource(if (isRunning) R.string.cancel else R.string.close))
+            }
+        },
     )
 }
 

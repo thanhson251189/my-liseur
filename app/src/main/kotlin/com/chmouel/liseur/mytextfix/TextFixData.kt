@@ -36,7 +36,7 @@ interface TextFixRuleDao {
     @Query("SELECT * FROM text_fix_rules ORDER BY updated_at DESC, id DESC")
     fun observe(): Flow<List<TextFixRule>>
 
-    @Query("SELECT * FROM text_fix_rules")
+    @Query("SELECT * FROM text_fix_rules ORDER BY updated_at DESC, id DESC")
     suspend fun all(): List<TextFixRule>
 
     @Upsert

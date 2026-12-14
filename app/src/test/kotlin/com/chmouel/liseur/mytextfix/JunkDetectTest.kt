@@ -130,4 +130,23 @@ class JunkDetectTest {
             "<p>Chương 1</p>"
         assertEquals(html, JunkDetect.stripRepeats(html))
     }
+
+    @Test
+    fun `self-closing p tags never swallow following real content`() {
+        val junk = setOf("Quảng cáo lặp lại dài hơn 12 ký tự")
+        val html = "<p/><div>Nội dung thật cần giữ.</div><p>Quảng cáo lặp lại dài hơn 12 ký tự</p>"
+        assertEquals("<p/><div>Nội dung thật cần giữ.</div>", JunkDetect.stripBlocks(html, junk))
+        assertEquals(html, JunkDetect.stripRepeats(html))
+    }
+
+    @Test
+    fun `repairParagraphs never leaves orphan closing p on mismatched nesting`() {
+        val html = "<p><p>A</p>Trailing</p>"
+        assertEquals(html, JunkDetect.repairParagraphs(html))
+    }
+
+    @Test
+    fun `decodeEntities handles hex, avoids double-unescape, and ignores surrogates`() {
+        assertEquals("It’s &lt;safe&gt; &#55296;", JunkDetect.decodeEntities("It&#x2019;s &amp;lt;safe&amp;gt; &#55296;"))
+    }
 }

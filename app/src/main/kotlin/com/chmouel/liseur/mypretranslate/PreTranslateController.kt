@@ -7,11 +7,13 @@ import androidx.core.net.toUri
 import com.chmouel.liseur.container
 import com.chmouel.liseur.data.library.openableUri
 import com.chmouel.liseur.mywebnovel.WebNovel
+import com.chmouel.liseur.mywebnovel.WebNovelEpubBuilder
 import com.chmouel.liseur.reader.PublicationContext
 import com.chmouel.liseur.reader.ResourceAddress
 import com.chmouel.liseur.translate.SentenceRequests
 import com.chmouel.liseur.translate.TranslationError
 import java.io.File
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,7 @@ internal class PreTranslateController internal constructor(context: Context) {
     val prefs = PreTranslatePreferences(appContext)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateLock = Any()
     private val _state = MutableStateFlow<PreTranslateState>(PreTranslateState.Idle)
     val state: StateFlow<PreTranslateState> get() = _state.asStateFlow()
 
@@ -45,6 +48,10 @@ internal class PreTranslateController internal constructor(context: Context) {
 
     private var activeJob: Job? = null
     private var activeSpec: JobSpec? = null
+    private var activeCounters: RunCounters? = null
+    private var activeDestination: String? = null
+    private var suppressedBookUrl: String? = null
+    private var openPublicationRef: WeakReference<Pair<String, Publication>>? = null
 
     private data class JobSpec(
         val bookUrl: String,
@@ -59,6 +66,8 @@ internal class PreTranslateController internal constructor(context: Context) {
     private class RunCounters(
         var bookTitle: String?,
         var totalChapters: Int,
+        var anchorChapterIndex: Int = 0,
+        var resumePosition: Int = 0,
         var completedChapters: Int = 0,
         var translated: Int = 0,
         var cached: Int = 0,
@@ -88,6 +97,12 @@ internal class PreTranslateController internal constructor(context: Context) {
         identityKey: List<Any?>?,
     ) {
         if (mode == PreTranslateMode.OFF || currentChapterIndex < 0) return
+        val initialTotal = orderedChapterIndices(
+            currentIndex = currentChapterIndex,
+            totalChapters = publication.readingOrder.size,
+            mode = mode,
+            aheadChapters = aheadChapters,
+        ).size
         val anchor = if (mode == PreTranslateMode.WHOLE_BOOK) 0 else currentChapterIndex
         val spec = JobSpec(
             bookUrl = bookUrl,
@@ -98,173 +113,278 @@ internal class PreTranslateController internal constructor(context: Context) {
             target = target,
             identityKey = identityKey,
         )
-        if (spec == activeSpec) {
+        synchronized(stateLock) {
+            if (suppressedBookUrl != null && suppressedBookUrl != bookUrl) {
+                suppressedBookUrl = null
+            }
+            if (suppressedBookUrl == bookUrl) return
+            openPublicationRef = WeakReference(bookUrl to publication)
+
             val current = _state.value
-            if (activeJob?.isActive == true || current is PreTranslateState.Paused || current is PreTranslateState.Completed) {
+            if (current is PreTranslateState.Paused &&
+                current.bookUrl == bookUrl &&
+                current.mode == mode &&
+                current.source == source &&
+                current.target == target &&
+                activeSpec?.identityKey == identityKey
+            ) {
                 return
             }
+            if (spec == activeSpec) {
+                if (activeJob?.isActive == true || current is PreTranslateState.Paused || current is PreTranslateState.Completed) {
+                    return
+                }
+            }
+            startJobLocked(
+                spec = spec,
+                bookTitle = bookTitle,
+                startChapterIndex = currentChapterIndex,
+                initialTotal = initialTotal,
+                readerPublication = if (mode == PreTranslateMode.AHEAD_CHAPTERS) publication else null,
+            )
         }
-        startJob(
-            spec = spec,
-            bookTitle = bookTitle,
-            startChapterIndex = currentChapterIndex,
-            readerPublication = if (mode == PreTranslateMode.AHEAD_CHAPTERS) publication else null,
-        )
-    }
-
-    fun startWholeBook(
-        bookUrl: String,
-        bookTitle: String?,
-        startChapterIndex: Int,
-        source: String?,
-        target: String,
-        identityKey: List<Any?>? = null,
-    ) {
-        val spec = JobSpec(
-            bookUrl = bookUrl,
-            mode = PreTranslateMode.WHOLE_BOOK,
-            chapterAnchor = 0,
-            aheadChapters = 0,
-            source = source,
-            target = target,
-            identityKey = identityKey,
-        )
-        startJob(
-            spec = spec,
-            bookTitle = bookTitle,
-            startChapterIndex = startChapterIndex.coerceAtLeast(0),
-            readerPublication = null,
-        )
     }
 
     /** Stops only the reader-scoped ahead job for [bookUrl]; whole-book FGS jobs keep running. */
     fun stopAheadForBook(bookUrl: String?) {
         if (bookUrl == null) return
-        val spec = activeSpec ?: return
-        if (spec.bookUrl == bookUrl && spec.mode == PreTranslateMode.AHEAD_CHAPTERS) {
-            activeJob?.cancel()
-            activeJob = null
-            activeSpec = null
+        synchronized(stateLock) {
+            val spec = activeSpec ?: return
+            if (spec.bookUrl == bookUrl && spec.mode == PreTranslateMode.AHEAD_CHAPTERS) {
+                clearActiveLocked(onlyIfBookUrl = bookUrl)
+            }
+        }
+    }
+
+    /** Stops pre-translation of any mode for [bookUrl], e.g. when turning translation off for a book. */
+    fun stopForBook(bookUrl: String?) {
+        if (bookUrl == null) return
+        synchronized(stateLock) {
+            val spec = activeSpec
             val current = _state.value
-            val matching = (current as? PreTranslateState.Running)?.bookUrl == bookUrl ||
-                (current as? PreTranslateState.Paused)?.bookUrl == bookUrl ||
-                (current as? PreTranslateState.Completed)?.bookUrl == bookUrl
-            if (matching) _state.value = PreTranslateState.Idle
+            val currentBook = (current as? PreTranslateState.Running)?.bookUrl
+                ?: (current as? PreTranslateState.Paused)?.bookUrl
+                ?: (current as? PreTranslateState.Completed)?.bookUrl
+            if (spec?.bookUrl == bookUrl || currentBook == bookUrl) {
+                clearActiveLocked(onlyIfBookUrl = bookUrl)
+            }
+        }
+    }
+
+    fun onModeChanged(mode: PreTranslateMode) {
+        synchronized(stateLock) {
+            suppressedBookUrl = null
+            if (mode == PreTranslateMode.OFF || (activeSpec != null && activeSpec?.mode != mode)) {
+                clearActiveLocked(onlyIfBookUrl = null)
+            }
+        }
+    }
+
+    fun onAheadChaptersChanged() {
+        synchronized(stateLock) {
+            suppressedBookUrl = null
+        }
+    }
+
+    fun onOnDeviceOnlyChanged(onDeviceOnly: Boolean) {
+        synchronized(stateLock) {
+            suppressedBookUrl = null
+            if (onDeviceOnly && activeDestination != null) {
+                clearActiveLocked(onlyIfBookUrl = null)
+            }
         }
     }
 
     fun pause() {
-        val current = _state.value as? PreTranslateState.Running ?: return
-        val spec = activeSpec ?: return
-        activeJob?.cancel()
-        activeJob = null
-        val resumeIndex = (current.currentChapterNumber - 1).coerceAtLeast(0)
-        _state.value = PreTranslateState.Paused(
-            bookUrl = current.bookUrl,
-            bookTitle = current.bookTitle,
-            mode = current.mode,
-            resumeChapterIndex = resumeIndex,
-            source = spec.source,
-            target = spec.target,
-            completedChapters = current.completedChapters,
-            totalChapters = current.totalChapters,
-            translatedSentences = current.translatedSentences,
-            cachedSentences = current.cachedSentences,
-            failedSentences = current.failedSentences,
-            skippedChapters = current.skippedChapters,
-            reason = PreTranslatePauseReason.UserPaused,
-        )
+        synchronized(stateLock) {
+            val current = _state.value as? PreTranslateState.Running ?: return
+            val spec = activeSpec ?: return
+            val counters = activeCounters
+            activeJob?.cancel()
+            activeJob = null
+            val resumeIndex = counters?.currentChapterIndex ?: (current.currentChapterNumber - 1).coerceAtLeast(0)
+            _state.value = PreTranslateState.Paused(
+                bookUrl = current.bookUrl,
+                bookTitle = current.bookTitle,
+                mode = current.mode,
+                resumeChapterIndex = resumeIndex,
+                resumePosition = counters?.resumePosition ?: current.completedChapters,
+                anchorChapterIndex = counters?.anchorChapterIndex ?: 0,
+                source = spec.source,
+                target = spec.target,
+                completedChapters = current.completedChapters,
+                totalChapters = current.totalChapters,
+                translatedSentences = current.translatedSentences,
+                cachedSentences = current.cachedSentences,
+                failedSentences = current.failedSentences,
+                skippedChapters = current.skippedChapters,
+                reason = PreTranslatePauseReason.UserPaused,
+            )
+        }
     }
 
     fun resume() {
-        val paused = _state.value as? PreTranslateState.Paused ?: return
-        val spec = activeSpec ?: JobSpec(
-            bookUrl = paused.bookUrl,
-            mode = paused.mode,
-            chapterAnchor = if (paused.mode == PreTranslateMode.WHOLE_BOOK) 0 else paused.resumeChapterIndex,
-            aheadChapters = prefs.aheadChapters.value,
-            source = paused.source,
-            target = paused.target,
-            identityKey = null,
-        )
-        startJob(
-            spec = spec,
-            bookTitle = paused.bookTitle,
-            startChapterIndex = paused.resumeChapterIndex,
-            readerPublication = null,
-        )
+        synchronized(stateLock) {
+            val paused = _state.value as? PreTranslateState.Paused ?: return
+            suppressedBookUrl = null
+            val spec = activeSpec ?: JobSpec(
+                bookUrl = paused.bookUrl,
+                mode = paused.mode,
+                chapterAnchor = if (paused.mode == PreTranslateMode.WHOLE_BOOK) 0 else paused.anchorChapterIndex,
+                aheadChapters = if (paused.mode == PreTranslateMode.AHEAD_CHAPTERS) prefs.aheadChapters.value else 0,
+                source = paused.source,
+                target = paused.target,
+                identityKey = null,
+            )
+            val counters = RunCounters(
+                bookTitle = paused.bookTitle,
+                totalChapters = paused.totalChapters,
+                anchorChapterIndex = paused.anchorChapterIndex,
+                resumePosition = paused.resumePosition,
+                completedChapters = paused.completedChapters,
+                translated = paused.translatedSentences,
+                cached = paused.cachedSentences,
+                failed = paused.failedSentences,
+                skippedChapters = paused.skippedChapters,
+                currentChapterIndex = paused.resumeChapterIndex,
+            )
+            val openPub = if (paused.mode == PreTranslateMode.AHEAD_CHAPTERS) {
+                openPublicationRef?.get()?.takeIf { it.first == paused.bookUrl }?.second
+            } else {
+                null
+            }
+            startJobLocked(
+                spec = spec,
+                bookTitle = paused.bookTitle,
+                startChapterIndex = paused.anchorChapterIndex,
+                initialTotal = paused.totalChapters,
+                readerPublication = openPub,
+                initialCounters = counters,
+            )
+        }
     }
 
-    fun stop() {
+    fun stop(suppressCurrentBook: Boolean = true) {
+        synchronized(stateLock) {
+            if (suppressCurrentBook) {
+                suppressedBookUrl = activeSpec?.bookUrl
+                    ?: (_state.value as? PreTranslateState.Running)?.bookUrl
+                    ?: (_state.value as? PreTranslateState.Paused)?.bookUrl
+            } else {
+                suppressedBookUrl = null
+            }
+            clearActiveLocked(onlyIfBookUrl = null)
+        }
+    }
+
+    private fun clearActiveLocked(onlyIfBookUrl: String?) {
         activeJob?.cancel()
         activeJob = null
         activeSpec = null
-        _state.value = PreTranslateState.Idle
+        activeCounters = null
+        activeDestination = null
+        val current = _state.value
+        val matching = onlyIfBookUrl == null ||
+            (current as? PreTranslateState.Running)?.bookUrl == onlyIfBookUrl ||
+            (current as? PreTranslateState.Paused)?.bookUrl == onlyIfBookUrl ||
+            (current as? PreTranslateState.Completed)?.bookUrl == onlyIfBookUrl
+        if (matching) _state.value = PreTranslateState.Idle
     }
 
-    private fun startJob(
+    private fun startJobLocked(
         spec: JobSpec,
         bookTitle: String?,
         startChapterIndex: Int,
+        initialTotal: Int,
         readerPublication: Publication?,
+        initialCounters: RunCounters? = null,
     ) {
         activeJob?.cancel()
         activeSpec = spec
-        val counters = RunCounters(bookTitle = bookTitle, totalChapters = 0, currentChapterIndex = startChapterIndex)
-        val initialChapters = readerPublication?.readingOrder?.size ?: 0
-        if (initialChapters > 0) counters.totalChapters = initialChapters
+        activeDestination = null
+        val counters = initialCounters ?: RunCounters(
+            bookTitle = bookTitle,
+            totalChapters = initialTotal.coerceAtLeast(0),
+            anchorChapterIndex = startChapterIndex.coerceAtLeast(0),
+            currentChapterIndex = startChapterIndex.coerceAtLeast(0),
+        )
+        activeCounters = counters
         _state.value = counters.toRunning(spec)
         if (spec.mode == PreTranslateMode.WHOLE_BOOK) {
             PreTranslateService.start(appContext)
         }
 
-        val launched = scope.launch {
+        lateinit var launched: Job
+        launched = scope.launch {
+            val myJob = currentCoroutineContext()[Job]
             try {
                 if (readerPublication != null) {
-                    runWithPublication(spec, readerPublication, startChapterIndex, counters)
+                    runWithPublication(myJob, spec, readerPublication, counters)
                 } else {
                     openPublicationForPreTranslate(spec.bookUrl) { publication ->
-                        runWithPublication(spec, publication, startChapterIndex, counters)
+                        runWithPublication(myJob, spec, publication, counters)
                     }
                 }
                 currentCoroutineContext().ensureActive()
-                _state.value = counters.toCompleted(spec)
+                updateStateIfOwner(myJob) { counters.toCompleted(spec) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TranslationError) {
+                currentCoroutineContext().ensureActive()
                 val reason = PreTranslatePauseReason.Error(
                     classifyPreTranslateError(e) ?: PreTranslateErrorKind.Other,
                 )
-                _state.value = counters.toPaused(spec, reason)
+                updateStateIfOwner(myJob) { counters.toPaused(spec, reason) }
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 Log.w(TAG, "Pre-translation paused: ${e.javaClass.simpleName}")
-                _state.value = counters.toPaused(spec, PreTranslatePauseReason.Error(PreTranslateErrorKind.Other))
+                updateStateIfOwner(myJob) {
+                    counters.toPaused(spec, PreTranslatePauseReason.Error(PreTranslateErrorKind.Other))
+                }
             }
         }
         activeJob = launched
     }
 
+    private inline fun updateStateIfOwner(ownerJob: Job?, build: () -> PreTranslateState) {
+        synchronized(stateLock) {
+            if (activeJob === ownerJob) {
+                _state.value = build()
+            }
+        }
+    }
+
     private suspend fun runWithPublication(
+        ownerJob: Job?,
         spec: JobSpec,
         publication: Publication,
-        startChapterIndex: Int,
         counters: RunCounters,
     ) {
         val total = publication.readingOrder.size
-        val indices = orderedChapterIndices(
-            currentIndex = startChapterIndex.coerceIn(0, (total - 1).coerceAtLeast(0)),
+        val allIndices = orderedChapterIndices(
+            currentIndex = counters.anchorChapterIndex.coerceIn(0, (total - 1).coerceAtLeast(0)),
             totalChapters = total,
             mode = spec.mode,
             aheadChapters = spec.aheadChapters,
         )
         counters.bookTitle = counters.bookTitle ?: publication.metadata.title
-        counters.totalChapters = indices.size
-        if (indices.isEmpty()) return
+        counters.totalChapters = allIndices.size
+        val startOffset = counters.resumePosition.coerceIn(0, allIndices.size)
+        val remaining = allIndices.drop(startOffset)
+        if (remaining.isEmpty()) return
 
         val appContainer = appContext.container
         val translator = appContainer.translate.openPage(spec.source, spec.target, spec.bookUrl)
             ?: throw TranslationError.NotSetUp()
         try {
+            synchronized(stateLock) {
+                if (activeJob !== ownerJob) return
+                activeDestination = translator.destination
+            }
+            if (prefs.onDeviceOnly.value && !isOnDeviceProvider(translator.destination)) {
+                updateStateIfOwner(ownerJob) { PreTranslateState.Idle }
+                return
+            }
             val cache = appContainer.pageTranslations(spec.bookUrl)
             val requests = SentenceRequests(
                 translator = translator,
@@ -274,32 +394,42 @@ internal class PreTranslateController internal constructor(context: Context) {
             val webKey = resolveWebNovelBookKey(spec.bookUrl)
             val webNovel = if (webKey != null) WebNovel.get(appContext) else null
 
-            for ((position, chapterIndex) in indices.withIndex()) {
+            for ((offset, chapterIndex) in remaining.withIndex()) {
                 currentCoroutineContext().ensureActive()
+                val position = startOffset + offset
+                counters.resumePosition = position
                 counters.currentChapterIndex = chapterIndex
-                counters.completedChapters = position
-                _state.value = counters.toRunning(spec)
+                updateStateIfOwner(ownerJob) { counters.toRunning(spec) }
+
+                val link = publication.readingOrder.getOrNull(chapterIndex) ?: continue
+                val rawHref = link.url().toString()
 
                 if (webKey != null && webNovel != null) {
-                    val existing = webNovel.dao.getChapter(webKey, chapterIndex)
+                    val webChapterIndex = WebNovelEpubBuilder.parseChapterIndex(rawHref) ?: chapterIndex
+                    val existing = webNovel.dao.getChapter(webKey, webChapterIndex)
                     if (existing?.contentText == null) {
                         val fetched = if (spec.mode == PreTranslateMode.AHEAD_CHAPTERS) {
                             val delaySec = webNovel.prefs.onlineDelaySeconds.value
                             if (delaySec > 0) delay(delaySec * 1_000L)
-                            runCatching { webNovel.fetchAndCacheChapter(webKey, chapterIndex) }.getOrNull()
+                            try {
+                                webNovel.fetchAndCacheChapter(webKey, webChapterIndex)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                null
+                            }
                         } else {
                             null
                         }
                         if (fetched == null) {
                             counters.skippedChapters++
+                            counters.resumePosition = position + 1
                             continue
                         }
                     }
                 }
 
-                val link = publication.readingOrder.getOrNull(chapterIndex) ?: continue
                 val startLocator = publication.locatorFromLink(link) ?: continue
-                val rawHref = link.url().toString()
                 val targetHref = ResourceAddress.canonicalPath(rawHref) ?: rawHref
                 val sentences = PublicationContext.sentences(publication, startLocator, spec.source)
 
@@ -315,11 +445,12 @@ internal class PreTranslateController internal constructor(context: Context) {
                     if (didCache) counters.cached++
                     if (didFail) counters.failed++
                     if ((counters.translated + counters.cached + counters.failed) % PROGRESS_EMIT_EVERY == 0) {
-                        _state.value = counters.toRunning(spec)
+                        updateStateIfOwner(ownerJob) { counters.toRunning(spec) }
                     }
                 }
+                counters.completedChapters++
+                counters.resumePosition = position + 1
             }
-            counters.completedChapters = indices.size
         } finally {
             translator.close()
         }
@@ -361,6 +492,8 @@ internal class PreTranslateController internal constructor(context: Context) {
         bookTitle = bookTitle,
         mode = spec.mode,
         resumeChapterIndex = currentChapterIndex,
+        resumePosition = resumePosition,
+        anchorChapterIndex = anchorChapterIndex,
         source = spec.source,
         target = spec.target,
         completedChapters = completedChapters,

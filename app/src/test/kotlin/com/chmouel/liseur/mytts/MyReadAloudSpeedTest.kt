@@ -22,15 +22,19 @@ class MyReadAloudSpeedTest {
         assertEquals(3f, MyReadAloudSpeed.of(5f))
         assertEquals(0.5f, MyReadAloudSpeed.of(0f))
         assertEquals(1f, MyReadAloudSpeed.of(Float.NaN))
+        assertEquals(1f, MyReadAloudSpeed.of(Float.POSITIVE_INFINITY))
+        assertEquals(1f, MyReadAloudSpeed.of(Float.NEGATIVE_INFINITY))
     }
 
     @Test
-    fun `next cycles through the tenths and wraps`() {
-        assertEquals(0.6f, MyReadAloudSpeed.next(0.5f))
-        assertEquals(1.1f, MyReadAloudSpeed.next(1f))
-        assertEquals(3f, MyReadAloudSpeed.next(2.9f))
-        assertEquals(0.5f, MyReadAloudSpeed.next(3f))
-        assertEquals(1.4f, MyReadAloudSpeed.next(1.26f))
+    fun `next cycles through practical speeds and wraps`() {
+        assertEquals(0.8f, MyReadAloudSpeed.next(0.5f))
+        assertEquals(1f, MyReadAloudSpeed.next(0.8f))
+        assertEquals(1.2f, MyReadAloudSpeed.next(1f))
+        assertEquals(1.5f, MyReadAloudSpeed.next(1.26f))
+        assertEquals(2.5f, MyReadAloudSpeed.next(2f))
+        assertEquals(0.8f, MyReadAloudSpeed.next(2.5f))
+        assertEquals(0.8f, MyReadAloudSpeed.next(3f))
     }
 
     @Test

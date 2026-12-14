@@ -2,6 +2,7 @@ package com.chmouel.liseur.mymoxhimt
 
 import android.content.Context
 import android.util.Log
+import com.chmouel.liseur.mywebnovel.WebNovelContainer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlin.coroutines.EmptyCoroutineContext
@@ -33,6 +34,7 @@ class MoxhiScriptConversion(context: Context) {
         container: Container<Resource>,
         manifest: Manifest,
         job: Job?,
+        webNovelContainer: WebNovelContainer? = null,
     ): Container<Resource> {
         if (!preferences.simplifyReading.value) return container
         val declared = manifest.metadata.languages
@@ -45,15 +47,28 @@ class MoxhiScriptConversion(context: Context) {
         if (!MoxhiScriptDetect.shouldConvert(declared, sampleTradChars = Int.MAX_VALUE)) {
             return container
         }
+        val htmlLinks = manifest.readingOrder.filter { it.mediaType in HTML }
         val sample = runBlocking(job ?: EmptyCoroutineContext) {
             val text = StringBuilder()
-            for (link in manifest.readingOrder.filter { it.mediaType in HTML }.take(MAX_SAMPLE_FILES)) {
+            val candidateLinks = if (webNovelContainer == null) {
+                htmlLinks
+            } else {
+                htmlLinks.filter { webNovelContainer.isChapterCached(it.href.resolve()) }
+            }
+            for (link in candidateLinks.take(MAX_SAMPLE_FILES)) {
                 if (text.length >= SAMPLE_CHARS) break
                 container[link.href.resolve()]?.use { resource ->
-                    resource.read().getOrNull()?.decodeToString()?.let { text.append(it) }
+                    resource.read().getOrNull()?.decodeToString()?.let { raw ->
+                        text.append(stripHtmlMarkup(raw))
+                    }
                 }
             }
             text.toString()
+        }
+        if (webNovelContainer != null && sample.none { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }) {
+            // Uncached web novels with generic Chinese metadata ("zh") will fetch chapters later;
+            // wrap eagerly so on-demand chapters still simplify when fetched.
+            return MoxhiSimplifiedContainer(container, converter)
         }
         val tradChars = converter.tradCharCount(sample.take(SAMPLE_CHARS))
         val convert = MoxhiScriptDetect.shouldConvert(declared, tradChars)
@@ -65,12 +80,19 @@ class MoxhiScriptConversion(context: Context) {
         }
     }
 
+    private fun stripHtmlMarkup(html: String): String {
+        val noHead = HEAD_STYLE_SCRIPT.replace(html, " ")
+        return TAGS.replace(noHead, " ")
+    }
+
     private companion object {
         const val TAG = "moxhi-script"
         const val MAP_ASSET = "mymoxhimt/trad_simp.txt"
         const val SAMPLE_CHARS = 6_000
         const val MAX_SAMPLE_FILES = 8
         val HTML = setOf(MediaType.XHTML, MediaType.HTML)
+        val HEAD_STYLE_SCRIPT = Regex("(?is)<(head|script|style)\\b.*?</\\1>")
+        val TAGS = Regex("<[^>]+>")
     }
 }
 

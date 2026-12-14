@@ -79,6 +79,9 @@ interface WebNovelDao {
     @Query("SELECT * FROM web_books ORDER BY updated_at DESC")
     fun observeBooks(): Flow<List<WebBookEntity>>
 
+    @Query("SELECT * FROM web_books")
+    suspend fun getAllBooks(): List<WebBookEntity>
+
     @Query("SELECT * FROM web_books WHERE book_key = :bookKey LIMIT 1")
     fun observeBook(bookKey: String): Flow<WebBookEntity?>
 
@@ -131,6 +134,44 @@ interface WebNovelDao {
     suspend fun updateDownloadedCount(bookKey: String, count: Int, at: Long)
 
     @Transaction
+    suspend fun saveBookAndMergeChapters(
+        bookKey: String,
+        sourceId: String,
+        bookPath: String,
+        detail: WebNovelDetail,
+        now: Long,
+    ): Pair<WebBookEntity, Boolean> {
+        val existing = getBook(bookKey)
+        val existingChapters = getChapters(bookKey)
+        val mergedChapters = mergeChaptersList(bookKey, existingChapters, detail.chapters)
+        val downloadedCount = mergedChapters.count { it.contentText != null }
+        val book = WebBookEntity(
+            bookKey = bookKey,
+            sourceId = sourceId,
+            bookPath = bookPath,
+            fileSlug = existing?.fileSlug ?: fileSlugOf(bookKey),
+            title = detail.title.ifBlank { existing?.title ?: bookPath },
+            author = detail.author.ifBlank { existing?.author.orEmpty() },
+            coverPath = detail.coverPath ?: existing?.coverPath,
+            localCoverPath = existing?.localCoverPath,
+            status = detail.status ?: existing?.status,
+            description = detail.description.ifBlank { existing?.description.orEmpty() },
+            totalChapters = mergedChapters.size,
+            downloadedChapters = downloadedCount,
+            epubPath = existing?.epubPath,
+            shelved = existing?.shelved ?: false,
+            lastOpenedAt = existing?.lastOpenedAt ?: 0L,
+            updatedAt = now,
+        )
+        upsertBook(book)
+        if (mergedChapters.isNotEmpty()) {
+            upsertChapters(mergedChapters)
+        }
+        val needsEpubRebuild = existing?.epubPath != null && mergedChapters.size > existing.totalChapters
+        return book to needsEpubRebuild
+    }
+
+    @Transaction
     suspend fun saveChapterAndUpdateCount(bookKey: String, index: Int, content: String, at: Long): Int {
         setChapterContent(bookKey, index, content, at)
         val count = countDownloaded(bookKey)
@@ -179,6 +220,53 @@ interface WebNovelDao {
 
     @Query("DELETE FROM web_translations")
     suspend fun clearTranslations()
+
+    @Query(
+        "DELETE FROM web_translations WHERE cache_key NOT IN (" +
+            "SELECT cache_key FROM web_translations ORDER BY updated_at DESC LIMIT :maxRows" +
+            ")",
+    )
+    suspend fun pruneTranslations(maxRows: Int)
+}
+
+internal fun mergeChaptersList(
+    bookKey: String,
+    existingChapters: List<WebChapterEntity>,
+    remoteChapters: List<WebNovelChapterRef>,
+): List<WebChapterEntity> {
+    if (existingChapters.isEmpty()) {
+        return remoteChapters.mapIndexed { idx, ref ->
+            WebChapterEntity(
+                bookKey = bookKey,
+                chapterIndex = idx,
+                chapterPath = ref.chapterPath,
+                title = ref.title,
+            )
+        }
+    }
+    val sortedOld = existingChapters.sortedBy { it.chapterIndex }
+    val result = ArrayList<WebChapterEntity>(maxOf(sortedOld.size, remoteChapters.size))
+    val pathToIndex = HashMap<String, Int>(maxOf(sortedOld.size, remoteChapters.size) * 2)
+    for (old in sortedOld) {
+        pathToIndex[old.chapterPath] = result.size
+        result += old
+    }
+    for (ref in remoteChapters) {
+        val idx = pathToIndex[ref.chapterPath]
+        if (idx == null) {
+            val nextIndex = result.size
+            pathToIndex[ref.chapterPath] = nextIndex
+            result += WebChapterEntity(
+                bookKey = bookKey,
+                chapterIndex = nextIndex,
+                chapterPath = ref.chapterPath,
+                title = ref.title,
+            )
+        } else if (ref.title.isNotBlank() && result[idx].title != ref.title) {
+            result[idx] = result[idx].copy(title = ref.title)
+        }
+    }
+    return result
 }
 
 @Database(

@@ -41,9 +41,33 @@ internal class MyUpdatePreferences(context: Context) {
             prefs.edit().putString(KEY_DISMISSED_TAG, value).apply()
         }
 
+    /** Tag of the verified APK currently sitting on disk ready to install. */
+    var pendingTag: String?
+        get() = prefs.getString(KEY_PENDING_TAG, null)
+        set(value) {
+            prefs.edit().putString(KEY_PENDING_TAG, value).apply()
+        }
+
+    /** SHA-256 of the verified APK currently sitting on disk. */
+    var pendingSha256: String?
+        get() = prefs.getString(KEY_PENDING_SHA256, null)
+        set(value) {
+            prefs.edit().putString(KEY_PENDING_SHA256, value).apply()
+        }
+
+    /** True while waiting for the user to grant unknown-source install permission in Android settings. */
+    var awaitingInstallPermission: Boolean
+        get() = prefs.getBoolean(KEY_AWAITING_INSTALL_PERMISSION, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AWAITING_INSTALL_PERMISSION, value).apply()
+        }
+
     private companion object {
         const val KEY_AUTO_CHECK = "auto_check"
         const val KEY_LAST_CHECK_AT = "last_check_at"
         const val KEY_DISMISSED_TAG = "dismissed_tag"
+        const val KEY_PENDING_TAG = "pending_tag"
+        const val KEY_PENDING_SHA256 = "pending_sha256"
+        const val KEY_AWAITING_INSTALL_PERMISSION = "awaiting_install_permission"
     }
 }

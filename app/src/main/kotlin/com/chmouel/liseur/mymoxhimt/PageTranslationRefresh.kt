@@ -10,6 +10,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Tracks whether any [com.chmouel.liseur.translate.TranslationSettingsScreen]
@@ -41,7 +42,7 @@ internal object TranslationSettingsTracker {
     }
 
     fun notifyCacheCleared() {
-        _cacheClearRevision.value += 1
+        _cacheClearRevision.update { it + 1 }
     }
 
     @VisibleForTesting

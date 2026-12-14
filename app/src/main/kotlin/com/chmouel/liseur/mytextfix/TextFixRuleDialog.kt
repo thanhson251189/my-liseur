@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,17 +45,22 @@ fun TextFixRuleDialog(
 ) {
     val store = TextFix.get(LocalContext.current)
     val cleanedInitial = remember(initialFind) { normalizeRuleInput(initialFind) }
+    val bookScopeUrl = bookUrl ?: existing?.bookUrl
+    val bookScopeTitle = existing?.bookTitle ?: bookTitle
     var find by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.find ?: cleanedInitial) }
     var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: cleanedInitial) }
-    var forThisBook by rememberSaveable(existing?.id, cleanedInitial) {
-        mutableStateOf(existing != null && existing.bookUrl != null)
+    var forThisBook by rememberSaveable(existing?.id, cleanedInitial, bookScopeUrl) {
+        mutableStateOf(existing?.let { it.bookUrl != null } ?: (bookScopeUrl != null))
     }
-    val scopedTo = if (forThisBook) bookUrl ?: existing?.bookUrl else null
+    val scopedTo = if (forThisBook) bookScopeUrl else null
+    val cleanFind = normalizeRuleInput(find)
+    val cleanReplace = normalizeReplaceInput(replace)
+    val canSave = cleanFind.isNotEmpty() && cleanFind != cleanReplace
 
     fun save(replacement: String) {
-        if (find.isBlank()) return
+        if (cleanFind.isEmpty()) return
         // A global rule names no book: the manager shows "All books" for it.
-        val title = if (scopedTo == null) null else (existing?.bookTitle ?: bookTitle)
+        val title = if (scopedTo == null) null else bookScopeTitle
         if (existing != null) {
             store.update(existing.copy(find = find, replace = replacement, bookUrl = scopedTo, bookTitle = title))
         } else {
@@ -81,8 +90,17 @@ fun TextFixRuleDialog(
                     label = { Text(stringResource(R.string.textfix_replace)) },
                     minLines = 1,
                     maxLines = 3,
+                    trailingIcon = if (replace.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { replace = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear_search))
+                            }
+                        }
+                    } else {
+                        null
+                    },
                 )
-                if (bookUrl != null || existing?.bookUrl != null) {
+                if (bookScopeUrl != null) {
                     SegmentedChoiceRow {
                         Segment(
                             index = 0,
@@ -105,16 +123,16 @@ fun TextFixRuleDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = { save("") }, enabled = find.isNotBlank()) {
+                TextButton(onClick = { save("") }, enabled = cleanFind.isNotEmpty()) {
                     Text(
                         stringResource(R.string.textfix_remove_it),
-                        color = if (find.isNotBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        color = if (cleanFind.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { save(replace) }, enabled = find.isNotBlank()) {
+            TextButton(onClick = { save(replace) }, enabled = canSave) {
                 Text(stringResource(R.string.save))
             }
         },

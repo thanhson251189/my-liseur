@@ -54,7 +54,7 @@ object Sudugu520Source : WebNovelSource {
         val initialUrl = resolveUrl(baseUrl, bookPath)
         val firstResp = client.getHtml(initialUrl)
         val firstPageUrl = firstResp.finalUrl.ifBlank { initialUrl }
-        val baseDetail = parseDetail(firstResp.html, baseUrl, bookPath)
+        val baseDetail = parseDetailHeader(firstResp.html, baseUrl, bookPath)
         val firstToc = parseTocPage(firstResp.html, baseUrl, firstPageUrl)
 
         val allChapters = ArrayList<WebNovelChapterRef>(firstToc.chapters.size)
@@ -101,8 +101,10 @@ object Sudugu520Source : WebNovelSource {
         while (currentPath != null && currentPath !in visited && steps < MAX_SUBPAGES) {
             visited += currentPath
             steps++
-            val resp = client.getHtml(resolveUrl(baseUrl, currentPath))
-            val page = parseChapterPage(resp.html, baseUrl)
+            val reqUrl = resolveUrl(baseUrl, currentPath)
+            val resp = client.getHtml(reqUrl)
+            val pageUrl = resp.finalUrl.ifBlank { reqUrl }
+            val page = parseChapterPage(resp.html, baseUrl, pageUrl = pageUrl)
             paragraphs += page.paragraphs
             currentPath = page.nextPagePath
         }
@@ -114,7 +116,7 @@ object Sudugu520Source : WebNovelSource {
         val host = extractHost(trimmed) ?: return null
         val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
         if (host !in knownHosts) return null
-        val rel = toRelativePath(trimmed, effectiveBaseUrl).substringBefore('#')
+        val rel = extractNormalizedPath(trimmed) ?: toRelativePath(trimmed, effectiveBaseUrl).substringBefore('#')
         val match = BOOK_OR_CHAPTER_PATH_REGEX.find(rel) ?: return null
         return "/${match.groupValues[1]}/"
     }
@@ -169,6 +171,12 @@ object Sudugu520Source : WebNovelSource {
     }
 
     internal fun parseDetail(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
+        val header = parseDetailHeader(html, baseUrl, bookPath)
+        val chapters = parseTocPage(html, baseUrl, resolveUrl(baseUrl, bookPath)).chapters
+        return header.copy(chapters = chapters)
+    }
+
+    private fun parseDetailHeader(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
         val doc = Jsoup.parse(html, baseUrl)
         val title = doc.selectFirst(".itemtxt h1 a")?.text()?.trim()
             ?.takeIf { it.isNotEmpty() }
@@ -187,8 +195,6 @@ object Sudugu520Source : WebNovelSource {
         val description = doc.select(".des p").joinToString("\n\n") { it.text().trim() }
             .ifBlank { doc.selectFirst(".des")?.text()?.trim().orEmpty() }
 
-        val chapters = parseTocPage(html, baseUrl, resolveUrl(baseUrl, bookPath)).chapters
-
         return WebNovelDetail(
             sourceId = id,
             bookPath = bookPath,
@@ -197,7 +203,7 @@ object Sudugu520Source : WebNovelSource {
             coverPath = coverPath,
             status = status,
             description = description,
-            chapters = chapters,
+            chapters = emptyList(),
         )
     }
 
@@ -236,8 +242,13 @@ object Sudugu520Source : WebNovelSource {
         return if ('.' in lastSegment) clean else "$clean/"
     }
 
-    internal fun parseChapterPage(html: String, baseUrl: String): ParsedChapterPage {
-        val doc = Jsoup.parse(html, baseUrl)
+    internal fun parseChapterPage(
+        html: String,
+        baseUrl: String,
+        pageUrl: String = baseUrl,
+    ): ParsedChapterPage {
+        val effectiveUrl = pageUrl.substringBefore('#').ifBlank { baseUrl }
+        val doc = Jsoup.parse(html, effectiveUrl)
         val con = doc.selectFirst(".con")
         val rawParagraphs = if (con != null) {
             val ps = con.select("p").map { cleanParagraph(it.text()) }.filter { it.isNotEmpty() }
@@ -245,12 +256,15 @@ object Sudugu520Source : WebNovelSource {
         } else {
             emptyList()
         }
-        val nextHref = doc.select(".prenext a")
+        val nextAnchor = doc.select(".prenext a")
             .firstOrNull { it.text().trim() == "下一页" }
-            ?.attr("href")
-            ?.trim()
+        val rawNextHref = nextAnchor?.attr("href")?.trim()
             ?.takeIf { it.isNotEmpty() && !it.startsWith("javascript", ignoreCase = true) }
-            ?.let { toRelativePath(it, baseUrl) }
+        val nextHref = rawNextHref?.let { raw ->
+            val parentDir = effectiveUrl.substringBeforeLast('/') + "/"
+            val resolved = nextAnchor.absUrl("href").ifBlank { resolveUrl(parentDir, raw) }.substringBefore('#')
+            toRelativePath(resolved, baseUrl)
+        }
 
         return ParsedChapterPage(paragraphs = rawParagraphs, nextPagePath = nextHref)
     }

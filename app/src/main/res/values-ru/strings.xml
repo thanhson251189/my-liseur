@@ -1813,6 +1813,17 @@
     <string name="moxhi_switch_title">Сменить модель перевода?</string>
     <string name="moxhi_switch_body">Новая модель будет переводить заново по мере чтения. Сохранённые переводы страниц будут удалены: кэш не может определить, какая модель перевела каждое предложение.</string>
     <string name="moxhi_switch_confirm">Сменить</string>
+    <string name="moxhi_downloading_progress">Загрузка… %1$d / %2$d МБ (%3$d%%)</string>
+    <string name="moxhi_hide_download">Скрыть</string>
+    <string name="moxhi_cancel_download">Отменить загрузку</string>
+    <string name="moxhi_downloading_other">Сейчас загружается другая модель (%1$s).</string>
+    <string name="moxhi_benchmark_failed">Тест скорости не удался. Убедитесь, что модель загружена, и повторите попытку.</string>
+    <string name="moxhi_term_learn_failed">Не удалось изучить этот термин с текущей моделью.</string>
+    <string name="moxhi_use_model">Выбрать</string>
+    <string name="moxhi_waiting">Ожидание…</string>
+    <string name="moxhi_credit_hachimi30">Модель: ngocdang83 (Hugging Face): HachimiMT-30; сборка ONNX: DanVP.</string>
+    <string name="moxhi_credit_hachimi60">Модель: ngocdang83 (Hugging Face): HachimiMT-60-QT; сборка ONNX: DungxND.</string>
+    <string name="moxhi_downloaded_size">Загружено (%1$d МБ)</string>
     <string name="translation_settings_privacy">Переводимые отрывки отправляются в %1$s.</string>
     <string name="translation_settings_target">Переводить на</string>
     <string name="translation_settings_target_app">%1$s, язык приложения</string>
@@ -2710,6 +2721,8 @@
     <string name="textfix_add_rule">Добавить правило</string>
     <string name="textfix_no_rules">Правил пока нет. Выделите слова в книге и нажмите «Исправить» или добавьте правило здесь.</string>
     <string name="textfix_edit">Изменить</string>
+    <string name="textfix_search_hint">Поиск правил…</string>
+    <string name="textfix_rule_deleted">Правило «%1$s» удалено</string>
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Обновления приложения</string>
     <string name="myupdate_current_version">Текущая версия: %1$s</string>
@@ -2734,6 +2747,7 @@
     <string name="myupdate_error_check">Не удалось проверить обновления. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="myupdate_error_download">Скачивание не удалось. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="myupdate_error_verify">Скачанный файл не соответствует контрольной сумме релиза — ничего не установлено.</string>
+    <string name="myupdate_error_install">Не удалось запустить установщик Android для этого APK.</string>
     <string name="myupdate_retry">Повторить</string>
     <string name="myupdate_auto_check">Проверять автоматически раз в день</string>
     <string name="myupdate_auto_check_detail">При открытии приложения не чаще раза в день запрашивает у GitHub последний релиз форка.</string>
@@ -2861,6 +2875,12 @@
     <string name="webnovel_display_translate_chip">Перевод</string>
     <string name="webnovel_display_needs_download">Требуется языковой пакет или модель (%1$s)</string>
     <string name="webnovel_display_unavailable">Нет готового переводчика для этой пары языков</string>
+    <string name="webnovel_chapter_fallback">Глава %1$d</string>
+    <string name="webnovel_read_offline">Читать</string>
+    <string name="webnovel_download_completed">Загрузка завершена (%1$d гл.)</string>
+    <string name="webnovel_download_paused_badge">Пауза</string>
+    <string name="webnovel_download_failed_badge">Ошибка</string>
+    <string name="webnovel_add_to_shelf_failed">Не удалось добавить на полку</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Предварительный перевод</string>
     <string name="pretranslate_mode_off">Выкл.</string>
@@ -2875,6 +2895,7 @@
     <string name="pretranslate_on_device_only_detail">Защищает платные API от автоматических запросов.</string>
     <string name="pretranslate_progress">Глава %1$d/%2$d · %3$d переведено</string>
     <string name="pretranslate_completed">Готово %1$d глав · %2$d переведено (%3$d из кэша)</string>
+    <string name="pretranslate_skipped_chapters">Пропущено %1$d некэшированных веб-глав</string>
     <string name="pretranslate_paused">Пауза на %1$d/%2$d главах</string>
     <string name="pretranslate_reader_running">Предперевод %1$d/%2$d гл · %3$d фраз</string>
     <string name="pretranslate_reader_paused">Предперевод на паузе (%1$d/%2$d гл)</string>

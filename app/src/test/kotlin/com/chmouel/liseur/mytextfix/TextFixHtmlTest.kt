@@ -47,14 +47,14 @@ class TextFixHtmlTest {
     }
 
     @Test
-    fun `rules run before junk, so a fixed line can be the exact junk`() {
+    fun `junk is stripped before word rules so rules cannot hide ads from junk detection`() {
         val rules = TextFixEngine.of(
             listOf(TextFixRule(find = "TruyenFull", replace = "Truyen Full", enabled = true, updatedAt = 0)),
             null,
         )
-        val junk = setOf("Đọc tại Truyen Full")
-        val html = "<p>Đọc tại TruyenFull</p><p>Vẫn đọc.</p>"
-        assertEquals("<p>Vẫn đọc.</p>", fixHtml(html, rules, junk, false))
+        val junk = setOf("Đọc tại TruyenFull")
+        val html = "<p>Đọc tại TruyenFull</p><p>TruyenFull hay.</p>"
+        assertEquals("<p>Truyen Full hay.</p>", fixHtml(html, rules, junk, false))
     }
 
     @Test
@@ -65,6 +65,19 @@ class TextFixHtmlTest {
         )
         val html = "<p>AB &nbsp; nguyên</p>"
         assertEquals("<p>A &amp; B &lt;C&gt; &nbsp; nguyên</p>", fixHtml(html, rules, emptySet(), false))
+    }
+
+    @Test
+    fun `rules do not corrupt xml entities and match decoded entities`() {
+        val rules = TextFixEngine.of(
+            listOf(
+                TextFixRule(find = "amp", replace = "AMP", enabled = true, updatedAt = 0),
+                TextFixRule(find = "Tom & Jerry", replace = "T & J", enabled = true, updatedAt = 0),
+            ),
+            null,
+        )
+        val html = "<p>Tom &amp; Jerry &amp; Bob &nbsp; end</p>"
+        assertEquals("<p>T &amp; J &amp; Bob &nbsp; end</p>", fixHtml(html, rules, emptySet(), false))
     }
 
     @Test

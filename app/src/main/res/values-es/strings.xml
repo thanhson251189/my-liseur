@@ -1679,6 +1679,17 @@
     <string name="moxhi_switch_title">¿Cambiar el modelo de traducción?</string>
     <string name="moxhi_switch_body">El nuevo modelo volverá a traducir a medida que leas. Se borrarán las traducciones de páginas guardadas: la caché no puede saber qué modelo escribió cada frase.</string>
     <string name="moxhi_switch_confirm">Cambiar</string>
+    <string name="moxhi_downloading_progress">Descargando… %1$d / %2$d MB (%3$d%%)</string>
+    <string name="moxhi_hide_download">Ocultar</string>
+    <string name="moxhi_cancel_download">Cancelar descarga</string>
+    <string name="moxhi_downloading_other">Se está descargando otro modelo (%1$s).</string>
+    <string name="moxhi_benchmark_failed">Error en la prueba de velocidad. Asegúrate de que el modelo esté descargado e inténtalo de nuevo.</string>
+    <string name="moxhi_term_learn_failed">No se pudo aprender este término con el modelo actual.</string>
+    <string name="moxhi_use_model">Usar</string>
+    <string name="moxhi_waiting">Esperando…</string>
+    <string name="moxhi_credit_hachimi30">Modelo de ngocdang83 (Hugging Face): HachimiMT-30; compilación ONNX de DanVP.</string>
+    <string name="moxhi_credit_hachimi60">Modelo de ngocdang83 (Hugging Face): HachimiMT-60-QT; compilación ONNX de DungxND.</string>
+    <string name="moxhi_downloaded_size">Descargado (%1$d MB)</string>
     <string name="translation_settings_privacy">Los pasajes que traduces se envían a %1$s.</string>
     <string name="translation_settings_target">Traducir a</string>
     <string name="translation_settings_target_app">%1$s, el idioma de la aplicación</string>
@@ -2542,6 +2553,8 @@
     <string name="textfix_add_rule">Añadir una regla</string>
     <string name="textfix_no_rules">Aún no hay reglas. Selecciona palabras en un libro y pulsa «Corregir», o añade una aquí.</string>
     <string name="textfix_edit">Editar</string>
+    <string name="textfix_search_hint">Buscar reglas…</string>
+    <string name="textfix_rule_deleted">Regla «%1$s» eliminada</string>
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Actualizaciones de la aplicación</string>
     <string name="myupdate_current_version">Versión actual: %1$s</string>
@@ -2566,6 +2579,7 @@
     <string name="myupdate_error_check">No se pudieron buscar actualizaciones. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="myupdate_error_download">La descarga falló. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="myupdate_error_verify">El archivo descargado no coincide con la suma de verificación de la versión: no se instaló nada.</string>
+    <string name="myupdate_error_install">No se pudo iniciar el instalador de Android para este APK.</string>
     <string name="myupdate_retry">Intentarlo de nuevo</string>
     <string name="myupdate_auto_check">Buscar automáticamente una vez al día</string>
     <string name="myupdate_auto_check_detail">Pregunta a GitHub por la versión más reciente del fork al abrir la aplicación, como máximo una vez al día.</string>
@@ -2693,6 +2707,12 @@
     <string name="webnovel_display_translate_chip">Traducir</string>
     <string name="webnovel_display_needs_download">Se requiere paquete o modelo (%1$s)</string>
     <string name="webnovel_display_unavailable">No hay traductor listo para este par de idiomas</string>
+    <string name="webnovel_chapter_fallback">Capítulo %1$d</string>
+    <string name="webnovel_read_offline">Leer</string>
+    <string name="webnovel_download_completed">Descarga completada (%1$d capítulos)</string>
+    <string name="webnovel_download_paused_badge">En pausa</string>
+    <string name="webnovel_download_failed_badge">Error</string>
+    <string name="webnovel_add_to_shelf_failed">No se pudo añadir a la estantería</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Pretraducción en segundo plano</string>
     <string name="pretranslate_mode_off">Desactivado</string>
@@ -2707,6 +2727,7 @@
     <string name="pretranslate_on_device_only_detail">Evita consumo automático en APIs de pago.</string>
     <string name="pretranslate_progress">Capítulo %1$d/%2$d · %3$d traducidas</string>
     <string name="pretranslate_completed">Listos %1$d capítulos · %2$d traducidas (%3$d en caché)</string>
+    <string name="pretranslate_skipped_chapters">%1$d capítulos web sin caché omitidos</string>
     <string name="pretranslate_paused">En pausa en %1$d/%2$d capítulos</string>
     <string name="pretranslate_reader_running">Pretraduciendo %1$d/%2$d cap · %3$d frases</string>
     <string name="pretranslate_reader_paused">Pretraducción en pausa (%1$d/%2$d cap)</string>

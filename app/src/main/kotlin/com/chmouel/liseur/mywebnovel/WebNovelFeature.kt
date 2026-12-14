@@ -15,7 +15,6 @@ class WebNovelFeature(context: Context) {
     private val webNovel = WebNovel.get(context)
 
     fun wrap(container: Container<Resource>, bookId: String): WebNovelContainer? {
-        if (!webNovel.prefs.enabled.value) return null
         val path = resolveFilePath(bookId) ?: return null
         if (!path.contains("/${WebNovel.EPUB_DIR}/") && !path.contains("\\${WebNovel.EPUB_DIR}\\")) {
             return null

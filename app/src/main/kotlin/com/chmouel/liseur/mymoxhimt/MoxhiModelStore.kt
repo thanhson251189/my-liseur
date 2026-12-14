@@ -1,6 +1,7 @@
 package com.chmouel.liseur.mymoxhimt
 
 import android.content.Context
+import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -41,12 +42,14 @@ internal class MoxhiModelStore internal constructor(
     // A backup copy of a downloaded model would blow past backup quotas.
     private val root = File(moxhiRoot, set.folder)
 
-    init {
-        // Fork migrations, each a one-shot rename/delete of a folder this
-        // fork owned under an older layout:
-        // - "fp32": the original MoxhiMT-30 set, before the two-set picker.
-        File(moxhiRoot, "fp32").deleteRecursively()
-        // - "model": the int8 MoxhiMT-60 set before sets had own folders.
+    @Volatile
+    private var migrated = false
+
+    /** One-shot migration from older folder layouts; call off the main thread. */
+    fun migrateLegacyFolders() {
+        if (migrated) return
+        migrated = true
+        File(moxhiRoot, "fp32").takeIf { it.exists() }?.deleteRecursively()
         if (set == MoxhiModelSet.MOXHI60) {
             val legacy = File(moxhiRoot, "model")
             if (legacy.isDirectory && !root.exists()) legacy.renameTo(root)
@@ -130,6 +133,7 @@ internal class MoxhiModelStore internal constructor(
         onProgress: (modelFile: MoxhiModelFile, fileBytes: Long, fileTotal: Long) -> Unit = { _, _, _ -> },
     ) {
         withContext(Dispatchers.IO) {
+            migrateLegacyFolders()
             val staged = mutableListOf<Pair<MoxhiModelFile, MoxhiDownloadedVersion>>()
             val staging = File(root, "staging")
             try {
@@ -158,18 +162,34 @@ internal class MoxhiModelStore internal constructor(
                     completedBytes += modelFile.size
                     staged.add(modelFile to version)
                 }
-                // Every needed file is whole on disk; only now replace the
-                // old set, so the four files never mix two model versions.
+                // Every needed file is whole on disk; swap with backup rollback so an
+                // out-of-space failure mid-swap never leaves a half-broken model set.
                 root.mkdirs()
-                for ((modelFile, version) in staged) {
-                    val from = File(staging, modelFile.fileName)
-                    val to = file(modelFile)
-                    if (to.exists() && !to.delete()) throw IOException("Cannot replace ${modelFile.path}")
-                    if (!from.renameTo(to)) {
-                        from.copyTo(to, overwrite = true)
-                        from.delete()
+                val backups = mutableListOf<Pair<File, File>>()
+                val installedNew = mutableListOf<File>()
+                try {
+                    for ((modelFile, version) in staged) {
+                        val from = File(staging, modelFile.fileName)
+                        val to = file(modelFile)
+                        val meta = metaFile(modelFile)
+                        if (to.exists()) {
+                            val bak = File(root, "${modelFile.fileName}.bak")
+                            if (bak.exists()) bak.delete()
+                            if (to.renameTo(bak)) backups += bak to to
+                        }
+                        if (!from.renameTo(to)) {
+                            from.copyTo(to, overwrite = true)
+                            from.delete()
+                        }
+                        installedNew += to
+                        meta.writeText(version.encode())
+                        installedNew += meta
                     }
-                    metaFile(modelFile).writeText(version.encode())
+                    backups.forEach { (bak, _) -> bak.delete() }
+                } catch (swapError: Throwable) {
+                    installedNew.forEach { it.delete() }
+                    backups.forEach { (bak, orig) -> bak.renameTo(orig) }
+                    throw swapError
                 }
                 staging.deleteRecursively()
             } catch (cancelled: CancellationException) {
@@ -178,13 +198,14 @@ internal class MoxhiModelStore internal constructor(
                 // The repo did not give back the bytes this fork verified:
                 // said plainly, since "check your connection" would mislead.
                 throw mismatch
-            } catch (_: IOException) {
-                throw IOException("Downloading ${set.repo} failed")
+            } catch (e: IOException) {
+                Log.w("MoxhiModelStore", "Downloading ${set.repo} failed: ${e.message}", e)
+                throw IOException("Downloading ${set.repo} failed: ${e.message}", e)
             }
         }
     }
 
-    private fun reuseVerifiedStaged(modelFile: MoxhiModelFile, target: File): MoxhiDownloadedVersion? {
+    private suspend fun reuseVerifiedStaged(modelFile: MoxhiModelFile, target: File): MoxhiDownloadedVersion? {
         if (!target.isFile) return null
         val len = target.length()
         if (len > modelFile.size) {
@@ -294,11 +315,12 @@ internal class MoxhiModelStore internal constructor(
         }
     }
 
-    private fun sha256Of(file: File): String {
+    private suspend fun sha256Of(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(64 * 1024)
         file.inputStream().use { input ->
             while (true) {
+                currentCoroutineContext().ensureActive()
                 val read = input.read(buffer)
                 if (read < 0) break
                 digest.update(buffer, 0, read)

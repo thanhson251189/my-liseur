@@ -1522,13 +1522,14 @@ class ReaderViewModel(
                                         container = wrapped
                                     }
                                 }
+                                val rawForManifest = container
                                 // Fork hook (MY_CHANGES.md): traditional Chinese books open in simplified characters.
-                                scriptConversion?.let { container = it.wrapIfTraditional(container, manifest, openJob) }
+                                scriptConversion?.let { container = it.wrapIfTraditional(container, manifest, openJob, webNovelContainer) }
                                 // Fork hook (MY_CHANGES.md): word rules and repeated junk rewrite the served pages.
-                                textFix?.let { container = it.wrap(container, manifest, openJob, bookId) }
+                                textFix?.let { container = it.wrap(container, manifest, openJob, bookId, webNovelContainer) }
                                 headingTableOfContents(openJob)
                                 // Fork hook (MY_CHANGES.md): copy chapters leave the contents, and the reading order.
-                                textFix?.let { manifest = it.cleanManifest(manifest, container, openJob) }
+                                textFix?.let { manifest = it.cleanManifest(manifest, rawForManifest, openJob) }
                             },
                         )
                             .also { openedPublication = it.getOrNull() }

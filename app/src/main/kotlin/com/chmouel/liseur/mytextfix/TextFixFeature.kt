@@ -1,6 +1,7 @@
 package com.chmouel.liseur.mytextfix
 
 import android.content.Context
+import com.chmouel.liseur.mywebnovel.WebNovelContainer
 import com.chmouel.liseur.reader.chapterKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
@@ -32,13 +33,14 @@ class TextFixFeature(context: Context) {
         manifest: Manifest,
         job: Job?,
         bookUrl: String?,
+        webNovelContainer: WebNovelContainer? = container as? WebNovelContainer,
     ): Container<Resource> {
         store.awaitLoaded()
         val fixReading = store.prefs.fixReading.value
         val cleanJunk = store.prefs.cleanJunk.value
         if (!fixReading && !cleanJunk) return container
         val engine = if (fixReading) store.engineFor(bookUrl) else TextFixEngine.EMPTY
-        val junk = if (cleanJunk) sampleJunk(container, manifest, job) else emptySet()
+        val junk = if (cleanJunk) sampleJunk(container, manifest, job, webNovelContainer) else emptySet()
         // Cleaning repeats needs the wrap even when no rule or signature hit:
         // title echoes live in every chapter, not in the sampled set.
         if (engine.empty && junk.isEmpty() && !cleanJunk) return container
@@ -47,9 +49,9 @@ class TextFixFeature(context: Context) {
 
     /**
      * [manifest] without the chapters that repeat an earlier chapter's
-     * name: identical copies leave the contents and the reading order,
-     * chapters with their own text only leave the contents, so a scraper
-     * that cut one chapter into pieces keeps every word.
+     * name within the same contents level: identical copies leave the contents
+     * and the reading order, chapters with their own text only leave the contents,
+     * so a scraper that cut one chapter into pieces keeps every word.
      */
     fun cleanManifest(
         manifest: Manifest,
@@ -57,24 +59,17 @@ class TextFixFeature(context: Context) {
         job: Job?,
     ): Manifest {
         if (!store.prefs.cleanJunk.value) return manifest
+        if (container is WebNovelContainer) return manifest
         val chapters = manifest.readingOrder.filter { it.mediaType in HTML }.associateBy { keyOf(it) }
         if (chapters.size < 2) return manifest
-        val candidates = manifest.tableOfContents.flattenLinks()
-            .mapNotNull { entry ->
-                val title = entry.title?.trim().orEmpty()
-                val key = keyOf(entry)
-                title.takeIf { it.isNotEmpty() && key in chapters }?.let { title to key }
-            }
-            .groupBy({ JunkDetect.normalize(it.first).lowercase() }, { it.second })
-            .filter { (_, keys) -> keys.distinct().size > 1 }
-        if (candidates.isEmpty()) return manifest
+        val candidateGroups = mutableListOf<List<String>>()
+        collectSiblingDuplicateGroups(manifest.tableOfContents, chapters, candidateGroups)
+        if (candidateGroups.isEmpty()) return manifest
 
         val digests = HashMap<String, String?>()
         val copies = mutableSetOf<String>()
         val hidden = mutableSetOf<String>()
-        for ((_, keys) in candidates) {
-            val distinct = keys.distinct()
-            if (distinct.size < 2 || distinct.size > MAX_DUP_GROUP) continue
+        for (distinct in candidateGroups) {
             val duplicates = duplicateChapters(distinct.map { "" to it }) { key ->
                 digests.getOrPut(key) { chapters[key]?.let { chapterDigest(it, container, job) } }
             }
@@ -92,14 +87,47 @@ class TextFixFeature(context: Context) {
         return manifest.copy(tableOfContents = tableOfContents, readingOrder = readingOrder)
     }
 
+    private fun collectSiblingDuplicateGroups(
+        links: List<Link>,
+        chapters: Map<String, Link>,
+        out: MutableList<List<String>>,
+    ) {
+        val byTitle = linkedMapOf<String, MutableList<String>>()
+        for (entry in links) {
+            val title = entry.title?.trim().orEmpty()
+            val key = keyOf(entry)
+            if (title.isNotEmpty() && key in chapters) {
+                byTitle.getOrPut(JunkDetect.normalize(title).lowercase()) { mutableListOf() }.add(key)
+            }
+            if (entry.children.isNotEmpty()) {
+                collectSiblingDuplicateGroups(entry.children, chapters, out)
+            }
+        }
+        for (keys in byTitle.values) {
+            val distinct = keys.distinct()
+            if (distinct.size in 2..MAX_DUP_GROUP) out += distinct
+        }
+    }
+
     /** Paragraph texts repeated across the sampled chapters of this book. */
-    private fun sampleJunk(container: Container<Resource>, manifest: Manifest, job: Job?): Set<String> {
+    private fun sampleJunk(
+        container: Container<Resource>,
+        manifest: Manifest,
+        job: Job?,
+        webNovelContainer: WebNovelContainer?,
+    ): Set<String> {
         val chapters = manifest.readingOrder.filter { it.mediaType in HTML }
         if (chapters.size < JunkDetect.MIN_SIGNATURE_FILES) return emptySet()
         return runBlocking(job ?: EmptyCoroutineContext) {
-            val samples = spread(chapters, MAX_SAMPLE_FILES).mapNotNull { link ->
-                val html = container[chapterUrl(link)]?.use { it.read().getOrNull()?.decodeToString() }
-                    ?: return@mapNotNull null
+            val eligible = if (webNovelContainer == null) {
+                chapters
+            } else {
+                chapters.filter { webNovelContainer.isChapterCached(chapterUrl(it)) }
+            }
+            if (eligible.size < JunkDetect.MIN_SIGNATURE_FILES) return@runBlocking emptySet()
+            val samples = spread(eligible, MAX_SAMPLE_FILES).mapNotNull { link ->
+                val raw = container[chapterUrl(link)]?.use { it.read().getOrNull() } ?: return@mapNotNull null
+                val (html, _) = decodeHtmlBytes(raw)
                 JunkDetect.paragraphTexts(html)
             }
             JunkDetect.signatures(samples)
@@ -110,9 +138,11 @@ class TextFixFeature(context: Context) {
     private fun chapterDigest(chapter: Link, container: Container<Resource>, job: Job?): String? =
         runBlocking(job ?: EmptyCoroutineContext) {
             container[chapterUrl(chapter)]?.use { resource ->
-                val head = resource.read(0 until HEAD_BYTES).getOrNull()?.decodeToString() ?: return@use null
-                val size = resource.length().getOrNull() ?: head.length.toLong()
-                "$size|" + JunkDetect.digest(NOISE.replace(head, " ")).take(DIGEST_CHARS)
+                val headBytes = resource.read(0 until HEAD_BYTES).getOrNull() ?: return@use null
+                val (head, _) = decodeHtmlBytes(headBytes)
+                val size = resource.length().getOrNull() ?: headBytes.size.toLong()
+                val strippedHead = HEAD_BLOCK.replace(head, " ")
+                "$size|" + JunkDetect.digest(NOISE.replace(strippedHead, " ")).take(DIGEST_CHARS)
             }
         }
 
@@ -134,6 +164,7 @@ class TextFixFeature(context: Context) {
         const val MAX_DUP_GROUP = 150
         const val HEAD_BYTES = 8_192L
         const val DIGEST_CHARS = 200_000
+        val HEAD_BLOCK = Regex("(?is)<head\\b.*?</head>")
         val NOISE = Regex("(?is)<(script|style)\\b.*?</\\1>|<[^>]+>")
     }
 }

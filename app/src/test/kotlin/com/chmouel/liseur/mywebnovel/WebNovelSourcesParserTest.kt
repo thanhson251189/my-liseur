@@ -1,8 +1,10 @@
 package com.chmouel.liseur.mywebnovel
 
+import java.nio.charset.Charset
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -295,8 +297,48 @@ class WebNovelSourcesParserTest {
 
         assertEquals(
             "/chuanyue/52668.html",
-            Txt520Source.matchBookPath("https://txt520.com/chuanyue/52668.html", "https://txt520.com"),
+            Txt520Source.matchBookPath("https://txt520.com/chuanyue/52668.html?from=share#top", "https://txt520.com"),
         )
         assertNull(Txt520Source.matchBookPath("https://txt520.com/view/5-52668-1.html", "https://txt520.com"))
+    }
+
+    @Test
+    fun `txt520 preserves br line breaks inside paragraphs and sources strip query strings in matchBookPath`() {
+        val brHtml = """
+            <div class="box-artic">
+              <div class="content">
+                <p>第一行正文。<br/>第二行正文。<br>第三行正文。</p>
+              </div>
+            </div>
+        """.trimIndent()
+        val parsed = Txt520Source.parseChapterContent(brHtml)
+        assertEquals("第一行正文。\n\n第二行正文。\n\n第三行正文。", parsed)
+
+        assertEquals(
+            "/14/",
+            Sudugu520Source.matchBookPath("https://www.sudugu520.com/14/86.html?page=2#top", "https://www.sudugu520.com"),
+        )
+        assertEquals(
+            "/bookinfo/1/1705.html",
+            PiaotiaSource.matchBookPath("https://www.piaotia.com/bookinfo/1/1705.html?ref=1#dir", "https://www.piaotia.com"),
+        )
+    }
+
+    @Test
+    fun `WebNovelHttp detects GB18030 charset meta beyond 1 KiB`() = runTest {
+        val padding = " ".repeat(1400)
+        val htmlText = "<html><head>$padding<meta charset=\"gbk\"/></head><body><p>测试中文编码</p></body></html>"
+        val gbkBytes = htmlText.toByteArray(Charset.forName("GB18030"))
+        val buffer = Buffer().write(gbkBytes)
+
+        val server = MockWebServer()
+        server.enqueue(MockResponse.Builder().body(buffer).build())
+        server.start()
+        try {
+            val resp = WebNovelHttp().getHtml(server.url("/test.html").toString())
+            assertTrue(resp.html.contains("测试中文编码"))
+        } finally {
+            server.close()
+        }
     }
 }

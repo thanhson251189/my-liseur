@@ -79,11 +79,14 @@ internal class MoxhiPreferences(context: Context) {
      */
     val termsRevision: StateFlow<Int> get() = termsRevisionState.asStateFlow()
 
+    @Synchronized
     fun addTerm(term: MoxhiTerm) =
         saveTerms(termsState.value.filterNot { it.source == term.source } + term)
 
+    @Synchronized
     fun removeTerm(term: MoxhiTerm) = saveTerms(termsState.value - term)
 
+    @Synchronized
     private fun saveTerms(list: List<MoxhiTerm>) {
         val revision = termsRevisionState.value + 1
         prefs.edit().putString(KEY_TERMS, MoxhiGlossary.encode(list)).putInt(KEY_TERMS_REVISION, revision).apply()

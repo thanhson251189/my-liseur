@@ -54,6 +54,8 @@ internal sealed interface PreTranslateState {
         val bookTitle: String?,
         val mode: PreTranslateMode,
         val resumeChapterIndex: Int,
+        val resumePosition: Int = 0,
+        val anchorChapterIndex: Int = 0,
         val source: String?,
         val target: String,
         val completedChapters: Int,

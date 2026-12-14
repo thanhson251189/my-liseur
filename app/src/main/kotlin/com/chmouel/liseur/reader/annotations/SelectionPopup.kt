@@ -411,8 +411,7 @@ private fun ActionButtons(
         Row(
             Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(50))
                 .clickable(role = Role.Button, onClick = onFix)
-                .semantics { contentDescription = fixLabel }
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.Spellcheck, contentDescription = null)

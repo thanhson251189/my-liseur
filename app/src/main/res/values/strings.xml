@@ -1758,6 +1758,17 @@
     <string name="moxhi_switch_title">Switch translation model?</string>
     <string name="moxhi_switch_body">The new model translates again as you read. Saved page translations are cleared: the cache cannot tell which model wrote each sentence.</string>
     <string name="moxhi_switch_confirm">Switch</string>
+    <string name="moxhi_downloading_progress">Downloading… %1$d / %2$d MB (%3$d%%)</string>
+    <string name="moxhi_hide_download">Hide</string>
+    <string name="moxhi_cancel_download">Cancel download</string>
+    <string name="moxhi_downloading_other">Another model (%1$s) is currently downloading.</string>
+    <string name="moxhi_benchmark_failed">Speed test failed. Make sure the model is downloaded and try again.</string>
+    <string name="moxhi_term_learn_failed">Could not learn this term with the current model.</string>
+    <string name="moxhi_use_model">Use</string>
+    <string name="moxhi_waiting">Waiting…</string>
+    <string name="moxhi_credit_hachimi30">Model by ngocdang83 (Hugging Face): HachimiMT-30; ONNX build by DanVP.</string>
+    <string name="moxhi_credit_hachimi60">Model by ngocdang83 (Hugging Face): HachimiMT-60-QT; ONNX build by DungxND.</string>
+    <string name="moxhi_downloaded_size">Downloaded (%1$d MB)</string>
     <string name="translation_settings_privacy">Passages you translate are sent to %1$s.</string>
     <string name="translation_settings_target">Translate into</string>
     <string name="translation_settings_target_app">%1$s, the app\'s language</string>
@@ -2626,6 +2637,8 @@
     <string name="textfix_add_rule">Add a rule</string>
     <string name="textfix_no_rules">No rules yet. Select words in a book and tap “Fix”, or add one here.</string>
     <string name="textfix_edit">Edit</string>
+    <string name="textfix_search_hint">Search rules…</string>
+    <string name="textfix_rule_deleted">Removed rule “%1$s”</string>
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">App updates</string>
     <string name="myupdate_current_version">Current version: %1$s</string>
@@ -2650,6 +2663,7 @@
     <string name="myupdate_error_check">Couldn\'t check for updates. Check your connection and try again.</string>
     <string name="myupdate_error_download">The download failed. Check your connection and try again.</string>
     <string name="myupdate_error_verify">The downloaded file didn\'t match the release checksum, so nothing was installed.</string>
+    <string name="myupdate_error_install">Couldn\'t start the Android installer for this APK.</string>
     <string name="myupdate_retry">Try again</string>
     <string name="myupdate_auto_check">Check automatically once a day</string>
     <string name="myupdate_auto_check_detail">Asks GitHub for the newest fork release when the app opens, at most once a day.</string>
@@ -2777,6 +2791,12 @@
     <string name="webnovel_display_translate_chip">Translate titles</string>
     <string name="webnovel_display_needs_download">Language pack or model needed (%1$s)</string>
     <string name="webnovel_display_unavailable">No ready translator for this language pair</string>
+    <string name="webnovel_chapter_fallback">Chapter %1$d</string>
+    <string name="webnovel_read_offline">Read</string>
+    <string name="webnovel_download_completed">Download completed (%1$d chapters)</string>
+    <string name="webnovel_download_paused_badge">Paused</string>
+    <string name="webnovel_download_failed_badge">Error</string>
+    <string name="webnovel_add_to_shelf_failed">Could not add to Library shelf</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Background pre-translation</string>
     <string name="pretranslate_mode_off">Off</string>
@@ -2791,6 +2811,7 @@
     <string name="pretranslate_on_device_only_detail">Protects paid AI or server APIs from automatic background requests.</string>
     <string name="pretranslate_progress">Chapter %1$d/%2$d · %3$d translated</string>
     <string name="pretranslate_completed">Done %1$d chapters · %2$d translated (%3$d cached)</string>
+    <string name="pretranslate_skipped_chapters">%1$d uncached web chapters skipped</string>
     <string name="pretranslate_paused">Paused at %1$d/%2$d chapters</string>
     <string name="pretranslate_reader_running">Pre-translating %1$d/%2$d ch · %3$d sentences</string>
     <string name="pretranslate_reader_paused">Pre-translation paused (%1$d/%2$d ch)</string>

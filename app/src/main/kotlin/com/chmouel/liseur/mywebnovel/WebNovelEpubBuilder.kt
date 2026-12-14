@@ -3,6 +3,8 @@ package com.chmouel.liseur.mywebnovel
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -20,6 +22,44 @@ import org.json.JSONObject
  * chapters keeps all existing reading positions, annotations and translations valid.
  */
 object WebNovelEpubBuilder {
+
+    internal data class CoverImageSpec(
+        val href: String,
+        val mediaType: String,
+    )
+
+    internal fun detectCoverImage(bytes: ByteArray?): CoverImageSpec? {
+        if (bytes == null || bytes.size < 3) return null
+        if (bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()) {
+            return CoverImageSpec(href = "cover.jpg", mediaType = "image/jpeg")
+        }
+        if (bytes.size >= 8 &&
+            bytes[0] == 0x89.toByte() &&
+            bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x4E.toByte() &&
+            bytes[3] == 0x47.toByte() &&
+            bytes[4] == 0x0D.toByte() &&
+            bytes[5] == 0x0A.toByte() &&
+            bytes[6] == 0x1A.toByte() &&
+            bytes[7] == 0x0A.toByte()
+        ) {
+            return CoverImageSpec(href = "cover.png", mediaType = "image/png")
+        }
+        if (bytes.size >= 6) {
+            val head6 = String(bytes, 0, 6, Charsets.US_ASCII)
+            if (head6 == "GIF87a" || head6 == "GIF89a") {
+                return CoverImageSpec(href = "cover.gif", mediaType = "image/gif")
+            }
+        }
+        if (bytes.size >= 12) {
+            val riff = String(bytes, 0, 4, Charsets.US_ASCII)
+            val webp = String(bytes, 8, 4, Charsets.US_ASCII)
+            if (riff == "RIFF" && webp == "WEBP") {
+                return CoverImageSpec(href = "cover.webp", mediaType = "image/webp")
+            }
+        }
+        return null
+    }
 
     fun bookIdentifier(sourceId: String, bookPath: String): String =
         "urn:mywebnovel:$sourceId:$bookPath"
@@ -118,11 +158,10 @@ object WebNovelEpubBuilder {
     ) {
         val parent = outputFile.parentFile ?: throw IllegalArgumentException("Missing parent dir for $outputFile")
         if (!parent.exists()) parent.mkdirs()
-        val tempFile = File(parent, "${outputFile.name}.tmp")
-        if (tempFile.exists()) tempFile.delete()
+        val tempFile = File.createTempFile("${outputFile.name}.", ".tmp", parent)
 
         val sorted = chapters.sortedBy { it.chapterIndex }
-        val hasCover = coverBytes != null && coverBytes.isNotEmpty()
+        val coverSpec = detectCoverImage(coverBytes)
         val identifier = bookIdentifier(book.sourceId, book.bookPath)
 
         try {
@@ -137,7 +176,7 @@ object WebNovelEpubBuilder {
                     language = language,
                     description = book.description,
                     chapters = sorted,
-                    hasCover = hasCover,
+                    coverSpec = coverSpec,
                 )
                 writeDeflatedEntry(zip, "OEBPS/content.opf", opf.toByteArray(Charsets.UTF_8))
                 writeDeflatedEntry(
@@ -150,8 +189,8 @@ object WebNovelEpubBuilder {
                     "OEBPS/toc.ncx",
                     tocNcx(identifier, book.title, sorted).toByteArray(Charsets.UTF_8),
                 )
-                if (hasCover) {
-                    writeDeflatedEntry(zip, "OEBPS/cover.jpg", coverBytes)
+                if (coverSpec != null && coverBytes != null) {
+                    writeDeflatedEntry(zip, "OEBPS/${coverSpec.href}", coverBytes)
                 }
 
                 if (sorted.isEmpty()) {
@@ -169,16 +208,34 @@ object WebNovelEpubBuilder {
                 }
             }
 
-            if (outputFile.exists() && !outputFile.delete()) {
-                // On some Android/Windows filesystems renameTo overwrites or copy fallback handles it.
-            }
-            if (!tempFile.renameTo(outputFile)) {
-                tempFile.copyTo(outputFile, overwrite = true)
-                tempFile.delete()
-            }
+            replaceAtomically(tempFile, outputFile)
         } catch (t: Throwable) {
             tempFile.delete()
             throw t
+        }
+    }
+
+    private fun replaceAtomically(tempFile: File, outputFile: File) {
+        try {
+            Files.move(
+                tempFile.toPath(),
+                outputFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+            return
+        } catch (_: Exception) {
+            // Fall through to standard replace move.
+        }
+        try {
+            Files.move(tempFile.toPath(), outputFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            return
+        } catch (_: Exception) {
+            // Fall through to File API fallback.
+        }
+        if (!tempFile.renameTo(outputFile)) {
+            tempFile.copyTo(outputFile, overwrite = true)
+            tempFile.delete()
         }
     }
 
@@ -218,7 +275,7 @@ object WebNovelEpubBuilder {
         language: String,
         description: String,
         chapters: List<WebChapterEntity>,
-        hasCover: Boolean,
+        coverSpec: CoverImageSpec?,
     ): String {
         val modified = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -237,15 +294,15 @@ object WebNovelEpubBuilder {
                 append("    <dc:description>${escapeXml(description)}</dc:description>\n")
             }
             append("    <meta property=\"dcterms:modified\">$modified</meta>\n")
-            if (hasCover) {
+            if (coverSpec != null) {
                 append("    <meta name=\"cover\" content=\"cover-image\"/>\n")
             }
             append("  </metadata>\n")
             append("  <manifest>\n")
             append("    <item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n")
             append("    <item id=\"ncx\" href=\"toc.ncx\" media-type=\"application/x-dtbncx+xml\"/>\n")
-            if (hasCover) {
-                append("    <item id=\"cover-image\" href=\"cover.jpg\" media-type=\"image/jpeg\" properties=\"cover-image\"/>\n")
+            if (coverSpec != null) {
+                append("    <item id=\"cover-image\" href=\"${coverSpec.href}\" media-type=\"${coverSpec.mediaType}\" properties=\"cover-image\"/>\n")
             }
             if (chapters.isEmpty()) {
                 append("    <item id=\"intro\" href=\"intro.xhtml\" media-type=\"application/xhtml+xml\"/>\n")

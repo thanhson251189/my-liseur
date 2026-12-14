@@ -1,7 +1,9 @@
 package com.chmouel.liseur.mytextfix
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,18 +11,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,12 +40,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.contentWidthCap
@@ -44,6 +58,7 @@ import com.chmouel.liseur.ui.settings.RowDivider
 import com.chmouel.liseur.ui.settings.SettingsGroup
 import com.chmouel.liseur.ui.settings.SwitchRow
 import com.chmouel.liseur.ui.windowWidth
+import kotlinx.coroutines.launch
 
 /**
  * This fork's manager for the word rules: the four switches, every rule
@@ -55,6 +70,7 @@ import com.chmouel.liseur.ui.windowWidth
 @Composable
 fun TextFixManagerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val store = remember { TextFix.get(context.applicationContext) }
     val rules by store.rules.collectAsState()
     val fixReading by store.prefs.fixReading.collectAsState()
@@ -63,10 +79,27 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
     val skipCopies by store.prefs.skipCopies.collectAsState()
     var editing by remember { mutableStateOf<TextFixRule?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    val filteredRules = remember(rules, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            rules
+        } else {
+            rules.filter { rule ->
+                rule.find.contains(q, ignoreCase = true) ||
+                    rule.replace.contains(q, ignoreCase = true) ||
+                    (rule.bookTitle?.contains(q, ignoreCase = true) == true)
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.textfix_title)) },
@@ -79,74 +112,123 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Column(
-                Modifier
+            LazyColumn(
+                modifier = Modifier
                     .widthIn(max = contentWidthCap(windowWidth()))
                     .fillMaxWidth()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 32.dp),
+                    .imePadding(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SettingsGroup(stringResource(R.string.textfix_switches)) {
-                    SwitchRow(
-                        title = stringResource(R.string.textfix_reading),
-                        subtitle = stringResource(R.string.textfix_reading_detail),
-                        checked = fixReading,
-                        onCheckedChange = store::setFixReading,
-                    )
-                    RowDivider()
-                    SwitchRow(
-                        title = stringResource(R.string.textfix_translation),
-                        subtitle = null,
-                        checked = fixTranslation,
-                        onCheckedChange = store::setFixTranslation,
-                    )
-                    RowDivider()
-                    SwitchRow(
-                        title = stringResource(R.string.textfix_junk),
-                        subtitle = stringResource(R.string.textfix_junk_detail),
-                        checked = cleanJunk,
-                        onCheckedChange = store::setCleanJunk,
-                    )
-                    RowDivider()
-                    SwitchRow(
-                        title = stringResource(R.string.textfix_skip_copies),
-                        subtitle = stringResource(R.string.textfix_skip_copies_detail),
-                        checked = skipCopies,
-                        onCheckedChange = store::setSkipCopies,
-                    )
+                item(key = "switches") {
+                    SettingsGroup(stringResource(R.string.textfix_switches)) {
+                        SwitchRow(
+                            title = stringResource(R.string.textfix_reading),
+                            subtitle = stringResource(R.string.textfix_reading_detail),
+                            checked = fixReading,
+                            onCheckedChange = store::setFixReading,
+                        )
+                        RowDivider()
+                        SwitchRow(
+                            title = stringResource(R.string.textfix_translation),
+                            subtitle = null,
+                            checked = fixTranslation,
+                            onCheckedChange = store::setFixTranslation,
+                        )
+                        RowDivider()
+                        SwitchRow(
+                            title = stringResource(R.string.textfix_junk),
+                            subtitle = stringResource(R.string.textfix_junk_detail),
+                            checked = cleanJunk,
+                            onCheckedChange = store::setCleanJunk,
+                        )
+                        RowDivider()
+                        SwitchRow(
+                            title = stringResource(R.string.textfix_skip_copies),
+                            subtitle = stringResource(R.string.textfix_skip_copies_detail),
+                            checked = skipCopies,
+                            enabled = cleanJunk,
+                            onCheckedChange = store::setSkipCopies,
+                        )
+                    }
                 }
 
-                SettingsGroup(stringResource(R.string.textfix_rules)) {
-                    if (rules.isEmpty()) {
-                        Text(
-                            stringResource(R.string.textfix_no_rules),
-                            Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                item(key = "rules_header") {
+                    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.textfix_rules),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            TextButton(onClick = { adding = true }) {
+                                Icon(Icons.Outlined.Add, contentDescription = null)
+                                Text(
+                                    stringResource(R.string.textfix_add_rule),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                        if (rules.isNotEmpty()) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text(stringResource(R.string.textfix_search_hint)) },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                trailingIcon = if (searchQuery.isNotEmpty()) {
+                                    {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear_search))
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            )
+                        }
                     }
-                    rules.forEach { rule ->
-                        TextFixRuleRow(
-                            rule = rule,
-                            onToggle = { store.setEnabled(rule.id, it) },
-                            onEdit = { editing = rule },
-                            onDelete = { store.delete(rule.id) },
-                        )
-                        if (rule != rules.last()) RowDivider()
+                }
+
+                if (filteredRules.isEmpty()) {
+                    item(key = "empty") {
+                        Card(Modifier.fillMaxWidth()) {
+                            Text(
+                                stringResource(R.string.textfix_no_rules),
+                                Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    TextButton(
-                        onClick = { adding = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null)
-                        Text(
-                            stringResource(R.string.textfix_add_rule),
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
+                } else {
+                    items(filteredRules, key = { it.id }) { rule ->
+                        Card(Modifier.fillMaxWidth()) {
+                            TextFixRuleRow(
+                                rule = rule,
+                                onToggle = { store.setEnabled(rule.id, it) },
+                                onEdit = { editing = rule },
+                                onDelete = {
+                                    store.delete(rule.id)
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = resources.getString(R.string.textfix_rule_deleted, rule.find),
+                                            actionLabel = resources.getString(R.string.undo),
+                                            duration = SnackbarDuration.Short,
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            store.restore(rule)
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -184,7 +266,12 @@ private fun TextFixRuleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp)) {
-            Text(rule.find, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+            Text(
+                rule.find,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 if (rule.replace.isEmpty()) {
                     stringResource(R.string.textfix_remove_it)
@@ -194,12 +281,19 @@ private fun TextFixRuleRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            val scopeLabel = if (rule.bookUrl == null) {
+                stringResource(R.string.textfix_scope_global)
+            } else {
+                rule.bookTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.textfix_scope_book)
+            }
             Text(
-                rule.bookTitle ?: stringResource(R.string.textfix_scope_global),
+                scopeLabel,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Switch(checked = rule.enabled, onCheckedChange = onToggle)

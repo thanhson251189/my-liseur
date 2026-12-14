@@ -7,6 +7,7 @@ import com.chmouel.liseur.R
 import com.chmouel.liseur.container
 import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -26,6 +29,10 @@ class WebNovel private constructor(context: Context) {
     val prefs: WebNovelPreferences = WebNovelPreferences(appContext)
     internal val http: WebNovelHttp = WebNovelHttp()
     internal val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val epubLocks = ConcurrentHashMap<String, Mutex>()
+
+    private fun epubLock(bookKey: String): Mutex =
+        epubLocks.computeIfAbsent(bookKey) { Mutex() }
 
     private val db: WebNovelDatabase by lazy {
         Room.databaseBuilder(appContext, WebNovelDatabase::class.java, WebNovelDatabase.NAME)
@@ -50,6 +57,9 @@ class WebNovel private constructor(context: Context) {
         }
         if (previousModel != currentModel) {
             prefs.setLastMoxhiModel(currentModel)
+        }
+        scope.launch {
+            prefs.migrateOutdatedCustomUrls(WebNovelSourceRegistry.sources)
         }
         scope.launch {
             moxhiPrefs.modelChoice.drop(1).collect { next ->
@@ -94,85 +104,18 @@ class WebNovel private constructor(context: Context) {
         val baseUrl = effectiveBaseUrl(source)
         val detail = source.detail(http, baseUrl, bookPath)
         val key = bookKeyOf(source.id, bookPath)
-        val now = System.currentTimeMillis()
-        val existing = dao.getBook(key)
-        val slug = existing?.fileSlug ?: fileSlugOf(key)
-
-        val mergedChapters = mergeChapters(key, existingChapters = dao.getChapters(key), detail.chapters)
-        val downloadedCount = mergedChapters.count { it.contentText != null }
-
-        val book = WebBookEntity(
+        val (_, needsRebuild) = dao.saveBookAndMergeChapters(
             bookKey = key,
             sourceId = source.id,
             bookPath = bookPath,
-            fileSlug = slug,
-            title = detail.title.ifBlank { existing?.title ?: bookPath },
-            author = detail.author.ifBlank { existing?.author.orEmpty() },
-            coverPath = detail.coverPath ?: existing?.coverPath,
-            localCoverPath = existing?.localCoverPath,
-            status = detail.status ?: existing?.status,
-            description = detail.description.ifBlank { existing?.description.orEmpty() },
-            totalChapters = mergedChapters.size,
-            downloadedChapters = downloadedCount,
-            epubPath = existing?.epubPath,
-            shelved = existing?.shelved ?: false,
-            lastOpenedAt = existing?.lastOpenedAt ?: 0L,
-            updatedAt = now,
+            detail = detail,
+            now = System.currentTimeMillis(),
         )
-        dao.upsertBook(book)
-        if (mergedChapters.isNotEmpty()) {
-            dao.upsertChapters(mergedChapters)
-        }
-        if (existing?.epubPath != null && mergedChapters.size > (existing.totalChapters)) {
-            rebuildEpubAndMaybeShelve(key, addToShelf = existing.shelved)
+        if (needsRebuild) {
+            val latestBook = dao.getBook(key)
+            rebuildEpubAndMaybeShelve(key, addToShelf = latestBook?.shelved ?: false)
         }
         return detail
-    }
-
-    /**
-     * Preserves all existing chapter content and indices when refreshing the table of contents;
-     * new chapters are appended cleanly so existing `href`s never shift.
-     */
-    private fun mergeChapters(
-        bookKey: String,
-        existingChapters: List<WebChapterEntity>,
-        remoteChapters: List<WebNovelChapterRef>,
-    ): List<WebChapterEntity> {
-        if (existingChapters.isEmpty()) {
-            return remoteChapters.mapIndexed { idx, ref ->
-                WebChapterEntity(
-                    bookKey = bookKey,
-                    chapterIndex = idx,
-                    chapterPath = ref.chapterPath,
-                    title = ref.title,
-                )
-            }
-        }
-        val byPath = existingChapters.associateBy { it.chapterPath }
-        val result = ArrayList<WebChapterEntity>(maxOf(existingChapters.size, remoteChapters.size))
-        val usedPaths = HashSet<String>(existingChapters.size)
-        for (old in existingChapters.sortedBy { it.chapterIndex }) {
-            result += old
-            usedPaths += old.chapterPath
-        }
-        for (ref in remoteChapters) {
-            if (ref.chapterPath !in usedPaths) {
-                val nextIndex = result.size
-                result += WebChapterEntity(
-                    bookKey = bookKey,
-                    chapterIndex = nextIndex,
-                    chapterPath = ref.chapterPath,
-                    title = ref.title,
-                )
-                usedPaths += ref.chapterPath
-            } else {
-                val idx = result.indexOfFirst { it.chapterPath == ref.chapterPath }
-                if (idx >= 0 && result[idx].title != ref.title && ref.title.isNotBlank()) {
-                    result[idx] = result[idx].copy(title = ref.title)
-                }
-            }
-        }
-        return result
     }
 
     suspend fun fetchAndCacheChapter(bookKey: String, chapterIndex: Int): String? {
@@ -189,17 +132,33 @@ class WebNovel private constructor(context: Context) {
 
     /** Ensures the skeleton (or full) EPUB exists on disk and marks the book as opened. */
     suspend fun prepareBookForReading(bookKey: String): File? = withContext(Dispatchers.IO) {
-        val book = dao.getBook(bookKey) ?: return@withContext null
-        val epubFile = File(epubDir, "${book.fileSlug}.epub")
-        if (!epubFile.isFile || book.epubPath != epubFile.absolutePath) {
-            rebuildEpubAndMaybeShelve(bookKey, addToShelf = book.shelved)
+        val epubFile = epubLock(bookKey).withLock {
+            val book = dao.getBook(bookKey) ?: return@withContext null
+            val target = File(epubDir, "${book.fileSlug}.epub")
+            if (!target.isFile || book.epubPath != target.absolutePath) {
+                rebuildEpubLocked(bookKey, addToShelf = book.shelved).first
+            } else {
+                target
+            }
         }
         dao.markOpened(bookKey, System.currentTimeMillis())
-        epubFile.takeIf { it.isFile }
+        epubFile?.takeIf { it.isFile }
     }
 
     suspend fun rebuildEpubAndMaybeShelve(bookKey: String, addToShelf: Boolean): File? = withContext(Dispatchers.IO) {
-        val book = dao.getBook(bookKey) ?: return@withContext null
+        epubLock(bookKey).withLock {
+            rebuildEpubLocked(bookKey, addToShelf).first
+        }
+    }
+
+    suspend fun shelveBook(bookKey: String): Boolean = withContext(Dispatchers.IO) {
+        epubLock(bookKey).withLock {
+            rebuildEpubLocked(bookKey, addToShelf = true).second
+        }
+    }
+
+    private suspend fun rebuildEpubLocked(bookKey: String, addToShelf: Boolean): Pair<File?, Boolean> {
+        val book = dao.getBook(bookKey) ?: return null to false
         val chapters = dao.getChapters(bookKey)
         val epubFile = File(epubDir, "${book.fileSlug}.epub")
         val coverBytes = loadOrFetchCover(book)
@@ -214,27 +173,35 @@ class WebNovel private constructor(context: Context) {
         )
         val now = System.currentTimeMillis()
         dao.setEpubPath(bookKey, epubFile.absolutePath, now)
+        var shelved = book.shelved
         if (addToShelf) {
             try {
-                appContext.container.libraryRepository.importExternalBook(Uri.fromFile(epubFile))
-                dao.setShelved(bookKey, true, now)
+                val imported = appContext.container.libraryRepository.importExternalBook(Uri.fromFile(epubFile))
+                if (imported != null) {
+                    dao.setShelved(bookKey, true, now)
+                    shelved = true
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 // Keep the built EPUB even if library indexing fails.
             }
         }
-        epubFile
+        return epubFile to shelved
     }
 
     private suspend fun loadOrFetchCover(book: WebBookEntity): ByteArray? {
         book.localCoverPath?.let { path ->
             val file = File(path)
-            if (file.isFile) return runCatching { file.readBytes() }.getOrNull()
+            if (file.isFile) {
+                val cached = runCatching { file.readBytes() }.getOrNull()
+                if (WebNovelEpubBuilder.detectCoverImage(cached) != null) return cached
+            }
         }
         val coverUrl = resolveCoverUrl(book.sourceId, book.coverPath) ?: return null
         val bytes = http.getBytes(coverUrl) ?: return null
-        val target = File(coverDir, "${book.fileSlug}.jpg")
+        if (WebNovelEpubBuilder.detectCoverImage(bytes) == null) return null
+        val target = File(coverDir, "${book.fileSlug}.img")
         runCatching { target.writeBytes(bytes) }
         if (target.isFile) dao.setLocalCoverPath(book.bookKey, target.absolutePath)
         return bytes
@@ -242,27 +209,46 @@ class WebNovel private constructor(context: Context) {
 
     suspend fun clearBookCache(bookKey: String) = withContext(Dispatchers.IO) {
         downloader.pause(bookKey)
-        dao.clearBookCache(bookKey, System.currentTimeMillis())
-        val book = dao.getBook(bookKey)
-        if (book?.epubPath != null && File(book.epubPath).isFile) {
-            rebuildEpubAndMaybeShelve(bookKey, addToShelf = book.shelved)
+        epubLock(bookKey).withLock {
+            dao.clearBookCache(bookKey, System.currentTimeMillis())
+            val book = dao.getBook(bookKey)
+            if (book?.epubPath != null && File(book.epubPath).isFile) {
+                rebuildEpubLocked(bookKey, addToShelf = book.shelved)
+            }
         }
     }
 
     suspend fun clearAllCaches() = withContext(Dispatchers.IO) {
-        dao.clearAllCaches(System.currentTimeMillis())
+        downloader.pauseAll()
+        val books = dao.getAllBooks()
+        val now = System.currentTimeMillis()
+        dao.clearAllCaches(now)
         dao.clearTranslations()
         displayTranslator.clearMemoryCache()
+        for (book in books) {
+            epubLock(book.bookKey).withLock {
+                if (book.shelved && book.epubPath != null) {
+                    rebuildEpubLocked(book.bookKey, addToShelf = true)
+                } else {
+                    book.epubPath?.let { runCatching { File(it).delete() } }
+                    dao.setEpubPath(book.bookKey, null, now)
+                }
+            }
+        }
     }
 
     suspend fun deleteSavedBook(bookKey: String) = withContext(Dispatchers.IO) {
         downloader.clearStatus(bookKey)
-        val book = dao.getBook(bookKey)
-        if (book != null && !book.shelved) {
-            book.epubPath?.let { File(it).delete() }
-            book.localCoverPath?.let { File(it).delete() }
+        epubLock(bookKey).withLock {
+            val book = dao.getBook(bookKey)
+            if (book != null) {
+                book.localCoverPath?.let { runCatching { File(it).delete() } }
+                if (!book.shelved) {
+                    book.epubPath?.let { runCatching { File(it).delete() } }
+                }
+            }
+            dao.deleteBookAndChapters(bookKey)
         }
-        dao.deleteBookAndChapters(bookKey)
     }
 
     companion object {

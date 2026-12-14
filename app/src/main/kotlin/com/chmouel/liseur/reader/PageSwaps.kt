@@ -247,11 +247,13 @@ internal object PageSwaps {
               render(p.node);
             }
             // Fork hook (MY_CHANGES.md): keep a bilingual swap's newline as a line break,
-            // and one uniform indent for the paragraph, whichever the book brought.
+            // and one uniform indent for body paragraphs (skip headings and centered blocks).
             if (swap.bilingual && common) {
               if (!styled.has(common)) styled.set(common, common.getAttribute("style"));
               common.style.whiteSpace = "pre-wrap";
-              common.style.textIndent = "2em";
+              if (!/^H[1-6]$/i.test(common.tagName) && getComputedStyle(common).textAlign !== "center") {
+                common.style.textIndent = "2em";
+              }
             }
           };
           // The words shown now in place of a sentence found in the book's text.
@@ -397,7 +399,10 @@ internal object PageSwaps {
               wrapped.set(node, { parent, nodes: pieces });
             }
           };
-          const unmark = () => { try { if (window.CSS && CSS.highlights) CSS.highlights.delete(SPOKEN); } catch (e) {} };
+          const unmark = () => {
+            activeSpoken = null;
+            try { if (window.CSS && CSS.highlights) CSS.highlights.delete(SPOKEN); } catch (e) {}
+          };
           // 1 on screen, 0 gone past (above, or on an earlier page), -1 still to come.
           const where = at => {
             const range = shownRange(at);
@@ -411,6 +416,7 @@ internal object PageSwaps {
             if (onScreen(rects)) return 1;
             return rects.every(r => r.bottom <= 0 || (pastRight ? r.left >= window.innerWidth : r.right <= 0)) ? 0 : -1;
           };
+          let activeSpoken = null;
           window.__liseurPage = {
             run: null,
             received: 0,
@@ -425,11 +431,16 @@ internal object PageSwaps {
               if (from > this.received) return this.received;
               // Fork hook (MY_CHANGES.md): unwrap dialogue before applying new swaps so
               // edits land on the intact text node, then re-wrap once applied.
-              if (this.received - from < swaps.length) unwrapDialogue();
+              const hadNew = this.received - from < swaps.length;
+              if (hadNew) unwrapDialogue();
               for (let i = this.received - from; i < swaps.length; i++) {
                 try { apply(swaps[i]); } catch (e) {}
               }
               italiciseDialogue(); // Fork hook (MY_CHANGES.md): wrap dialogue after the swaps stand shown.
+              if (hadNew && activeSpoken) {
+                const spoken = activeSpoken;
+                this.mark(spoken.url, spoken.s);
+              }
               this.received = Math.max(this.received, from + swaps.length);
               return this.received;
             },
@@ -470,6 +481,7 @@ internal object PageSwaps {
                 (document.head || document.documentElement).appendChild(style);
               }
               CSS.highlights.set(SPOKEN, new Highlight(shownRange(at)));
+              activeSpoken = { url: url, s: s };
               return true;
             },
             showing(url, s) {

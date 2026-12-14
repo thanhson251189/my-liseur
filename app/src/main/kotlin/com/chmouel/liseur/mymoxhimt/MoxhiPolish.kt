@@ -82,14 +82,14 @@ internal object MoxhiPolish {
     private fun ending(source: String, text: String): String {
         val sourceEnd = source.trimEnd().trimEnd(*TRAILING_CLOSERS)
         val mark = sourceEnd.lastOrNull()?.takeIf { it in TERMINATORS } ?: return text
-        val closed = text.endsWith(CLOSE)
-        val body = if (closed) text.dropLast(1).trimEnd() else text
+        val closer = text.lastOrNull()?.takeIf { it in CLOSING_QUOTES }
+        val body = if (closer != null) text.dropLast(1).trimEnd() else text
         if (body.isEmpty()) return text
         val last = body.last()
         // Already ended, or hanging on a colon or an opening quote: a full stop
         // there would be the app's punctuation, not the model's sentence.
         if (last in TERMINATORS || last in OPENERS) return text
-        return if (closed) "$body${roman(mark)}$CLOSE" else "$body${roman(mark)}"
+        return if (closer != null) "$body${roman(mark)}$closer" else "$body${roman(mark)}"
     }
 
     /** Chinese marks and their Vietnamese shapes: the book's own halfwidth forms. */
@@ -102,9 +102,10 @@ internal object MoxhiPolish {
 
     private val TERMINATORS = charArrayOf('。', '！', '？', '…', '.', '!', '?')
     private val TRAILING_CLOSERS = charArrayOf('”', '"', '’', ')', '）', '»', '」', '』')
+    private val CLOSING_QUOTES = charArrayOf(CLOSE, '」', '』')
 
     /** Marks a sentence may trail off with, where no ending mark belongs. */
-    private val OPENERS = charArrayOf(':', ',', ';', '-', '(', OPEN, CLOSE)
+    private val OPENERS = charArrayOf(':', ',', ';', '-', '(', OPEN, CLOSE, '「', '『')
 
     private val SPACES = Regex(" {2,}")
 }

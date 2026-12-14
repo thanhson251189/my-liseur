@@ -67,11 +67,12 @@ internal class TranslationPublicationOpener(context: Context) {
                 allowUserInteraction = false,
                 onCreatePublication = {
                     // Fork hook (MY_CHANGES.md): cached mywebnovel chapters serve offline pre-translation cleanly.
-                    webNovel.wrap(container, bookUrl)?.let { container = it }
+                    val webContainer = webNovel.wrap(container, bookUrl)?.also { container = it }
+                    val rawForManifest = container
                     // Fork hook (MY_CHANGES.md): traditional Chinese books translate in simplified characters.
-                    container = scriptConversion.wrapIfTraditional(container, manifest, openJob)
+                    container = scriptConversion.wrapIfTraditional(container, manifest, openJob, webContainer)
                     // Fork hook (MY_CHANGES.md): pages are read for translation through the word rules.
-                    container = textFix.wrap(container, manifest, openJob, bookUrl)
+                    container = textFix.wrap(container, manifest, openJob, bookUrl, webContainer)
                     if (maxChapterBytes != null) {
                         val chaptersFit = runBlocking(openJob ?: EmptyCoroutineContext) {
                             manifest.readingOrder.all { link ->
@@ -85,7 +86,7 @@ internal class TranslationPublicationOpener(context: Context) {
                     }
                     headingTableOfContents(openJob)
                     // Fork hook (MY_CHANGES.md): copy chapters leave the whole-book walk too.
-                    manifest = textFix.cleanManifest(manifest, container, openJob)
+                    manifest = textFix.cleanManifest(manifest, rawForManifest, openJob)
                 },
             ).getOrElse { throw IOException("Cannot read the EPUB") }
             try {

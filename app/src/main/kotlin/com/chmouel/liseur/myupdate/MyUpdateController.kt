@@ -5,10 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.FileProvider
 import com.chmouel.liseur.BuildConfig
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -47,7 +50,7 @@ internal sealed interface MyUpdateState {
 
     data class Failed(val kind: FailureKind) : MyUpdateState
 
-    enum class FailureKind { CHECK, DOWNLOAD, VERIFY }
+    enum class FailureKind { CHECK, DOWNLOAD, VERIFY, INSTALL }
 }
 
 /**
@@ -114,11 +117,35 @@ internal class MyUpdateController private constructor(context: Context) {
     fun onAppStart() {
         if (!enabled) return
         if (_state.value is MyUpdateState.Idle) {
-            scope.launch { updateFile().takeIf { it.isFile }?.delete() }
+            val file = updateFile()
+            val pendingTag = prefs.pendingTag
+            val pendingVersion = pendingTag?.let(MyForkVersion::parseTag)
+            val current = currentVersion
+            if (file.isFile && pendingVersion != null && current != null && pendingVersion > current) {
+                scope.launch {
+                    val expectedSha = prefs.pendingSha256
+                    val valid = expectedSha == null || runCatching { sha256Of(file).equals(expectedSha, ignoreCase = true) }.getOrDefault(false)
+                    if (valid) {
+                        if (_state.value is MyUpdateState.Idle) {
+                            _state.value = MyUpdateState.ReadyToInstall
+                            if (prefs.awaitingInstallPermission && canRequestInstalls()) {
+                                prefs.awaitingInstallPermission = false
+                                _dialogVisible.value = true
+                            }
+                        }
+                    } else {
+                        clearPendingFile()
+                    }
+                }
+                return
+            } else if (file.isFile || pendingTag != null) {
+                scope.launch { clearPendingFile() }
+            }
         }
         if (!prefs.autoCheck.value) return
         val last = prefs.lastCheckAt
-        if (last > 0L && System.currentTimeMillis() - last < DAY_MS) return
+        val elapsed = System.currentTimeMillis() - last
+        if (last > 0L && elapsed in 0L until DAY_MS) return
         if (checkJob?.isActive == true) return
         checkJob = scope.launch { runCheck(manual = false) }
     }
@@ -129,7 +156,7 @@ internal class MyUpdateController private constructor(context: Context) {
         _dialogVisible.value = true
         if (_state.value is MyUpdateState.Checking ||
             _state.value is MyUpdateState.Downloading ||
-            _state.value is MyUpdateState.ReadyToInstall
+            (_state.value is MyUpdateState.ReadyToInstall && updateFile().isFile)
         ) {
             return
         }
@@ -138,23 +165,34 @@ internal class MyUpdateController private constructor(context: Context) {
     }
 
     private suspend fun runCheck(manual: Boolean) {
+        val myJob = currentCoroutineContext()[Job]
         _state.value = MyUpdateState.Checking
         try {
             val release = fetchLatestRelease()
+                ?: throw IOException("Unparsable release reply")
+            if (checkJob !== myJob) return
             prefs.lastCheckAt = System.currentTimeMillis()
             val current = currentVersion
-            if (release == null || current == null || release.version <= current) {
+            if (current == null || release.version <= current) {
                 _state.value = if (manual) MyUpdateState.UpToDate else MyUpdateState.Idle
                 return
             }
             latestRelease = release
-            _state.value = MyUpdateState.Available(release, release.assetFor(BuildConfig.FLAVOR))
+            val asset = release.assetFor(BuildConfig.FLAVOR)
+            if (updateFile().isFile && prefs.pendingTag == release.tag &&
+                (prefs.pendingSha256 == null || asset?.sha256 == null || prefs.pendingSha256.equals(asset.sha256, ignoreCase = true))
+            ) {
+                _state.value = MyUpdateState.ReadyToInstall
+            } else {
+                _state.value = MyUpdateState.Available(release, asset)
+            }
             if (manual || prefs.dismissedTag != release.tag) {
                 _dialogVisible.value = true
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            if (checkJob !== myJob) return
             // One attempt a day, win or lose, keeps a dead network from
             // being asked again on every single launch.
             prefs.lastCheckAt = System.currentTimeMillis()
@@ -186,39 +224,63 @@ internal class MyUpdateController private constructor(context: Context) {
         userCancelled = false
         downloadCall?.cancel()
         downloadJob?.cancel()
-        downloadJob = scope.launch {
+        lateinit var launched: Job
+        launched = scope.launch {
+            val myJob = currentCoroutineContext()[Job]
             _state.value = MyUpdateState.Downloading(percent = 0, totalBytes = asset.sizeBytes)
             try {
-                downloadTo(asset)
+                val actualSha256 = downloadTo(asset, myJob)
+                if (downloadJob !== myJob) return@launch
+                prefs.pendingTag = available.release.tag
+                prefs.pendingSha256 = actualSha256
                 _dialogVisible.value = true
                 _state.value = MyUpdateState.ReadyToInstall
             } catch (cancelled: CancellationException) {
-                _state.value = available
+                if (downloadJob === myJob) {
+                    _state.value = available
+                }
                 throw cancelled
             } catch (_: VerifyMismatch) {
-                _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.VERIFY)
+                if (downloadJob === myJob) {
+                    _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.VERIFY)
+                }
             } catch (_: IOException) {
-                _state.value =
-                    if (userCancelled) available
-                    else MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+                if (downloadJob === myJob) {
+                    _state.value =
+                        if (userCancelled) available
+                        else MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+                }
             } catch (_: Exception) {
-                _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+                if (downloadJob === myJob) {
+                    _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+                }
             }
         }
+        downloadJob = launched
     }
 
     fun cancelDownload() {
         userCancelled = true
-        downloadCall?.cancel()
-        downloadJob?.cancel()
+        val active = downloadJob
         downloadJob = null
+        downloadCall?.cancel()
+        active?.cancel()
+        val release = latestRelease
+        _state.value = if (release != null) {
+            MyUpdateState.Available(release, release.assetFor(BuildConfig.FLAVOR))
+        } else {
+            MyUpdateState.Idle
+        }
     }
 
-    private suspend fun downloadTo(asset: MyReleaseAsset) {
+    private suspend fun downloadTo(asset: MyReleaseAsset, ownerJob: Job?): String =
         withContext(Dispatchers.IO) {
+            if (!asset.url.startsWith("https://", ignoreCase = true)) {
+                throw IOException("Unsupported update URL scheme")
+            }
             val target = updateFile()
             target.parentFile?.mkdirs()
-            if (target.exists()) target.delete()
+            val part = File(target.parentFile, "liseur-update-${System.nanoTime()}.part")
             val call = client.newCall(Request.Builder().url(asset.url).build())
             downloadCall = call
             try {
@@ -230,7 +292,7 @@ internal class MyUpdateController private constructor(context: Context) {
                     val total = body.contentLength().takeIf { it > 0L } ?: asset.sizeBytes
                     val digest = MessageDigest.getInstance("SHA-256")
                     var written = 0L
-                    target.outputStream().use { out ->
+                    part.outputStream().use { out ->
                         body.byteStream().use { input ->
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
@@ -242,42 +304,77 @@ internal class MyUpdateController private constructor(context: Context) {
                                 written += read
                                 val percent =
                                     if (total > 0L) (written * 100 / total).toInt().coerceIn(0, 100) else -1
-                                _state.value =
-                                    MyUpdateState.Downloading(percent, total)
+                                if (downloadJob === ownerJob) {
+                                    _state.value = MyUpdateState.Downloading(percent, total)
+                                }
                             }
                         }
                     }
                     if (asset.sizeBytes > 0L && written != asset.sizeBytes) {
                         throw IOException("Truncated download of ${asset.name}")
                     }
+                    val actual = digest.digest().joinToString("") { "%02x".format(it) }
                     val expected = asset.sha256
-                    if (expected != null) {
-                        val actual = digest.digest()
-                            .joinToString("") { "%02x".format(it) }
-                        if (!actual.equals(expected, ignoreCase = true)) {
-                            target.delete()
-                            throw VerifyMismatch()
-                        }
+                    if (expected != null && !actual.equals(expected, ignoreCase = true)) {
+                        throw VerifyMismatch()
                     }
+                    currentCoroutineContext().ensureActive()
+                    replaceFile(part, target)
+                    actual
                 }
             } catch (cancelled: CancellationException) {
-                target.delete()
+                part.delete()
                 throw cancelled
             } catch (failure: IOException) {
-                // A half file must never reach the installer.
-                if (target.exists()) target.delete()
+                part.delete()
                 throw failure
             } finally {
-                downloadCall = null
+                if (downloadCall === call) downloadCall = null
+                if (part.exists()) part.delete()
             }
+        }
+
+    private fun replaceFile(source: File, target: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            return
+        }
+        if (target.exists()) target.delete()
+        if (!source.renameTo(target)) {
+            source.copyTo(target, overwrite = true)
+            source.delete()
         }
     }
 
-    /** Retries whatever the dialog last failed at: a check, or the download. */
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun clearPendingFile() {
+        updateFile().takeIf { it.isFile }?.delete()
+        prefs.pendingTag = null
+        prefs.pendingSha256 = null
+        prefs.awaitingInstallPermission = false
+    }
+
+    /** Retries whatever the dialog last failed at: a check, download, or install. */
     fun retry() {
         when (val state = _state.value) {
             is MyUpdateState.Failed -> when (state.kind) {
                 MyUpdateState.FailureKind.CHECK -> checkNow()
+                MyUpdateState.FailureKind.INSTALL -> {
+                    _state.value = MyUpdateState.ReadyToInstall
+                    install()
+                }
                 MyUpdateState.FailureKind.DOWNLOAD,
                 MyUpdateState.FailureKind.VERIFY,
                 -> {
@@ -304,6 +401,8 @@ internal class MyUpdateController private constructor(context: Context) {
     fun install() {
         val file = updateFile()
         if (!file.isFile) {
+            prefs.pendingTag = null
+            prefs.pendingSha256 = null
             val release = latestRelease
             _state.value = if (release != null) {
                 MyUpdateState.Available(release, release.assetFor(BuildConfig.FLAVOR))
@@ -313,13 +412,16 @@ internal class MyUpdateController private constructor(context: Context) {
             return
         }
         if (!canRequestInstalls()) {
+            prefs.awaitingInstallPermission = true
             val intent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${appContext.packageName}"),
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { appContext.startActivity(intent) }
+                .onFailure { Log.w(TAG, "Unable to open install-permission settings", it) }
             return
         }
+        prefs.awaitingInstallPermission = false
         val uri = FileProvider.getUriForFile(
             appContext, "${appContext.packageName}.myupdate", file,
         )
@@ -329,15 +431,17 @@ internal class MyUpdateController private constructor(context: Context) {
         runCatching { appContext.startActivity(intent) }
             .onSuccess {
                 _dialogVisible.value = false
-                _state.value = MyUpdateState.Idle
             }
             .onFailure {
-                _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+                Log.w(TAG, "Unable to launch package installer", it)
+                _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.INSTALL)
             }
     }
 
     fun refreshCanInstall() {
-        _canInstall.value = canRequestInstalls()
+        val allowed = canRequestInstalls()
+        _canInstall.value = allowed
+        if (allowed) prefs.awaitingInstallPermission = false
     }
 
     private fun canRequestInstalls(): Boolean =
@@ -346,33 +450,41 @@ internal class MyUpdateController private constructor(context: Context) {
 
     /** Opens the release page in the reader's browser, for the manual route. */
     fun openReleasePage() {
-        val url = latestRelease?.pageUrl?.takeIf { it.isNotBlank() } ?: return
+        val url = latestRelease?.pageUrl?.takeIf { it.startsWith("https://", ignoreCase = true) } ?: return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { appContext.startActivity(intent) }
+            .onFailure { Log.w(TAG, "No browser available for release page", it) }
     }
 
     /**
      * Closes the dialog. Waving away a found update remembers its tag, so
      * the silent daily check does not reopen the dialog for the same
      * release; the Settings row can still check by hand any time. A
-     * running download is not stopped by closing — its dialog reopens when
-     * the file is ready.
+     * running download or verified ready APK stays intact in the background.
      */
     fun dismiss() {
         _dialogVisible.value = false
-        val state = _state.value
-        if (state is MyUpdateState.Available) {
-            prefs.dismissedTag = state.release.tag
-        }
-        if (state !is MyUpdateState.Downloading) {
-            _state.value = MyUpdateState.Idle
+        when (val state = _state.value) {
+            is MyUpdateState.Checking -> {
+                checkJob?.cancel()
+                checkJob = null
+                _state.value = MyUpdateState.Idle
+            }
+            is MyUpdateState.Available -> {
+                prefs.dismissedTag = state.release.tag
+            }
+            is MyUpdateState.Downloading,
+            is MyUpdateState.ReadyToInstall,
+            -> Unit
+            else -> _state.value = MyUpdateState.Idle
         }
     }
 
     private class VerifyMismatch : IOException("Checksum mismatch")
 
     companion object {
+        private const val TAG = "MyUpdate"
         private const val BASE_APPLICATION_ID = "com.chmouel.liseur"
         private const val LATEST_RELEASE_URL =
             "https://api.github.com/repos/thanhson251189/my-liseur/releases/latest"

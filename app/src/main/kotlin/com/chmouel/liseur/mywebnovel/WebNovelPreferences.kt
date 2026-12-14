@@ -113,14 +113,31 @@ class WebNovelPreferences internal constructor(context: Context) {
         }
     }
 
-    fun effectiveBaseUrl(source: WebNovelSource): String {
-        val resolution = resolveEffectiveBaseUrl(source.defaultBaseUrl, sourceConfigsState.value[source.id])
-        if (resolution.overriddenByAppUpdate) {
-            updateSourceConfig(source.id) { existing ->
-                existing?.copy(customBaseUrl = null, defaultUrlWhenEdited = null)
+    fun effectiveBaseUrl(source: WebNovelSource): String =
+        resolveEffectiveBaseUrl(source.defaultBaseUrl, sourceConfigsState.value[source.id]).effectiveUrl
+
+    @Synchronized
+    fun migrateOutdatedCustomUrls(sources: List<WebNovelSource>) {
+        val current = sourceConfigsState.value
+        if (current.isEmpty()) return
+        val next = current.toMutableMap()
+        var changed = false
+        for (src in sources) {
+            val cfg = next[src.id] ?: continue
+            if (resolveEffectiveBaseUrl(src.defaultBaseUrl, cfg).overriddenByAppUpdate) {
+                val cleared = cfg.copy(customBaseUrl = null, defaultUrlWhenEdited = null)
+                if (cleared.enabled) {
+                    next.remove(src.id)
+                } else {
+                    next[src.id] = cleared
+                }
+                changed = true
             }
         }
-        return resolution.effectiveUrl
+        if (changed) {
+            prefs.edit().putString(KEY_SOURCE_CONFIGS, encodeSourceConfigs(next)).apply()
+            sourceConfigsState.value = next
+        }
     }
 
     fun isCustomBaseUrl(source: WebNovelSource): Boolean =
@@ -147,6 +164,7 @@ class WebNovelPreferences internal constructor(context: Context) {
         }
     }
 
+    @Synchronized
     fun resetAllSources() {
         prefs.edit().remove(KEY_SOURCE_CONFIGS).apply()
         sourceConfigsState.value = emptyMap()

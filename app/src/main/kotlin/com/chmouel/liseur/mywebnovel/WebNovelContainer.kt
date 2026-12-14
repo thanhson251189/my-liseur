@@ -1,13 +1,15 @@
 package com.chmouel.liseur.mywebnovel
 
+import com.chmouel.liseur.R
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -36,13 +38,27 @@ class WebNovelContainer internal constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlight = ConcurrentHashMap<Int, Deferred<String?>>()
-    private val renderedCache = ConcurrentHashMap<Int, ByteArray>()
+    private val renderCacheLock = Any()
+    private val renderedCache = object : LinkedHashMap<Int, ByteArray>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?): Boolean =
+            size > MAX_RENDERED_CACHE
+    }
 
     @Volatile
     private var networkAllowed = false
 
     @Volatile
     private var prefetchJob: Job? = null
+
+    @Volatile
+    private var lastPrefetchIndex = -1
+
+    private fun getCachedBytes(chapterIndex: Int): ByteArray? =
+        synchronized(renderCacheLock) { renderedCache[chapterIndex] }
+
+    private fun putCachedBytes(chapterIndex: Int, bytes: ByteArray) {
+        synchronized(renderCacheLock) { renderedCache[chapterIndex] = bytes }
+    }
 
     fun enableNetwork() {
         networkAllowed = true
@@ -57,7 +73,14 @@ class WebNovelContainer internal constructor(
         return ChapterResource(base, chapterIndex)
     }
 
+    suspend fun isChapterCached(url: Url): Boolean {
+        val chapterIndex = WebNovelEpubBuilder.parseChapterIndex(url.toString()) ?: return true
+        if (getCachedBytes(chapterIndex) != null) return true
+        return webNovel.dao.getChapter(bookKey, chapterIndex)?.contentText != null
+    }
+
     override fun close() {
+        lastPrefetchIndex = -1
         prefetchJob?.cancel()
         scope.cancel()
         delegate.close()
@@ -67,44 +90,59 @@ class WebNovelContainer internal constructor(
         if (!networkAllowed) return
         val prefetchCount = webNovel.prefs.onlinePrefetchCount.value
         if (prefetchCount <= 0) return
+        if (currentIndex == lastPrefetchIndex && prefetchJob?.isActive == true) return
 
+        lastPrefetchIndex = currentIndex
         prefetchJob?.cancel()
-        prefetchJob = scope.launch {
-            val book = webNovel.dao.getBook(bookKey) ?: return@launch
-            val maxIndex = (book.totalChapters - 1).coerceAtLeast(0)
-            val endIndex = (currentIndex + prefetchCount).coerceAtMost(maxIndex)
-            for (target in (currentIndex + 1)..endIndex) {
-                val existing = webNovel.dao.getChapter(bookKey, target) ?: continue
-                if (existing.contentText != null) continue
-                val delaySeconds = webNovel.prefs.onlineDelaySeconds.value
-                if (delaySeconds > 0) {
-                    delay(delaySeconds * 1000L)
+        val job = scope.launch {
+            try {
+                val book = webNovel.dao.getBook(bookKey) ?: return@launch
+                val maxIndex = (book.totalChapters - 1).coerceAtLeast(0)
+                val endIndex = (currentIndex + prefetchCount).coerceAtMost(maxIndex)
+                for (target in (currentIndex + 1)..endIndex) {
+                    val existing = webNovel.dao.getChapter(bookKey, target) ?: continue
+                    if (existing.contentText != null) continue
+                    val delaySeconds = webNovel.prefs.onlineDelaySeconds.value
+                    if (delaySeconds > 0) {
+                        delay(delaySeconds * 1000L)
+                    }
+                    fetchAndCacheChapter(target)
                 }
-                fetchAndCacheChapter(target)
+            } finally {
+                if (lastPrefetchIndex == currentIndex) {
+                    lastPrefetchIndex = -1
+                }
             }
         }
+        prefetchJob = job
     }
 
     private suspend fun fetchAndCacheChapter(chapterIndex: Int): String? {
         val existing = webNovel.dao.getChapter(bookKey, chapterIndex)
         if (existing?.contentText != null) return existing.contentText
 
-        val created = CompletableDeferred<String?>()
-        val winner = inFlight.putIfAbsent(chapterIndex, created)
-        if (winner != null) return winner.await()
+        val existingFlight = inFlight[chapterIndex]
+        if (existingFlight != null) return existingFlight.await()
 
-        return try {
-            val content = webNovel.fetchAndCacheChapter(bookKey, chapterIndex)
-            created.complete(content)
-            content
-        } catch (e: CancellationException) {
-            created.cancel(e)
-            throw e
-        } catch (_: Exception) {
-            created.complete(null)
-            null
-        } finally {
-            inFlight.remove(chapterIndex, created)
+        lateinit var deferred: Deferred<String?>
+        deferred = scope.async(start = CoroutineStart.LAZY) {
+            try {
+                webNovel.fetchAndCacheChapter(bookKey, chapterIndex)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } finally {
+                inFlight.remove(chapterIndex, deferred)
+            }
+        }
+        val winner = inFlight.putIfAbsent(chapterIndex, deferred)
+        return if (winner != null) {
+            deferred.cancel()
+            winner.await()
+        } else {
+            deferred.start()
+            deferred.await()
         }
     }
 
@@ -118,7 +156,7 @@ class WebNovelContainer internal constructor(
         override suspend fun properties(): Try<Resource.Properties, ReadError> = base.properties()
 
         override suspend fun length(): Try<Long, ReadError> {
-            renderedCache[chapterIndex]?.let { return Try.success(it.size.toLong()) }
+            getCachedBytes(chapterIndex)?.let { return Try.success(it.size.toLong()) }
             val chapter = webNovel.dao.getChapter(bookKey, chapterIndex)
             if (chapter?.contentText != null) {
                 val bytes = renderCachedBytes(chapter.title, chapter.contentText)
@@ -128,7 +166,7 @@ class WebNovelContainer internal constructor(
         }
 
         override suspend fun read(range: LongRange?): Try<ByteArray, ReadError> {
-            renderedCache[chapterIndex]?.let { cached ->
+            getCachedBytes(chapterIndex)?.let { cached ->
                 if (networkAllowed) schedulePrefetch(chapterIndex)
                 return Try.success(slice(cached, range))
             }
@@ -145,16 +183,23 @@ class WebNovelContainer internal constructor(
             }
 
             // Reader actively navigated to this uncached chapter: prioritize it over prefetch.
+            lastPrefetchIndex = -1
             prefetchJob?.cancel()
             val fetched = fetchAndCacheChapter(chapterIndex)
             if (fetched != null) {
-                val title = chapter?.title ?: "Chapter ${chapterIndex + 1}"
+                val title = chapter?.title ?: webNovel.appContext.getString(
+                    R.string.webnovel_chapter_fallback,
+                    chapterIndex + 1,
+                )
                 val bytes = renderCachedBytes(title, fetched)
                 schedulePrefetch(chapterIndex)
                 return Try.success(slice(bytes, range))
             }
 
-            val title = chapter?.title ?: "Chapter ${chapterIndex + 1}"
+            val title = chapter?.title ?: webNovel.appContext.getString(
+                R.string.webnovel_chapter_fallback,
+                chapterIndex + 1,
+            )
             val errHtml = WebNovelEpubBuilder.renderErrorXhtml(
                 title = title,
                 language = webNovel.languageTagForBook(bookKey),
@@ -174,7 +219,7 @@ class WebNovelContainer internal constructor(
                 language = lang,
                 placeholderText = webNovel.placeholderChapterText,
             ).toByteArray(Charsets.UTF_8)
-            renderedCache[chapterIndex] = bytes
+            putCachedBytes(chapterIndex, bytes)
             return bytes
         }
 
@@ -188,5 +233,6 @@ class WebNovelContainer internal constructor(
 
     private companion object {
         const val ESTIMATED_CHAPTER_BYTES = 6144L
+        const val MAX_RENDERED_CACHE = 20
     }
 }

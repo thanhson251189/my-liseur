@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import com.chmouel.liseur.container
 import com.chmouel.liseur.data.settings.ServerSettings
@@ -23,15 +24,19 @@ import com.chmouel.liseur.translate.TranslationService
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 internal val DISPLAY_TARGET_LANGUAGES = listOf(
@@ -178,6 +183,8 @@ class WebNovelDisplayTranslator internal constructor(
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val concurrencyGate = Semaphore(permits = 2)
     private val _cacheEpoch = MutableStateFlow(0)
+    private val dbInsertCounter = AtomicInteger(0)
+    private val moxhiPrefs: MoxhiPreferences by lazy { MoxhiPreferences(webNovel.appContext) }
     val cacheEpoch: StateFlow<Int> get() = _cacheEpoch.asStateFlow()
 
     private val t2sConverter: MoxhiTextConverter? by lazy {
@@ -286,7 +293,12 @@ class WebNovelDisplayTranslator internal constructor(
             }
         } ?: return null
 
-        val engineIdentity = "${service.id}:${service.model(appSettings).orEmpty()}"
+        val moxhiSuffix = if (service.id == MoxhiTranslationService.ID) {
+            ":ctx=${moxhiPrefs.contextWindow.value}:terms=${moxhiPrefs.termsRevision.value}"
+        } else {
+            ""
+        }
+        val engineIdentity = "${service.id}:${service.model(appSettings).orEmpty()}$moxhiSuffix"
         val cacheKey = translationCacheKey(engineIdentity, sourceLang.bcp47, targetTag, text)
 
         resolvedCache[cacheKey]?.let { hit ->
@@ -294,72 +306,100 @@ class WebNovelDisplayTranslator internal constructor(
             return hit
         }
 
-        val dbHit = webNovel.dao.getTranslation(cacheKey)
+        val dbHit = withContext(Dispatchers.IO) { webNovel.dao.getTranslation(cacheKey) }
         if (!dbHit.isNullOrBlank()) {
             putMemory(cacheKey, dbHit, sessionKey, engineIdentity)
             return dbHit
         }
 
-        val created = CompletableDeferred<String?>()
-        val winner = inFlight.putIfAbsent(cacheKey, created)
-        if (winner != null) return winner.await()
+        val existingFlight = inFlight[cacheKey]
+        if (existingFlight != null) {
+            val res = existingFlight.await()
+            if (res != null && sessionKey != null) {
+                sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
+            }
+            return res
+        }
 
-        return try {
-            val result = concurrencyGate.withPermit {
-                // Re-check DB in case an identical concurrent request just wrote it.
-                resolvedCache[cacheKey]?.let { return@withPermit it }
-                webNovel.dao.getTranslation(cacheKey)?.takeIf { it.isNotBlank() }?.let { return@withPermit it }
+        lateinit var deferred: Deferred<String?>
+        deferred = webNovel.scope.async(start = CoroutineStart.LAZY) {
+            try {
+                val result = concurrencyGate.withPermit {
+                    // Re-check DB in case an identical concurrent request just wrote it.
+                    resolvedCache[cacheKey]?.let { return@withPermit it }
+                    withContext(Dispatchers.IO) {
+                        webNovel.dao.getTranslation(cacheKey)?.takeIf { it.isNotBlank() }
+                    }?.let { return@withPermit it }
 
-                withTimeout(TRANSLATE_TIMEOUT_MS) {
-                    if (multiline) {
-                        val parts = splitDescriptionForTranslation(text)
-                        if (parts.isEmpty()) {
-                            null
-                        } else {
-                            val translatedParts = parts.map { part ->
-                                val prepared = prepareInput(part, sourceLang, service)
-                                val raw = feature.translate(
-                                    service = service,
-                                    passage = prepared,
-                                    source = sourceLang.bcp47,
-                                    target = targetTag,
-                                )
-                                cleanOutput(prepared, raw)
+                    withTimeout(TRANSLATE_TIMEOUT_MS) {
+                        if (multiline) {
+                            val parts = splitDescriptionForTranslation(text)
+                            if (parts.isEmpty()) {
+                                null
+                            } else {
+                                val translatedParts = parts.map { part ->
+                                    val prepared = withContext(Dispatchers.IO) {
+                                        prepareInput(part, sourceLang, service)
+                                    }
+                                    val raw = feature.translate(
+                                        service = service,
+                                        passage = prepared,
+                                        source = sourceLang.bcp47,
+                                        target = targetTag,
+                                    )
+                                    cleanOutput(prepared, raw)
+                                }
+                                translatedParts.filter { it.isNotEmpty() }.joinToString("\n").ifBlank { null }
                             }
-                            translatedParts.filter { it.isNotEmpty() }.joinToString("\n").ifBlank { null }
+                        } else {
+                            val prepared = withContext(Dispatchers.IO) {
+                                prepareInput(text.trim(), sourceLang, service)
+                            }
+                            val raw = feature.translate(
+                                service = service,
+                                passage = prepared,
+                                source = sourceLang.bcp47,
+                                target = targetTag,
+                            )
+                            cleanOutput(prepared, raw).ifBlank { null }
                         }
-                    } else {
-                        val prepared = prepareInput(text.trim(), sourceLang, service)
-                        val raw = feature.translate(
-                            service = service,
-                            passage = prepared,
-                            source = sourceLang.bcp47,
-                            target = targetTag,
-                        )
-                        cleanOutput(prepared, raw).ifBlank { null }
                     }
                 }
+                if (result != null) {
+                    withContext(Dispatchers.IO) {
+                        webNovel.dao.upsertTranslation(
+                            WebTranslationEntity(
+                                cacheKey = cacheKey,
+                                translatedText = result,
+                                updatedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                        if (dbInsertCounter.incrementAndGet() % DB_PRUNE_INTERVAL == 0) {
+                            webNovel.dao.pruneTranslations(MAX_DB_TRANSLATIONS)
+                        }
+                    }
+                    putMemory(cacheKey, result, sessionKey, engineIdentity)
+                }
+                result
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } finally {
+                inFlight.remove(cacheKey, deferred)
             }
-            if (result != null) {
-                webNovel.dao.upsertTranslation(
-                    WebTranslationEntity(
-                        cacheKey = cacheKey,
-                        translatedText = result,
-                        updatedAt = System.currentTimeMillis(),
-                    ),
-                )
-                putMemory(cacheKey, result, sessionKey, engineIdentity)
+        }
+        val winner = inFlight.putIfAbsent(cacheKey, deferred)
+        return if (winner != null) {
+            deferred.cancel()
+            val res = winner.await()
+            if (res != null && sessionKey != null) {
+                sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
             }
-            created.complete(result)
-            result
-        } catch (e: CancellationException) {
-            created.cancel(e)
-            throw e
-        } catch (_: Exception) {
-            created.complete(null)
-            null
-        } finally {
-            inFlight.remove(cacheKey, created)
+            res
+        } else {
+            deferred.start()
+            deferred.await()
         }
     }
 
@@ -431,11 +471,87 @@ class WebNovelDisplayTranslator internal constructor(
         private const val TRAD_SIMP_ASSET = "mymoxhimt/trad_simp.txt"
         private const val TRANSLATE_TIMEOUT_MS = 12_000L
         private const val MAX_MEM_ENTRIES = 2_000
+        private const val MAX_DB_TRANSLATIONS = 5_000
+        private const val DB_PRUNE_INTERVAL = 100
         private val QUOTE_PAIRS = listOf(
             '"' to '"',
             '“' to '”',
             '《' to '》',
             '「' to '」',
+        )
+    }
+}
+
+internal data class DisplayTranslateSnapshot(
+    val targetPref: String,
+    val zhProvider: String,
+    val otherProvider: String,
+    val appProvider: String?,
+    val appTarget: String?,
+    val appSettingsLoaded: Boolean,
+    val moxhiModel: String,
+    val moxhiContext: Boolean,
+    val moxhiTermsRevision: Int,
+    val cacheEpoch: Int,
+    val textFixRevision: Int,
+) {
+    fun sessionKey(text: String, sourceLang: SourceLanguage, multiline: Boolean): String =
+        displaySessionKey(
+            sourceLang = sourceLang,
+            targetPref = targetPref,
+            zhProvider = zhProvider,
+            otherProvider = otherProvider,
+            appProvider = appProvider,
+            appTarget = appTarget,
+            moxhiModel = moxhiModel,
+            moxhiContext = moxhiContext,
+            moxhiTermsRevision = moxhiTermsRevision,
+            cacheEpoch = cacheEpoch,
+            multiline = multiline,
+            text = text,
+        )
+}
+
+internal val LocalDisplayTranslateSnapshot = staticCompositionLocalOf<DisplayTranslateSnapshot?> { null }
+
+@Composable
+internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTranslateSnapshot {
+    val context = LocalContext.current
+    val targetPref by webNovel.prefs.displayTargetLang.collectAsState()
+    val zhProvider by webNovel.prefs.zhDisplayProvider.collectAsState()
+    val otherProvider by webNovel.prefs.otherDisplayProvider.collectAsState()
+    val appSettings by context.container.appSettings.settings.collectAsState(initial = null)
+    val moxhiPrefs = remember(context) { MoxhiPreferences(context.applicationContext) }
+    val moxhiModel by moxhiPrefs.modelChoice.collectAsState()
+    val moxhiContext by moxhiPrefs.contextWindow.collectAsState()
+    val moxhiTermsRevision by moxhiPrefs.termsRevision.collectAsState()
+    val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
+    val textFixStore = remember(context) { TextFix.get(context.applicationContext) }
+    val textFixRevision by textFixStore.revision.collectAsState()
+
+    return remember(
+        targetPref,
+        zhProvider,
+        otherProvider,
+        appSettings,
+        moxhiModel,
+        moxhiContext,
+        moxhiTermsRevision,
+        cacheEpoch,
+        textFixRevision,
+    ) {
+        DisplayTranslateSnapshot(
+            targetPref = targetPref,
+            zhProvider = zhProvider,
+            otherProvider = otherProvider,
+            appProvider = appSettings?.translationProvider,
+            appTarget = appSettings?.translationTarget,
+            appSettingsLoaded = appSettings != null,
+            moxhiModel = moxhiModel.name,
+            moxhiContext = moxhiContext,
+            moxhiTermsRevision = moxhiTermsRevision,
+            cacheEpoch = cacheEpoch,
+            textFixRevision = textFixRevision,
         )
     }
 }
@@ -450,50 +566,18 @@ internal fun rememberTranslatedText(
 ): String? {
     if (!enabled || text.isBlank()) return null
     val context = LocalContext.current
-    val targetPref by webNovel.prefs.displayTargetLang.collectAsState()
-    val zhProvider by webNovel.prefs.zhDisplayProvider.collectAsState()
-    val otherProvider by webNovel.prefs.otherDisplayProvider.collectAsState()
-    val appSettings by context.container.appSettings.settings.collectAsState(initial = null)
-    val moxhiPrefs = remember(context) { MoxhiPreferences(context.applicationContext) }
-    val moxhiModel by moxhiPrefs.modelChoice.collectAsState()
-    val moxhiContext by moxhiPrefs.contextWindow.collectAsState()
-    val moxhiTermsRevision by moxhiPrefs.termsRevision.collectAsState()
-    val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
+    val snapshot = LocalDisplayTranslateSnapshot.current ?: rememberDisplayTranslateSnapshot(webNovel)
+    val textFixStore = remember(context) { TextFix.get(context.applicationContext) }
 
-    val sessionKey = remember(
-        text,
-        sourceLang,
-        targetPref,
-        zhProvider,
-        otherProvider,
-        appSettings?.translationProvider,
-        appSettings?.translationTarget,
-        moxhiModel,
-        moxhiContext,
-        moxhiTermsRevision,
-        cacheEpoch,
-        multiline,
-    ) {
-        displaySessionKey(
-            sourceLang = sourceLang,
-            targetPref = targetPref,
-            zhProvider = zhProvider,
-            otherProvider = otherProvider,
-            appProvider = appSettings?.translationProvider,
-            appTarget = appSettings?.translationTarget,
-            moxhiModel = moxhiModel.name,
-            moxhiContext = moxhiContext,
-            moxhiTermsRevision = moxhiTermsRevision,
-            cacheEpoch = cacheEpoch,
-            multiline = multiline,
-            text = text,
-        )
+    val sessionKey = remember(text, sourceLang, multiline, snapshot) {
+        snapshot.sessionKey(text, sourceLang, multiline)
     }
     var translated by remember(sessionKey) {
         mutableStateOf(webNovel.displayTranslator.peekSession(sessionKey))
     }
 
-    LaunchedEffect(sessionKey) {
+    LaunchedEffect(sessionKey, snapshot.appSettingsLoaded) {
+        if (!snapshot.appSettingsLoaded) return@LaunchedEffect
         translated = webNovel.displayTranslator.translate(
             context = context,
             text = text,
@@ -503,9 +587,7 @@ internal fun rememberTranslatedText(
         )
     }
 
-    val textFixStore = remember(context) { TextFix.get(context.applicationContext) }
-    val textFixRevision by textFixStore.revision.collectAsState()
-    return remember(translated, textFixRevision) {
+    return remember(translated, snapshot.textFixRevision) {
         translated?.let { textFixStore.correctTranslation(it, null) }
     }
 }

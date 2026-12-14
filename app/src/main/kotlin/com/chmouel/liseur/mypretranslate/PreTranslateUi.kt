@@ -72,7 +72,10 @@ internal fun PreTranslateSettingsGroup() {
                         index = index,
                         count = modes.size,
                         selected = mode == option,
-                        onClick = { controller.prefs.setMode(option) },
+                        onClick = {
+                            controller.prefs.setMode(option)
+                            controller.onModeChanged(option)
+                        },
                         label = {
                             Text(
                                 text = stringResource(labelRes),
@@ -115,7 +118,10 @@ internal fun PreTranslateSettingsGroup() {
                 }
                 IconButton(
                     enabled = aheadChapters > PreTranslatePreferences.MIN_AHEAD_CHAPTERS,
-                    onClick = { controller.prefs.setAheadChapters(aheadChapters - 1) },
+                    onClick = {
+                        controller.prefs.setAheadChapters(aheadChapters - 1)
+                        controller.onAheadChaptersChanged()
+                    },
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Remove,
@@ -129,7 +135,10 @@ internal fun PreTranslateSettingsGroup() {
                 )
                 IconButton(
                     enabled = aheadChapters < PreTranslatePreferences.MAX_AHEAD_CHAPTERS,
-                    onClick = { controller.prefs.setAheadChapters(aheadChapters + 1) },
+                    onClick = {
+                        controller.prefs.setAheadChapters(aheadChapters + 1)
+                        controller.onAheadChaptersChanged()
+                    },
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
@@ -145,7 +154,10 @@ internal fun PreTranslateSettingsGroup() {
                 title = stringResource(R.string.pretranslate_on_device_only),
                 subtitle = stringResource(R.string.pretranslate_on_device_only_detail),
                 checked = onDeviceOnly,
-                onCheckedChange = controller.prefs::setOnDeviceOnly,
+                onCheckedChange = {
+                    controller.prefs.setOnDeviceOnly(it)
+                    controller.onOnDeviceOnlyChanged(it)
+                },
             )
         }
 
@@ -155,7 +167,7 @@ internal fun PreTranslateSettingsGroup() {
                 state = runState,
                 onPause = controller::pause,
                 onResume = controller::resume,
-                onStop = controller::stop,
+                onStop = { controller.stop(suppressCurrentBook = false) },
             )
         }
     }
@@ -242,7 +254,14 @@ private fun PreTranslateStatusCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = onStop) { Text(stringResource(R.string.pretranslate_stop)) }
+                if (state.skippedChapters > 0) {
+                    Text(
+                        text = stringResource(R.string.pretranslate_skipped_chapters, state.skippedChapters),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onStop) { Text(stringResource(R.string.close)) }
             }
             PreTranslateState.Idle -> Unit
         }
@@ -286,17 +305,27 @@ internal fun PreTranslateReaderStrip(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
             ) {
                 val label = when (active) {
-                    is PreTranslateState.Running -> stringResource(
-                        R.string.pretranslate_reader_running,
-                        active.completedChapters,
-                        active.totalChapters,
-                        active.translatedSentences,
-                    )
-                    is PreTranslateState.Paused -> stringResource(
-                        R.string.pretranslate_reader_paused,
-                        active.completedChapters,
-                        active.totalChapters,
-                    )
+                    is PreTranslateState.Running -> if (active.totalChapters > 0) {
+                        stringResource(
+                            R.string.pretranslate_reader_running,
+                            active.completedChapters,
+                            active.totalChapters,
+                            active.translatedSentences,
+                        )
+                    } else {
+                        stringResource(R.string.translation_loading)
+                    }
+                    is PreTranslateState.Paused -> {
+                        val base = stringResource(
+                            R.string.pretranslate_reader_paused,
+                            active.completedChapters,
+                            active.totalChapters,
+                        )
+                        val err = (active.reason as? PreTranslatePauseReason.Error)?.let {
+                            stringResource(pauseErrorRes(it.kind))
+                        }
+                        if (err != null) "$base · $err" else base
+                    }
                     else -> ""
                 }
                 Text(

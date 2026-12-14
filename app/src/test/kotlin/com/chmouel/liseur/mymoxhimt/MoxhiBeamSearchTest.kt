@@ -53,4 +53,12 @@ class MoxhiBeamSearchTest {
         assertEquals(short, MoxhiBeamSearch.best(listOf(long, short)))
         assertEquals(null, MoxhiBeamSearch.best(emptyList()))
     }
+
+    @Test
+    fun `finished hypotheses beat unfinished live beams even with lower normalized score`() {
+        val finished = listOf(MoxhiBeam(listOf(1, 2), score = -3f))
+        val live = listOf(MoxhiBeam(listOf(1), score = -0.1f))
+        val chosen = MoxhiBeamSearch.best(finished.ifEmpty { live })
+        assertEquals(finished.first(), chosen)
+    }
 }

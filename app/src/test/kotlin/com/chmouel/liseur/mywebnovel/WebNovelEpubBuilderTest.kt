@@ -4,7 +4,9 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +35,7 @@ class WebNovelEpubBuilderTest {
             WebChapterEntity(bookKey, 0, "/14/1.html", "Ch 1", "Line 1 & <tag>"),
             WebChapterEntity(bookKey, 1, "/14/2.html", "Ch 2", null),
         )
+        val jpegBytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 1, 2, 3)
 
         WebNovelEpubBuilder.buildEpub(
             outputFile = output,
@@ -40,7 +43,7 @@ class WebNovelEpubBuilderTest {
             chapters = initialChapters,
             language = "zh-Hans",
             placeholderText = "Not downloaded yet",
-            coverBytes = byteArrayOf(1, 2, 3),
+            coverBytes = jpegBytes,
         )
 
         assertTrue(output.isFile)
@@ -84,5 +87,52 @@ class WebNovelEpubBuilderTest {
         assertTrue(locator.contains("OEBPS/ch_00002.xhtml"))
         assertEquals(1, WebNovelEpubBuilder.parseChapterIndex("OEBPS/ch_00002.xhtml"))
         assertEquals(1, WebNovelEpubBuilder.parseChapterIndex("/OEBPS/ch_00002.xhtml#sec"))
+    }
+
+    @Test
+    fun `buildEpub detects PNG cover media type and skips invalid HTML cover bytes`() {
+        val pngOutput = File(tempFolder.root, "png.epub")
+        val bookKey = bookKeyOf("sudugu520", "/99/")
+        val book = WebBookEntity(
+            bookKey = bookKey,
+            sourceId = "sudugu520",
+            bookPath = "/99/",
+            fileSlug = fileSlugOf(bookKey),
+            title = "PNG Book",
+            author = "Author",
+            totalChapters = 1,
+        )
+        val chapters = listOf(WebChapterEntity(bookKey, 0, "/99/1.html", "Ch 1", "Body"))
+        val pngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00)
+
+        WebNovelEpubBuilder.buildEpub(
+            outputFile = pngOutput,
+            book = book,
+            chapters = chapters,
+            language = "zh-Hans",
+            placeholderText = "Placeholder",
+            coverBytes = pngBytes,
+        )
+        ZipFile(pngOutput).use { zip ->
+            val opf = zip.getInputStream(zip.getEntry("OEBPS/content.opf")).bufferedReader().readText()
+            assertTrue(opf.contains("href=\"cover.png\" media-type=\"image/png\""))
+            assertNotNull(zip.getEntry("OEBPS/cover.png"))
+            assertNull(zip.getEntry("OEBPS/cover.jpg"))
+        }
+
+        val badCoverOutput = File(tempFolder.root, "bad.epub")
+        WebNovelEpubBuilder.buildEpub(
+            outputFile = badCoverOutput,
+            book = book,
+            chapters = chapters,
+            language = "zh-Hans",
+            placeholderText = "Placeholder",
+            coverBytes = "<html>403 Forbidden</html>".toByteArray(),
+        )
+        ZipFile(badCoverOutput).use { zip ->
+            val opf = zip.getInputStream(zip.getEntry("OEBPS/content.opf")).bufferedReader().readText()
+            assertFalse(opf.contains("cover-image"))
+            assertNull(zip.getEntry("OEBPS/cover.jpg"))
+        }
     }
 }

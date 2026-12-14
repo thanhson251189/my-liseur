@@ -94,4 +94,11 @@ class MyForkVersionTest {
         val offered = MyForkVersion.parseTag("v0.37.0-fork.2")!!
         assertEquals(0, offered.compareTo(running))
     }
+
+    @Test
+    fun `integer overflow in tag or versionName returns null instead of throwing`() {
+        assertNull(MyForkVersion.parseTag("v99999999999999.0.0-fork.1"))
+        assertNull(MyForkVersion.parseTag("v0.37.0-fork.99999999999999"))
+        assertNull(MyForkVersion.installed("99999999999999.0.0", forkBuild = 1))
+    }
 }

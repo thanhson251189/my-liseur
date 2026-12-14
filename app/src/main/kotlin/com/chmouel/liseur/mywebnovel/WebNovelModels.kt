@@ -168,23 +168,25 @@ internal fun resolveUrl(baseUrl: String, pathOrUrl: String): String {
     return "$cleanBase/$clean"
 }
 
-/** Strips origin when [urlOrPath] shares host with [baseUrl] (or returns path starting with '/'). */
+/** Strips origin when [urlOrPath] shares host with [baseUrl]; keeps cross-host URLs (e.g. CDN covers) intact. */
 internal fun toRelativePath(urlOrPath: String, baseUrl: String): String {
     val trimmed = urlOrPath.trim()
     if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
         return if (trimmed.startsWith("/")) trimmed else "/$trimmed"
     }
     val uri = runCatching { URI(trimmed) }.getOrNull() ?: return trimmed
-    val baseUri = runCatching { URI(baseUrl) }.getOrNull()
-    val sameHost = baseUri != null && uri.host.equals(baseUri.host, ignoreCase = true)
+    val baseUri = runCatching { URI(baseUrl) }.getOrNull() ?: return trimmed
+    val sameHost = uri.host.equals(baseUri.host, ignoreCase = true) ||
+        extractHost(trimmed) == extractHost(baseUrl)
     if (!sameHost) {
-        // Store path + query when a source redirects across subdomains/mirrors.
-        val q = uri.rawQuery?.let { "?$it" }.orEmpty()
-        return (uri.rawPath?.ifEmpty { "/" } ?: "/") + q
+        return trimmed
     }
     val q = uri.rawQuery?.let { "?$it" }.orEmpty()
     return (uri.rawPath?.ifEmpty { "/" } ?: "/") + q
 }
+
+internal fun extractNormalizedPath(url: String): String? =
+    runCatching { URI(url.trim()).rawPath?.substringBefore('#')?.substringBefore('?') }.getOrNull()
 
 internal fun extractHost(url: String): String? =
     runCatching { URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()

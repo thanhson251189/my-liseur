@@ -163,6 +163,17 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.38.0-fork.2** (14/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.2`, `versionCode 124`,
+  `FORK_BUILD 2`, release kèm `app-play-release.apk` (221.0 MB) + `app-foss-release.apk` (159.8 MB).
+  Nội dung: rà soát và gia cố toàn diện 6 module fork (`myupdate`, `mytts`, `mytextfix`, `mymoxhimt`,
+  `mypretranslate`, `mywebnovel`) cùng `values-vi`: xác thực SHA-256/HTTPS và giữ APK qua bước xin quyền
+  cài ở `myupdate`; chặn giá trị bất thường và tinh chỉnh bước tốc độ/TalkBack ở `mytts`; sửa mapping
+  khoảng trắng/zero-width/entity, bảo toàn `WebNovelContainer` và lọc TOC cùng cấp ở `mytextfix`; sửa beam
+  search, hủy ONNX theo coroutine, FGS `ACTION_CANCEL` crash trên Android 12+ và quản lý mô hình/so sánh
+  ở `mymoxhimt`; đồng bộ `sessionFallbackCaches`, khóa trạng thái, bỏ qua chương web chưa tải và phục hồi
+  tiến độ chuẩn ở `mypretranslate`; khóa `Mutex` build EPUB, kiểm tra magic bytes ảnh bìa, giữ trạng thái
+  tìm/duyệt và tối ưu `DisplayTranslateSnapshot` ở `mywebnovel`.
 - **v0.38.0-fork.1** (14/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.1`, `versionCode 123`,
   `FORK_BUILD 1`, release kèm `app-play-release.apk` (220.9 MB) + `app-foss-release.apk` (159.7 MB).
