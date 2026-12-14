@@ -50,6 +50,7 @@ internal class MoxhiTranslationService(
     override val icon = Icons.Outlined.Translate
     override val detectsLanguage = false
 
+    private val appContext = context.applicationContext
     private val stores = MoxhiModelSet.entries.associateWith {
         MoxhiModelStore(context, it)
     }
@@ -57,6 +58,11 @@ internal class MoxhiTranslationService(
     /** Bumped whenever a download/delete may have changed what is on disk. */
     private val diskTick = MutableStateFlow(0)
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _downloadState = MutableStateFlow<MoxhiDownloadState>(MoxhiDownloadState.Idle)
+    val downloadState: StateFlow<MoxhiDownloadState> get() = _downloadState.asStateFlow()
+    private var downloadJob: Job? = null
+    @Volatile private var downloadCancelledByUser = false
 
     private val _benchmarkState = MutableStateFlow<MoxhiBenchmarkState>(MoxhiBenchmarkState.Idle)
     val benchmarkState: StateFlow<MoxhiBenchmarkState> get() = _benchmarkState.asStateFlow()
@@ -287,10 +293,46 @@ internal class MoxhiTranslationService(
 
     override suspend fun hasDownloads(): Boolean = true
 
-    /** Downloads whatever the chosen set's repo has that this phone lacks, then refreshes [configured]. */
-    suspend fun downloadModel(onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit) {
-        stores.getValue(selected.value).downloadMissing { _, downloaded, total -> onProgress(downloaded, total) }
-        refresh()
+    /**
+     * Starts downloading [set] on [serviceScope] backed by [MoxhiDownloadService]
+     * so switching apps or closing the settings dialog never cancels the run.
+     */
+    fun startDownload(set: MoxhiModelSet = selected.value) {
+        if (downloadJob?.isActive == true) return
+        val store = stores.getValue(set)
+        val initialTotal = MoxhiModelFiles.filesFor(set).filter(store::needsDownload).sumOf { it.size }
+        downloadCancelledByUser = false
+        _downloadState.value = MoxhiDownloadState.Running(set, 0L, initialTotal)
+        MoxhiDownloadService.start(appContext)
+        downloadJob = serviceScope.launch {
+            try {
+                store.downloadMissing { _, downloaded, total ->
+                    _downloadState.value = MoxhiDownloadState.Running(set, downloaded, total)
+                }
+                refresh()
+                _downloadState.value = MoxhiDownloadState.Idle
+            } catch (cancelled: CancellationException) {
+                if (downloadCancelledByUser) store.clearStaging()
+                _downloadState.value = MoxhiDownloadState.Idle
+                throw cancelled
+            } catch (_: MoxhiChecksumMismatch) {
+                _downloadState.value = MoxhiDownloadState.Failed(set, integrity = true)
+            } catch (_: Exception) {
+                _downloadState.value = MoxhiDownloadState.Failed(set, integrity = false)
+            }
+        }
+    }
+
+    /** Cancels an active download, clearing partial staged files when requested by the user. */
+    fun cancelDownload(clearStaging: Boolean = true) {
+        downloadCancelledByUser = clearStaging
+        val active = downloadJob
+        downloadJob = null
+        active?.cancel()
+        if (active == null && clearStaging) {
+            serviceScope.launch { stores.values.forEach { it.clearStaging() } }
+        }
+        _downloadState.value = MoxhiDownloadState.Idle
     }
 
     /**
@@ -304,8 +346,13 @@ internal class MoxhiTranslationService(
 
     /** Takes the chosen set's files off this phone. Call off the main thread: it deletes and closes. */
     suspend fun deleteModel() {
+        val set = selected.value
+        val running = _downloadState.value
+        if (running is MoxhiDownloadState.Running && running.set == set) {
+            cancelDownload(clearStaging = true)
+        }
         inference.withLock { closeHeld() }
-        stores.getValue(selected.value).deleteAll()
+        stores.getValue(set).deleteAll()
         diskTick.value = diskTick.value + 1
     }
 
@@ -376,6 +423,13 @@ internal class MoxhiTranslationService(
         const val SOURCE = "zh-Hans"
         const val TARGET = "vi"
     }
+}
+
+/** Progress and failure state of a background MoxhiMT model download. */
+internal sealed interface MoxhiDownloadState {
+    data object Idle : MoxhiDownloadState
+    data class Running(val set: MoxhiModelSet, val downloadedBytes: Long, val totalBytes: Long) : MoxhiDownloadState
+    data class Failed(val set: MoxhiModelSet, val integrity: Boolean) : MoxhiDownloadState
 }
 
 /**

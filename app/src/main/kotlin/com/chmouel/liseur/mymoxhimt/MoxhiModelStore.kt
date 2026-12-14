@@ -2,6 +2,7 @@ package com.chmouel.liseur.mymoxhimt
 
 import android.content.Context
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -9,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -23,13 +25,18 @@ import okhttp3.Request
  * every file arrived whole and matched its pin, so an interrupted update
  * keeps the previous model set intact and usable.
  */
-internal class MoxhiModelStore(
-    context: Context,
+internal class MoxhiModelStore internal constructor(
+    private val moxhiRoot: File,
     val set: MoxhiModelSet = MoxhiModelSet.MOXHI60,
     private val client: OkHttpClient = defaultClient(),
     private val files: List<MoxhiModelFile> = MoxhiModelFiles.filesFor(set),
 ) {
-    private val moxhiRoot = File(context.applicationContext.noBackupFilesDir, "mymoxhimt")
+    constructor(
+        context: Context,
+        set: MoxhiModelSet = MoxhiModelSet.MOXHI60,
+        client: OkHttpClient = defaultClient(),
+        files: List<MoxhiModelFile> = MoxhiModelFiles.filesFor(set),
+    ) : this(File(context.applicationContext.noBackupFilesDir, "mymoxhimt"), set, client, files)
 
     // A backup copy of a downloaded model would blow past backup quotas.
     private val root = File(moxhiRoot, set.folder)
@@ -74,6 +81,11 @@ internal class MoxhiModelStore(
 
     fun deleteAll() {
         root.deleteRecursively()
+    }
+
+    /** Discards incomplete staged files after an explicit user cancel. */
+    fun clearStaging() {
+        File(root, "staging").deleteRecursively()
     }
 
     /**
@@ -121,15 +133,26 @@ internal class MoxhiModelStore(
             val staged = mutableListOf<Pair<MoxhiModelFile, MoxhiDownloadedVersion>>()
             val staging = File(root, "staging")
             try {
-                staging.deleteRecursively()
                 staging.mkdirs()
                 val missing = files.filter(::needsDownload)
+                val expectedNames = missing.map { it.fileName }.toSet()
+                staging.listFiles()?.forEach { existing ->
+                    if (existing.name !in expectedNames) existing.deleteRecursively()
+                }
                 val totalMissing = missing.sumOf { it.size }.takeIf { it > 0L } ?: -1L
                 var completedBytes = 0L
                 for (modelFile in missing) {
                     currentCoroutineContext().ensureActive()
-                    val version = downloadTo(modelFile, File(staging, modelFile.fileName)) { file, fileBytes, _ ->
-                        val reportTotal = if (totalMissing > 0L) totalMissing else file.size
+                    val reportTotal = if (totalMissing > 0L) totalMissing else modelFile.size
+                    val target = File(staging, modelFile.fileName)
+                    val readyVersion = reuseVerifiedStaged(modelFile, target)
+                    if (readyVersion != null) {
+                        completedBytes += modelFile.size
+                        onProgress(modelFile, completedBytes, reportTotal)
+                        staged.add(modelFile to readyVersion)
+                        continue
+                    }
+                    val version = downloadTo(modelFile, target) { file, fileBytes, _ ->
                         onProgress(file, completedBytes + fileBytes, reportTotal)
                     }
                     completedBytes += modelFile.size
@@ -148,6 +171,7 @@ internal class MoxhiModelStore(
                     }
                     metaFile(modelFile).writeText(version.encode())
                 }
+                staging.deleteRecursively()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (mismatch: MoxhiChecksumMismatch) {
@@ -156,17 +180,32 @@ internal class MoxhiModelStore(
                 throw mismatch
             } catch (_: IOException) {
                 throw IOException("Downloading ${set.repo} failed")
-            } finally {
-                staging.deleteRecursively()
             }
         }
     }
 
+    private fun reuseVerifiedStaged(modelFile: MoxhiModelFile, target: File): MoxhiDownloadedVersion? {
+        if (!target.isFile) return null
+        val len = target.length()
+        if (len > modelFile.size) {
+            target.delete()
+            return null
+        }
+        if (len != modelFile.size) return null
+        val sha = sha256Of(target)
+        return if (sha == modelFile.sha256) {
+            MoxhiDownloadedVersion(size = len, sha256 = sha)
+        } else {
+            target.delete()
+            null
+        }
+    }
+
     /**
-     * [modelFile] in [target], its digest taken as the bytes arrive. A
-     * transfer whose length or digest does not match the pin is deleted and
-     * tried once more — a bad CDN edge is likelier than a changed repo —
-     * and only then reported, so unverified bytes never reach a model run.
+     * [modelFile] in [target], resuming via HTTP `Range` from partial staged
+     * bytes when possible. Partial bytes are kept across transient network drops
+     * so switching apps or brief disconnects do not restart from 0; a length or
+     * digest mismatch deletes the file and retries cleanly from byte 0.
      */
     private suspend fun downloadTo(
         modelFile: MoxhiModelFile,
@@ -174,13 +213,19 @@ internal class MoxhiModelStore(
         onProgress: (MoxhiModelFile, Long, Long) -> Unit,
     ): MoxhiDownloadedVersion {
         var failure: IOException? = null
-        for (attempt in 1..2) {
+        for (attempt in 1..3) {
             try {
                 return verify(modelFile, fetch(modelFile, target, onProgress))
-            } catch (e: IOException) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (mismatch: MoxhiChecksumMismatch) {
                 target.delete()
-                if (e is MoxhiChecksumMismatch || attempt == 2) failure = e
+                failure = mismatch
+            } catch (e: IOException) {
+                if (target.isFile && target.length() > modelFile.size) target.delete()
+                failure = e
             }
+            if (attempt < 3) delay(attempt * 1_000L)
         }
         throw failure ?: IOException("Downloading ${modelFile.path} failed")
     }
@@ -190,40 +235,76 @@ internal class MoxhiModelStore(
         target: File,
         onProgress: (MoxhiModelFile, Long, Long) -> Unit,
     ): MoxhiDownloadedVersion {
-        val request = Request.Builder().url(modelFile.url).build()
+        val resumeFrom = target.takeIf { it.isFile }?.length()
+            ?.takeIf { it in 1L until modelFile.size }
+            ?: 0L
+        val request = Request.Builder().url(modelFile.url).apply {
+            if (resumeFrom > 0L) header("Range", "bytes=$resumeFrom-")
+        }.build()
         val call = client.newCall(request)
         val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
             if (cause != null) call.cancel()
         }
         try {
             call.execute().use { response ->
+                if (response.code == 416) {
+                    target.delete()
+                    throw IOException("Range not satisfiable for ${modelFile.path}")
+                }
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${modelFile.path}")
+                val contentRange = response.header("Content-Range")
+                val appending = resumeFrom > 0L && response.code == 206 &&
+                    contentRange != null && contentRange.startsWith("bytes $resumeFrom-")
+                if (resumeFrom > 0L && response.code == 206 && !appending) {
+                    target.delete()
+                    throw IOException("Unexpected Content-Range for ${modelFile.path}")
+                }
                 val body = response.body
-                val total = body.contentLength().takeIf { it > 0L } ?: -1L
-                val digest = MessageDigest.getInstance("SHA-256")
-                var written = 0L
-                target.outputStream().use { out ->
+                val bodyLength = body.contentLength().takeIf { it > 0L } ?: -1L
+                val expectedTotal = when {
+                    appending && bodyLength > 0L -> resumeFrom + bodyLength
+                    !appending && bodyLength > 0L -> bodyLength
+                    else -> modelFile.size
+                }
+                val digest = if (!appending) MessageDigest.getInstance("SHA-256") else null
+                var written = if (appending) resumeFrom else 0L
+                if (appending) onProgress(modelFile, written, expectedTotal)
+                FileOutputStream(target, appending).use { out ->
                     body.byteStream().use { input ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             currentCoroutineContext().ensureActive()
                             val read = input.read(buffer)
                             if (read < 0) break
-                            digest.update(buffer, 0, read)
+                            digest?.update(buffer, 0, read)
                             out.write(buffer, 0, read)
                             written += read
-                            onProgress(modelFile, written, total)
+                            onProgress(modelFile, written, expectedTotal)
                         }
                     }
                 }
-                if (total > 0 && written != total) {
+                if (expectedTotal > 0L && written != expectedTotal) {
                     throw IOException("Truncated download of ${modelFile.path}")
                 }
-                return MoxhiDownloadedVersion(size = written, sha256 = digest.digest().joinToString("") { "%02x".format(it) })
+                val sha256 = digest?.digest()?.joinToString("") { "%02x".format(it) } ?: sha256Of(target)
+                return MoxhiDownloadedVersion(size = written, sha256 = sha256)
             }
         } finally {
             cancelHandle?.dispose()
         }
+    }
+
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        file.inputStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun verify(modelFile: MoxhiModelFile, version: MoxhiDownloadedVersion): MoxhiDownloadedVersion {

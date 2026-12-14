@@ -88,6 +88,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Fork (MY_CHANGES.md): keeps MoxhiMT model downloads alive while using other apps. -->
+        <service
+            android:name=".mymoxhimt.MoxhiDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <activity
             android:name=".MainActivity"
             android:windowSoftInputMode="adjustResize"

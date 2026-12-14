@@ -612,6 +612,7 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 | Bảng thuật ngữ thay nhầm vào ruột chữ tiếng Việt, lưu "chết" khi chưa tải mô hình, bấm Hủy vẫn tự thêm, bỏ sót khi `found == wanted` | `regionMatches` không kiểm tra ranh giới từ, `usable` bỏ qua `source` khi `found == wanted`, `learnTerm` nuốt lỗi, nút Hủy không hủy coroutine, `addTerm` không khử trùng `source` | Thêm kiểm tra ranh giới từ Latin/Việt (`matchesBoundary`), cho `usable` nhận `source != wanted`, khóa thêm thuật ngữ khi `!downloaded`, hủy `learnJob` khi bấm Hủy, thay thế mục cũ cùng `source` (`MoxhiGlossary.kt`, `MoxhiPreferences.kt`, `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiGlossaryTest.kt`) |
 | Rò rỉ native memory khi mở/chạy lỗi hoặc dùng `decoder_attention_mask`; sai giải mã `BFLOAT16` | `decoder_attention_mask` không được `.close()`, lỗi tạo tensor/decoder làm sót `sourceTensor`/`encoder`/`options`, và `BFLOAT16` dùng nhầm `halfToFloat` | Đóng đầy đủ tensor/session trong `finally`/`catch` và tách `bfloatToFloat` (`MoxhiOnnxTranslator.kt`, `MoxhiOnnxTranslatorTest.kt`) |
 | Cài đặt MoxhiMT: mất mạng kiểm tra cập nhật im lìm / dễ sập nếu server trả HTML, dính lỗi tải sang bộ khác, xóa không hỏi xác nhận | `repoDrift` trả `null` bị bỏ qua ở UI và chỉ bắt `IOException`, `MoxhiDownloadControls` không reset theo `set` và không hủy OkHttp `Call` ngay, nút xóa chạy thẳng | Thêm 5 trạng thái kiểm tra cập nhật + chuỗi `moxhi_update_check_failed` (10 ngôn ngữ), bắt `Exception` trong `repoDrift`, hủy OkHttp `Call` theo `Job`, tính tiến độ theo tổng byte thiếu, bọc `key(set)` & ẩn nút tải khi đã tải, thêm hộp thoại xác nhận xóa (`MoxhiSettingsRows.kt`, `MoxhiModelStore.kt`, `MoxhiTranslationService.kt`) |
+| Tải mô hình bị lỗi khi chuyển sang dùng app khác | Lượt tải chạy trong `rememberCoroutineScope()` của Compose nên bị hủy khi rời màn/app hoặc bị ColorOS bóp nền, cộng với `staging/` bị xóa sạch mỗi lần lỗi | Chuyển job tải & `downloadState` sang `MoxhiTranslationService` kèm Foreground Service `MoxhiDownloadService` (`dataSync`), và giữ file tải dở trong `staging/` để tải tiếp qua HTTP `Range` (`MoxhiDownloadService.kt`, `MoxhiModelStore.kt`, `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `AndroidManifest.xml`) |
 | Dịch cả cuốn không tự chuyển Phồn thể → Giản thể | Chỉ nối `MoxhiScriptConversion` ở `ReaderViewModel`, quên nối ở `WholeBookPublication` | Gọi `scriptConversion.wrapIfTraditional` trước `textFix.wrap` (`WholeBookPublication.kt`) |
 
 ### Bất biến cần giữ (tránh lặp lỗi)
@@ -623,7 +624,7 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - `MoxhiGlossary`: luôn kiểm tra ranh giới từ cho chữ Latin/Việt (tránh thay vào ruột chữ khác); không cho thêm thuật ngữ khi mô hình chưa tải và hủy coroutine khi bấm Hủy.
 - `MoxhiOnnxTranslator`: mọi `OnnxTensor` (kể cả `decoder_attention_mask`) và `OrtSession` phải đóng trong `finally`/`catch`; tách giải mã `BFLOAT16` khỏi `FLOAT16`.
 - `WholeBookPublication.kt`: giữ `scriptConversion.wrapIfTraditional` trước `textFix.wrap` để dịch cả cuốn khớp với lúc đọc.
-- `MoxhiSettingsRows` / `MoxhiModelStore`: reset trạng thái theo `set` (`key(set)`), báo lỗi khi `repoDrift()` trả `null`, bắt cả lỗi parse JSON trong `repoDrift()`, hủy OkHttp `Call` khi coroutine hủy, và hỏi xác nhận trước khi xóa mô hình.
+- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: reset trạng thái theo `set` (`key(set)`), chạy tải trên `MoxhiTranslationService` kèm Foreground Service `dataSync` (gọi `startForeground` ngay ở đầu `onStartCommand`), giữ file dở trong `staging/` để nối tiếp qua HTTP `Range` khi đứt mạng/timeout (chỉ xóa `staging/` khi xong hẳn hoặc người dùng bấm Hủy), báo lỗi khi `repoDrift()` trả `null`, bắt cả lỗi parse JSON trong `repoDrift()`, hủy OkHttp `Call` khi coroutine hủy, và hỏi xác nhận trước khi xóa mô hình.
 
 ## 10. Kiểm tra sau khi kéo code gốc
 
@@ -638,7 +639,7 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 
 File mới hoàn toàn của tính năng này (xóa thư mục là gỡ hết):
 `app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/` gồm `MoxhiModelFiles`,
-`MoxhiModelStore`, `MoxhiTokenizer`, `MoxhiConfig`, `MoxhiOnnxTranslator`,
+`MoxhiModelStore`, `MoxhiDownloadService`, `MoxhiTokenizer`, `MoxhiConfig`, `MoxhiOnnxTranslator`,
 `MoxhiBeamSearch`, `MoxhiContext`, `MoxhiPolish`, `MoxhiGlossary`, `MoxhiBenchmark`,
 `MoxhiTranslationService`, `MoxhiSettingsRows`,
 `MoxhiPreferences`, `MoxhiDialogueText`, `MoxhiCompare.kt`,

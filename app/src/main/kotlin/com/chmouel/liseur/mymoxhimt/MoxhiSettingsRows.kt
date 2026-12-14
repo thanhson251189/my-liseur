@@ -19,10 +19,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -128,9 +127,12 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
+        LaunchedEffect(downloaded) {
+            if (downloaded) updateState = MoxhiUpdateCheckState.Idle
+        }
         if (!downloaded) {
             key(set) {
-                MoxhiDownloadControls(service) { updateState = MoxhiUpdateCheckState.Idle }
+                MoxhiDownloadControls(service)
             }
         }
         if (downloaded) {
@@ -268,6 +270,13 @@ private enum class MoxhiUpdateCheckState { Idle, Checking, Available, UpToDate, 
 @Composable
 internal fun MoxhiDownloadDialog(service: MoxhiTranslationService, onReady: () -> Unit, onDismiss: () -> Unit) {
     val downloaded by service.configured.collectAsState(initial = false)
+    var wasNotDownloaded by remember { mutableStateOf(!downloaded) }
+    LaunchedEffect(downloaded) {
+        if (downloaded && wasNotDownloaded) {
+            wasNotDownloaded = false
+            onReady()
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.moxhi_download)) },
@@ -275,7 +284,7 @@ internal fun MoxhiDownloadDialog(service: MoxhiTranslationService, onReady: () -
             Column {
                 Text(stringResource(if (downloaded) R.string.moxhi_downloaded else R.string.moxhi_not_downloaded))
                 if (!downloaded) {
-                    MoxhiDownloadControls(service) { onReady() }
+                    MoxhiDownloadControls(service)
                 }
             }
         },
@@ -288,62 +297,43 @@ internal fun MoxhiDownloadDialog(service: MoxhiTranslationService, onReady: () -
 }
 
 /**
- * One download run for the chosen model set: a button, then progress in MB.
- * [onDownloaded] fires once, when the set is whole. A file that will not
- * match its pin is reported apart from a network failure: the second says
- * try again, the first says the repo is not what this app was built for.
+ * One download run for the chosen model set: a button, then progress in MB
+ * observed from [MoxhiTranslationService.downloadState] so leaving the screen
+ * or switching apps never cancels the transfer.
  */
 @Composable
-private fun MoxhiDownloadControls(service: MoxhiTranslationService, onDownloaded: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(MoxhiDownloadOutcome.None) }
-    var downloadedMb by remember { mutableLongStateOf(0L) }
-    var totalMb by remember { mutableLongStateOf(-1L) }
-    if (busy) {
+private fun MoxhiDownloadControls(service: MoxhiTranslationService) {
+    val set by service.selected.collectAsState()
+    val downloadState by service.downloadState.collectAsState()
+    val running = downloadState as? MoxhiDownloadState.Running
+    val runningThisSet = running?.takeIf { it.set == set }
+    val failedThisSet = (downloadState as? MoxhiDownloadState.Failed)?.takeIf { it.set == set }
+    if (runningThisSet != null) {
+        val progress = if (runningThisSet.totalBytes > 0L) {
+            (runningThisSet.downloadedBytes.toFloat() / runningThisSet.totalBytes).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
         LinearProgressIndicator(
-            progress = { if (totalMb > 0) downloadedMb.toFloat() / totalMb else 0f },
+            progress = { progress },
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(stringResource(R.string.moxhi_downloading, downloadedMb))
+        Text(stringResource(R.string.moxhi_downloading, runningThisSet.downloadedBytes / 1_000_000L))
+        TextButton(onClick = { service.cancelDownload() }) {
+            Text(stringResource(R.string.cancel))
+        }
     } else {
         Button(
-            onClick = {
-                busy = true
-                failed = MoxhiDownloadOutcome.None
-                scope.launch(Dispatchers.IO) {
-                    try {
-                        service.downloadModel { downloaded, total ->
-                            downloadedMb = downloaded / 1_000_000L
-                            totalMb = if (total > 0) total / 1_000_000L else -1L
-                        }
-                        busy = false
-                        onDownloaded()
-                    } catch (cancelled: CancellationException) {
-                        busy = false
-                        throw cancelled
-                    } catch (_: MoxhiChecksumMismatch) {
-                        busy = false
-                        failed = MoxhiDownloadOutcome.Integrity
-                    } catch (_: Exception) {
-                        busy = false
-                        failed = MoxhiDownloadOutcome.Network
-                    }
-                }
-            },
+            enabled = running == null,
+            onClick = { service.startDownload(set) },
         ) {
             Text(stringResource(R.string.moxhi_download))
         }
     }
-    when (failed) {
-        MoxhiDownloadOutcome.None -> Unit
-        MoxhiDownloadOutcome.Integrity -> MoxhiDownloadError(R.string.moxhi_checksum_failed)
-        MoxhiDownloadOutcome.Network -> MoxhiDownloadError(R.string.moxhi_failed)
+    if (failedThisSet != null) {
+        MoxhiDownloadError(if (failedThisSet.integrity) R.string.moxhi_checksum_failed else R.string.moxhi_failed)
     }
 }
-
-/** How a download run ended: only that it did, never the file or the digest. */
-private enum class MoxhiDownloadOutcome { None, Network, Integrity }
 
 @Composable
 private fun MoxhiDownloadError(text: Int) {
