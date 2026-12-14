@@ -625,6 +625,8 @@ private fun LiseurApp(
             onOpenReadingNavigation = { openPage(Route.ReadingNavigation) },
             // Fork hook (MY_CHANGES.md): word-fix manager row.
             onOpenTextFix = { openPage(Route.TextFix) },
+            // Fork hook (MY_CHANGES.md): web novel browser entry.
+            onOpenWebNovel = { backStack.push(Route.WebNovel) },
             onOpenWatchedFolders = { openPage(Route.WatchedFolders) },
             onOpenSettingsBackup = { openPage(Route.SettingsBackup) },
             onOpenHiddenBooks = { openPage(Route.HiddenBooks) },
@@ -759,6 +761,8 @@ private fun LiseurApp(
                                     }
                                 },
                                 onBrowseLibraries = { backStack.push(Route.BrowseLibraries) },
+                                // Fork hook (MY_CHANGES.md): opens the web novel sources screen.
+                                onOpenWebNovel = { backStack.push(Route.WebNovel) },
                                 onStartWithFreeBooks = {
                                     openFreeCatalogs = true
                                     backStack.push(Route.BrowseLibraries)
@@ -1303,6 +1307,14 @@ private fun LiseurApp(
                         }
                     }
 
+                    // Fork hook (MY_CHANGES.md): web novel sources, search and offline reader.
+                    Route.WebNovel -> {
+                        com.chmouel.liseur.mywebnovel.WebNovelHost(
+                            onBack = back,
+                            onOpenTranslationSettings = { backStack.push(Route.Translation) },
+                        )
+                    }
+
                     Route.SelectionToolbar -> {
                         NestedPage {
                             SelectionToolbarScreen(
@@ -1536,6 +1548,8 @@ private fun LibraryRoute(
     onConnectEmptyLibrary: () -> Unit = onConnectServer,
     onOpenSyncSettings: () -> Unit = onConnectServer,
     onBrowseLibraries: () -> Unit,
+    // Fork hook (MY_CHANGES.md): opens the web novel module from Library.
+    onOpenWebNovel: (() -> Unit)? = null,
     onStartWithFreeBooks: () -> Unit,
     onRestoreBackup: () -> Unit = {},
     tabs: MainTabsState,
@@ -2007,6 +2021,8 @@ private fun LibraryRoute(
         onConnectEmptyLibrary = onConnectEmptyLibrary,
         onOpenSyncSettings = onOpenSyncSettings,
         onBrowseLibraries = onBrowseLibraries,
+        // Fork hook (MY_CHANGES.md): web novel module entry.
+        onOpenWebNovel = onOpenWebNovel,
         onStartWithFreeBooks = onStartWithFreeBooks,
         onTrySampleBook = viewModel::openSampleBook,
         openingSample = openingSample,

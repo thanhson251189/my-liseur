@@ -1,0 +1,202 @@
+package com.chmouel.liseur.mywebnovel
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WebNovelLogicTest {
+
+    private fun fakeSource(
+        id: String,
+        type: ContentType = ContentType.TEXT,
+        lang: SourceLanguage = SourceLanguage.ZH,
+        tags: Set<SourceTag> = emptySet(),
+    ): WebNovelSource = object : WebNovelSource {
+        override val id = id
+        override val name = id
+        override val defaultBaseUrl = "https://$id.example"
+        override val contentType = type
+        override val language = lang
+        override val tags = tags
+        override val browseSections = emptyList<WebNovelBrowseSection>()
+        override suspend fun browse(client: WebNovelHttp, baseUrl: String, sectionId: String) = emptyList<WebNovelSummary>()
+        override suspend fun search(client: WebNovelHttp, baseUrl: String, query: String) = emptyList<WebNovelSummary>()
+        override suspend fun detail(client: WebNovelHttp, baseUrl: String, bookPath: String) =
+            WebNovelDetail(id, bookPath, id, chapters = emptyList())
+        override suspend fun chapterContent(client: WebNovelHttp, baseUrl: String, chapterPath: String) = ""
+        override fun matchBookPath(url: String, effectiveBaseUrl: String): String? = null
+    }
+
+    @Test
+    fun `source filter applies hideAdult, OR within group, AND across groups`() {
+        val zhRaw = fakeSource("zh", ContentType.TEXT, SourceLanguage.ZH, setOf(SourceTag.RAW))
+        val enAdult = fakeSource("en18", ContentType.TEXT, SourceLanguage.EN, setOf(SourceTag.ADULT_18))
+        val zhComic = fakeSource("comic", ContentType.COMIC, SourceLanguage.ZH, setOf(SourceTag.TRANSLATED))
+
+        val empty = SourceFilter()
+        assertTrue(empty.matches(zhRaw, hideAdult = true))
+        assertFalse(empty.matches(enAdult, hideAdult = true))
+        assertTrue(empty.matches(enAdult, hideAdult = false))
+
+        // OR inside languages, AND with ContentType.TEXT.
+        val filter = SourceFilter(
+            contentTypes = setOf(ContentType.TEXT),
+            languages = setOf(SourceLanguage.ZH, SourceLanguage.EN),
+        )
+        assertTrue(filter.matches(zhRaw, hideAdult = true))
+        assertFalse(filter.matches(zhComic, hideAdult = true))
+        assertTrue(filter.matches(enAdult, hideAdult = false))
+    }
+
+    @Test
+    fun `custom base URL persists until app update changes defaultBaseUrl`() {
+        val cfg = SourceOverrideConfig(
+            enabled = true,
+            customBaseUrl = "https://mirror.example.com",
+            defaultUrlWhenEdited = "https://v1.example.com",
+        )
+        // App default unchanged -> keep user's custom mirror.
+        val kept = resolveEffectiveBaseUrl("https://v1.example.com", cfg)
+        assertEquals("https://mirror.example.com", kept.effectiveUrl)
+        assertTrue(kept.isCustom)
+        assertFalse(kept.overriddenByAppUpdate)
+
+        // App update ships new defaultBaseUrl -> overwrite custom URL automatically.
+        val updated = resolveEffectiveBaseUrl("https://v2.example.com", cfg)
+        assertEquals("https://v2.example.com", updated.effectiveUrl)
+        assertFalse(updated.isCustom)
+        assertTrue(updated.overriddenByAppUpdate)
+    }
+
+    @Test
+    fun `normalizeBaseUrl cleans trailing slash and rejects unsafe schemes`() {
+        assertEquals("https://sudugu520.com", normalizeBaseUrl("  sudugu520.com/  "))
+        assertEquals("https://www.sudugu520.com", normalizeBaseUrl("https://www.sudugu520.com/"))
+        assertEquals("http://localhost:8080", normalizeBaseUrl("http://localhost:8080/"))
+        assertNull(normalizeBaseUrl("javascript:alert(1)"))
+        assertNull(normalizeBaseUrl("   "))
+    }
+
+    @Test
+    fun `smart throttle jitter, backoff, recovery, and pause recommendation`() {
+        val policy = SmartThrottlePolicy(
+            baseDelayMs = 1_000L,
+            smartEnabled = true,
+            randomDouble = { 0.5 }, // midpoint: jitter 1.0x, randomBetween midpoint
+        )
+        assertEquals(1_000L, policy.nextNormalDelayMs())
+
+        // Attempt 1 failure increases extraPenaltyMs (+3500ms) and backs off (7500ms midpoint).
+        val d1 = policy.onRetryableAttemptFailure(attempt = 1, retryAfterSeconds = null)
+        assertTrue(d1 is BackoffDecision.RetryAfterDelay)
+        assertEquals(7_500L, (d1 as BackoffDecision.RetryAfterDelay).delayMs)
+        assertEquals(3_500L, policy.extraPenaltyMs)
+
+        // Retry-After header larger than base backoff is honored.
+        val d2 = policy.onRetryableAttemptFailure(attempt = 2, retryAfterSeconds = 25)
+        assertNotNull(d2)
+        assertTrue((d2 as BackoffDecision.RetryAfterDelay).delayMs >= 25_000L)
+
+        // Attempt 3 hits MAX_ATTEMPTS -> returns null.
+        assertNull(policy.onRetryableAttemptFailure(attempt = 3, retryAfterSeconds = null))
+
+        // 10 consecutive chapter successes decay penalty.
+        val beforeDecay = policy.extraPenaltyMs
+        repeat(SmartThrottlePolicy.SUCCESS_STREAK_TO_RECOVER) {
+            policy.onChapterSucceeded()
+        }
+        assertTrue(policy.extraPenaltyMs < beforeDecay)
+
+        // 3 consecutive failed chapters recommend pausing safely.
+        assertTrue(policy.onChapterFailed() is BackoffDecision.RetryAfterDelay)
+        assertTrue(policy.onChapterFailed() is BackoffDecision.RetryAfterDelay)
+        assertEquals(BackoffDecision.PauseRecommended, policy.onChapterFailed())
+    }
+
+    @Test
+    fun `needsQueryTranslation skips same-script queries and translates Vietnamese queries`() {
+        assertTrue(needsQueryTranslation("Phàm nhân tu tiên", SourceLanguage.ZH))
+        assertFalse(needsQueryTranslation("凡人修仙传", SourceLanguage.ZH))
+        assertTrue(needsQueryTranslation("Kiếm lai", SourceLanguage.EN))
+        assertFalse(needsQueryTranslation("Shadow Slave", SourceLanguage.EN))
+        assertFalse(needsQueryTranslation("Truyện bất kỳ", SourceLanguage.VI))
+    }
+
+    @Test
+    fun `needsDisplayTranslation checks same language, blanks and digits`() {
+        assertFalse(needsDisplayTranslation("   ", SourceLanguage.ZH, "vi"))
+        assertFalse(needsDisplayTranslation("12345 - 67", SourceLanguage.ZH, "vi"))
+        assertFalse(needsDisplayTranslation("Chapter 1", SourceLanguage.EN, "en"))
+        assertFalse(needsDisplayTranslation("Chương 1", SourceLanguage.VI, "vi"))
+        assertFalse(needsDisplayTranslation("第1章", SourceLanguage.ZH, "zh-Hans"))
+        assertTrue(needsDisplayTranslation("第1章 陨落的天才", SourceLanguage.ZH, "vi"))
+        assertTrue(needsDisplayTranslation("Chapter 1: Beginning", SourceLanguage.EN, "vi"))
+    }
+
+    @Test
+    fun `selectDisplayServiceIds separates Chinese and English provider policies`() {
+        val available = listOf("device", "moxhimt", "mlkit", "gemini", "openai")
+
+        // Auto ZH -> vi prioritizes MoxhiMT.
+        val zhViAuto = selectDisplayServiceIds(
+            sourceLang = SourceLanguage.ZH,
+            targetTag = "vi",
+            chosenZhProvider = "",
+            chosenOtherProvider = "",
+            appDefaultProvider = "device",
+            availableIds = available,
+        )
+        assertEquals("moxhimt", zhViAuto.first())
+
+        // Auto ZH -> en excludes MoxhiMT (since MoxhiMT only translates zh -> vi).
+        val zhEnAuto = selectDisplayServiceIds(
+            sourceLang = SourceLanguage.ZH,
+            targetTag = "en",
+            chosenZhProvider = "",
+            chosenOtherProvider = "",
+            appDefaultProvider = "moxhimt",
+            availableIds = available,
+        )
+        assertFalse("moxhimt" in zhEnAuto)
+        assertEquals("mlkit", zhEnAuto.first())
+
+        // Explicit ZH provider overrides Auto.
+        assertEquals(
+            listOf("gemini"),
+            selectDisplayServiceIds(
+                sourceLang = SourceLanguage.ZH,
+                targetTag = "vi",
+                chosenZhProvider = "gemini",
+                chosenOtherProvider = "mlkit",
+                appDefaultProvider = "moxhimt",
+                availableIds = available,
+            ),
+        )
+
+        // Auto EN -> vi skips MoxhiMT and honors separate English preference.
+        val enViExplicit = selectDisplayServiceIds(
+            sourceLang = SourceLanguage.EN,
+            targetTag = "vi",
+            chosenZhProvider = "moxhimt",
+            chosenOtherProvider = "device",
+            appDefaultProvider = "moxhimt",
+            availableIds = available,
+        )
+        assertEquals(listOf("device"), enViExplicit)
+    }
+
+    @Test
+    fun `translationCacheKey is deterministic and splitDescriptionForTranslation caps size`() {
+        val k1 = translationCacheKey("moxhimt:abc", "zh", "vi", "  凡人修仙传  ")
+        val k2 = translationCacheKey("moxhimt:abc", "zh", "vi", "凡人修仙传")
+        val k3 = translationCacheKey("mlkit:", "zh", "vi", "凡人修仙传")
+        assertEquals(k1, k2)
+        assertFalse(k1 == k3)
+
+        val parts = splitDescriptionForTranslation("  Line one\n\nLine two exceeds cap ", maxChars = 15)
+        assertEquals(listOf("Line one", "Line tw…"), parts)
+    }
+}

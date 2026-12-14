@@ -58,6 +58,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Public // Fork hook (MY_CHANGES.md)
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudDownload
@@ -234,6 +235,8 @@ fun LibraryScreen(
     onConnectEmptyLibrary: () -> Unit = onConnectServer,
     onOpenSyncSettings: () -> Unit = onConnectServer,
     onBrowseLibraries: () -> Unit,
+    // Fork hook (MY_CHANGES.md): opens the web novel sources module when enabled.
+    onOpenWebNovel: (() -> Unit)? = null,
     onDownload: (Book) -> Unit,
     onCancelDownload: (Book) -> Unit,
     onRemoveDownload: (Book, clearAccountTranslations: Boolean) -> Unit,
@@ -831,6 +834,19 @@ fun LibraryScreen(
                     // it, a title alone in that much space is just a gap.
                     expandedHeight = if (archived || onboarding) 64.dp else libraryBarHeight(barWidth),
                     actions = {
+                        // Fork hook (MY_CHANGES.md): quick button to open web novel sources.
+                        if (onOpenWebNovel != null) {
+                            val webNovelEnabled by com.chmouel.liseur.mywebnovel.WebNovel
+                                .get(context).prefs.enabled.collectAsStateWithLifecycle()
+                            if (webNovelEnabled) {
+                                IconButton(onClick = onOpenWebNovel) {
+                                    Icon(
+                                        Icons.Outlined.Public,
+                                        contentDescription = stringResource(R.string.webnovel_title),
+                                    )
+                                }
+                            }
+                        }
                         IconButton(onClick = { onSetSearchActive(true) }) {
                             Icon(
                                 Icons.Outlined.Search,

@@ -213,6 +213,8 @@ class ReaderViewModel(
     private val scriptConversion: MoxhiScriptConversion? = null,
     // Fork hook (MY_CHANGES.md): word rules and junk cleaning rewrite pages and contents at open; null in tests.
     private val textFix: com.chmouel.liseur.mytextfix.TextFixFeature? = null,
+    // Fork hook (MY_CHANGES.md): serves cached/on-demand web novel chapters; null in tests.
+    private val webNovel: com.chmouel.liseur.mywebnovel.WebNovelFeature? = null,
 ) : ViewModel() {
 
     /**
@@ -1492,6 +1494,8 @@ class ReaderViewModel(
                 // too small has its chapter files read here, before it opens.
                 val openJob = coroutineContext[Job]
                 var openedPublication: Publication? = null
+                // Fork hook (MY_CHANGES.md): holds web novel overlay so network is enabled only after open().
+                var webNovelContainer: com.chmouel.liseur.mywebnovel.WebNovelContainer? = null
                 val openResult = try {
                     withContext(Dispatchers.IO) {
                         publicationOpener.open(
@@ -1509,6 +1513,13 @@ class ReaderViewModel(
                                     UserFontsContainer { userFonts.fonts.value },
                                     container,
                                 )
+                                // Fork hook (MY_CHANGES.md): on-demand web novel chapter overlay (network off during open).
+                                webNovel?.let { feature ->
+                                    feature.wrap(container, bookId)?.let { wrapped ->
+                                        webNovelContainer = wrapped
+                                        container = wrapped
+                                    }
+                                }
                                 // Fork hook (MY_CHANGES.md): traditional Chinese books open in simplified characters.
                                 scriptConversion?.let { container = it.wrapIfTraditional(container, manifest, openJob) }
                                 // Fork hook (MY_CHANGES.md): word rules and repeated junk rewrite the served pages.
@@ -1536,6 +1547,8 @@ class ReaderViewModel(
                     _state.value = UiState.Failure(it.message)
                     return@open null
                 }
+                // Fork hook (MY_CHANGES.md): allow on-demand chapter fetches once open() finishes.
+                webNovelContainer?.enableNetwork()
                 if (publication.isRestricted) {
                     publication.close()
                     _state.value = UiState.Failure("", R.string.reader_open_drm_protected)
@@ -3761,6 +3774,8 @@ class ReaderViewModel(
                     scriptConversion = MoxhiScriptConversion(application),
                     // Fork hook (MY_CHANGES.md): word rules and junk cleaning.
                     textFix = com.chmouel.liseur.mytextfix.TextFixFeature(application),
+                    // Fork hook (MY_CHANGES.md): web novel chapter overlay.
+                    webNovel = com.chmouel.liseur.mywebnovel.WebNovelFeature(application),
                 )
             }
         }

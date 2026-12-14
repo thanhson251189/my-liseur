@@ -118,6 +118,8 @@ fun SettingsScreen(
     onOpenReadingNavigation: () -> Unit,
     // Fork hook (MY_CHANGES.md): opens this fork's word-fix manager.
     onOpenTextFix: () -> Unit = {},
+    // Fork hook (MY_CHANGES.md): opens this fork's web novel module.
+    onOpenWebNovel: () -> Unit = {},
     onOpenWatchedFolders: () -> Unit = {},
     onOpenHiddenBooks: () -> Unit,
     libraryFolders: Flow<List<LibraryFolder>>,
@@ -260,6 +262,9 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.textfix_subtitle),
                         onClick = onOpenTextFix,
                     )
+                    // Fork hook (MY_CHANGES.md): web novel sources, search and reader overlay.
+                    RowDivider()
+                    com.chmouel.liseur.mywebnovel.WebNovelSettingsRow(onClick = onOpenWebNovel)
                     flavorReadingRows()
                 }
 

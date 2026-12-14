@@ -42,6 +42,8 @@ sealed interface Route {
     data object VocabularySettings : Route
     // Fork hook (MY_CHANGES.md): this fork's word-fix and junk-clean manager page.
     data object TextFix : Route
+    // Fork hook (MY_CHANGES.md): web novel sources, federated search and reader overlay.
+    data object WebNovel : Route
     data object Notes : Route
     data object Stats : Route
     data class BookStats(val bookUrl: String, val title: String) : Route
@@ -80,6 +82,8 @@ internal val Route.tag: String
         Route.VocabularySettings -> "VocabularySettings"
         // Fork hook (MY_CHANGES.md): word-fix manager.
         Route.TextFix -> "TextFix"
+        // Fork hook (MY_CHANGES.md): web novel sources.
+        Route.WebNovel -> "WebNovel"
         Route.Notes -> "Notes"
         Route.Stats -> "Stats"
         is Route.BookStats -> "BookStats"
@@ -92,6 +96,7 @@ private val objectRoutes: Map<String, Route> = listOf(
     Route.WatchedFolders, Route.HiddenBooks, Route.ServerAccount, Route.GoogleDrive, Route.Hardcover, Route.BrowseLibraries, Route.Licences,
     Route.About, Route.Support, Route.Notes, Route.Stats, Route.Vocabulary, Route.VocabularyReview, Route.VocabularySettings,
     Route.TextFix, // Fork hook (MY_CHANGES.md): word-fix manager.
+    Route.WebNovel, // Fork hook (MY_CHANGES.md): web novel sources.
 ).associateBy { it.tag }
 
 /**

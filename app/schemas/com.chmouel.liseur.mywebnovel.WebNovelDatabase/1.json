@@ -1,0 +1,195 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "d853e67d51977a34bdb3b8baec9a9955",
+    "entities": [
+      {
+        "tableName": "web_books",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`book_key` TEXT NOT NULL, `source_id` TEXT NOT NULL, `book_path` TEXT NOT NULL, `file_slug` TEXT NOT NULL, `title` TEXT NOT NULL, `author` TEXT NOT NULL, `cover_path` TEXT, `local_cover_path` TEXT, `status` TEXT, `description` TEXT NOT NULL, `total_chapters` INTEGER NOT NULL, `downloaded_chapters` INTEGER NOT NULL, `epub_path` TEXT, `shelved` INTEGER NOT NULL, `last_opened_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`book_key`))",
+        "fields": [
+          {
+            "fieldPath": "bookKey",
+            "columnName": "book_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "source_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookPath",
+            "columnName": "book_path",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileSlug",
+            "columnName": "file_slug",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "author",
+            "columnName": "author",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverPath",
+            "columnName": "cover_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localCoverPath",
+            "columnName": "local_cover_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalChapters",
+            "columnName": "total_chapters",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "downloadedChapters",
+            "columnName": "downloaded_chapters",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "epubPath",
+            "columnName": "epub_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "shelved",
+            "columnName": "shelved",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastOpenedAt",
+            "columnName": "last_opened_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "book_key"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_web_books_epub_path",
+            "unique": false,
+            "columnNames": [
+              "epub_path"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_web_books_epub_path` ON `${TABLE_NAME}` (`epub_path`)"
+          },
+          {
+            "name": "index_web_books_last_opened_at",
+            "unique": false,
+            "columnNames": [
+              "last_opened_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_web_books_last_opened_at` ON `${TABLE_NAME}` (`last_opened_at`)"
+          }
+        ]
+      },
+      {
+        "tableName": "web_chapters",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`book_key` TEXT NOT NULL, `chapter_index` INTEGER NOT NULL, `chapter_path` TEXT NOT NULL, `title` TEXT NOT NULL, `content_text` TEXT, `downloaded_at` INTEGER, PRIMARY KEY(`book_key`, `chapter_index`))",
+        "fields": [
+          {
+            "fieldPath": "bookKey",
+            "columnName": "book_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterIndex",
+            "columnName": "chapter_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterPath",
+            "columnName": "chapter_path",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentText",
+            "columnName": "content_text",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "downloadedAt",
+            "columnName": "downloaded_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "book_key",
+            "chapter_index"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_web_chapters_book_key",
+            "unique": false,
+            "columnNames": [
+              "book_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_web_chapters_book_key` ON `${TABLE_NAME}` (`book_key`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd853e67d51977a34bdb3b8baec9a9955')"
+    ]
+  }
+}

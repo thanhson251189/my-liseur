@@ -14,8 +14,16 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
 5. Mục tiêu: repo gốc có cập nhật thì vẫn cập nhật theo được.
    Khi cập nhật từ repo gốc, kiểm tra lại các chỗ nối đã ghi trong file này.
 6. Trước khi sửa một khu vực, đọc phần liên quan trong `AGENTS.md` và `DEVELOPER.md`.
-7. Kiểm tra sau khi sửa: dùng Gradle wrapper, chủ yếu bản `play`.
-   Chạy thêm bản `foss` khi đụng vào phần dùng chung hoặc trước khi phát hành.
+7. Kiểm tra sau khi sửa (dùng Gradle wrapper):
+   - Sửa và test nhanh hàng ngày trên máy thật: chỉ cần chạy unit test phần
+     liên quan + build đúng **1 bản `assemblePlayDev`** rồi cài đè
+     (`adb install -r`) lên gói `com.chmouel.liseur.dev` (không cần build đồng
+     thời cả 3 bản `playDebug` / `playDev` / `fossDebug`).
+   - Chỉ chạy thêm `lintPlayDebug` và bản `foss` (`testFossDebugUnitTest`,
+     `assembleFossDebug`) khi chốt tính năng lớn, đụng vào phần dùng chung
+     giữa 2 flavor, hoặc trước khi phát hành release.
+   - Khi chạy cả `play` và `foss`, chạy tuần tự để KSP/Room không ghi đè
+     song song file schema trong `app/schemas/`.
 8. Mỗi tính năng có một file chi tiết riêng `docs/fork/<tên>.md` (cách chạy,
    quyết định kỹ thuật, đã kiểm tra gì, giới hạn, cách gỡ). Ở đây chỉ ghi:
    tên, trạng thái, và chỗ nối.
@@ -41,6 +49,21 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
     - Phân biệt hủy chủ động với lỗi mạng/lỗi thật, không nuốt lỗi im
       lặng khi mất mạng hay thiếu dữ liệu, và bọc `startActivity` tránh
       văng app trên máy thiếu trình duyệt/ứng dụng ngoài.
+    - Compose + Android Lint: không gọi `context.getString(...)` bên trong
+      `@Composable` (lỗi `LocalContextGetResourceValueCall`), phải dùng
+      `stringResource(...)` hoặc `LocalResources.current.getString(...)`; và
+      không gọi `Locale.getDefault()` trực tiếp trong `@Composable` (lỗi
+      `NonObservableLocale`), phải dùng `LocalLocale.current.platformLocale`.
+    - Readium `Container<Resource>` tùy chỉnh: không gọi mạng trong `length()`
+      hay trước khi `publicationOpener.open(...)` hoàn tất (vì `open()`,
+      `TextFix`, `PositionsService`, `MoxhiScriptConversion` đọc/đo thử tài nguyên).
+    - DB riêng & Room schema: tách DB riêng cho module lớn (`mytextfix.db`,
+      `mywebnovel.db`), bật `exportSchema = true` và giữ file schema JSON
+      trong `app/schemas/` để có đường migration.
+    - Kiểm tra máy thật: luôn dùng gói `com.chmouel.liseur.dev` (không đụng
+      `com.chmouel.liseur`), và trên Android 15 thiếu `sqlite3` trong `run-as`
+      thì kéo DB bằng `adb exec-out "run-as com.chmouel.liseur.dev cat databases/<ten>.db"`
+      (+ `-wal`) để đọc trên máy tính.
     - Chi tiết bất biến của từng module ghi ở mục "Bất biến cần giữ"
       trong `docs/fork/<tên>.md`.
 
@@ -70,6 +93,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 | Hy-MT3 — dịch trên máy, đa ngôn ngữ | **Đã gỡ (12/2026)** | Model 1.8B chạy trên máy dịch quá chậm (~6 chữ/giây trên chip MediaTek), không cứu được bằng cấu hình. Bài học còn giữ trong file chi tiết. | [`docs/fork/hyllm.md`](docs/fork/hyllm.md) |
 | mytts — tốc độ đọc 0,5×–3× bước 0,1 | Đang dùng, đã xác nhận trên máy thật | Nút tốc độ trong trình đọc to thành tiếng thay danh sách cứng 6 mức (0,75–2×) bằng **thanh trượt 26 mức bước 0,1** kèm nút nhanh 1×/1,5×/2×; nút chu kỳ qua tai nghe đi theo cùng các bậc. Module riêng `mytts/`, code gốc `ReadAloudSpeed.kt` giữ nguyên. | [`docs/fork/mytts.md`](docs/fork/mytts.md) |
 | Tự cập nhật (`myupdate`) — cập nhật từ GitHub Release của fork | Đã nối, chưa kiểm tra trên máy thật | Mở app tự kiểm tra GitHub Release của fork tối đa 1 lần/ngày (có công tắc tắt); thấy bản mới hơn thì hiện hộp thoại, tải APK đúng flavor ngay trong app, đối chiếu SHA-256 rồi mở cài đặt hệ thống. Hàng "Cập nhật ứng dụng" trong Cài đặt → Giới thiệu để kiểm tra tay, kèm đường mở trang GitHub Release. Chỉ chạy ở bản release của fork (bỏ qua debug/dev). | [`docs/fork/myupdate.md`](docs/fork/myupdate.md) |
+| Nguồn truyện mạng (`mywebnovel`) — đọc online & tải EPUB | Đã nối, đã xác nhận trên máy thật | Module riêng kéo truyện từ web (`sudugu520`, `piaotia`, `txt520`) có công tắc bật/tắt từng nguồn, sửa domain dự phòng (tự đè khi bản cập nhật app đổi URL mặc định), tag & bộ lọc + ẩn nguồn 18+, **tìm kiếm gộp song song** (chỉ hiện nguồn có kết quả, thu gọn nhóm) + tùy chọn dịch từ khóa theo ngôn ngữ nguồn, dán link trực tiếp, **nút dịch hiển thị** tên truyện/mô tả/tên chương cuốn chiếu + lưu cache (tự chọn ngôn ngữ đích và 2 công cụ riêng cho tiếng Trung vs tiếng Anh/khác). Đọc online qua Readium (hưởng trọn MoxhiMT/mytextfix/mytts) kèm tải trước N chương cuốn chiếu (mặc định 3 chương, giãn cách 8s); tải offline ra EPUB theo khoảng chương với chế độ giãn cách thông minh. DB riêng `mywebnovel.db` (v2, `MIGRATION_1_2`). | [`docs/fork/mywebnovel.md`](docs/fork/mywebnovel.md) |
 
 ## Bảng chỗ nối vào code gốc
 
@@ -112,6 +136,12 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsScreen.kt` | (myupdate) 1 import + hàng `MyUpdateSettingsRow()` trong nhóm About (tự vẽ `RowDivider()` khi bật) | xóa import + các dòng Fork hook |
 | 10 file `res/values*/strings.xml` | (myupdate) chuỗi `myupdate_*` (26 chuỗi) | xóa các dòng `myupdate_` |
 | `docs/PRIVACY.md` | (myupdate) mục "App updates from GitHub (fork builds)" trong Network access | xóa mục đó |
+| `app/src/main/kotlin/.../ui/navigation/Routes.kt` | (mywebnovel) thêm `Route.WebNovel` (5 dòng) | xóa `WebNovel` khỏi `Route`, `tag`, `objectRoutes` |
+| `app/src/main/kotlin/.../MainActivity.kt` | (mywebnovel) truyền `onOpenWebNovel` vào `LibraryRoute`/`SettingsScreen`, thêm nhánh `Route.WebNovel` | xóa các dòng `Fork hook` `onOpenWebNovel` và nhánh `Route.WebNovel` |
+| `app/src/main/kotlin/.../ui/library/LibraryScreen.kt` | (mywebnovel) tham số `onOpenWebNovel` + 1 nút mở nhanh trên `TopAppBar` khi module bật | xóa import `Public`, tham số và khối nút `Fork hook` |
+| `app/src/main/kotlin/.../ui/settings/SettingsScreen.kt` | (mywebnovel) tham số `onOpenWebNovel` + 1 hàng `WebNovelSettingsRow` | xóa tham số + 2 dòng `Fork hook` |
+| `app/src/main/kotlin/.../reader/ReaderViewModel.kt` | (mywebnovel) tham số `webNovel`, wrap `container` trong `onCreatePublication`, gọi `enableNetwork()` sau `open()` | xóa tham số, lần gắn trong `factory` và các khối `Fork hook` |
+| 10 file `res/values*/strings.xml` | (mywebnovel) chuỗi `webnovel_*` | xóa các dòng `webnovel_` |
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
