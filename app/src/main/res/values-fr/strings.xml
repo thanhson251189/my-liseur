@@ -535,6 +535,12 @@
     <string name="colour_pink">Rose</string>
     <string name="colour_purple">Violet</string>
     <string name="colour_orange">Orange</string>
+    <string name="selection_extend">Étendre la sélection</string>
+    <string name="selection_hold_other_end">Appui long sur l’autre mot</string>
+    <string name="selection_return_to_start">Revenir au début de la sélection</string>
+    <string name="selection_cancel">Annuler la sélection</string>
+    <string name="selection_section_changed">La sélection s’arrête à la limite de la section.</string>
+    <string name="selection_extended">Sélection étendue</string>
     <string name="annotation_note">Note</string>
     <string name="annotation_note_title">Note</string>
     <string name="annotation_note_hint">Qu\'est-ce que cela vous a fait penser ?</string>
@@ -1470,7 +1476,6 @@
     <string name="reader_menu_scroll_mode">Défilement</string>
     <string name="reader_menu_auto_scroll">Défilement auto</string>
     <string name="reader_menu_translate">Traduire</string>
-    <string name="reader_menu_whole_book">Tout le livre</string>
     <string name="reader_menu_read_aloud">Lire à voix haute</string>
     <string name="reader_menu_sync">Synchroniser</string>
     <string name="reader_menu_book_info">Infos du livre</string>
@@ -2054,7 +2059,7 @@
         <item quantity="other">Envoyer le texte de %1$d chapitres à %2$s pour les récapituler ?</item>
     </plurals>
     <string name="whole_book_title">Traductions de livres entiers</string>
-    <string name="whole_book_none">Appuyez longuement sur une couverture et choisissez Traduction pour préparer la lecture hors connexion.</string>
+    <string name="whole_book_none">Appuyez longuement sur une couverture et choisissez %1$s → %2$s pour préparer la lecture hors connexion.</string>
     <string name="whole_book_scanning">Vérification locale du livre. Aucun texte du livre n’est envoyé pendant cette vérification.</string>
     <string name="whole_book_opening">Ouverture et vérification du livre…</string>
     <string name="whole_book_validating">Vérification des sections du livre…</string>
@@ -2494,6 +2499,26 @@
     <string name="evaluation_review_public">Critique</string>
     <string name="view_cover">Voir la couverture</string>
     <string name="companion_as_of">État à %1$s</string>
+    <string name="focus_reading_title">Lecture concentrée</string>
+    <string name="focus_reading_menu_detail">Lire une phrase à la fois</string>
+    <string name="focus_reading_enable">Activer la lecture concentrée</string>
+    <string name="focus_reading_disable">Désactiver la lecture concentrée</string>
+    <string name="focus_reading_enable_audio">Activer la voix</string>
+    <string name="focus_reading_mute_audio">Passer en lecture silencieuse</string>
+    <string name="focus_reading_speed">Vitesse de lecture</string>
+    <string name="focus_reading_wpm_value">%1$d mpm</string>
+    <string name="focus_reading_manual">Manuel</string>
+    <string name="focus_reading_auto">Auto</string>
+    <string name="focus_reading_show_controls">Afficher les commandes</string>
+    <string name="focus_reading_hide_controls">Masquer les commandes</string>
+    <string name="spotify_resume">Reprendre dans %1$s</string>
+    <string name="spotify_align">Aligner avec %1$s</string>
+    <string name="spotify_no_position">Lancez un chapitre dans %1$s, mettez en pause puis réessayez.</string>
+    <string name="spotify_changed">Votre position a changé. Vérifiez à nouveau les deux positions.</string>
+    <string name="spotify_failed">Vérifiez votre position dans %1$s.</string>
+    <string name="spotify_playing">Lecture lancée sur votre appareil %1$s actif.</string>
+    <string name="spotify_aligned">Positions alignées.</string>
+    <string name="spotify_align_confirm">Associer %1$d %% de l’EPUB à %2$s, à %3$s dans %4$s ?</string>
     <!-- Fork (MY_CHANGES.md): word rules and junk cleaning. -->
     <string name="textfix_title">Corrections de mots &amp; déchets</string>
     <string name="textfix_subtitle">Remplacez les mots qui vous gênent, supprimez pubs répétées et chapitres copies</string>

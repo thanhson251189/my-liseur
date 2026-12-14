@@ -583,6 +583,12 @@
     <string name="colour_pink">Розовый</string>
     <string name="colour_purple">Фиолетовый</string>
     <string name="colour_orange">Оранжевый</string>
+    <string name="selection_extend">Расширить выделение</string>
+    <string name="selection_hold_other_end">Нажмите и удерживайте другое слово</string>
+    <string name="selection_return_to_start">К началу выделения</string>
+    <string name="selection_cancel">Отменить выделение</string>
+    <string name="selection_section_changed">Выделение завершено на границе раздела.</string>
+    <string name="selection_extended">Выделение расширено</string>
     <string name="annotation_note">Заметка</string>
     <string name="annotation_note_title">Заметка</string>
     <string name="annotation_note_hint">О чём это заставило подумать?</string>
@@ -1596,7 +1602,6 @@
     <string name="reader_menu_scroll_mode">Режим прокрутки</string>
     <string name="reader_menu_auto_scroll">Автопрокрутка</string>
     <string name="reader_menu_translate">Перевести</string>
-    <string name="reader_menu_whole_book">Вся книга</string>
     <string name="reader_menu_read_aloud">Читать вслух</string>
     <string name="reader_menu_sync">Синхронизировать</string>
     <string name="reader_menu_book_info">О книге</string>
@@ -2210,7 +2215,7 @@
         <item quantity="other">Отправить текст %1$d главы в %2$s для пересказа?</item>
     </plurals>
     <string name="whole_book_title">Переводы целых книг</string>
-    <string name="whole_book_none">Нажмите и удерживайте обложку книги, затем выберите «Перевод», чтобы подготовить её для чтения без интернета.</string>
+    <string name="whole_book_none">Нажмите и удерживайте обложку книги, затем выберите %1$s → %2$s, чтобы подготовить её для чтения без интернета.</string>
     <string name="whole_book_scanning">Локальная проверка книги. Во время проверки текст книги никуда не отправляется.</string>
     <string name="whole_book_opening">Открытие и проверка книги…</string>
     <string name="whole_book_validating">Проверка разделов книги…</string>
@@ -2662,6 +2667,26 @@
     <string name="evaluation_review_public">Отзыв</string>
     <string name="view_cover">Показать обложку</string>
     <string name="companion_as_of">На момент %1$s</string>
+    <string name="focus_reading_title">Фокус-чтение</string>
+    <string name="focus_reading_menu_detail">Читать по одному предложению</string>
+    <string name="focus_reading_enable">Включить фокус-чтение</string>
+    <string name="focus_reading_disable">Выключить фокус-чтение</string>
+    <string name="focus_reading_enable_audio">Включить озвучку</string>
+    <string name="focus_reading_mute_audio">Переключить на беззвучное чтение</string>
+    <string name="focus_reading_speed">Скорость чтения</string>
+    <string name="focus_reading_wpm_value">%1$d сл/мин</string>
+    <string name="focus_reading_manual">Вручную</string>
+    <string name="focus_reading_auto">Авто</string>
+    <string name="focus_reading_show_controls">Показать элементы управления</string>
+    <string name="focus_reading_hide_controls">Скрыть элементы управления</string>
+    <string name="spotify_resume">Продолжить в %1$s</string>
+    <string name="spotify_align">Сопоставить с %1$s</string>
+    <string name="spotify_no_position">Включите главу в %1$s, поставьте на паузу и повторите попытку.</string>
+    <string name="spotify_changed">Позиция изменилась. Проверьте обе позиции ещё раз.</string>
+    <string name="spotify_failed">Проверьте позицию в %1$s.</string>
+    <string name="spotify_playing">Воспроизведение запущено на активном устройстве %1$s.</string>
+    <string name="spotify_aligned">Позиции сопоставлены.</string>
+    <string name="spotify_align_confirm">Связать позицию %1$d %% в EPUB с отметкой %3$s в разделе «%2$s» в %4$s?</string>
     <!-- Fork (MY_CHANGES.md): word rules and junk cleaning. -->
     <string name="textfix_title">Замена слов и мусор</string>
     <string name="textfix_subtitle">Замените неполюбившиеся слова, уберите повторяющуюся рекламу и копии глав</string>

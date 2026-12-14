@@ -557,6 +557,12 @@
     <string name="colour_pink">Pink</string>
     <string name="colour_purple">Purple</string>
     <string name="colour_orange">Orange</string>
+    <string name="selection_extend">Extend selection</string>
+    <string name="selection_hold_other_end">Long-press the other word</string>
+    <string name="selection_return_to_start">Return to selection start</string>
+    <string name="selection_cancel">Cancel selection</string>
+    <string name="selection_section_changed">Selection ended at the section boundary.</string>
+    <string name="selection_extended">Selection extended</string>
     <string name="annotation_note">Note</string>
     <string name="annotation_note_title">Note</string>
     <string name="annotation_note_hint">What did this make you think?</string>
@@ -1525,7 +1531,6 @@
     <string name="reader_menu_scroll_mode">Scroll mode</string>
     <string name="reader_menu_auto_scroll">Auto-scroll</string>
     <string name="reader_menu_translate">Translate</string>
-    <string name="reader_menu_whole_book">Whole book</string>
     <string name="reader_menu_read_aloud">Read aloud</string>
     <string name="reader_menu_sync">Sync</string>
     <string name="reader_menu_book_info">Book info</string>
@@ -2128,7 +2133,7 @@
         <item quantity="other">Send the text of %1$d chapters to %2$s to recap them?</item>
     </plurals>
     <string name="whole_book_title">Whole-book translations</string>
-    <string name="whole_book_none">Long-press a book cover and choose Translation to prepare it for offline reading.</string>
+    <string name="whole_book_none">Long-press a book cover and choose %1$s → %2$s to prepare it for offline reading.</string>
     <string name="whole_book_scanning">Checking the book locally. No book text is sent during this check.</string>
     <string name="whole_book_opening">Opening and verifying the book…</string>
     <string name="whole_book_validating">Checking book sections…</string>
@@ -2577,6 +2582,27 @@
     <string name="evaluation_review_public">Review</string>
     <string name="view_cover">View cover</string>
     <string name="companion_as_of">As of %1$s</string>
+    <string name="focus_reading_title">Focus reading</string>
+    <string name="focus_reading_menu_detail">Read one sentence at a time</string>
+    <string name="focus_reading_enable">Turn on focus reading</string>
+    <string name="focus_reading_disable">Turn off focus reading</string>
+    <string name="focus_reading_enable_audio">Turn on voice</string>
+    <string name="focus_reading_mute_audio">Switch to silent reading</string>
+    <string name="focus_reading_speed">Reading speed</string>
+    <string name="focus_reading_wpm_value">%1$d wpm</string>
+    <string name="focus_reading_manual">Manual</string>
+    <string name="focus_reading_auto">Auto</string>
+    <string name="focus_reading_show_controls">Show controls</string>
+    <string name="focus_reading_hide_controls">Hide controls</string>
+    <string name="spotify_brand" translatable="false">Spotify</string>
+    <string name="spotify_resume">Resume in %1$s</string>
+    <string name="spotify_align">Align with %1$s</string>
+    <string name="spotify_no_position">Play a chapter in %1$s, then pause and try again.</string>
+    <string name="spotify_changed">Your position changed. Check both positions again.</string>
+    <string name="spotify_failed">Check your position in %1$s.</string>
+    <string name="spotify_playing">Playback started on your active %1$s device.</string>
+    <string name="spotify_aligned">Positions aligned.</string>
+    <string name="spotify_align_confirm">Match %1$d%% in the EPUB to %2$s at %3$s in %4$s?</string>
     <!-- Fork (MY_CHANGES.md): word rules and junk cleaning. -->
     <string name="textfix_title">Word fixes &amp; junk</string>
     <string name="textfix_subtitle">Rewrite words you dislike, drop repeated ads and copy chapters</string>

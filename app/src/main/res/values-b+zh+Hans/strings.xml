@@ -617,6 +617,12 @@
     <string name="colour_pink">粉色</string>
     <string name="colour_purple">紫色</string>
     <string name="colour_orange">橙色</string>
+    <string name="selection_extend">扩展选区</string>
+    <string name="selection_hold_other_end">长按另一端的词</string>
+    <string name="selection_return_to_start">返回选区起点</string>
+    <string name="selection_cancel">取消选择</string>
+    <string name="selection_section_changed">已到章节边界，选择已结束。</string>
+    <string name="selection_extended">选区已扩展</string>
     <string name="annotation_note">批注</string>
     <string name="annotation_note_title">批注</string>
     <string name="annotation_note_hint">这句话让您想到了什么？</string>
@@ -1408,7 +1414,6 @@
     <string name="reader_menu_scroll_mode">滚动模式</string>
     <string name="reader_menu_auto_scroll">自动滚动</string>
     <string name="reader_menu_translate">翻译</string>
-    <string name="reader_menu_whole_book">整本书</string>
     <string name="reader_menu_read_aloud">朗读</string>
     <string name="reader_menu_sync">同步</string>
     <string name="reader_menu_book_info">书籍信息</string>
@@ -1977,7 +1982,7 @@
         <item quantity="other">要将 %1$d 章的文本发送到 %2$s 进行回顾吗？</item>
     </plurals>
     <string name="whole_book_title">整本书翻译</string>
-    <string name="whole_book_none">长按书籍封面并选择“翻译”，即可准备离线阅读。</string>
+    <string name="whole_book_none">长按书籍封面并选择%1$s → %2$s，即可准备离线阅读。</string>
     <string name="whole_book_scanning">正在本地检查书籍。检查期间不会发送书籍文本。</string>
     <string name="whole_book_opening">正在打开并验证书籍…</string>
     <string name="whole_book_validating">正在检查书籍章节…</string>
@@ -2411,6 +2416,26 @@
     <string name="evaluation_review_public">书评</string>
     <string name="view_cover">查看封面</string>
     <string name="companion_as_of">截至%1$s</string>
+    <string name="focus_reading_title">专注阅读</string>
+    <string name="focus_reading_menu_detail">逐句阅读</string>
+    <string name="focus_reading_enable">开启专注阅读</string>
+    <string name="focus_reading_disable">关闭专注阅读</string>
+    <string name="focus_reading_enable_audio">开启语音朗读</string>
+    <string name="focus_reading_mute_audio">切换为静音阅读</string>
+    <string name="focus_reading_speed">阅读速度</string>
+    <string name="focus_reading_wpm_value">%1$d 词/分</string>
+    <string name="focus_reading_manual">手动</string>
+    <string name="focus_reading_auto">自动</string>
+    <string name="focus_reading_show_controls">显示控件</string>
+    <string name="focus_reading_hide_controls">隐藏控件</string>
+    <string name="spotify_resume">在 %1$s 中继续</string>
+    <string name="spotify_align">与 %1$s 对齐</string>
+    <string name="spotify_no_position">在 %1$s 中播放一个章节，暂停后再试。</string>
+    <string name="spotify_changed">进度已更改。请重新检查两处进度。</string>
+    <string name="spotify_failed">请在 %1$s 中检查进度。</string>
+    <string name="spotify_playing">已在当前的 %1$s 设备上开始播放。</string>
+    <string name="spotify_aligned">已对齐进度。</string>
+    <string name="spotify_align_confirm">将 EPUB 中的 %1$d%% 与 %4$s 中「%2$s」的 %3$s 对齐？</string>
     <!-- Fork (MY_CHANGES.md): word rules and junk cleaning. -->
     <string name="textfix_title">文字规则与清理</string>
     <string name="textfix_subtitle">替换不合意的字词，去除重复广告和重复章节</string>
