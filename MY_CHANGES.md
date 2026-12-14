@@ -163,6 +163,15 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.38.0-fork.1** (14/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.1`, `versionCode 123`,
+  `FORK_BUILD 1`, release kèm `app-play-release.apk` (220.9 MB) + `app-foss-release.apk` (159.7 MB).
+  Nội dung: đồng bộ nền Liseur `v0.38.0`, thêm nguồn truyện mạng `mywebnovel` (đọc online, tải EPUB,
+  tìm kiếm song song, dịch hiển thị, hỗ trợ mục lục phân trang `sudugu520`), thêm `mypretranslate`
+  (dịch trước N chương cuốn chiếu mặc định `5` + dịch toàn bộ nền qua Foreground Service + giữ cache
+  khi Ngừng → bật lại cùng mô hình), giữ tải mô hình MoxhiMT qua Foreground Service hỗ trợ nối tiếp
+  `Range`, cập nhật trang đang dịch theo thay đổi cài đặt/mô hình, và áp quy tắc `mytextfix` đồng
+  bộ mọi bề mặt đọc/dịch.
 - **v0.37.0-fork.4** (13/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.37.0-fork.4`, versionCode 122,
   release kèm `app-play-release.apk` (220 MB) + `app-foss-release.apk` (159 MB). Nội dung:
