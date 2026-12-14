@@ -12,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,9 +40,10 @@ fun TextFixRuleDialog(
     onDismiss: () -> Unit,
 ) {
     val store = TextFix.get(LocalContext.current)
-    var find by rememberSaveable(existing?.id, initialFind) { mutableStateOf(existing?.find ?: initialFind) }
-    var replace by rememberSaveable(existing?.id, initialFind) { mutableStateOf(existing?.replace ?: initialFind) }
-    var forThisBook by rememberSaveable(existing?.id, initialFind) {
+    val cleanedInitial = remember(initialFind) { normalizeRuleInput(initialFind) }
+    var find by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.find ?: cleanedInitial) }
+    var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: cleanedInitial) }
+    var forThisBook by rememberSaveable(existing?.id, cleanedInitial) {
         mutableStateOf(existing != null && existing.bookUrl != null)
     }
     val scopedTo = if (forThisBook) bookUrl ?: existing?.bookUrl else null

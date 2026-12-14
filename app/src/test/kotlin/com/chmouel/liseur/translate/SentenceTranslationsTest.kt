@@ -371,4 +371,29 @@ class SentenceTranslationsTest {
         assertFalse(SentenceTranslations.sameBefore("one thing", "another"))
         assertFalse(SentenceTranslations.sameBefore(null, "something"))
     }
+
+    @Test
+    fun `dynamic word rules re-apply over shared accepted translations without re-asking translator`() = runTest {
+        val memory = MemoryPageTranslationCache()
+        val translator = Translator()
+        var word = "UN"
+        val translations = SentenceTranslations(translator, memory) { it.replace("UN", word) }
+        val sentence = at("un", null)
+        val request = SentenceRequests(translator, null, null).prepare(sentence, null, "svc")
+
+        assertEquals("UN<>", translations.resolve(sentence, null).text)
+        assertEquals("UN<>", memory.get(request.key).translation)
+
+        word = "MỘT"
+        assertEquals("MỘT<>", translations.resolve(sentence, null).text)
+        assertEquals("MỘT<>", translations.acceptedFor(sentence, "svc")?.text)
+
+        val scope = translations.beginPageWalk()
+        word = "MỘT-V2"
+        assertEquals("MỘT-V2<>", translations.resolveForPage(scope, sentence, null).text)
+        translations.endPageWalk(scope)
+
+        assertEquals(1, translator.asked.size)
+        assertEquals("UN<>", memory.get(request.key).translation)
+    }
 }

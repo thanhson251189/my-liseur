@@ -87,8 +87,8 @@ class TextFixStore internal constructor(context: Context) {
     /** Remembers [find] becoming [replace] for every book or just [bookUrl]; an empty [replace] removes it. */
     fun add(find: String, replace: String, bookUrl: String?, bookTitle: String?) {
         val rule = TextFixRule(
-            find = find.trim(),
-            replace = replace.trim(),
+            find = normalizeRuleInput(find),
+            replace = normalizeRuleInput(replace),
             bookUrl = bookUrl,
             bookTitle = bookTitle,
             updatedAt = System.currentTimeMillis(),
@@ -98,7 +98,11 @@ class TextFixStore internal constructor(context: Context) {
     }
 
     fun update(rule: TextFixRule) {
-        val changed = rule.copy(find = rule.find.trim(), updatedAt = System.currentTimeMillis())
+        val changed = rule.copy(
+            find = normalizeRuleInput(rule.find),
+            replace = normalizeRuleInput(rule.replace),
+            updatedAt = System.currentTimeMillis(),
+        )
         if (changed.find.isEmpty()) return
         scope.launch { db.rules().upsert(changed) }
     }

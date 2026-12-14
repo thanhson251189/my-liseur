@@ -124,7 +124,8 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` | xóa tham số, lần gắn, dòng gọi, import |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (textfix) tham số `textFix` (mặc định null), 1 dòng gắn trong `factory`, 2 dòng trong `onCreatePublication` (`wrap` + `cleanManifest`) | xóa các khối Fork hook textfix |
 | `app/src/main/.../translate/WholeBookPublication.kt` | (mymoxhimt) 1 `private val scriptConversion`, 1 dòng `wrapIfTraditional` trong `onCreatePublication`; (textfix) 1 `private val textFix`, 1 dòng `wrap` (dùng `bookUrl`) + 1 dòng `cleanManifest` trong `onCreatePublication` | xóa các dòng Fork hook |
-| `app/src/main/.../translate/SentenceTranslations.kt` | (textfix) tham số `correct` (mặc định nguyên văn), áp ở 2 điểm trả lời của `translated()` | xóa tham số + 2 khối Fork hook |
+| `app/src/main/.../translate/SentenceTranslations.kt` | (textfix) tham số `correct` (mặc định nguyên văn), áp khi đọc ra ở `resolve` / `resolveForPage` / `acceptedFor` / `acceptedContaining` (giữ bản thô trong cả cache lẫn `accepted`) | xóa tham số + helper `applyCorrection` |
+| `app/src/main/.../translate/TranslationSheet.kt` | (textfix) áp quy tắc từ toàn cục/riêng sách lên kết quả dịch đoạn được chọn khi hiển thị | xóa khối `displayedOutcome` |
 | `app/src/main/.../reader/annotations/SelectionPopup.kt` | (textfix) trường `onFixText`, 1 nút cuối `ActionButtons`, 1 import icon | xóa khối Fork hook + import |
 | `app/src/main/.../reader/ReaderScreen.kt` | (textfix) state `fixSelection`, lambda `correct` khi dựng `SentenceTranslations`, LaunchedEffect revision, `onFixText` trong `selectionActionsFor`, render `TextFixRuleDialog` | xóa các khối Fork hook textfix |
 | `app/src/main/.../ui/navigation/Routes.kt` | (textfix) route `TextFix` (4 dòng) | xóa 4 dòng |

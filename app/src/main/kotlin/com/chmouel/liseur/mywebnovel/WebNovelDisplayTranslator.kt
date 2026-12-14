@@ -15,6 +15,7 @@ import com.chmouel.liseur.data.settings.ServerSettings
 import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import com.chmouel.liseur.mymoxhimt.MoxhiTextConverter
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
+import com.chmouel.liseur.mytextfix.TextFix
 import com.chmouel.liseur.translate.PairState
 import com.chmouel.liseur.translate.ServiceTranslate
 import com.chmouel.liseur.translate.TranslationLanguages
@@ -502,5 +503,9 @@ internal fun rememberTranslatedText(
         )
     }
 
-    return translated
+    val textFixStore = remember(context) { TextFix.get(context.applicationContext) }
+    val textFixRevision by textFixStore.revision.collectAsState()
+    return remember(translated, textFixRevision) {
+        translated?.let { textFixStore.correctTranslation(it, null) }
+    }
 }

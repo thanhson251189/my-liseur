@@ -189,6 +189,16 @@ internal fun TranslationSheet(
             Outcome.Failed(e)
         }
     }
+    // Fork hook (MY_CHANGES.md): apply word rules to selection translations on display.
+    val appContext = LocalContext.current.applicationContext
+    val textFixStore = remember(appContext) { com.chmouel.liseur.mytextfix.TextFix.get(appContext) }
+    val textFixRevision by textFixStore.revision.collectAsState()
+    val displayedOutcome = remember(outcome, bookUrl, textFixRevision) {
+        when (val o = outcome) {
+            is Outcome.Done -> Outcome.Done(textFixStore.correctTranslation(o.text, bookUrl))
+            else -> o
+        }
+    }
     val destination by produceState<String?>(null, current, choice) { value = current?.let { feature.destination(it) } }
 
     LiseurModalBottomSheet(
@@ -232,7 +242,7 @@ internal fun TranslationSheet(
                 null -> Translation(
                     passage = passage,
                     step = step,
-                    outcome = outcome,
+                    outcome = displayedOutcome,
                     service = current,
                     destination = destination,
                     source = source,

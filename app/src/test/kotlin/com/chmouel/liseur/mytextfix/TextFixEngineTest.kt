@@ -1,5 +1,6 @@
 package com.chmouel.liseur.mytextfix
 
+import java.text.Normalizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -64,5 +65,28 @@ class TextFixEngineTest {
         )
         assertEquals("Tiểu Bạch (chó)", TextFixEngine.of(rules, "file:///one.epub").apply("Tiểu Bạch"))
         assertEquals("Bạch Nhi", TextFixEngine.of(rules, "file:///two.epub").apply("Tiểu Bạch"))
+    }
+
+    @Test
+    fun `normalizeRuleInput strips bilingual em-spaces, ideographic spaces and invisible chars`() {
+        assertEquals("Từ này", normalizeRuleInput("\u2003\u2003Từ\u200B này\u00AD\uFEFF"))
+        assertEquals("một hai", normalizeRuleInput("\u3000\u00A0một\u2003hai\u3000"))
+    }
+
+    @Test
+    fun `rules stored with bilingual em-spaces still match plain translations`() {
+        val engine = TextFixEngine.of(listOf(rule("\u2003\u2003Tiểu Bạch", "Bạch Nhi")), null)
+        assertEquals("Bạch Nhi bước vào.", engine.apply("Tiểu Bạch bước vào."))
+    }
+
+    @Test
+    fun `rules match across Vietnamese NFC and NFD forms`() {
+        val nfc = "Tiểu Bạch"
+        val nfd = Normalizer.normalize(nfc, Normalizer.Form.NFD)
+        val engineFromNfdRule = TextFixEngine.of(listOf(rule(nfd, "Bạch Nhi")), null)
+        assertEquals("Bạch Nhi cười.", engineFromNfdRule.apply("$nfc cười."))
+
+        val engineFromNfcRule = TextFixEngine.of(listOf(rule(nfc, "Bạch Nhi")), null)
+        assertEquals("Bạch Nhi cười.", engineFromNfcRule.apply("$nfd cười."))
     }
 }

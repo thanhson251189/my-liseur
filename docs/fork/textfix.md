@@ -25,9 +25,12 @@
          trùng tên nhưng chữ khác (converter cắt chương) → chỉ ẩn khỏi mục lục,
          vẫn đọc đủ từng mảnh
 
-  Dịch trang (SentenceTranslations.translated)
-    └─ tham số correct: sửa bản dịch SAU khi tra cache — cache luôn giữ
-       bản thô, đổi quy tắc không phải xóa cache; áp cả trang lẫn giọng đọc
+  Dịch trang (SentenceTranslations)
+    └─ tham số correct: giữ bản thô trong cả cache lẫn accepted dùng chung
+       với đọc to; áp quy tắc từ lúc đọc ra (resolve / resolveForPage /
+       acceptedFor) để thêm/sửa quy tắc áp dụng lại ngay cả khi đang nghe
+  Khung dịch đoạn (TranslationSheet) & hiển thị truyện web (WebNovelDisplayTranslator)
+    └─ áp TextFix khi hiển thị (vẫn giữ bản dịch thô trong DB cache)
   ```
 
   Quy tắc lưu Room DB riêng `mytextfix.db` (không đụng `LiseurDatabase`);
@@ -40,7 +43,7 @@
   | `TextFixData.kt` | entity `TextFixRule` + DAO + DB Room riêng `mytextfix.db` |
   | `TextFixStore.kt` | kho dùng chung một tiến trình (`TextFix.get`): rules flow, revision, CRUD, `correctTranslation` |
   | `TextFixPreferences.kt` | 4 công tắc: sửa chữ sách gốc / sửa bản dịch / dọn rác / bỏ qua chương copy |
-  | `TextFixEngine.kt` | so khớp thuần JVM: không phân biệt hoa thường, quy tắc dài thắng trước, ưu tiên quy tắc riêng sách hơn toàn cục, replace rỗng = xóa |
+  | `TextFixEngine.kt` | so khớp thuần JVM: chuẩn hóa NFC, bỏ dấu cách song ngữ (`\u2003`) / khoảng trắng ẩn, không phân biệt hoa thường, quy tắc dài thắng trước, ưu tiên quy tắc riêng sách hơn toàn cục, replace rỗng = xóa |
   | `TextFixHtml.kt` | quét HTML giữ nguyên tag/script/style/comments, escape `&`/`<`/`>` ở chữ thay thế, phẳng thẻ `<p><p>` trước khi xóa block quảng cáo |
   | `TextFixContainer.kt` | `Container<Resource>` bọc trang HTML (khuôn `MoxhiSimplifiedContainer`) |
   | `JunkDetect.kt` | thuần: chuẩn hóa, chữ ký đoạn lặp (≥3 chương và ≥½ mẫu, dài ≥12 ký tự), ghép đôi chương trùng tên, bỏ `<p>` rác, bỏ dòng tiêu đề lặp ở đầu chương và đoạn lặp liền kề đủ dài (giữ lời thoại ngắn & dấu phân cảnh), sửa tag `<p>` lồng nhiều lớp |
@@ -67,7 +70,8 @@
   |---|---|
   | `reader/ReaderViewModel.kt` | tham số ctor `textFix` (mặc định null cho test); 2 dòng trong `onCreatePublication` (wrap container, cleanManifest); 1 dòng gắn trong factory |
   | `translate/WholeBookPublication.kt` | 1 `private val textFix`; wrap + cleanManifest trong `onCreatePublication` (dịch cả sách cũng không dịch quảng cáo) |
-  | `translate/SentenceTranslations.kt` | tham số `correct` (mặc định nguyên văn); áp ở 2 điểm trả lời trong `translated()` — sau cache, trước `cache.put` ghi bản thô |
+  | `translate/SentenceTranslations.kt` | tham số `correct` (mặc định nguyên văn); giữ nguyên bản thô trong cache và `accepted`, chỉ áp `applyCorrection` khi trả về cho trang/giọng đọc |
+  | `translate/TranslationSheet.kt` | áp `TextFix.correctTranslation` lên `Outcome.Done` theo `revision` để dịch đoạn chọn cũng theo quy tắc từ |
   | `reader/annotations/SelectionPopup.kt` | trường `onFixText` + 1 nút cuối hàng ActionButtons |
   | `reader/ReaderScreen.kt` | state `fixSelection`; truyền `correct` khi dựng `SentenceTranslations`; LaunchedEffect revision chạy lại `changeTranslation`; cung cấp `onFixText`; render dialog |
   | `ui/navigation/Routes.kt` | route `TextFix` (4 dòng nhỏ) |

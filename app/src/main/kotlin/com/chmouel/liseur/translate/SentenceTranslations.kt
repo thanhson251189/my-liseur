@@ -102,6 +102,10 @@ class SentenceTranslations(
         pageFailures.clear()
     }
 
+    // Fork hook (MY_CHANGES.md): apply word rules on read so shared accepted translations stay raw.
+    private fun applyCorrection(translated: Translated): Translated =
+        Translated(correct(translated.text), translated.by)
+
     /**
      * [sentence] translated, with [context] as the sentence before it:
      * the translation already accepted for it under the service answering
@@ -110,7 +114,7 @@ class SentenceTranslations(
     suspend fun resolve(sentence: PageSentence, context: String?): Translated {
         val identity = translator.answering()
         return try {
-            resolve(sentence, context, identity)
+            applyCorrection(resolveRaw(sentence, context, identity))
         } catch (e: BoundFailure) {
             throw e.error
         }
@@ -126,7 +130,7 @@ class SentenceTranslations(
         clearPageFailure(scope, sentence)
         val identity = translator.answering()
         return try {
-            resolve(sentence, context, identity)
+            applyCorrection(resolveRaw(sentence, context, identity))
         } catch (e: BoundFailure) {
             acceptedFor(sentence, e.identity)?.let {
                 clearPageFailure(scope, sentence, e.identity)
@@ -137,9 +141,9 @@ class SentenceTranslations(
         }
     }
 
-    private suspend fun resolve(sentence: PageSentence, context: String?, identity: String): Translated {
+    private suspend fun resolveRaw(sentence: PageSentence, context: String?, identity: String): Translated {
         pageFailureFor(sentence)?.let { throw it }
-        acceptedFor(sentence, identity)?.let { return it }
+        acceptedRawFor(sentence, identity)?.let { return it }
         // What is sent, so the page and the voice asking for one place share the request.
         val prepared = requests.prepare(sentence, context, identity)
         val key = prepared.key
@@ -173,11 +177,14 @@ class SentenceTranslations(
         }
     }
 
-    /** The translation accepted for [sentence] under [identity], if any. */
-    fun acceptedFor(sentence: PageSentence, identity: String): Translated? =
+    private fun acceptedRawFor(sentence: PageSentence, identity: String): Translated? =
         accepted[Triple(sentence.href, sentence.selector, sentence.text)]
             ?.firstOrNull { (before, translated) -> translated.by == identity && sameBefore(before, sentence.before) }
             ?.second
+
+    /** The translation accepted for [sentence] under [identity], if any. */
+    fun acceptedFor(sentence: PageSentence, identity: String): Translated? =
+        acceptedRawFor(sentence, identity)?.let(::applyCorrection)
 
     /** An accepted grouped translation containing [sentence], if its context identifies the same occurrence. */
     internal fun acceptedContaining(sentence: PageSentence, identity: String): AcceptedContaining? {
@@ -194,7 +201,7 @@ class SentenceTranslations(
                         return AcceptedContaining(
                             PageSentence(text, href, selector, before),
                             offset,
-                            translated,
+                            applyCorrection(translated),
                         )
                     }
                     from = offset + 1
@@ -240,7 +247,7 @@ class SentenceTranslations(
     private fun settled(sentence: PageSentence, translated: Translated): Translated {
         pageFailureFor(sentence)?.let { throw it }
         accept(sentence, translated)
-        return acceptedFor(sentence, translated.by) ?: translated
+        return acceptedRawFor(sentence, translated.by) ?: translated
     }
 
     private fun accept(sentence: PageSentence, translated: Translated) {
@@ -256,12 +263,11 @@ class SentenceTranslations(
             val prepared = requests.prepare(sentence, fallback, identity)
             val cached = cache.get(prepared.key)
             if (translator.answering() != identity) continue
-            // Fork hook (MY_CHANGES.md): corrections ride the answer out, never into the cache.
-            cached.translation?.let { return Translated(correct(it), identity) }
+            // Fork hook (MY_CHANGES.md): keep raw text in cache & accepted so dynamic word rules update without clearing.
+            cached.translation?.let { return Translated(it, identity) }
             if (cached.refused) throw BoundFailure(identity, TranslationError.Refused())
             val answer = cache.request(identity) { translatedAdmitted(sentence, fallback, identity) }
-            // Fork hook (MY_CHANGES.md): the fresh answer too, whose cache.put above kept the raw text.
-            if (answer != null) return Translated(correct(answer.text), answer.by)
+            if (answer != null) return answer
         }
     }
 
