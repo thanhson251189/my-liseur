@@ -1716,6 +1716,7 @@
     <string name="moxhi_check_updates">Check for updates</string>
     <string name="moxhi_update_available">A newer model is on Hugging Face. Liseur keeps using the model it was checked against until the app is updated.</string>
     <string name="moxhi_up_to_date">This is the latest model from Hugging Face.</string>
+    <string name="moxhi_update_check_failed">Couldn\'t check for model updates. Check your connection and try again.</string>
     <string name="moxhi_delete">Delete model</string>
     <string name="moxhi_bilingual">Show the original sentence</string>
     <string name="moxhi_bilingual_detail">On translated pages, the original sentence appears above its translation.</string>

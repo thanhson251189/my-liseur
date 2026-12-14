@@ -21,10 +21,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Brand label of one model set; brand names are not translated. */
@@ -62,8 +65,9 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
     val italicDialogue by service.preferences.italicDialogue.collectAsState()
     val contextWindow by service.preferences.contextWindow.collectAsState()
     val scope = rememberCoroutineScope()
-    var updateState by remember(set) { mutableStateOf<Boolean?>(null) }
-    var benchmarking by remember(set) { mutableStateOf(false) }
+    var updateState by remember(set) { mutableStateOf<MoxhiUpdateCheckState>(MoxhiUpdateCheckState.Idle) }
+    var benchmarking by rememberSaveable(set) { mutableStateOf(false) }
+    var confirmDelete by remember(set) { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         // Fork-only model picker: which downloadable set translates now.
         // A dropdown rather than a segmented row: four brand names do not
@@ -103,7 +107,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                     TextButton(
                         onClick = {
                             pendingSwitch = null
-                            scope.launch(Dispatchers.IO) { service.switchModel(wanted) }
+                            service.switchModelAsync(wanted)
                         },
                     ) {
                         Text(stringResource(R.string.moxhi_switch_confirm))
@@ -124,24 +128,56 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
-        MoxhiDownloadControls(service) { updateState = null }
+        if (!downloaded) {
+            key(set) {
+                MoxhiDownloadControls(service) { updateState = MoxhiUpdateCheckState.Idle }
+            }
+        }
         if (downloaded) {
             Row {
                 TextButton(
+                    enabled = updateState != MoxhiUpdateCheckState.Checking,
                     onClick = {
-                        scope.launch(Dispatchers.IO) { updateState = service.updateAvailable() }
+                        updateState = MoxhiUpdateCheckState.Checking
+                        scope.launch(Dispatchers.IO) {
+                            updateState = when (service.updateAvailable()) {
+                                true -> MoxhiUpdateCheckState.Available
+                                false -> MoxhiUpdateCheckState.UpToDate
+                                null -> MoxhiUpdateCheckState.Failed
+                            }
+                        }
                     },
                 ) {
                     Text(stringResource(R.string.moxhi_check_updates))
                 }
                 TextButton(
-                    onClick = {
-                        scope.launch(Dispatchers.IO) { service.deleteModel() }
-                        updateState = null
-                    },
+                    onClick = { confirmDelete = true },
                 ) {
                     Text(stringResource(R.string.moxhi_delete))
                 }
+            }
+            if (confirmDelete) {
+                AlertDialog(
+                    onDismissRequest = { confirmDelete = false },
+                    title = { Text(stringResource(R.string.moxhi_delete)) },
+                    text = { Text(stringResource(moxhiBrandRes(set))) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                confirmDelete = false
+                                updateState = MoxhiUpdateCheckState.Idle
+                                service.deleteModelAsync()
+                            },
+                        ) {
+                            Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDelete = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
             }
             // Its own row: three buttons side by side do not survive translated
             // labels at a large font scale.
@@ -149,17 +185,25 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                 Text(stringResource(R.string.moxhi_benchmark))
             }
             when (updateState) {
-                true -> Text(
+                MoxhiUpdateCheckState.Checking -> LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+                MoxhiUpdateCheckState.Available -> Text(
                     stringResource(R.string.moxhi_update_available),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                false -> Text(
+                MoxhiUpdateCheckState.UpToDate -> Text(
                     stringResource(R.string.moxhi_up_to_date),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                null -> Unit
+                MoxhiUpdateCheckState.Failed -> Text(
+                    stringResource(R.string.moxhi_update_check_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                MoxhiUpdateCheckState.Idle -> Unit
             }
             if (benchmarking) {
                 MoxhiBenchmarkDialog(service) { benchmarking = false }
@@ -209,7 +253,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
-        MoxhiTermsSection(service)
+        MoxhiTermsSection(service, downloaded)
         Text(
             text = stringResource(R.string.moxhi_credit),
             style = MaterialTheme.typography.bodySmall,
@@ -217,6 +261,8 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
         )
     }
 }
+
+private enum class MoxhiUpdateCheckState { Idle, Checking, Available, UpToDate, Failed }
 
 /** The sheet's download offer, with progress while the model arrives. */
 @Composable
@@ -316,13 +362,15 @@ private fun MoxhiDownloadError(text: Int) {
  * appears in the answers rather than one the app guessed (see [MoxhiGlossary]).
  */
 @Composable
-private fun MoxhiTermsSection(service: MoxhiTranslationService) {
+private fun MoxhiTermsSection(service: MoxhiTranslationService, downloaded: Boolean) {
     val terms by service.preferences.terms.collectAsState()
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
     var source by remember { mutableStateOf("") }
     var wanted by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var learnFailed by remember { mutableStateOf(false) }
+    var learnJob by remember { mutableStateOf<Job?>(null) }
     Text(
         text = stringResource(R.string.moxhi_terms),
         style = MaterialTheme.typography.titleSmall,
@@ -346,12 +394,32 @@ private fun MoxhiTermsSection(service: MoxhiTranslationService) {
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }
-    TextButton(onClick = { adding = true }, enabled = !busy) {
+    TextButton(
+        onClick = {
+            learnFailed = false
+            adding = true
+        },
+        enabled = downloaded && !busy,
+    ) {
         Text(stringResource(R.string.moxhi_term_add))
     }
+    if (!downloaded) {
+        Text(
+            text = stringResource(R.string.moxhi_not_downloaded),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     if (adding) {
+        val cancelAdding = {
+            learnJob?.cancel()
+            learnJob = null
+            busy = false
+            learnFailed = false
+            adding = false
+        }
         AlertDialog(
-            onDismissRequest = { if (!busy) adding = false },
+            onDismissRequest = cancelAdding,
             title = { Text(stringResource(R.string.moxhi_term_add)) },
             text = {
                 Column {
@@ -372,26 +440,43 @@ private fun MoxhiTermsSection(service: MoxhiTranslationService) {
                     if (busy) {
                         LinearProgressIndicator(modifier = Modifier.padding(top = 8.dp).fillMaxWidth())
                     }
+                    if (learnFailed) {
+                        Text(
+                            text = stringResource(R.string.moxhi_compare_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = !busy && source.isNotBlank() && wanted.isNotBlank(),
+                    enabled = downloaded && !busy && source.isNotBlank() && wanted.isNotBlank(),
                     onClick = {
                         busy = true
-                        scope.launch(Dispatchers.IO) {
-                            service.learnTerm(source, wanted)
-                            busy = false
-                            adding = false
-                            source = ""
-                            wanted = ""
+                        learnFailed = false
+                        learnJob = scope.launch(Dispatchers.IO) {
+                            try {
+                                val added = service.learnTerm(source, wanted)
+                                if (added) {
+                                    adding = false
+                                    source = ""
+                                    wanted = ""
+                                } else {
+                                    learnFailed = true
+                                }
+                            } finally {
+                                busy = false
+                                learnJob = null
+                            }
                         }
                     },
                 ) {
                     Text(stringResource(R.string.save))
                 }
             },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = cancelAdding) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

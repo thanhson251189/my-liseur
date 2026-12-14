@@ -7,6 +7,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -92,7 +93,9 @@ internal class MoxhiModelStore(
                 if (source.request(TREE_BYTES + 1L)) return@use null
                 MoxhiUpdates.drifted(source.buffer.readUtf8(), files.filter { it.repo == set.repo })
             }
-        } catch (_: IOException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             null
         }
     }
@@ -120,10 +123,16 @@ internal class MoxhiModelStore(
             try {
                 staging.deleteRecursively()
                 staging.mkdirs()
-                for (modelFile in files) {
+                val missing = files.filter(::needsDownload)
+                val totalMissing = missing.sumOf { it.size }.takeIf { it > 0L } ?: -1L
+                var completedBytes = 0L
+                for (modelFile in missing) {
                     currentCoroutineContext().ensureActive()
-                    if (!needsDownload(modelFile)) continue
-                    val version = downloadTo(modelFile, File(staging, modelFile.fileName), onProgress)
+                    val version = downloadTo(modelFile, File(staging, modelFile.fileName)) { file, fileBytes, _ ->
+                        val reportTotal = if (totalMissing > 0L) totalMissing else file.size
+                        onProgress(file, completedBytes + fileBytes, reportTotal)
+                    }
+                    completedBytes += modelFile.size
                     staged.add(modelFile to version)
                 }
                 // Every needed file is whole on disk; only now replace the
@@ -182,30 +191,38 @@ internal class MoxhiModelStore(
         onProgress: (MoxhiModelFile, Long, Long) -> Unit,
     ): MoxhiDownloadedVersion {
         val request = Request.Builder().url(modelFile.url).build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${modelFile.path}")
-            val body = response.body ?: throw IOException("Empty reply for ${modelFile.path}")
-            val total = body.contentLength().takeIf { it > 0L } ?: -1L
-            val digest = MessageDigest.getInstance("SHA-256")
-            var written = 0L
-            target.outputStream().use { out ->
-                body.byteStream().use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        digest.update(buffer, 0, read)
-                        out.write(buffer, 0, read)
-                        written += read
-                        onProgress(modelFile, written, total)
+        val call = client.newCall(request)
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) call.cancel()
+        }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${modelFile.path}")
+                val body = response.body
+                val total = body.contentLength().takeIf { it > 0L } ?: -1L
+                val digest = MessageDigest.getInstance("SHA-256")
+                var written = 0L
+                target.outputStream().use { out ->
+                    body.byteStream().use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            digest.update(buffer, 0, read)
+                            out.write(buffer, 0, read)
+                            written += read
+                            onProgress(modelFile, written, total)
+                        }
                     }
                 }
+                if (total > 0 && written != total) {
+                    throw IOException("Truncated download of ${modelFile.path}")
+                }
+                return MoxhiDownloadedVersion(size = written, sha256 = digest.digest().joinToString("") { "%02x".format(it) })
             }
-            if (total > 0 && written != total) {
-                throw IOException("Truncated download of ${modelFile.path}")
-            }
-            return MoxhiDownloadedVersion(size = written, sha256 = digest.digest().joinToString("") { "%02x".format(it) })
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 

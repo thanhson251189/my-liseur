@@ -1575,6 +1575,7 @@
     <string name="moxhi_check_updates">检查更新</string>
     <string name="moxhi_update_available">Hugging Face 上有更新的模型。在应用更新之前，Liseur 继续使用已校验的模型。</string>
     <string name="moxhi_up_to_date">已是 Hugging Face 上最新模型。</string>
+    <string name="moxhi_update_check_failed">无法检查模型更新。请检查网络连接后重试。</string>
     <string name="moxhi_delete">删除模型</string>
     <string name="moxhi_bilingual">显示原句</string>
     <string name="moxhi_bilingual_detail">在译页上，原句显示在译文上方。</string>

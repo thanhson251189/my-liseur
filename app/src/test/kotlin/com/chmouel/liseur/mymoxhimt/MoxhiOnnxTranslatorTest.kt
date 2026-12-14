@@ -56,4 +56,10 @@ class MoxhiOnnxTranslatorTest {
         assertEquals(ids.take(511), bounded.dropLast(1))
         assertEquals(listOf(1, 2), MoxhiOnnxTranslator.boundToPositions(listOf(1, 2), 512, eosId = 2))
     }
+
+    @Test
+    fun `bfloat16 bits decode to float32`() {
+        assertEquals(1.0f, MoxhiOnnxTranslator.bfloatToFloat(0x3F80), 0f)
+        assertEquals(-2.0f, MoxhiOnnxTranslator.bfloatToFloat(0xC000), 0f)
+    }
 }

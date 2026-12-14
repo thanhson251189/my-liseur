@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.settings.ConnectionRow
+import com.chmouel.liseur.ui.settings.RowDivider
 import java.util.Locale
 
 /**
@@ -50,6 +51,16 @@ internal fun MyUpdateSettingsRow() {
         is MyUpdateState.Checking ->
             stringResource(R.string.myupdate_checking) to false
 
+        is MyUpdateState.Downloading ->
+            if (current.percent >= 0) {
+                stringResource(R.string.myupdate_downloading, current.percent)
+            } else {
+                stringResource(R.string.myupdate_downloading_unknown)
+            } to false
+
+        is MyUpdateState.ReadyToInstall ->
+            stringResource(R.string.myupdate_ready_install) to false
+
         is MyUpdateState.Failed ->
             stringResource(
                 when (current.kind) {
@@ -62,6 +73,7 @@ internal fun MyUpdateSettingsRow() {
         else ->
             stringResource(R.string.myupdate_current_version, controller.currentLabel) to false
     }
+    RowDivider()
     ConnectionRow(
         icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
         title = stringResource(R.string.myupdate_title),

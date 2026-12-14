@@ -112,4 +112,22 @@ class JunkDetectTest {
         assertTrue(duplicates.copies.isEmpty())
         assertEquals(setOf("b"), duplicates.continuations)
     }
+
+    @Test
+    fun `deeply nested converter paragraphs flatten all layers`() {
+        val html = "<body><p><p><p>Đoạn một.</p></p></p></body>"
+        assertEquals("<body><p>Đoạn một.</p></body>", JunkDetect.repairParagraphs(html))
+    }
+
+    @Test
+    fun `short repeated dialogue, scene breaks and mid-chapter echoes stay`() {
+        val html = "<h1>Chương 1</h1>" +
+            "<p>* * *</p>" +
+            "<p>Không.</p>" +
+            "<p>Không.</p>" +
+            "<p>Đoạn một đủ dài để đọc.</p>" +
+            "<p>Đoạn hai đủ dài để đọc.</p>" +
+            "<p>Chương 1</p>"
+        assertEquals(html, JunkDetect.stripRepeats(html))
+    }
 }

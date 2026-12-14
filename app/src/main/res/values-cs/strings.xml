@@ -1812,6 +1812,7 @@
     <string name="moxhi_check_updates">Zkontrolovat aktualizace</string>
     <string name="moxhi_update_available">Na Hugging Face je novější model. Liseur používá jím zkontrolovaný model, dokud se aplikace neaktualizuje.</string>
     <string name="moxhi_up_to_date">Toto je nejnovější model z Hugging Face.</string>
+    <string name="moxhi_update_check_failed">Nepodařilo se zkontrolovat aktualizace modelu. Zkontrolujte připojení a zkuste to znovu.</string>
     <string name="moxhi_delete">Odstranit model</string>
     <string name="moxhi_bilingual">Zobrazit původní větu</string>
     <string name="moxhi_bilingual_detail">Na přeložených stránkách se původní věta zobrazuje nad překladem.</string>

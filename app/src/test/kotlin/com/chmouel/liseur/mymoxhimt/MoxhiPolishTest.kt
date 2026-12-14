@@ -76,4 +76,18 @@ class MoxhiPolishTest {
             repaired.filterNot { it.isWhitespace() || it in "\"“”.,、" }.toList(),
         )
     }
+
+    @Test
+    fun `a curly opener followed by a straight closer closes the quote`() {
+        assertEquals(
+            "Hắn nói: “Đi thôi.”",
+            MoxhiPolish.repair("他说道：“走吧。”", "Hắn nói: “Đi thôi.\""),
+        )
+    }
+
+    @Test
+    fun `mid-sentence punctuation in unended headings or hanging clauses is not copied to the end`() {
+        assertEquals("Chương 1.5 Trở về", MoxhiPolish.repair("第1.5章 归来", "Chương 1.5 Trở về"))
+        assertEquals("“Ngươi đi đâu?” hắn nghĩ", MoxhiPolish.repair("“你去哪？”他想", "“Ngươi đi đâu?” hắn nghĩ"))
+    }
 }

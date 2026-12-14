@@ -41,12 +41,21 @@ internal object MoxhiPolish {
         val out = StringBuilder(text.length)
         var open = true
         for (char in text) {
-            if (char != '"') {
-                out.append(char)
-                continue
+            when (char) {
+                OPEN -> {
+                    out.append(char)
+                    open = false
+                }
+                CLOSE -> {
+                    out.append(char)
+                    open = true
+                }
+                '"' -> {
+                    out.append(if (open) OPEN else CLOSE)
+                    open = !open
+                }
+                else -> out.append(char)
             }
-            out.append(if (open) OPEN else CLOSE)
-            open = !open
         }
         return out.toString()
     }
@@ -71,7 +80,8 @@ internal object MoxhiPolish {
      * for a line the book left open would be wrong.
      */
     private fun ending(source: String, text: String): String {
-        val mark = source.trimEnd().lastOrNull { it in TERMINATORS } ?: return text
+        val sourceEnd = source.trimEnd().trimEnd(*TRAILING_CLOSERS)
+        val mark = sourceEnd.lastOrNull()?.takeIf { it in TERMINATORS } ?: return text
         val closed = text.endsWith(CLOSE)
         val body = if (closed) text.dropLast(1).trimEnd() else text
         if (body.isEmpty()) return text
@@ -91,6 +101,7 @@ internal object MoxhiPolish {
     }
 
     private val TERMINATORS = charArrayOf('。', '！', '？', '…', '.', '!', '?')
+    private val TRAILING_CLOSERS = charArrayOf('”', '"', '’', ')', '）', '»', '」', '』')
 
     /** Marks a sentence may trail off with, where no ending mark belongs. */
     private val OPENERS = charArrayOf(':', ',', ';', '-', '(', OPEN, CLOSE)

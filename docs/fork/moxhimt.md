@@ -391,13 +391,12 @@ người đọc và vá sau khi dịch.
   đứt nét rồi gỡ theo quyết định của fork; khai `font-style: oblique 12deg` nội
   tuyến thì WebView bỏ qua góc nghiêng (đo qua Chrome DevTools Protocol: vẫn vẽ
   `Literata-Regular`); `italic` không `!important` thì bị luật phông của Readium
-  đè. Bọc xong node bị **đóng băng** (`frozen`): vẫn giữ bản gốc trong `orig` để
-  khôi phục, nhưng swap sau không được render lại node đó (chữ đã dời vào span,
-  render lại là nhân đôi). `restore()` mở bọc từng span, `normalize()` gắn lại
-  các mảnh text, rồi mới chạy khôi phục gốc như cũ. Bật/tắt công tắc làm dịch
-  trang chạy lại ngay (`ReaderScreen` hook).
-  Rủi ro còn lại cần để mắt khi dùng: tô sáng đọc to trên câu thoại (node bị
-  đóng băng nên phần đã bọc span có thể không được tô), chọn chữ đoạn nghiêng.
+  đè. Bọc xong lưu bản gốc text node vào `wrapped` (bản gốc rời DOM tạm, giữ
+  nguyên để câu tới sau cùng đoạn vẫn tìm và sửa được): mỗi lượt `sync` mở bọc
+  trước khi áp swap mới rồi bọc lại, và `shownRange`/`locate`/`selectionIntersectsAppliedSwap`
+  ánh xạ qua các mảnh đã bọc để tô sáng đọc to và chọn chữ giữ nguyên vị trí.
+  `restore()` mở bọc lại nguyên node gốc rồi mới trả chữ gốc. Bật/tắt công tắc
+  làm dịch trang chạy lại ngay (`ReaderScreen` hook).
 - **Song ngữ cả trang (mức 1)**: khi dịch toàn trang bằng MoxhiMT và công
   tắc song ngữ bật, mỗi câu trong trang hiện câu gốc rồi xuống dòng tới
   bản dịch, vẫn là chữ thường trong cùng đoạn văn nên việc khôi phục
@@ -539,9 +538,11 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - **Đo tốc độ trên máy thật (12/2026)**: chạy nút Speed test trên SM-G991B với cả bốn
   bộ đã tải, hai lần — số ở mục 3; bảng `MoxhiBenchmark.MEASURED` giữ số của lần chạy
   mát hơn và test `every set carries its measured speed` bắt buộc bộ mới cũng phải có
-  số. Lần đo bác hai chỗ mô tả cũ sai: HachimiMT-30 **không** nhanh nhất (chậm hơn
-  MoxhiMT-60 ~1,7×) và MoxhiMT-60 mới là bộ nhanh nhất, nên cả bốn line mô tả viết lại
-  theo số đo, kèm tên máy tham chiếu và khoảng lệch giữa hai lần chạy.
+  số. Lưu ý: số đo cũ đo trước khi sửa `withModelSession` (trước đó 3 bộ không đang
+  chọn bị nạp lại file ONNX ở mỗi câu nên bị chậm hơn thực tế); nay Speed test giữ
+  1 phiên cho mỗi bộ trong suốt 17 câu và giữ tiến độ/kết quả qua xoay màn hình.
+  Cần chạy lại Speed test trên máy thật để cập nhật `MEASURED` nếu muốn số mới chuẩn xác.
+- **Vá chuỗi bug 12/2026**: xem chi tiết lỗi, nguyên nhân và cách sửa ở mục **Bug đã phát hiện và cách sửa** bên dưới.
 - **Crash bản release khi chạy mô hình (12/2026)**: R8 full mode cắt các
   constructor/method của `ai.onnxruntime` mà chỉ native JNI gọi tới (AAR chỉ
   keep telemetry), bản dev/debug không minify nên không thấy. Đã thêm
@@ -598,6 +599,31 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - Khung dịch và trang đều chưa xử lý **lời thoại trải nhiều câu** (ngoặc mở
   ở câu trước, ngoặc đóng ở câu sau): mỗi câu được quét độc lập nên cặp
   không trọn trong một câu sẽ không được tô.
+
+### Bug đã phát hiện và cách sửa (12/2026)
+
+| Bug / biểu hiện | Nguyên nhân | Cách đã sửa & file liên quan |
+|---|---|---|
+| In nghiêng lời thoại làm các câu sau trong cùng đoạn không được dịch & lệch tô sáng đọc to | `italiciseDialogue()` cắt text node bằng `surroundContents` rồi đóng băng (`frozen`) nên câu đến sau bị bỏ qua và `locate`/`shownRange` lệch | Thay `frozen` bằng `wrapped`/`wrapOwner`, mở bọc trước `apply` trong `sync()` rồi bọc lại sau cùng, ánh xạ vị trí qua `resolvePos` và giữ guard `typeof` cho test Rhino (`PageSwaps.kt`) |
+| Speed test đo sai 3 bộ không đang chọn (cộng dồn thời gian nạp đĩa vào từng câu) và câu đầu tính nhầm `misplits` | `translateWith` chỉ giữ session cho bộ đang chọn, 3 bộ kia đọc lại cả file ONNX từ đĩa ở mỗi câu (35 lần/bộ) | Thêm `withModelSession` mở 1 session/bộ suốt lượt đo; chỉ tăng `misplits` khi có câu trước (`at > 0`) (`MoxhiBenchmark.kt`, `MoxhiTranslationService.kt`) |
+| Xoay màn hình khi chạy Speed test bị mất kết quả và chạy lại từ đầu | State tiến độ/kết quả nằm trong `LaunchedEffect` của dialog | Chuyển state và job sang `benchmarkState` trên `MoxhiTranslationService`, giữ mở dialog bằng `rememberSaveable`, thêm cuộn dọc (`MoxhiBenchmark.kt`, `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`) |
+| Bật cửa sổ ngữ cảnh khiến mọi câu hỏi tiếng Việt bị dịch lại 2 lần | `TERMINATORS` gõ lặp `？` fullwidth và thiếu `?` ASCII | Đổi thành `"。！？.!?…"` kèm unit test (`MoxhiContext.kt`, `MoxhiContextTest.kt`) |
+| Sửa dấu câu làm mất ngoặc đóng khi lẫn ngoặc cong + thẳng, và nhặt dấu giữa câu (như `1.5`) gắn ra cuối tiêu đề | `curlyQuotes` chỉ cập nhật cờ mở/đóng ở `"`, còn `ending()` quét ngược cả câu gốc (`lastOrNull`) | Theo dõi cả `“`/`”` trong `curlyQuotes`; `ending()` chỉ xét ký tự cuối thực sự của câu gốc sau khi bỏ ngoặc đóng cuối (`MoxhiPolish.kt`, `MoxhiPolishTest.kt`) |
+| Bảng thuật ngữ thay nhầm vào ruột chữ tiếng Việt, lưu "chết" khi chưa tải mô hình, bấm Hủy vẫn tự thêm, bỏ sót khi `found == wanted` | `regionMatches` không kiểm tra ranh giới từ, `usable` bỏ qua `source` khi `found == wanted`, `learnTerm` nuốt lỗi, nút Hủy không hủy coroutine, `addTerm` không khử trùng `source` | Thêm kiểm tra ranh giới từ Latin/Việt (`matchesBoundary`), cho `usable` nhận `source != wanted`, khóa thêm thuật ngữ khi `!downloaded`, hủy `learnJob` khi bấm Hủy, thay thế mục cũ cùng `source` (`MoxhiGlossary.kt`, `MoxhiPreferences.kt`, `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiGlossaryTest.kt`) |
+| Rò rỉ native memory khi mở/chạy lỗi hoặc dùng `decoder_attention_mask`; sai giải mã `BFLOAT16` | `decoder_attention_mask` không được `.close()`, lỗi tạo tensor/decoder làm sót `sourceTensor`/`encoder`/`options`, và `BFLOAT16` dùng nhầm `halfToFloat` | Đóng đầy đủ tensor/session trong `finally`/`catch` và tách `bfloatToFloat` (`MoxhiOnnxTranslator.kt`, `MoxhiOnnxTranslatorTest.kt`) |
+| Cài đặt MoxhiMT: mất mạng kiểm tra cập nhật im lìm / dễ sập nếu server trả HTML, dính lỗi tải sang bộ khác, xóa không hỏi xác nhận | `repoDrift` trả `null` bị bỏ qua ở UI và chỉ bắt `IOException`, `MoxhiDownloadControls` không reset theo `set` và không hủy OkHttp `Call` ngay, nút xóa chạy thẳng | Thêm 5 trạng thái kiểm tra cập nhật + chuỗi `moxhi_update_check_failed` (10 ngôn ngữ), bắt `Exception` trong `repoDrift`, hủy OkHttp `Call` theo `Job`, tính tiến độ theo tổng byte thiếu, bọc `key(set)` & ẩn nút tải khi đã tải, thêm hộp thoại xác nhận xóa (`MoxhiSettingsRows.kt`, `MoxhiModelStore.kt`, `MoxhiTranslationService.kt`) |
+| Dịch cả cuốn không tự chuyển Phồn thể → Giản thể | Chỉ nối `MoxhiScriptConversion` ở `ReaderViewModel`, quên nối ở `WholeBookPublication` | Gọi `scriptConversion.wrapIfTraditional` trước `textFix.wrap` (`WholeBookPublication.kt`) |
+
+### Bất biến cần giữ (tránh lặp lỗi)
+
+- `PageSwaps.kt`: không đóng băng (`frozen`) node đang nhận swap theo từng câu — phải mở bọc trước `apply` rồi bọc lại, ánh xạ vị trí qua `resolvePos`/`wrapOwner`, và giữ guard `typeof` để `PageSwapsTest` (Rhino cắt substring) không lỗi.
+- Đo tốc độ (`MoxhiBenchmark`): luôn chạy qua `withModelSession` (mở 1 session/bộ cho cả lượt đo), không gọi `translateWith` theo từng câu khiến 3 bộ không đang chọn bị cộng thời gian đọc đĩa.
+- `MoxhiContext.TERMINATORS`: phải có cả `?` ASCII lẫn `？` fullwidth.
+- `MoxhiPolish`: đổi ngoặc thẳng phải theo dõi cả ngoặc cong `“`/`”` đã có; thêm dấu kết câu chỉ nhìn ký tự cuối thực sự của câu gốc (sau khi bỏ ngoặc đóng cuối), không quét ngược cả câu.
+- `MoxhiGlossary`: luôn kiểm tra ranh giới từ cho chữ Latin/Việt (tránh thay vào ruột chữ khác); không cho thêm thuật ngữ khi mô hình chưa tải và hủy coroutine khi bấm Hủy.
+- `MoxhiOnnxTranslator`: mọi `OnnxTensor` (kể cả `decoder_attention_mask`) và `OrtSession` phải đóng trong `finally`/`catch`; tách giải mã `BFLOAT16` khỏi `FLOAT16`.
+- `WholeBookPublication.kt`: giữ `scriptConversion.wrapIfTraditional` trước `textFix.wrap` để dịch cả cuốn khớp với lúc đọc.
+- `MoxhiSettingsRows` / `MoxhiModelStore`: reset trạng thái theo `set` (`key(set)`), báo lỗi khi `repoDrift()` trả `null`, bắt cả lỗi parse JSON trong `repoDrift()`, hủy OkHttp `Call` khi coroutine hủy, và hỏi xác nhận trước khi xóa mô hình.
 
 ## 10. Kiểm tra sau khi kéo code gốc
 

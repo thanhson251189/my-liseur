@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -11,16 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -121,70 +119,75 @@ internal suspend fun runMoxhiBenchmark(
     val total = sets.size * samples.size * 2
     var done = 0
     sets.map { set ->
-        // Opening a graph costs seconds; warm the set on its first sentence so what
-        // is measured is sentence work, not the model being read off storage.
-        service.translateWith(set, samples.first())
-        val alone = mutableListOf<Long>()
-        val joint = mutableListOf<Long>()
-        var misplits = 0
-        samples.forEachIndexed { at, sentence ->
-            val beganAlone = System.nanoTime()
-            val answer = service.translateWith(set, sentence)
-            alone += (System.nanoTime() - beganAlone) / 1_000_000
-            onProgress(++done, total)
+        service.withModelSession(set) { translate ->
+            // Opening a graph costs seconds; warm the set on its first sentence so what
+            // is measured is sentence work, not the model being read off storage.
+            translate(samples.first(), null)
+            val alone = mutableListOf<Long>()
+            val joint = mutableListOf<Long>()
+            var misplits = 0
+            samples.forEachIndexed { at, sentence ->
+                val beganAlone = System.nanoTime()
+                val answer = translate(sentence, null)
+                alone += (System.nanoTime() - beganAlone) / 1_000_000
+                onProgress(++done, total)
 
-            val beganJoint = System.nanoTime()
-            val withContext = service.translateWith(set, sentence, samples.getOrNull(at - 1))
-            joint += (System.nanoTime() - beganJoint) / 1_000_000
-            // An alone run is deterministic, so an identical joint answer means the
-            // model refused the window and the sentence was translated twice: one
-            // more sentence of work for no context at all.
-            if (withContext == answer) misplits++
-            // These sentences are the app's own fixed samples, never the reader's
-            // book, so their answers may be logged: they are the switch's evidence.
-            Log.i("moxhi-bench", "set=${set.name} at=$at alone=[$answer] joint=[$withContext]")
-            onProgress(++done, total)
+                val beganJoint = System.nanoTime()
+                val prev = samples.getOrNull(at - 1)
+                val withContext = translate(sentence, prev)
+                joint += (System.nanoTime() - beganJoint) / 1_000_000
+                // An alone run is deterministic, so an identical joint answer when a
+                // previous sentence was passed means the model refused the window.
+                if (prev != null && withContext == answer) misplits++
+                // These sentences are the app's own fixed samples, never the reader's
+                // book, so their answers may be logged: they are the switch's evidence.
+                Log.i("moxhi-bench", "set=${set.name} at=$at alone=[$answer] joint=[$withContext]")
+                onProgress(++done, total)
+            }
+            // Memory is deliberately not measured here: the native heap's high-water mark
+            // is process-wide and the first set loads before anything is compared, so a
+            // per-model figure from it reads 0 for every set but the first. What a set
+            // costs in memory is its own file size, which is exact.
+            val result = MoxhiBenchmark.Result(set, alone.median(), joint.median(), (service.storeFor(set).downloadedBytes() / (1024L * 1024L)).toInt(), misplits)
+            Log.i("moxhi-bench", "set=${set.name} aloneMs=${result.aloneMs} jointMs=${result.jointMs} diskMb=${result.diskMb} misplits=${result.misplits}")
+            result
         }
-        // Memory is deliberately not measured here: the native heap's high-water mark
-        // is process-wide and the first set loads before anything is compared, so a
-        // per-model figure from it reads 0 for every set but the first. What a set
-        // costs in memory is its own file size, which is exact.
-        val result = MoxhiBenchmark.Result(set, alone.median(), joint.median(), (service.storeFor(set).downloadedBytes() / (1024L * 1024L)).toInt(), misplits)
-        Log.i("moxhi-bench", "set=${set.name} aloneMs=${result.aloneMs} jointMs=${result.jointMs} diskMb=${result.diskMb} misplits=${result.misplits}")
-        result
     }
+}
+
+/** Progress and outcome of the benchmark run, held on [MoxhiTranslationService] across rotations. */
+internal sealed interface MoxhiBenchmarkState {
+    data object Idle : MoxhiBenchmarkState
+    data class Running(val done: Int, val total: Int) : MoxhiBenchmarkState
+    data class Done(val results: List<MoxhiBenchmark.Result>) : MoxhiBenchmarkState
+    data object Failed : MoxhiBenchmarkState
 }
 
 /** The settings row's dialog: a progress line while it runs, then one line per set. */
 @Composable
 internal fun MoxhiBenchmarkDialog(service: MoxhiTranslationService, onDismiss: () -> Unit) {
-    var done by remember { mutableIntStateOf(0) }
-    var total by remember { mutableIntStateOf(0) }
-    var results by remember { mutableStateOf<List<MoxhiBenchmark.Result>?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    val state by service.benchmarkState.collectAsState()
     LaunchedEffect(Unit) {
-        try {
-            // The set list reads the disk, so its count arrives with the first callback.
-            results = runMoxhiBenchmark(service) { completed, outOf ->
-                done = completed
-                total = outOf
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // A model that will not answer here is the same report the comparison gives.
-            failed = true
-        }
+        service.startBenchmark()
+    }
+    val closeDialog = {
+        service.stopBenchmark()
+        onDismiss()
     }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = closeDialog,
         title = { Text(stringResource(R.string.moxhi_benchmark_title)) },
         text = {
-            Column(Modifier.padding(top = 8.dp)) {
-                val answer = results
-                when {
-                    failed -> Text(stringResource(R.string.moxhi_compare_failed), style = MaterialTheme.typography.bodyMedium)
-                    answer == null -> {
+            Column(Modifier.padding(top = 8.dp).verticalScroll(rememberScrollState())) {
+                when (val current = state) {
+                    MoxhiBenchmarkState.Failed -> Text(
+                        stringResource(R.string.moxhi_compare_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    MoxhiBenchmarkState.Idle, is MoxhiBenchmarkState.Running -> {
+                        val running = current as? MoxhiBenchmarkState.Running
+                        val done = running?.done ?: 0
+                        val total = running?.total ?: 0
                         LinearProgressIndicator(
                             progress = { if (total > 0) done.toFloat() / total else 0f },
                             modifier = Modifier.fillMaxWidth(),
@@ -194,7 +197,7 @@ internal fun MoxhiBenchmarkDialog(service: MoxhiTranslationService, onDismiss: (
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    else -> answer.forEach { result ->
+                    is MoxhiBenchmarkState.Done -> current.results.forEach { result ->
                         Text(
                             text = stringResource(
                                 R.string.moxhi_benchmark_result,
@@ -210,7 +213,7 @@ internal fun MoxhiBenchmarkDialog(service: MoxhiTranslationService, onDismiss: (
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+        confirmButton = { TextButton(onClick = closeDialog) { Text(stringResource(R.string.close)) } },
     )
 }
 

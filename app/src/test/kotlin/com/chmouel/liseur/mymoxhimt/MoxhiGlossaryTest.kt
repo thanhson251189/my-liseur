@@ -71,4 +71,22 @@ class MoxhiGlossaryTest {
             MoxhiGlossary.decode("""[{"source":"叶尘","wanted":"Diệp Trần"}]"""),
         )
     }
+
+    @Test
+    fun `short learned forms never rewrite the inside of another vietnamese word`() {
+        val term = MoxhiTerm("梨", "lê", "Lê")
+        assertEquals(
+            "Hắn bước lên lầu nhìn quả Lê.",
+            MoxhiGlossary.apply("他走上楼看着梨。", "Hắn bước lên lầu nhìn quả lê.", listOf(term)),
+        )
+    }
+
+    @Test
+    fun `source word still swaps even when bare found already matched wanted`() {
+        val term = MoxhiTerm("iPhone", "smartphone", "smartphone")
+        assertEquals(
+            "Hắn cầm smartphone đi.",
+            MoxhiGlossary.apply("他拿着iPhone走了。", "Hắn cầm iPhone đi.", listOf(term)),
+        )
+    }
 }

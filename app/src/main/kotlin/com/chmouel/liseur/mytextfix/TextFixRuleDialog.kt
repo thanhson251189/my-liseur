@@ -12,7 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,9 +39,11 @@ fun TextFixRuleDialog(
     onDismiss: () -> Unit,
 ) {
     val store = TextFix.get(LocalContext.current)
-    var find by remember { mutableStateOf(existing?.find ?: initialFind) }
-    var replace by remember { mutableStateOf(existing?.replace ?: initialFind) }
-    var forThisBook by remember { mutableStateOf(existing != null && existing.bookUrl != null) }
+    var find by rememberSaveable(existing?.id, initialFind) { mutableStateOf(existing?.find ?: initialFind) }
+    var replace by rememberSaveable(existing?.id, initialFind) { mutableStateOf(existing?.replace ?: initialFind) }
+    var forThisBook by rememberSaveable(existing?.id, initialFind) {
+        mutableStateOf(existing != null && existing.bookUrl != null)
+    }
     val scopedTo = if (forThisBook) bookUrl ?: existing?.bookUrl else null
 
     fun save(replacement: String) {
@@ -101,6 +103,12 @@ fun TextFixRuleDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(onClick = { save("") }, enabled = find.isNotBlank()) {
+                    Text(
+                        stringResource(R.string.textfix_remove_it),
+                        color = if (find.isNotBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    )
+                }
             }
         },
         confirmButton = {
@@ -109,8 +117,8 @@ fun TextFixRuleDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { save("") }, enabled = find.isNotBlank()) {
-                Text(stringResource(R.string.textfix_remove_it))
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
             }
         },
     )

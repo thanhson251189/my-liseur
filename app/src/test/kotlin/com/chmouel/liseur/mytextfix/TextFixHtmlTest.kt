@@ -56,4 +56,21 @@ class TextFixHtmlTest {
         val html = "<p>Đọc tại TruyenFull</p><p>Vẫn đọc.</p>"
         assertEquals("<p>Vẫn đọc.</p>", fixHtml(html, rules, junk, false))
     }
+
+    @Test
+    fun `xml special characters in replacement are escaped without touching existing entities`() {
+        val rules = TextFixEngine.of(
+            listOf(TextFixRule(find = "AB", replace = "A & B <C>", enabled = true, updatedAt = 0)),
+            null,
+        )
+        val html = "<p>AB &nbsp; nguyên</p>"
+        assertEquals("<p>A &amp; B &lt;C&gt; &nbsp; nguyên</p>", fixHtml(html, rules, emptySet(), false))
+    }
+
+    @Test
+    fun `nested junk paragraphs flatten cleanly before stripping`() {
+        val junk = setOf("Đọc truyện tại TruyenFull mỗi ngày")
+        val html = "<body><p><p>Đọc truyện tại TruyenFull mỗi ngày</p></p><p>Nội dung.</p></body>"
+        assertEquals("<body><p>Nội dung.</p></body>", fixHtml(html, TextFixEngine.EMPTY, junk, stripRepeats = true))
+    }
 }

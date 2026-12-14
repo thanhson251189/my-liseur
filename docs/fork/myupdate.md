@@ -76,6 +76,7 @@ file `strings.xml`, một mục trong `docs/PRIVACY.md`.
   trùng vân tay quy tắc 10 trong `MY_CHANGES.md`.
 - Chưa kiểm tra trên máy thật/emulator: luồng tải APK trên điện thoại,
   quyền cài đặt và cài đè fork.1 — cần làm trước khi phát hành fork.2.
+- **Vá chuỗi bug 12/2026**: xem chi tiết lỗi, nguyên nhân và cách sửa ở mục **Bug đã phát hiện và cách sửa** bên dưới.
 
 ## Cách gỡ bỏ
 
@@ -100,3 +101,20 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 - Mỗi lần phát hành fork phải tăng `versionCode` + `FORK_BUILD` thêm 1
   (quy tắc 10): quên tăng `FORK_BUILD` thì bản vừa phát sẽ tự đề nghị
   chính nó với người dùng.
+
+## Bug đã phát hiện và cách sửa (12/2026)
+
+| Bug / biểu hiện | Nguyên nhân | Cách đã sửa & file liên quan |
+|---|---|---|
+| Bấm Hủy khi đang tải APK lại hiện báo lỗi mạng đỏ | `downloadCall.cancel()` làm `input.read` ném `IOException` bị bắt thành `Failed(DOWNLOAD)` | Thêm cờ `userCancelled` để quay về `Available` thay vì `Failed` (`MyUpdateController.kt`) |
+| Bấm lại hàng Cập nhật khi đang tải ngầm/kiểm tra gây chạy chồng chéo | `checkNow()` không kiểm tra trạng thái đang chạy và subtitle không hiện tiến độ | Giữ nguyên tác vụ đang chạy khi ở `Checking`/`Downloading`/`ReadyToInstall`, quản lý `checkJob`, hiện subtitle cho `Downloading`/`ReadyToInstall`, clamp `%` và bắt `Exception` tổng quát trong `download()` (`MyUpdateController.kt`, `MyUpdateUi.kt`) |
+| APK cũ (~160–220 MB) đọng trong cache; mất cache thì bấm Cài đặt đứng im; máy thiếu trình duyệt bị crash | Không dọn APK ở lần mở sau, `if (!file.isFile) return` im lặng, `startActivity` không bọc lỗi | Dọn file cũ trong `onAppStart()` khi `Idle`; nếu mất file chuyển về `Available`/`Failed` để tải lại; bọc mọi `startActivity` bằng `runCatching` (`MyUpdateController.kt`) |
+| Đường kẻ đôi thừa trên màn Cài đặt ở bản `debug`/`dev` | `SettingsScreen` vẽ 2 `RowDivider()` kẹp `MyUpdateSettingsRow()` dù hàng này ẩn | Chuyển `RowDivider()` vào trong `MyUpdateSettingsRow()` sau `if (!controller.enabled) return` (`MyUpdateUi.kt`, `SettingsScreen.kt`) |
+
+## Bất biến cần giữ (tránh lặp lỗi)
+
+- Đặt cờ hủy chủ động (`userCancelled`) trước khi hủy OkHttp `Call` để `IOException` do đóng socket không bị báo thành lỗi mạng đỏ.
+- `checkNow()` không ghi đè trạng thái khi đang `Checking`, `Downloading` hoặc `ReadyToInstall`; chỉ mở lại hộp thoại.
+- Dọn `cache/myupdate/liseur-update.apk` khi mở app ở trạng thái `Idle` để không đọng file APK ~160–220 MB.
+- Kiểm tra lại `file.isFile` trước khi cài (phòng Android tự dọn `cacheDir`) và luôn bọc `startActivity` trong `runCatching`.
+- `MyUpdateSettingsRow` tự vẽ `RowDivider()` sau chốt `if (!enabled) return` để bản debug/dev không bị đường kẻ đôi.

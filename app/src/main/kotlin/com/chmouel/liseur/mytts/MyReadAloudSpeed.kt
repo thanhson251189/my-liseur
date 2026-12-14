@@ -83,6 +83,8 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
     val locale = LocalConfiguration.current.locales[0]
     val description = stringResource(R.string.read_aloud_speed)
     var open by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val shown = dragging ?: speed
     Box {
         MyTextControlButton(description, { open = true }) {
             Text(
@@ -93,7 +95,13 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = {
+                open = false
+                dragging = null
+            },
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -101,21 +109,30 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                 Text(
                     stringResource(
                         R.string.read_aloud_speed_value,
-                        MyReadAloudSpeed.number(speed, locale),
+                        MyReadAloudSpeed.number(shown, locale),
                     ),
                     style = MaterialTheme.typography.labelLarge,
                 )
                 Slider(
-                    value = (speed * 10).roundToInt().toFloat(),
-                    onValueChange = {
-                        scope.launch { feature.setSpeed(it / 10f) }
+                    value = (shown * 10).roundToInt().toFloat(),
+                    onValueChange = { dragging = it.roundToInt() / 10f },
+                    onValueChangeFinished = {
+                        dragging?.let { chosen ->
+                            dragging = null
+                            scope.launch { feature.setSpeed(chosen) }
+                        }
                     },
                     valueRange = 5f..30f,
                     steps = 24,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(1f, 1.5f, 2f).forEach { preset ->
-                        TextButton(onClick = { scope.launch { feature.setSpeed(preset) } }) {
+                        TextButton(
+                            onClick = {
+                                dragging = null
+                                scope.launch { feature.setSpeed(preset) }
+                            },
+                        ) {
                             Text(
                                 stringResource(
                                     R.string.read_aloud_speed_value,

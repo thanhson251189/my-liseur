@@ -55,4 +55,14 @@ class TextFixEngineTest {
         assertEquals(text, engine.apply(text))
         assertTrue(TextFixEngine.EMPTY.apply(text) === text)
     }
+
+    @Test
+    fun `a book-specific rule overrides a global rule for the same words`() {
+        val rules = listOf(
+            rule("Tiểu Bạch", "Bạch Nhi", bookUrl = null, id = 1),
+            rule("Tiểu Bạch", "Tiểu Bạch (chó)", bookUrl = "file:///one.epub", id = 2),
+        )
+        assertEquals("Tiểu Bạch (chó)", TextFixEngine.of(rules, "file:///one.epub").apply("Tiểu Bạch"))
+        assertEquals("Bạch Nhi", TextFixEngine.of(rules, "file:///two.epub").apply("Tiểu Bạch"))
+    }
 }

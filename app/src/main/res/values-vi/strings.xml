@@ -22,6 +22,8 @@
     <string name="textfix_add_rule">Thêm quy tắc</string>
     <string name="textfix_no_rules">Chưa có quy tắc nào. Bôi đen chữ trong sách rồi bấm “Sửa từ”, hoặc thêm tay tại đây.</string>
     <string name="textfix_edit">Sửa</string>
+    <!-- Fork (MY_CHANGES.md): MoxhiMT. -->
+    <string name="moxhi_update_check_failed">Không kiểm tra được cập nhật mô hình. Kiểm tra kết nối rồi thử lại.</string>
     <!-- Fork (MY_CHANGES.md): tự cập nhật từ GitHub Release của fork. -->
     <string name="myupdate_title">Cập nhật ứng dụng</string>
     <string name="myupdate_current_version">Phiên bản hiện tại: %1$s</string>

@@ -64,4 +64,13 @@ class MoxhiContextTest {
         assertEquals(null, MoxhiContext.tail("Câu trước. Trầm ngâm, mở lời: “Chuyện", 2))
         assertEquals("Nói: “X.”", MoxhiContext.tail("Câu trước. Nói: “X.”", 2))
     }
+
+    @Test
+    fun `ascii question mark splits and ends a vietnamese question`() {
+        assertEquals(
+            listOf("Sao vậy?", "Đi đâu thế?"),
+            MoxhiContext.sentences("Sao vậy? Đi đâu thế?"),
+        )
+        assertEquals("Đi đâu thế?", MoxhiContext.tail("Sao vậy? Đi đâu thế?", 2))
+    }
 }

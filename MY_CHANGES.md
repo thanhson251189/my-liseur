@@ -34,6 +34,15 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
     unsigned. Đổi khóa là mọi máy đang cài fork không cập nhật đè được
     nữa. Trước khi đăng release bắt buộc đối chiếu vân tay bằng
     `apksigner verify --print-certs` (xem mục Phát hành fork).
+11. Bẫy cần tránh khi viết hoặc sửa tính năng mới:
+    - Giữ input và tiến độ qua xoay màn hình (`rememberSaveable` hoặc giữ
+      trên controller/service), tách nút hành động nguy hiểm khỏi vị trí
+      nút `Hủy` và hỏi xác nhận trước khi xóa dữ liệu lớn.
+    - Phân biệt hủy chủ động với lỗi mạng/lỗi thật, không nuốt lỗi im
+      lặng khi mất mạng hay thiếu dữ liệu, và bọc `startActivity` tránh
+      văng app trên máy thiếu trình duyệt/ứng dụng ngoài.
+    - Chi tiết bất biến của từng module ghi ở mục "Bất biến cần giữ"
+      trong `docs/fork/<tên>.md`.
 
 ## Mẫu ghi một tính năng
 
@@ -69,6 +78,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 
 | File gốc | Chỗ nối | Gỡ bỏ |
 |---|---|---|
+| `gradle.properties` | giảm heap Gradle/Kotlin daemon cho máy 16 GB | khôi phục dòng `org.gradle.jvmargs` và bỏ `idletimeout` |
 | `gradle/libs.versions.toml` | thêm bản `onnxruntime = "1.32.0"` + khai báo thư viện | xóa các dòng onnxruntime |
 | `app/build.gradle.kts` | (textfix) 1 khối `lint { disable += "MissingTranslation" }` cho `values-vi` lẻ | xóa khối lint Fork hook |
 | `app/build.gradle.kts` | 1 dòng `implementation(libs.onnxruntime.android)` | xóa dòng implementation + comment |
@@ -78,12 +88,12 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../translate/TranslationSheet.kt` | 3 chỗ: ẩn câu gốc theo công tắc song ngữ; in nghiêng hội thoại MoxhiMT (truyền họ phông nghiêng vào `BodyContent`); nút "So sánh mô hình" MoxhiMT (`MoxhiCompareAction`) | xóa các khối Fork hook + import |
 | `app/src/main/.../translate/PageTranslation.kt` | thêm cờ `bilingual` + `italic` vào `PageSwap`; cờ `italicDialogue` vào `SentenceTranslator`; ghép câu gốc + bản dịch khi tạo swap | xóa các khối Fork hook |
 | `app/src/main/.../translate/ServiceTranslate.kt` | trả cờ song ngữ + cờ nghiêng thoại theo công tắc MoxhiMT trong translator của trang | xóa các override + import |
-| `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; `pre-wrap` cho đoạn song ngữ; bọc span nghiêng + đóng băng node + mở bọc khi restore | xóa các khối Fork hook trong JS + dòng JSON |
+| `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; `pre-wrap` cho đoạn song ngữ; tạm mở bọc/bọc lại span nghiêng khi nhận swap mới (giữ nguyên node gốc) và mở bọc khi restore | xóa các khối Fork hook trong JS + dòng JSON |
 | `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ, nghiêng thoại, **bộ mô hình chọn**, **cửa sổ ngữ cảnh** và **bảng thuật ngữ**, chạy lại `changeTranslation` khi đổi | xóa khối Fork hook |
 | `app/src/main/.../companion/ChapterMap.kt` | (lỗi gốc, không phải tính năng) `of()` tra vị trí file bằng map thay vì quét lại cả reading order cho từng mục mục lục — hết ANR khi mở truyện vài nghìn chương | khôi phục vòng quét `readingOrder.indices.filter` |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` | xóa tham số, lần gắn, dòng gọi, import |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (textfix) tham số `textFix` (mặc định null), 1 dòng gắn trong `factory`, 2 dòng trong `onCreatePublication` (`wrap` + `cleanManifest`) | xóa các khối Fork hook textfix |
-| `app/src/main/.../translate/WholeBookPublication.kt` | (textfix) 1 `private val textFix`, 1 dòng wrap + 1 dòng cleanManifest trong `onCreatePublication` | xóa các dòng Fork hook |
+| `app/src/main/.../translate/WholeBookPublication.kt` | (mymoxhimt) 1 `private val scriptConversion`, 1 dòng `wrapIfTraditional` trong `onCreatePublication`; (textfix) 1 `private val textFix`, 1 dòng `wrap` (dùng `bookUrl`) + 1 dòng `cleanManifest` trong `onCreatePublication` | xóa các dòng Fork hook |
 | `app/src/main/.../translate/SentenceTranslations.kt` | (textfix) tham số `correct` (mặc định nguyên văn), áp ở 2 điểm trả lời của `translated()` | xóa tham số + 2 khối Fork hook |
 | `app/src/main/.../reader/annotations/SelectionPopup.kt` | (textfix) trường `onFixText`, 1 nút cuối `ActionButtons`, 1 import icon | xóa khối Fork hook + import |
 | `app/src/main/.../reader/ReaderScreen.kt` | (textfix) state `fixSelection`, lambda `correct` khi dựng `SentenceTranslations`, LaunchedEffect revision, `onFixText` trong `selectionActionsFor`, render `TextFixRuleDialog` | xóa các khối Fork hook textfix |
@@ -91,7 +101,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../MainActivity.kt` | (textfix) `onOpenTextFix` + nhánh render route | xóa 2 khối |
 | `app/src/main/.../ui/settings/SettingsScreen.kt` | (textfix) tham số `onOpenTextFix`, 1 `ConnectionRow`, 1 import icon | xóa các khối + import |
 | 10 file `res/values*/strings.xml` | (textfix) chuỗi `textfix_*` (22 chuỗi; kèm thư mục mới `values-vi`) | xóa các dòng `textfix_` + xóa `values-vi` |
-| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (47 chuỗi ở bản gốc, 43 bản dịch; 5 tên không dịch: `moxhi_label` + 4 tên mô hình) | xóa các dòng `moxhi_` |
+| 9 file `res/values*/strings.xml` | thêm chuỗi `moxhi_*` (48 chuỗi ở bản gốc, 44 bản dịch; 5 tên không dịch: `moxhi_label` + 4 tên mô hình; cộng `moxhi_update_check_failed` ở `values-vi`) | xóa các dòng `moxhi_` |
 | `app/src/main/.../tts/SpeechReadAloud.kt` | `speed` + `setSpeed` đổi hướng về `MyReadAloudSpeed.of` (mytts) | xóa import + khôi phục 2 dòng dùng `ReadAloudSpeed` |
 | `app/src/main/.../tts/ReadAloudPlayer.kt` | gọi `MySpeedButton` thay `SpeedButton` của gốc | xóa import + đổi lại tên gọi |
 | `app/src/main/.../tts/ReadAloudService.kt` | nút chu kỳ tốc độ + nhãn MediaSession đi qua `MyReadAloudSpeed` | xóa import + khôi phục 2 dòng gọi hàm gốc |
@@ -99,7 +109,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/build.gradle.kts` | (myupdate) `FORK_BUILD` trong `defaultConfig` (bump cùng `versionCode` mỗi lần phát hành fork) | xóa dòng `buildConfigField` + comment |
 | `app/src/main/AndroidManifest.xml` | (myupdate) quyền `REQUEST_INSTALL_PACKAGES` + provider FileProvider `${applicationId}.myupdate` | xóa quyền + khối provider |
 | `app/src/main/kotlin/com/chmouel/liseur/MainActivity.kt` | (myupdate) 2 import + `LaunchedEffect` gọi `onAppStart()` + `MyUpdateHost()` ngay sau `LiseurApp` | xóa 2 import + khối Fork hook |
-| `app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsScreen.kt` | (myupdate) 1 import + hàng `MyUpdateSettingsRow()` trong nhóm About | xóa import + các dòng Fork hook |
+| `app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsScreen.kt` | (myupdate) 1 import + hàng `MyUpdateSettingsRow()` trong nhóm About (tự vẽ `RowDivider()` khi bật) | xóa import + các dòng Fork hook |
 | 10 file `res/values*/strings.xml` | (myupdate) chuỗi `myupdate_*` (26 chuỗi) | xóa các dòng `myupdate_` |
 | `docs/PRIVACY.md` | (myupdate) mục "App updates from GitHub (fork builds)" trong Network access | xóa mục đó |
 

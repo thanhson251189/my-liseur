@@ -19,8 +19,8 @@ Toàn bộ logic nằm trong `app/src/main/kotlin/com/chmouel/liseur/mytts/`:
     `next()` cho nút chu kỳ tốc độ trên tai nghe, `number()`/`commandLabel()`
     in theo locale (`0,5` ở tiếng Pháp…), `minimum()` cho ngân sách stall.
   - `MySpeedButton` — giữ nguyên khuôn nút "1×" mở DropdownMenu của app,
-    nhưng bên trong là **thanh trượt** 0,5→3 bước 0,1 (kéo tới đâu nghe tới
-    đó, `PcmOutput` đọc tốc độ trực tiếp lúc đang phát) kèm nhãn số hiện
+    nhưng bên trong là **thanh trượt** 0,5→3 bước 0,1 (chỉ ghi `setSpeed` khi nhả
+    tay ở `onValueChangeFinished` để kéo mượt không giật) kèm nhãn số hiện
     hành và 3 nút nhanh 1× / 1,5× / 2×. Nhảy 26 dòng danh sách sẽ tràn
     màn hình nên đổi sang trượt.
 - Test JVM: `app/src/test/kotlin/com/chmouel/liseur/mytts/MyReadAloudSpeedTest.kt`
@@ -61,3 +61,13 @@ vốn không bị sửa nên không cần làm gì.
   quy ước làm tròn khi đúng giữa hai bậc.
 - Giá trị lưu trong settings là số thật (`readAloudSpeed`), nên người dùng
   bản cũ với 1,25× tự động được làm tròn xuống 1,2× — không vỡ backup.
+
+## Bug đã phát hiện và cách sửa (12/2026)
+
+| Bug / biểu hiện | Nguyên nhân | Cách đã sửa & file liên quan |
+|---|---|---|
+| Kéo nhanh thanh trượt tốc độ đọc bị khựng hoặc giật lùi | Gọi `scope.launch { feature.setSpeed(...) }` ghi DataStore liên tục ở mỗi nấc `onValueChange` | Giữ state tạm `dragging` khi đang kéo và chỉ gọi `feature.setSpeed(...)` ở `onValueChangeFinished` (và khi bấm nút nhanh `1×`/`1.5×`/`2×`) (`MyReadAloudSpeed.kt`) |
+
+## Bất biến cần giữ (tránh lặp lỗi)
+
+- `MySpeedButton` giữ state tạm khi kéo (`dragging`) và chỉ gọi `feature.setSpeed(...)` ghi DataStore ở `onValueChangeFinished` (hoặc khi bấm nút nhanh) để thanh trượt không giật lùi khi kéo nhanh.

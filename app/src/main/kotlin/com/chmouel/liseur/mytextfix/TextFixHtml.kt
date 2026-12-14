@@ -35,10 +35,11 @@ internal fun fixHtml(html: String, engine: TextFixEngine, junk: Set<String>, str
             if (end < 0) end = html.length
             val text = html.substring(at, end)
             val whole = if (junk.isEmpty()) "" else JunkDetect.normalize(JunkDetect.decodeEntities(text))
-            if (whole.isNotEmpty() && whole in junk) {
+            val insideParagraph = end < html.length && html.startsWith("</p", end, ignoreCase = true)
+            if (!insideParagraph && whole.isNotEmpty() && whole in junk) {
                 // removed with the node
             } else if (!engine.empty) {
-                out.append(engine.apply(text))
+                out.append(engine.apply(text, ::escapeXmlText))
             } else {
                 out.append(text)
             }
@@ -87,10 +88,23 @@ internal fun fixHtml(html: String, engine: TextFixEngine, junk: Set<String>, str
         }
         at = tagEnd
     }
-    val cleaned = when {
-        junk.isEmpty() -> out.toString()
-        else -> JunkDetect.stripBlocks(out.toString(), junk)
+    // Flatten broken nested <p><p>…</p></p> before stripping junk blocks so a dropped ad
+    // never leaves an unmatched closing </p> behind.
+    val repaired = if (stripRepeats) JunkDetect.repairParagraphs(out.toString()) else out.toString()
+    val cleaned = if (junk.isEmpty()) repaired else JunkDetect.stripBlocks(repaired, junk)
+    return if (stripRepeats) JunkDetect.stripRepeats(cleaned) else cleaned
+}
+
+private fun escapeXmlText(text: String): String {
+    if ('&' !in text && '<' !in text && '>' !in text) return text
+    val out = StringBuilder(text.length + 8)
+    for (char in text) {
+        when (char) {
+            '&' -> out.append("&amp;")
+            '<' -> out.append("&lt;")
+            '>' -> out.append("&gt;")
+            else -> out.append(char)
+        }
     }
-    val repaired = if (stripRepeats) JunkDetect.repairParagraphs(cleaned) else cleaned
-    return if (stripRepeats) JunkDetect.stripRepeats(repaired) else repaired
+    return out.toString()
 }

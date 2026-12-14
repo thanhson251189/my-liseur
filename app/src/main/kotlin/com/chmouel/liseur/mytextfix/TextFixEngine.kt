@@ -16,7 +16,7 @@ internal class TextFixEngine private constructor(
     val empty: Boolean get() = rules.isEmpty()
 
     /** [text] with every rule applied, in one left-to-right pass. */
-    fun apply(text: String): String {
+    fun apply(text: String, formatReplacement: (String) -> String = { it }): String {
         if (rules.isEmpty() || text.isEmpty()) return text
         val out = StringBuilder(text.length)
         var at = 0
@@ -28,7 +28,7 @@ internal class TextFixEngine private constructor(
                 out.append(text[at])
                 at++
             } else {
-                out.append(hit.replace)
+                out.append(formatReplacement(hit.replace))
                 at += hit.find.length
             }
         }
@@ -54,7 +54,10 @@ internal class TextFixEngine private constructor(
                     rule.find != rule.replace &&
                     (rule.bookUrl == null || bookUrl != null && rule.bookUrl == bookUrl)
             }.sortedWith(
-                compareByDescending<TextFixRule> { it.find.length }.thenBy { it.id },
+                compareByDescending<TextFixRule> { it.find.length }
+                    .thenByDescending { it.bookUrl != null }
+                    .thenByDescending { it.updatedAt }
+                    .thenByDescending { it.id },
             )
             return if (usable.isEmpty()) EMPTY else TextFixEngine(usable)
         }

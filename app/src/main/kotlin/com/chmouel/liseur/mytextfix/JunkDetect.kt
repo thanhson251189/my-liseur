@@ -88,30 +88,54 @@ internal object JunkDetect {
      * the converter meant. Only adjacent closings collapse, so two real
      * sibling paragraphs never merge.
      */
-    fun repairParagraphs(html: String): String =
-        NESTED_CLOSE.replace(NESTED_OPEN.replace(html, ""), "</p>")
+    fun repairParagraphs(html: String): String {
+        var current = html
+        while (NESTED_OPEN.containsMatchIn(current)) {
+            val next = NESTED_CLOSE.replace(NESTED_OPEN.replace(current, ""), "</p>")
+            if (next == current) break
+            current = next
+        }
+        return current
+    }
 
     /**
      * [html] with chapter-title echoes dropped: web-novel files repeat the
      * title line two or three times under the real heading, and scrapers
-     * paste the same line twice in a row. The first block of the chapter
-     * names it; later blocks saying exactly that — or exactly what the
-     * block before them said — leave, their text compared case-folded and
-     * whitespace-collapsed. Everything else stands.
+     * paste the same line twice in a row. Only the opening blocks check
+     * against the title, and short lines stay untouched so brief repeated
+     * dialogue or scene breaks survive.
      */
     fun stripRepeats(html: String): String {
         val out = StringBuilder(html.length)
         var at = 0
         var title: String? = null
         var previous: String? = null
+        var nonEmptyBlocks = 0
         for (block in BLOCKS.findAll(html)) {
             val text = normalize(decodeEntities(STRIP_TAGS.replace(block.value, " ")))
             out.append(html, at, block.range.first)
-            val keep = when {
-                text.isEmpty() -> true
-                title == null -> { title = text; previous = text; true }
-                text.equals(title, ignoreCase = true) || text.equals(previous, ignoreCase = true) -> false
-                else -> { previous = text; true }
+            val keep = if (text.isEmpty()) {
+                true
+            } else {
+                nonEmptyBlocks++
+                if (nonEmptyBlocks == 1) {
+                    if (text.any { it.isLetterOrDigit() }) title = text
+                    previous = text
+                    true
+                } else {
+                    val titleEcho = nonEmptyBlocks <= MAX_TITLE_ECHO_BLOCKS &&
+                        title != null &&
+                        text.equals(title, ignoreCase = true)
+                    val adjacentDuplicate = text.length >= MIN_REPEAT_CHARS &&
+                        previous != null &&
+                        text.equals(previous, ignoreCase = true)
+                    if (titleEcho || adjacentDuplicate) {
+                        false
+                    } else {
+                        previous = text
+                        true
+                    }
+                }
             }
             if (keep) out.append(block.value)
             at = block.range.last + 1
@@ -142,10 +166,12 @@ internal object JunkDetect {
         return out
     }
 
+    private const val MIN_REPEAT_CHARS = 8
+    private const val MAX_TITLE_ECHO_BLOCKS = 4
     private val BLOCK = Regex("<p\\b[^>]*>(.*?)</p>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     private val BLOCKS = Regex("(?is)<(p|h[1-6])\\b[^>]*>.*?</\\1>")
     private val NESTED_OPEN = Regex("(?is)<p\\b[^>]*>(?=\\s*<p\\b)")
-    private val NESTED_CLOSE = Regex("(?is)</p>\\s*</p>")
+    private val NESTED_CLOSE = Regex("(?is)</p>(?:\\s*</p>)+")
     private val STRIP_TAGS = Regex("<[^>]+>")
     private val NUMERIC = Regex("&#(\\d{1,6});")
 }

@@ -90,10 +90,14 @@ internal class MyUpdateController private constructor(context: Context) {
     val currentLabel: String get() = currentVersion?.label ?: BuildConfig.VERSION_NAME
 
     private var latestRelease: MyRelease? = null
+    private var checkJob: Job? = null
     private var downloadJob: Job? = null
 
     @Volatile
     private var downloadCall: Call? = null
+
+    @Volatile
+    private var userCancelled = false
 
     /** True only in this fork's signed release builds of the real package. */
     val enabled: Boolean
@@ -108,17 +112,29 @@ internal class MyUpdateController private constructor(context: Context) {
      * everything else stays silent.
      */
     fun onAppStart() {
-        if (!enabled || !prefs.autoCheck.value) return
+        if (!enabled) return
+        if (_state.value is MyUpdateState.Idle) {
+            scope.launch { updateFile().takeIf { it.isFile }?.delete() }
+        }
+        if (!prefs.autoCheck.value) return
         val last = prefs.lastCheckAt
         if (last > 0L && System.currentTimeMillis() - last < DAY_MS) return
-        scope.launch { runCheck(manual = false) }
+        if (checkJob?.isActive == true) return
+        checkJob = scope.launch { runCheck(manual = false) }
     }
 
     /** The Settings row: show the dialog and check right away. */
     fun checkNow() {
         if (!enabled) return
         _dialogVisible.value = true
-        scope.launch { runCheck(manual = true) }
+        if (_state.value is MyUpdateState.Checking ||
+            _state.value is MyUpdateState.Downloading ||
+            _state.value is MyUpdateState.ReadyToInstall
+        ) {
+            return
+        }
+        checkJob?.cancel()
+        checkJob = scope.launch { runCheck(manual = true) }
     }
 
     private suspend fun runCheck(manual: Boolean) {
@@ -167,6 +183,8 @@ internal class MyUpdateController private constructor(context: Context) {
         val available = _state.value as? MyUpdateState.Available ?: return
         val asset = available.asset ?: return
         _dialogVisible.value = true
+        userCancelled = false
+        downloadCall?.cancel()
         downloadJob?.cancel()
         downloadJob = scope.launch {
             _state.value = MyUpdateState.Downloading(percent = 0, totalBytes = asset.sizeBytes)
@@ -180,12 +198,17 @@ internal class MyUpdateController private constructor(context: Context) {
             } catch (_: VerifyMismatch) {
                 _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.VERIFY)
             } catch (_: IOException) {
+                _state.value =
+                    if (userCancelled) available
+                    else MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+            } catch (_: Exception) {
                 _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
             }
         }
     }
 
     fun cancelDownload() {
+        userCancelled = true
         downloadCall?.cancel()
         downloadJob?.cancel()
         downloadJob = null
@@ -218,7 +241,7 @@ internal class MyUpdateController private constructor(context: Context) {
                                 out.write(buffer, 0, read)
                                 written += read
                                 val percent =
-                                    if (total > 0L) (written * 100 / total).toInt() else -1
+                                    if (total > 0L) (written * 100 / total).toInt().coerceIn(0, 100) else -1
                                 _state.value =
                                     MyUpdateState.Downloading(percent, total)
                             }
@@ -280,13 +303,21 @@ internal class MyUpdateController private constructor(context: Context) {
      */
     fun install() {
         val file = updateFile()
-        if (!file.isFile) return
+        if (!file.isFile) {
+            val release = latestRelease
+            _state.value = if (release != null) {
+                MyUpdateState.Available(release, release.assetFor(BuildConfig.FLAVOR))
+            } else {
+                MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+            }
+            return
+        }
         if (!canRequestInstalls()) {
             val intent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${appContext.packageName}"),
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            appContext.startActivity(intent)
+            runCatching { appContext.startActivity(intent) }
             return
         }
         val uri = FileProvider.getUriForFile(
@@ -295,9 +326,14 @@ internal class MyUpdateController private constructor(context: Context) {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, APK_MIME_TYPE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        appContext.startActivity(intent)
-        _dialogVisible.value = false
-        _state.value = MyUpdateState.Idle
+        runCatching { appContext.startActivity(intent) }
+            .onSuccess {
+                _dialogVisible.value = false
+                _state.value = MyUpdateState.Idle
+            }
+            .onFailure {
+                _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.DOWNLOAD)
+            }
     }
 
     fun refreshCanInstall() {
@@ -313,7 +349,7 @@ internal class MyUpdateController private constructor(context: Context) {
         val url = latestRelease?.pageUrl?.takeIf { it.isNotBlank() } ?: return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        appContext.startActivity(intent)
+        runCatching { appContext.startActivity(intent) }
     }
 
     /**

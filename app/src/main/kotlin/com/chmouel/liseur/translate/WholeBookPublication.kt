@@ -40,6 +40,9 @@ internal class TranslationPublicationOpener(context: Context) {
     }
     private val retriever = permissionSafeAssetRetriever(context.contentResolver, localOnly)
     private val opener = PublicationOpener(DefaultPublicationParser(context, localOnly, retriever, pdfFactory = null))
+    // Fork hook (MY_CHANGES.md): traditional Chinese books translate from simplified
+    // characters, matching the reader screen.
+    private val scriptConversion = com.chmouel.liseur.mymoxhimt.MoxhiScriptConversion(context)
     // Fork hook (MY_CHANGES.md): word rules and junk cleaning also serve whole-book translation,
     // so advertisements are never asked of a paid service.
     private val textFix = com.chmouel.liseur.mytextfix.TextFixFeature(context)
@@ -47,6 +50,7 @@ internal class TranslationPublicationOpener(context: Context) {
     suspend fun <T> withPublication(
         url: AbsoluteUrl,
         maxChapterBytes: Long? = null,
+        bookUrl: String = url.toString(),
         block: suspend (Publication) -> T,
     ): T {
         if (url.toString().toUri().scheme !in setOf("file", "content")) throw IOException("Book is not local")
@@ -60,8 +64,10 @@ internal class TranslationPublicationOpener(context: Context) {
                 asset,
                 allowUserInteraction = false,
                 onCreatePublication = {
+                    // Fork hook (MY_CHANGES.md): traditional Chinese books translate in simplified characters.
+                    container = scriptConversion.wrapIfTraditional(container, manifest, openJob)
                     // Fork hook (MY_CHANGES.md): pages are read for translation through the word rules.
-                    container = textFix.wrap(container, manifest, openJob, url.toString())
+                    container = textFix.wrap(container, manifest, openJob, bookUrl)
                     if (maxChapterBytes != null) {
                         val chaptersFit = runBlocking(openJob ?: EmptyCoroutineContext) {
                             manifest.readingOrder.all { link ->
@@ -106,7 +112,7 @@ internal suspend fun <T> AppContainer.withTranslationPublication(
     val book = database.bookDao().getByUrl(bookUrl) ?: throw IOException("Book is not in the library")
     val url = book.openableUri()?.toUri()?.toAbsoluteUrl() ?: throw IOException("Book is not downloaded")
     try {
-        translationPublicationOpener.withPublication(url, block = block)
+        translationPublicationOpener.withPublication(url, bookUrl = bookUrl, block = block)
     } catch (e: Exception) {
         // Readium reports a cancelled read as a read error; the cancellation must win.
         ensureActive()

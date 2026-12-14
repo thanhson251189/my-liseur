@@ -1775,6 +1775,7 @@
     <string name="moxhi_check_updates">Проверить обновления</string>
     <string name="moxhi_update_available">На Hugging Face есть более новая модель. Liseur использует проверенную модель, пока приложение не обновится.</string>
     <string name="moxhi_up_to_date">Это последняя модель с Hugging Face.</string>
+    <string name="moxhi_update_check_failed">Не удалось проверить обновления модели. Проверьте подключение и попробуйте снова.</string>
     <string name="moxhi_delete">Удалить модель</string>
     <string name="moxhi_bilingual">Показывать исходное предложение</string>
     <string name="moxhi_bilingual_detail">На переведённых страницах исходное предложение показывается над переводом.</string>

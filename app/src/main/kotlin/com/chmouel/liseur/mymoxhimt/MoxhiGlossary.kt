@@ -58,7 +58,10 @@ internal object MoxhiGlossary {
         val out = StringBuilder(answer.length)
         var at = 0
         while (at < answer.length) {
-            val hit = rules.firstOrNull { answer.regionMatches(at, it.first, 0, it.first.length, ignoreCase = true) }
+            val hit = rules.firstOrNull {
+                answer.regionMatches(at, it.first, 0, it.first.length, ignoreCase = true) &&
+                    matchesBoundary(answer, at, it.first)
+            }
             if (hit == null) {
                 out.append(answer[at])
                 at++
@@ -70,11 +73,22 @@ internal object MoxhiGlossary {
         return out.toString()
     }
 
-    private fun usable(term: MoxhiTerm) =
-        term.source.isNotBlank() && term.wanted.isNotBlank() && term.found.length >= MIN_FOUND &&
-            // Only a byte-for-byte no-op is skipped: a name the model wrote in lower
-            // case ("diệp trần" for "Diệp Trần") is exactly what the reader fixes.
-            term.found != term.wanted
+    private fun isWordChar(c: Char): Boolean =
+        c.isLetterOrDigit() && Character.UnicodeScript.of(c.code) != Character.UnicodeScript.HAN
+
+    private fun matchesBoundary(text: String, at: Int, pattern: String): Boolean {
+        if (isWordChar(pattern.first()) && at > 0 && isWordChar(text[at - 1])) return false
+        val end = at + pattern.length
+        if (isWordChar(pattern.last()) && end < text.length && isWordChar(text[end])) return false
+        return true
+    }
+
+    private fun usable(term: MoxhiTerm): Boolean {
+        if (term.source.isBlank() || term.wanted.isBlank()) return false
+        val hasFound = term.found.length >= MIN_FOUND && term.found != term.wanted
+        val hasSource = term.source != term.wanted
+        return hasFound || hasSource
+    }
 
     /** The stored form of the reader's list; one JSON array, empty list is `[]`. */
     fun encode(terms: List<MoxhiTerm>): String {

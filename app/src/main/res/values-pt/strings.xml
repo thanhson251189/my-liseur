@@ -1700,6 +1700,7 @@
     <string name="moxhi_check_updates">Verificar atualizações</string>
     <string name="moxhi_update_available">Há um modelo mais novo no Hugging Face. O Liseur usa o modelo verificado até o app ser atualizado.</string>
     <string name="moxhi_up_to_date">Este é o modelo mais recente do Hugging Face.</string>
+    <string name="moxhi_update_check_failed">Não foi possível verificar atualizações do modelo. Verifique a conexão e tente novamente.</string>
     <string name="moxhi_delete">Excluir modelo</string>
     <string name="moxhi_bilingual">Mostrar a frase original</string>
     <string name="moxhi_bilingual_detail">Nas páginas traduzidas, a frase original aparece acima da tradução.</string>

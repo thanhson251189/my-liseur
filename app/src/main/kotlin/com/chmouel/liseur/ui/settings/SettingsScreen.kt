@@ -478,7 +478,6 @@ fun SettingsScreen(
                         modifier = Modifier.settingsAnchor(SettingsEntries.About),
                     )
                     // Fork hook (MY_CHANGES.md): self-update from this fork's GitHub releases.
-                    RowDivider()
                     MyUpdateSettingsRow()
                     RowDivider()
                     ConnectionRow(

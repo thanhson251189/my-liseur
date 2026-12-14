@@ -130,6 +130,8 @@ internal object PageSwaps {
           const orig = new Map();
           const edits = new Map();
           const styled = new Map(); // Fork hook (MY_CHANGES.md): paragraphs given pre-wrap for bilingual swaps.
+          const wrapped = new Map(); // Fork hook (MY_CHANGES.md): original text node -> { parent, nodes } while dialogue spans are shown.
+          const wrapOwner = new WeakMap(); // Fork hook (MY_CHANGES.md): wrapped text piece -> { node, first }.
           const collapse = s => s.replace(/\s+/g, " ");
           // Readium drops zero-width spaces and soft hyphens from a sentence's text.
           const invisible = /[\u200b\u00ad]/;
@@ -165,6 +167,13 @@ internal object PageSwaps {
             let space = false;
             let node;
             while ((node = walker.nextNode())) {
+              // Fork hook (MY_CHANGES.md): wrapped pieces belong to one original node whose
+              // whole text is read once through its first piece.
+              const owner = typeof wrapOwner !== "undefined" ? wrapOwner.get(node) : null;
+              if (owner) {
+                if (!owner.first) continue;
+                node = owner.node;
+              }
               const data = original(node);
               // Readium skips a text node of only whitespace, such as a space in a span of its own between sentences.
               if (!/\S/.test(data)) continue;
@@ -233,9 +242,6 @@ internal object PageSwaps {
                 orig.set(p.node, p.node.data);
                 edits.set(p.node, []);
               }
-              // Fork hook (MY_CHANGES.md): a frozen node stands as shown; rendering it
-              // from its original again would duplicate text already moved into spans.
-              if (frozen.has(p.node)) continue;
               // Fork hook (MY_CHANGES.md): bilingual and italic flags ride with the edit.
               edits.get(p.node).push({ from: p.from, to: p.to, text: p.text, bilingual: !!swap.bilingual, italic: !!swap.italic });
               render(p.node);
@@ -253,8 +259,10 @@ internal object PageSwaps {
             const range = document.createRange();
             const first = at.nodes[at.start];
             const last = at.nodes[at.end];
-            range.setStart(first, Math.min(shown(first, at.offsets[at.start]), first.data.length));
-            range.setEnd(last, Math.min(shown(last, at.offsets[at.end] + 1), last.data.length));
+            const startPos = resolvePos(first, shown(first, at.offsets[at.start]));
+            const endPos = resolvePos(last, shown(last, at.offsets[at.end] + 1));
+            range.setStart(startPos.node, startPos.offset);
+            range.setEnd(endPos.node, endPos.offset);
             return range;
           };
           // The shown words of a sentence found, with the shown text just before them, for Readium to find.
@@ -273,10 +281,9 @@ internal object PageSwaps {
           const SPOKEN = "liseur-spoken";
           // Fork hook (MY_CHANGES.md): real dialogue italics on the page. ::highlight()
           // forbids font-style (only colour, background, decoration, shadow, stroke), so
-          // each quoted range of an italic swap becomes its own span. The node is then
-          // frozen: its edits and original stay for restore, but no later render may
-          // rebuild text that has moved into spans. Restore unwraps and normalizes.
-          const frozen = new Set();
+          // each quoted range of an italic swap becomes its own span. The original text
+          // node object stays intact off-DOM in `wrapped`, and is put back before new
+          // swaps render so later sentences in the same paragraph still translate cleanly.
           const dialogueSpans = [];
           // On this WebView `font-style: oblique <angle>` silently falls back to the
           // upright face (measured over CDP), so dialogue spans ask plain `italic`,
@@ -291,6 +298,33 @@ internal object PageSwaps {
           const WEAK_ITALIC = /^\s*['"]?(Literata|Atkinson Hyperlegible)['"]?\s*(,|$)/;
           const italicStyleFor = (el) =>
             WEAK_ITALIC.test(getComputedStyle(el).fontFamily || "") ? ITALIC_FALLBACK : ITALIC_PLAIN;
+          const resolvePos = (node, offset) => {
+            const info = wrapped.get(node);
+            if (!info) return { node, offset: Math.max(0, Math.min(offset, node.data.length)) };
+            let remaining = Math.max(0, offset);
+            let lastText = null;
+            for (const item of info.nodes) {
+              const t = item.nodeType === 3 ? item : item.firstChild;
+              if (!t || t.nodeType !== 3) continue;
+              lastText = t;
+              if (remaining <= t.data.length) return { node: t, offset: remaining };
+              remaining -= t.data.length;
+            }
+            return lastText ? { node: lastText, offset: lastText.data.length } : { node, offset: 0 };
+          };
+          const unwrapDialogue = () => {
+            for (const [node, info] of wrapped) {
+              const parent = info.parent;
+              if (!parent) continue;
+              const anchor = info.nodes.find(n => n.parentNode === parent) || null;
+              if (anchor) parent.insertBefore(node, anchor);
+              for (const n of info.nodes) {
+                if (n.parentNode === parent) parent.removeChild(n);
+              }
+            }
+            wrapped.clear();
+            dialogueSpans.length = 0;
+          };
           const italiciseDialogue = () => {
             // Re-decide the recipe for spans already wrapped, so changing the reading
             // font re-styles the dialogue too (a plain-italic font may become weak, or
@@ -302,7 +336,7 @@ internal object PageSwaps {
             const CLOSERS = { '"': '"', "\u201c": "\u201d", "\u300c": "\u300d", "\u300e": "\u300f" };
             const byNode = new Map();
             for (const [node, list] of edits) {
-              if (frozen.has(node)) continue;
+              if (wrapped.has(node)) continue;
               const found = [];
               for (const e of list) {
                 if (!e.italic) continue;
@@ -320,31 +354,47 @@ internal object PageSwaps {
                   i = end + 1;
                 }
               }
-              if (found.length) byNode.set(node, found.sort((a, b) => b[0] - a[0]));
+              if (found.length) byNode.set(node, found.sort((a, b) => a[0] - b[0]));
             }
             for (const [node, list] of byNode) {
               const parent = node.parentElement;
               if (!parent) continue;
-              // Decided once per node: which italic recipe fits the font this text
-              // is actually set in right now.
+              const data = node.data;
               const style = italicStyleFor(parent);
-              let wrappedAny = false;
-              // Right to left, so wrapping a range never moves the offsets of an earlier one.
-              for (const [from, to] of list) {
-                try {
-                  if (from >= node.data.length) continue;
-                  const range = document.createRange();
-                  range.setStart(node, from);
-                  range.setEnd(node, Math.min(to, node.data.length));
-                  if (range.collapsed) continue;
-                  const span = document.createElement("span");
-                  span.setAttribute("style", style);
-                  range.surroundContents(span);
-                  dialogueSpans.push(span);
-                  wrappedAny = true;
-                } catch (e) {}
+              const pieces = [];
+              let cursor = 0;
+              let firstPiece = true;
+              const recordOwner = (textNode) => {
+                wrapOwner.set(textNode, { node, first: firstPiece });
+                firstPiece = false;
+              };
+              for (const [rawFrom, rawTo] of list) {
+                const from = Math.max(cursor, rawFrom);
+                const to = Math.min(rawTo, data.length);
+                if (to <= from) continue;
+                if (from > cursor) {
+                  const plain = document.createTextNode(data.slice(cursor, from));
+                  recordOwner(plain);
+                  pieces.push(plain);
+                }
+                const span = document.createElement("span");
+                span.setAttribute("style", style);
+                const inner = document.createTextNode(data.slice(from, to));
+                recordOwner(inner);
+                span.appendChild(inner);
+                dialogueSpans.push(span);
+                pieces.push(span);
+                cursor = to;
               }
-              if (wrappedAny) frozen.add(node);
+              if (pieces.length === 0) continue;
+              if (cursor < data.length) {
+                const tailNode = document.createTextNode(data.slice(cursor));
+                recordOwner(tailNode);
+                pieces.push(tailNode);
+              }
+              for (const p of pieces) parent.insertBefore(p, node);
+              parent.removeChild(node);
+              wrapped.set(node, { parent, nodes: pieces });
             }
           };
           const unmark = () => { try { if (window.CSS && CSS.highlights) CSS.highlights.delete(SPOKEN); } catch (e) {} };
@@ -373,6 +423,9 @@ internal object PageSwaps {
                 this.run = run;
               }
               if (from > this.received) return this.received;
+              // Fork hook (MY_CHANGES.md): unwrap dialogue before applying new swaps so
+              // edits land on the intact text node, then re-wrap once applied.
+              if (this.received - from < swaps.length) unwrapDialogue();
               for (let i = this.received - from; i < swaps.length; i++) {
                 try { apply(swaps[i]); } catch (e) {}
               }
@@ -457,12 +510,16 @@ internal object PageSwaps {
               for (const [node, extent] of bounds) {
                 for (const edit of edits.get(node) || []) {
                   if (!edit.text || edit.to <= extent[0] || edit.from >= extent[1]) continue;
-                  const start = Math.min(shown(node, edit.from), node.data.length);
-                  const end = Math.min(start + edit.text.length, node.data.length);
-                  if (end <= start) continue;
+                  const sPos = typeof resolvePos === "function"
+                    ? resolvePos(node, shown(node, edit.from))
+                    : { node: node, offset: Math.min(shown(node, edit.from), node.data.length) };
+                  const ePos = typeof resolvePos === "function"
+                    ? resolvePos(node, shown(node, edit.from) + edit.text.length)
+                    : { node: node, offset: Math.min(shown(node, edit.from) + edit.text.length, node.data.length) };
+                  if (sPos.node === ePos.node && ePos.offset <= sPos.offset) continue;
                   const changed = document.createRange();
-                  changed.setStart(node, start);
-                  changed.setEnd(node, end);
+                  changed.setStart(sPos.node, sPos.offset);
+                  changed.setEnd(ePos.node, ePos.offset);
                   if (range.compareBoundaryPoints(Range.END_TO_START, changed) > 0 &&
                       range.compareBoundaryPoints(Range.START_TO_END, changed) < 0) return true;
                 }
@@ -496,19 +553,8 @@ internal object PageSwaps {
             },
             restore() {
               unmark();
-              // Fork hook (MY_CHANGES.md): dialogue spans end with the swaps: unwrap each,
-              // then merge the text nodes the wrapping had split.
-              const unwrapped = new Set();
-              for (const span of dialogueSpans) {
-                const at = span.parentNode;
-                if (!at) continue;
-                while (span.firstChild) at.insertBefore(span.firstChild, span);
-                at.removeChild(span);
-                unwrapped.add(at);
-              }
-              for (const at of unwrapped) at.normalize();
-              dialogueSpans.length = 0;
-              frozen.clear();
+              // Fork hook (MY_CHANGES.md): dialogue spans end with the swaps.
+              unwrapDialogue();
               for (const [node, data] of orig) node.data = data;
               // Fork hook (MY_CHANGES.md): undo the bilingual paragraphs' style.
               for (const [el, style] of styled) {

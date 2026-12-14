@@ -79,7 +79,8 @@ internal class MoxhiPreferences(context: Context) {
      */
     val termsRevision: StateFlow<Int> get() = termsRevisionState.asStateFlow()
 
-    fun addTerm(term: MoxhiTerm) = saveTerms(termsState.value + term)
+    fun addTerm(term: MoxhiTerm) =
+        saveTerms(termsState.value.filterNot { it.source == term.source } + term)
 
     fun removeTerm(term: MoxhiTerm) = saveTerms(termsState.value - term)
 

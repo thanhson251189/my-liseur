@@ -129,63 +129,76 @@ internal class MoxhiOnnxTranslator private constructor(
 
     /** [sourceIds] through the encoder and the beam; the generated ids. Call holding [lock]. */
     private fun run(sourceIds: List<Int>): List<Int> {
-        val attentionIds = LongArray(sourceIds.size) { 1L }
-        val sourceTensor = longTensor(sourceIds.map { it.toLong() })
-        val attentionTensor = longTensor(attentionIds.toList())
+        var sourceTensor: OnnxTensor? = null
+        var attentionTensor: OnnxTensor? = null
         val pastTensors = mutableListOf<OnnxTensor>()
-        val cacheFlag: OnnxTensor?
-        if (cacheBranch) {
-            cacheFlag = OnnxTensor.createTensor(env, ByteBuffer.allocate(1), longArrayOf(1), OnnxJavaType.BOOL)
-            pastTensors.add(cacheFlag)
-            for (name in pastInputNames(config.decoderLayers)) {
-                val isEncoderPast = ".encoder." in name
-                val length = if (isEncoderPast) sourceIds.size else 0
-                val shape = longArrayOf(1, config.decoderHeads.toLong(), length.toLong(), config.headDim.toLong())
-                // Trimmed fp16 exports declare their cache dtype; a float32
-                // buffer would be refused at run time.
-                val type = (decoder.inputInfo.getValue(name).info as TensorInfo).type
-                val cells = config.decoderHeads * length * config.headDim
-                pastTensors.add(
-                    if (type == OnnxJavaType.FLOAT16 || type == OnnxJavaType.BFLOAT16) {
-                        OnnxTensor.createTensor(env, ShortBuffer.allocate(cells), shape, type)
-                    } else {
-                        OnnxTensor.createTensor(env, FloatBuffer.allocate(cells), shape)
-                    },
-                )
-            }
-        } else {
-            cacheFlag = null
-        }
         return try {
+            val attentionIds = LongArray(sourceIds.size) { 1L }
+            val src = longTensor(sourceIds.map { it.toLong() }).also { sourceTensor = it }
+            val attn = longTensor(attentionIds.toList()).also { attentionTensor = it }
+            val cacheFlag: OnnxTensor?
+            if (cacheBranch) {
+                cacheFlag = OnnxTensor.createTensor(env, ByteBuffer.allocate(1), longArrayOf(1), OnnxJavaType.BOOL)
+                pastTensors.add(cacheFlag)
+                for (name in pastInputNames(config.decoderLayers)) {
+                    val isEncoderPast = ".encoder." in name
+                    val length = if (isEncoderPast) sourceIds.size else 0
+                    val shape = longArrayOf(1, config.decoderHeads.toLong(), length.toLong(), config.headDim.toLong())
+                    // Trimmed fp16 exports declare their cache dtype; a float32
+                    // buffer would be refused at run time.
+                    val type = (decoder.inputInfo.getValue(name).info as TensorInfo).type
+                    val cells = config.decoderHeads * length * config.headDim
+                    pastTensors.add(
+                        if (type == OnnxJavaType.FLOAT16 || type == OnnxJavaType.BFLOAT16) {
+                            OnnxTensor.createTensor(env, ShortBuffer.allocate(cells), shape, type)
+                        } else {
+                            OnnxTensor.createTensor(env, FloatBuffer.allocate(cells), shape)
+                        },
+                    )
+                }
+            } else {
+                cacheFlag = null
+            }
             val encoderResult = encoder.run(
-                mapOf("input_ids" to sourceTensor, "attention_mask" to attentionTensor),
+                mapOf("input_ids" to src, "attention_mask" to attn),
             )
             try {
                 val hiddenStates = encoderResult.get(0) as OnnxTensor
                 fun logitsFor(prefix: List<Int>): FloatArray {
-                    val stepTensor = longTensor(prefix.map { it.toLong() })
-                    try {
+                    var stepTensor: OnnxTensor? = null
+                    var decoderMask: OnnxTensor? = null
+                    return try {
+                        val step = longTensor(prefix.map { it.toLong() }).also { stepTensor = it }
                         val inputs = mutableMapOf<String, OnnxTensor>(
-                            stepInputName to stepTensor,
+                            stepInputName to step,
                             "encoder_hidden_states" to hiddenStates,
                         )
-                        if (wantsEncoderMask) inputs["encoder_attention_mask"] = attentionTensor
-                        if (wantsDecoderMask) inputs["decoder_attention_mask"] = longTensor(prefix.map { 1L })
+                        if (wantsEncoderMask) inputs["encoder_attention_mask"] = attn
+                        if (wantsDecoderMask) {
+                            val mask = longTensor(prefix.map { 1L }).also { decoderMask = it }
+                            inputs["decoder_attention_mask"] = mask
+                        }
                         if (cacheFlag != null) inputs["use_cache_branch"] = cacheFlag
                         pastInputNames(config.decoderLayers).forEachIndexed { index, name ->
                             if (index + 1 < pastTensors.size) inputs[name] = pastTensors[index + 1]
                         }
-                        return decoder.run(inputs).use { result ->
+                        decoder.run(inputs).use { result ->
                             val logits = result.get(0) as OnnxTensor
                             val width = logitsWidth
                             // Full-prefix graphs answer one row per input
                             // token; take the row for the last one.
                             when (logits.info.type) {
-                                OnnxJavaType.FLOAT16, OnnxJavaType.BFLOAT16 -> {
+                                OnnxJavaType.FLOAT16 -> {
                                     val buffer = logits.shortBuffer
                                     val rows = (buffer.limit() / width).coerceAtLeast(1)
                                     val start = (rows - 1) * width
                                     FloatArray(width) { halfToFloat(buffer.get(start + it).toInt() and 0xFFFF) }
+                                }
+                                OnnxJavaType.BFLOAT16 -> {
+                                    val buffer = logits.shortBuffer
+                                    val rows = (buffer.limit() / width).coerceAtLeast(1)
+                                    val start = (rows - 1) * width
+                                    FloatArray(width) { bfloatToFloat(buffer.get(start + it).toInt() and 0xFFFF) }
                                 }
                                 else -> {
                                     val buffer = logits.floatBuffer
@@ -196,7 +209,8 @@ internal class MoxhiOnnxTranslator private constructor(
                             }
                         }
                     } finally {
-                        stepTensor.close()
+                        decoderMask?.close()
+                        stepTensor?.close()
                     }
                 }
                 var live = listOf(MoxhiBeam(emptyList(), 0f))
@@ -228,8 +242,8 @@ internal class MoxhiOnnxTranslator private constructor(
                 encoderResult.close()
             }
         } finally {
-            sourceTensor.close()
-            attentionTensor.close()
+            sourceTensor?.close()
+            attentionTensor?.close()
             pastTensors.forEach { it.close() }
         }
     }
@@ -272,19 +286,30 @@ internal class MoxhiOnnxTranslator private constructor(
         ): MoxhiOnnxTranslator {
             val env = OrtEnvironment.getEnvironment()
             val options = OrtSession.SessionOptions()
-            options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            return MoxhiOnnxTranslator(
-                env = env,
-                options = options,
-                encoder = env.createSession(encoderFile.absolutePath, options),
-                decoder = env.createSession(decoderFile.absolutePath, options),
-                tokenizer = tokenizer,
-                config = config,
-                maxNewTokens = maxNewTokens,
-                keepIds = keepIds,
-                beamWidth = beamWidth,
-                setLabel = setLabel,
-            )
+            var encoder: OrtSession? = null
+            var decoder: OrtSession? = null
+            return try {
+                options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                encoder = env.createSession(encoderFile.absolutePath, options)
+                decoder = env.createSession(decoderFile.absolutePath, options)
+                MoxhiOnnxTranslator(
+                    env = env,
+                    options = options,
+                    encoder = encoder,
+                    decoder = decoder,
+                    tokenizer = tokenizer,
+                    config = config,
+                    maxNewTokens = maxNewTokens,
+                    keepIds = keepIds,
+                    beamWidth = beamWidth,
+                    setLabel = setLabel,
+                )
+            } catch (t: Throwable) {
+                runCatching { decoder?.close() }
+                runCatching { encoder?.close() }
+                runCatching { options.close() }
+                throw t
+            }
         }
 
         /** The decoder's required past inputs, in graph order, for [layers] decoder layers. */
@@ -314,5 +339,8 @@ internal class MoxhiOnnxTranslator private constructor(
             }
             return if (sign == 1) -value else value
         }
+
+        internal fun bfloatToFloat(b: Int): Float =
+            java.lang.Float.intBitsToFloat((b and 0xFFFF) shl 16)
     }
 }

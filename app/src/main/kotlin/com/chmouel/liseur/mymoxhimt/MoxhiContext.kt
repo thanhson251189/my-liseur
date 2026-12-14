@@ -81,6 +81,6 @@ internal object MoxhiContext {
         if (trimmed.isNotEmpty()) parts.add(trimmed)
     }
 
-    private const val TERMINATORS = "。！？.!？…"
+    private const val TERMINATORS = "。！？.!?…"
     private const val CLOSERS = "”\"’)）»"
 }

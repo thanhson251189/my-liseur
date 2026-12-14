@@ -40,16 +40,16 @@
   | `TextFixData.kt` | entity `TextFixRule` + DAO + DB Room riêng `mytextfix.db` |
   | `TextFixStore.kt` | kho dùng chung một tiến trình (`TextFix.get`): rules flow, revision, CRUD, `correctTranslation` |
   | `TextFixPreferences.kt` | 4 công tắc: sửa chữ sách gốc / sửa bản dịch / dọn rác / bỏ qua chương copy |
-  | `TextFixEngine.kt` | so khớp thuần JVM: không phân biệt hoa thường, quy tắc dài thắng trước, replace rỗng = xóa |
-  | `TextFixHtml.kt` | quét HTML giữ nguyên tag/script/style/comments, chỉ sửa text-node (theo khuôn `MoxhiTextConverter`) |
+  | `TextFixEngine.kt` | so khớp thuần JVM: không phân biệt hoa thường, quy tắc dài thắng trước, ưu tiên quy tắc riêng sách hơn toàn cục, replace rỗng = xóa |
+  | `TextFixHtml.kt` | quét HTML giữ nguyên tag/script/style/comments, escape `&`/`<`/`>` ở chữ thay thế, phẳng thẻ `<p><p>` trước khi xóa block quảng cáo |
   | `TextFixContainer.kt` | `Container<Resource>` bọc trang HTML (khuôn `MoxhiSimplifiedContainer`) |
-  | `JunkDetect.kt` | thuần: chuẩn hóa, chữ ký đoạn lặp (≥3 chương và ≥½ mẫu, dài ≥12 ký tự), ghép đôi chương trùng tên, bỏ `<p>` rác, **bỏ dòng tiêu đề chương lặp lại trong trang** (`stripRepeats`), **sửa tag `<p>` lồng nhau làm WebView báo lỗi** (`repairParagraphs`), giải entity |
+  | `JunkDetect.kt` | thuần: chuẩn hóa, chữ ký đoạn lặp (≥3 chương và ≥½ mẫu, dài ≥12 ký tự), ghép đôi chương trùng tên, bỏ `<p>` rác, bỏ dòng tiêu đề lặp ở đầu chương và đoạn lặp liền kề đủ dài (giữ lời thoại ngắn & dấu phân cảnh), sửa tag `<p>` lồng nhiều lớp |
   | `TextFixFeature.kt` | điểm gọi cho 2 chỗ mở sách: `wrap` (lấy mẫu 16 chương rải đều tìm chữ ký rác) + `cleanManifest` (lọc TOC/spine, cache digest = cỡ file + 8KB đầu, chặn nhóm >150) |
-  | `TextFixRuleDialog.kt` | hộp thoại từ nút "Sửa từ": ô Thay bằng điền sẵn chữ bôi đen, chọn phạm vi, nút "Xóa sạch" |
+  | `TextFixRuleDialog.kt` | hộp thoại từ nút "Sửa từ": ô Thay bằng điền sẵn chữ bôi đen, giữ input qua xoay màn hình, chọn phạm vi, nút "Xóa sạch" tách riêng khỏi nút "Hủy" |
   | `TextFixManagerScreen.kt` | màn Quản lý trong Cài đặt: 4 công tắc + danh sách quy tắc (bật/tắt, sửa, xóa, thêm tay) |
 
   Test: `app/src/test/.../mytextfix/` — `TextFixEngineTest`, `TextFixHtmlTest`,
-  `JunkDetectTest` (19 test).
+  `JunkDetectTest`, `TextFixFeatureTest` (Robolectric) (29 test).
 
 - **Luồng dùng**: bôi đen trong trang (kể cả trang đã dịch) → nút **"Sửa từ"**
   trên thanh công cụ chọn văn bản → ô "Thay bằng" đã điền sẵn chữ bôi đen →
@@ -121,8 +121,8 @@
     chỗ sửa (Readium định vị theo text). Trang mới mở tính lại locator từ
     bytes đã sửa nên vị trí đọc mới luôn đúng.
   - `bookUrl` của quy tắc theo sách lấy từ identifier phía reader (`bookId`);
-    đường whole-book dùng URI file — quy tắc riêng-sách vì thế chắc chắn ăn
-    ở reader, còn ở luồng dịch cả sách chỉ quy tắc toàn cục chắc chắn khớp.
+    `WholeBookPublication` đã truyền `bookUrl` thay vì URI file cục bộ để quy tắc
+    riêng-sách áp được ở cả dịch cả cuốn.
   - Chữ ký rác phát hiện từ 16 chương rải đều; quảng cáo chỉ xuất hiện ở
     một số chương khác mẫu thì không bắt được — người dùng tự bôi đen "Xóa sạch".
   - Chương bị ẩn khỏi readingOrder: nếu đang đọc dở trong chương đó, app rơi
@@ -135,6 +135,27 @@
     hoặc mở lại sách sẽ theo quy tắc mới.
   - `values-vi` là thư mục mới của fork (app gốc không có tiếng Việt); khi
     merge repo gốc chỉ việc giữ nguyên thư mục này.
+
+- **Bug đã phát hiện và cách sửa (12/2026)**:
+
+  | Bug / biểu hiện | Nguyên nhân | Cách đã sửa & file liên quan |
+  |---|---|---|
+  | Ký tự `&`, `<`, `>` trong chữ thay thế làm vỡ trắng trang XHTML (lỗi XML đỏ) | `fixHtml` chép thẳng chuỗi `hit.replace` vào nội dung XHTML | Thêm `formatReplacement` vào `TextFixEngine.apply` và truyền `escapeXmlText` trong `TextFixHtml` (chỉ escape phần thay thế, giữ nguyên entity gốc) (`TextFixEngine.kt`, `TextFixHtml.kt`, `TextFixHtmlTest.kt`) |
+  | Quảng cáo trong thẻ `<p><p>` lồng nhau làm vỡ trang & chỉ phẳng được 2 lớp | `stripBlocks` chạy trước `repairParagraphs`, nhánh xóa text-node chạy trước để sót `<p></p>`, `NESTED_CLOSE` chỉ gộp 2 `</p>` | Chạy `repairParagraphs` trước `stripBlocks`, không xóa sớm text-node nằm trực tiếp trước `</p>`, đổi `NESTED_CLOSE` thành `</p>(?:\s*</p>)+` lặp đến sạch (`TextFixHtml.kt`, `JunkDetect.kt`, `JunkDetectTest.kt`) |
+  | Dọn lặp xóa nhầm lời thoại ngắn (`"Không."`), dấu phân cảnh (`"* * *"`) và câu giữa chương trùng tên chương | `stripRepeats` xóa mọi đoạn giống block đầu tiên hoặc giống đoạn liền trước không giới hạn độ dài/vị trí | Chỉ lấy block đầu có chữ/số làm tiêu đề, chỉ xóa lặp tiêu đề trong 4 block đầu, và chỉ xóa lặp liền kề khi dài ≥ 8 ký tự (`JunkDetect.kt`, `JunkDetectTest.kt`) |
+  | Quy tắc riêng sách luôn thua quy tắc toàn cục cùng từ khóa | `TextFixEngine.of` sắp xếp theo `.thenBy { it.id }` nên quy tắc toàn cục tạo trước đứng trước | Sắp xếp ưu tiên độ dài `find` → `bookUrl != null` → `updatedAt` → `id` giảm dần (`TextFixEngine.kt`, `TextFixEngineTest.kt`) |
+  | Hộp thoại Sửa từ dễ bấm nhầm nút "Xóa sạch" vì nằm ở chỗ nút Hủy & xoay màn hình mất chữ đang gõ | Đặt `save("")` ở `dismissButton` và dùng `remember` | Đổi `dismissButton` thành nút Hủy chuẩn, tách nút "Xóa sạch" màu đỏ vào thân hộp thoại, đổi sang `rememberSaveable` (`TextFixRuleDialog.kt`) |
+  | Ẩn chương trùng khỏi Mục lục bỏ sót EPUB có `mediaType = null` và làm mất chương con | `dropLinks` lọc `it.mediaType in HTML` trên TOC và xóa luôn nhánh con khi ẩn mục cha | Tách `dropHiddenLinks`, bỏ điều kiện `mediaType` (tập `hidden` vốn chỉ gồm HTML) và trả về `children` khi mục cha bị ẩn (`TextFixFeature.kt`, `TextFixFeatureTest.kt`) |
+  | Dịch cả cuốn bỏ qua quy tắc riêng sách cho sách từ server | Truyền file URI cục bộ thay vì `bookUrl` | Thêm tham số `bookUrl` vào `withPublication` và truyền đúng `bookUrl` từ `withTranslationPublication` (`WholeBookPublication.kt`) |
+
+- **Bất biến cần giữ (tránh lặp lỗi)**:
+  - Luôn escape XML (`&`, `<`, `>`) cho phần chữ thay thế trong `TextFixHtml`, không escape text gốc (giữ nguyên entity có sẵn như `&nbsp;`).
+  - Trong `fixHtml`: phẳng thẻ `<p><p>` (`repairParagraphs`, hỗ trợ nhiều lớp) **trước** `stripBlocks`, và không xóa text-node nằm trực tiếp trong `<p>…</p>` trước khi `stripBlocks` bỏ cả cặp thẻ.
+  - `stripRepeats`: chỉ xóa lặp tiêu đề trong vài block đầu chương và chỉ xóa lặp liền kề với dòng đủ dài (≥ 8 ký tự) để không mất lời thoại ngắn hay dấu phân cảnh.
+  - `TextFixEngine.of`: sắp xếp ưu tiên độ dài từ → quy tắc riêng sách (`bookUrl != null`) → mới hơn (`updatedAt`, `id`).
+  - `dropHiddenLinks`: không lọc theo `mediaType in HTML` trên `tableOfContents` (TOC từ NCX/NAV hay để `mediaType = null`), và giữ lại `children` nếu mục cha bị ẩn.
+  - `WholeBookPublication.kt`: luôn truyền `bookUrl` (định danh sách) thay vì file URI cục bộ cho `textFix.wrap`.
+  - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình và luôn để `dismissButton` là nút Hủy chuẩn, tách riêng nút "Xóa sạch".
 
 ## Kiểm tra sau khi kéo code gốc
 

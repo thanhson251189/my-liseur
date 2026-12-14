@@ -1641,6 +1641,7 @@
     <string name="moxhi_check_updates">Rechercher des mises à jour</string>
     <string name="moxhi_update_available">Un modèle plus récent est sur Hugging Face. Liseur garde le modèle qu’il a vérifié jusqu’à la mise à jour de l’application.</string>
     <string name="moxhi_up_to_date">C’est le dernier modèle de Hugging Face.</string>
+    <string name="moxhi_update_check_failed">Impossible de vérifier les mises à jour du modèle. Vérifiez votre connexion et réessayez.</string>
     <string name="moxhi_delete">Supprimer le modèle</string>
     <string name="moxhi_bilingual">Afficher la phrase originale</string>
     <string name="moxhi_bilingual_detail">Sur les pages traduites, la phrase originale apparaît au-dessus de sa traduction.</string>

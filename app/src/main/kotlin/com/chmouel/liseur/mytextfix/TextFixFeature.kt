@@ -121,10 +121,7 @@ class TextFixFeature(context: Context) {
     private fun keyOf(link: Link): String = chapterKey(chapterUrl(link).toString())
 
     private fun dropLinks(links: List<Link>, hidden: Set<String>): List<Link> =
-        links.filterNot { it.mediaType in HTML && keyOf(it) in hidden }
-            .map { link ->
-                if (link.children.isEmpty()) link else link.copy(children = dropLinks(link.children, hidden))
-            }
+        dropHiddenLinks(links, hidden)
 
     private fun <T> spread(items: List<T>, wanted: Int): List<T> {
         if (items.size <= wanted) return items
@@ -142,3 +139,10 @@ class TextFixFeature(context: Context) {
 }
 
 private fun List<Link>.flattenLinks(): List<Link> = flatMap { listOf(it) + it.children.flattenLinks() }
+
+internal fun dropHiddenLinks(links: List<Link>, hidden: Set<String>): List<Link> =
+    links.flatMap { link ->
+        val children = if (link.children.isEmpty()) emptyList() else dropHiddenLinks(link.children, hidden)
+        val key = chapterKey(link.href.resolve().removeFragment().toString())
+        if (key in hidden) children else listOf(link.copy(children = children))
+    }
