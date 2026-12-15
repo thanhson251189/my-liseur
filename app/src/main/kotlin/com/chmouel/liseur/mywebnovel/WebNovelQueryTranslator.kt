@@ -190,7 +190,7 @@ internal object WebNovelQueryTranslator {
         for (service in ordered) {
             val ready = runCatching { service.configured.first() }.getOrDefault(false)
             if (!ready) continue
-            val pairState = pairStateFor(service, inferredSource, target.bcp47)
+            val pairState = resolvePairState(service, inferredSource, target.bcp47)
             when (pairState) {
                 PairState.Ready -> {
                     return try {
@@ -224,17 +224,5 @@ internal object WebNovelQueryTranslator {
         } else {
             QueryTranslateResult.Unavailable
         }
-    }
-
-    private suspend fun pairStateFor(
-        service: TranslationService,
-        sourceTag: String,
-        targetTag: String,
-    ): PairState {
-        val map = runCatching { service.targets(sourceTag) }.getOrNull() ?: return PairState.Ready
-        map.entries.firstOrNull { (k, _) -> TranslationLanguages.same(k, targetTag) }?.let {
-            return it.value
-        }
-        return PairState.Unsupported
     }
 }

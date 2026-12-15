@@ -5,6 +5,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.BufferedSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -350,5 +357,33 @@ class WebNovelLogicTest {
             cancelled = true
         }
         assertTrue(cancelled)
+    }
+
+    @Test
+    fun `WebNovelHttp getBytes enforces maxBytes even when contentLength is unknown`() = runBlocking {
+        fun unknownLengthClient(payload: ByteArray): OkHttpClient = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val body = object : ResponseBody() {
+                    override fun contentType() = "image/jpeg".toMediaType()
+                    override fun contentLength() = -1L
+                    override fun source(): BufferedSource = Buffer().write(payload)
+                }
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body)
+                    .build()
+            }
+            .build()
+
+        val small = byteArrayOf(1, 2, 3, 4)
+        val okHttp = WebNovelHttp(unknownLengthClient(small))
+        assertEquals(small.toList(), okHttp.getBytes("https://example.test/cover.jpg", maxBytes = 64)?.toList())
+
+        val oversized = ByteArray(128) { 0x5A }
+        val boundedHttp = WebNovelHttp(unknownLengthClient(oversized))
+        assertNull(boundedHttp.getBytes("https://example.test/big.jpg", maxBytes = 64))
     }
 }

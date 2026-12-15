@@ -112,11 +112,7 @@ object Sudugu520Source : WebNovelSource {
     }
 
     override fun matchBookPath(url: String, effectiveBaseUrl: String): String? {
-        val trimmed = url.trim()
-        val host = extractHost(trimmed) ?: return null
-        val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
-        if (host !in knownHosts) return null
-        val rel = extractNormalizedPath(trimmed) ?: toRelativePath(trimmed, effectiveBaseUrl).substringBefore('#')
+        val rel = matchedRelativePath(url, effectiveBaseUrl) ?: return null
         val match = BOOK_OR_CHAPTER_PATH_REGEX.find(rel) ?: return null
         return "/${match.groupValues[1]}/"
     }

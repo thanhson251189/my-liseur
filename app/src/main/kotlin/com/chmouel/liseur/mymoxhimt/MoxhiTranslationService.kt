@@ -14,6 +14,7 @@ import com.chmouel.liseur.translate.TranslationService
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -80,6 +81,7 @@ internal class MoxhiTranslationService(
 
     private val _downloadState = MutableStateFlow<MoxhiDownloadState>(MoxhiDownloadState.Idle)
     val downloadState: StateFlow<MoxhiDownloadState> get() = _downloadState.asStateFlow()
+    @Volatile
     private var downloadJob: Job? = null
     @Volatile private var downloadCancelledByUser = false
 
@@ -356,8 +358,7 @@ internal class MoxhiTranslationService(
         downloadCancelledByUser = false
         _downloadState.value = MoxhiDownloadState.Running(set, 0L, estimatedTotal)
         MoxhiDownloadService.start(appContext)
-        lateinit var launched: Job
-        launched = serviceScope.launch {
+        val launched = serviceScope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             try {
                 store.downloadMissing { _, downloaded, total ->
@@ -388,6 +389,7 @@ internal class MoxhiTranslationService(
             }
         }
         downloadJob = launched
+        launched.start()
     }
 
     /** Cancels an active download, clearing partial staged files when requested by the user. */

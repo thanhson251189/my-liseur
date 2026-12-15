@@ -164,6 +164,47 @@ class MoxhiModelStoreTest {
         assertTrue(store.isDownloaded())
     }
 
+    @Test
+    fun `downloadMissing cleans orphan bak and meta part files and replaces existing model cleanly`() = runBlocking {
+        val moxhiRoot = temp.newFolder("mymoxhimt")
+        val modelDir = File(moxhiRoot, MoxhiModelSet.MOXHI60.folder).apply { mkdirs() }
+        val orphanBak = File(modelDir, "encoder_model_quantized.onnx.bak").apply { writeText("stale bak") }
+        val orphanMetaBak = File(modelDir, "encoder_model_quantized.onnx.meta.bak").apply { writeText("stale meta bak") }
+        val orphanMetaPart = File(modelDir, "encoder_model_quantized.onnx.meta.part").apply { writeText("stale part") }
+
+        val oldPayload = "old-model-bytes".encodeToByteArray()
+        val newPayload = "new-pinned-model-bytes".encodeToByteArray()
+        val fileSpec = modelFile("encoder_model_quantized.onnx", newPayload)
+
+        File(modelDir, fileSpec.fileName).writeBytes(oldPayload)
+        File(modelDir, "${fileSpec.fileName}.meta")
+            .writeText(MoxhiDownloadedVersion(oldPayload.size.toLong(), "oldsha").encode())
+
+        val server = MockWebServer()
+        server.enqueue(MockResponse(body = String(newPayload)))
+        server.start()
+        try {
+            val store = MoxhiModelStore(
+                moxhiRoot = moxhiRoot,
+                set = MoxhiModelSet.MOXHI60,
+                client = routedClient(server),
+                files = listOf(fileSpec),
+            )
+            store.downloadMissing()
+
+            assertFalse(orphanBak.exists())
+            assertFalse(orphanMetaBak.exists())
+            assertFalse(orphanMetaPart.exists())
+            assertFalse(File(modelDir, "${fileSpec.fileName}.bak").exists())
+            assertFalse(File(modelDir, "${fileSpec.fileName}.meta.bak").exists())
+            assertFalse(File(modelDir, "${fileSpec.fileName}.meta.part").exists())
+            assertTrue(store.isDownloaded())
+            assertEquals(String(newPayload), store.file(fileSpec).readText())
+        } finally {
+            server.close()
+        }
+    }
+
     private fun routedClient(server: MockWebServer): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
             val original = chain.request()

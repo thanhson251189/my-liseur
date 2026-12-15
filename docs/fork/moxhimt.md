@@ -70,9 +70,12 @@ File: `MoxhiModelFiles.kt` (khai báo) và `MoxhiModelStore.kt` (tải về).
      `MoxhiChecksumMismatch` — bytes chưa kiểm chứng không bao giờ vào tới thư mục
      mô hình, và UI nói rõ "không đúng mô hình app được dựng cho" chứ không phải
      "kiểm tra mạng".
-  4. Chỉ khi **đủ mọi file** nguyên vẹn và khớp mới thay bản cũ (đổi tên file vào
-     chỗ chính, rồi mới ghi `.meta`). Đang tải dở mà mất mạng/hủy thì bản cũ vẫn
-     dùng được.
+  4. Chỉ khi **đủ mọi file** nguyên vẹn và khớp mới thay bản cũ (backup cả file
+     chính lẫn `.meta` sang `.bak`/`.meta.bak`, ghi `.meta` qua `.meta.part` rồi
+     xóa backup sau khi swap xong hết; đầu `downloadMissing` tự dọn `.bak` và
+     `.meta.part` mồ côi nếu lần trước process chết giữa chừng). Đang tải dở mà
+     mất mạng/hủy thì bản cũ vẫn dùng được. WakeLock của `MoxhiDownloadService`
+     đặt ở mức 6 giờ (`WAKE_LOCK_TIMEOUT_MS`), khớp giới hạn `dataSync` Android 15.
 - Cách biết repo có mô hình mới: `MoxhiUpdates.drifted` hỏi danh sách file của
   nhánh `main` (`GET /api/models/<repo>/tree/main?recursive=true`, vài KB), so
   `lfs.oid` với SHA đã chốt (file LFS) hoặc `size` (file git thường). Khác thì báo
@@ -622,6 +625,7 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 | `PageSwaps`: tiêu đề `H1..H6`/căn giữa bị thụt đầu dòng `2em`; bật nghiêng thoại làm mất vệt sáng đọc to; khung dịch bỏ qua công tắc nghiêng | `PageSwaps.kt` áp `textIndent = "2em"` cho mọi block dịch; `italiciseDialogue()` thay node làm mất `mark()`; `TranslationSheet` không đọc `italicDialogue` | Chặn `textIndent` cho `H1..H6`/căn giữa và tô lại `activeSpoken` bằng `mark()` sau `italiciseDialogue()`; truyền `italicDialogue` vào `TranslationSheet` (`PageSwaps.kt`, `TranslationSheet.kt`) |
 | Hủy tải mô hình trên Android 12+ gây crash `ForegroundServiceStartNotAllowedException`; I/O dọn thư mục cũ chặn Main thread; xóa nhầm cache khi xóa mô hình khác | `MoxhiDownloadService` gọi `promote()` khi nhận `ACTION_CANCEL`; `MoxhiModelStore.init` chạy xóa thư mục cũ đồng bộ; `deleteModel` chỉ xóa bộ đang chọn hoặc ép xóa cache | Track `inForeground` để `ACTION_CANCEL` không gọi `promote()`, hiện `downloaded / total MB (percent%)`; chuyển `migrateLegacyFolders()` ra background, thêm `ensureActive()` trong `sha256Of` & backup/rollback khi swap; `deleteModel(set)` xóa từng mô hình không cần chuyển bộ hay xóa cache (`MoxhiDownloadService.kt`, `MoxhiModelStore.kt`, `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`) |
 | UX Cài đặt & So sánh còn thiếu: So sánh mất kết quả khi xoay, thiếu nút Dùng & trạng thái Đang chờ; thiếu 42 chuỗi tiếng Việt `values-vi` | Kết quả So sánh giữ ở local state; Dialog tải không tách Ẩn/Hủy và nhấp nháy khi `initial = null`; bỏ sót chuỗi MoxhiMT ở `values-vi` | Thêm `compareCacheFor` kèm nút `"Dùng"` và `"Đang chờ…"`; tách `"Ẩn"` vs `"Hủy tải"`, dropdown hiện MB đã tải + nút xóa trực tiếp, bỏ qua dialog xóa cache khi chưa tải mô hình nào, credit riêng cho HachimiMT-30/60, `keepScreenOn` & `dismissOnClickOutside = !isRunning` ở Benchmark, `SwitchRow` đồng nhất, `rememberSaveable` & Main-thread state cho Thêm thuật ngữ, dịch đủ 42 chuỗi `moxhi_*` + 11 chuỗi mới cho `values-vi` và 10 ngôn ngữ (`MoxhiCompare.kt`, `MoxhiBenchmark.kt`, `MoxhiSettingsRows.kt`, `MoxhiSimplifiedContainer.kt`, `values*/strings.xml`) |
+| Rác `.bak` mồ côi khi chết giữa swap; wake lock tải 30 phút quá ngắn trên mạng chậm; race gán `downloadJob` (`v0.38.0-fork.5`) | `downloadMissing` không dọn `.bak` cũ và không backup `.meta`; `acquire(30m)` ngắn hơn tải 87–234 MB; `startDownload` gán `downloadJob` sau khi launch trên `Dispatchers.IO` | Dọn `*.bak`/`*.meta.part` đầu `downloadMissing`, backup/rollback cả `.meta` + ghi qua `.meta.part`; nâng `WAKE_LOCK_TIMEOUT_MS = 6h`; dùng `@Volatile` + `CoroutineStart.LAZY` trước `start()` (`MoxhiModelStore.kt`, `MoxhiDownloadService.kt`, `MoxhiTranslationService.kt`, `MoxhiModelStoreTest.kt`) |
 
 ### Bất biến cần giữ (tránh lặp lỗi)
 
@@ -632,7 +636,7 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - `MoxhiGlossary`: luôn kiểm tra ranh giới từ cho chữ Latin/Việt; không cho thêm thuật ngữ khi mô hình chưa tải, `learnTerm` bỏ qua bước áp glossary để đọc đúng bản dịch thô của mô hình.
 - `MoxhiOnnxTranslator`: mọi `OnnxTensor` (kể cả `decoder_attention_mask`) và `OrtSession` phải đóng trong `finally`/`catch`; chọn `MoxhiBeamSearch.best(finished.ifEmpty { live })`, kiểm tra `isCancelled()` ở mỗi bước giải mã, và luôn bọc `Debug.getPss()` trong `BuildConfig.DEBUG`.
 - `WholeBookPublication.kt` & `MoxhiSimplifiedContainer`: giữ `scriptConversion.wrapIfTraditional` (nhận `webNovelContainer`) trước `textFix.wrap`, lọc sạch `<head>`/`<script>`/`<style>` trước khi dò Phồn/Giản và bọc ngay sách `WebNovelContainer` tiếng Trung chưa cache.
-- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: không làm I/O trong `init` của `MoxhiModelStore`, kiểm tra `inForeground` trước `promote()` trong `MoxhiDownloadService`, tách `Hide` vs `Cancel download`, xóa độc lập từng mô hình không chạm cache khi không phải mô hình đang dùng, và hỏi xác nhận đổi mô hình chỉ khi đã có mô hình tải sẵn.
+- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: không làm I/O trong `init` của `MoxhiModelStore`, dọn `.bak`/`.meta.part` mồ côi đầu `downloadMissing` và backup cả `.meta` khi swap, giữ `WAKE_LOCK_TIMEOUT_MS = 6h`, dùng `CoroutineStart.LAZY` với `@Volatile downloadJob`, kiểm tra `inForeground` trước `promote()` trong `MoxhiDownloadService`, tách `Hide` vs `Cancel download`, xóa độc lập từng mô hình không chạm cache khi không phải mô hình đang dùng, và hỏi xác nhận đổi mô hình chỉ khi đã có mô hình tải sẵn.
 
 ## 10. Kiểm tra sau khi kéo code gốc
 

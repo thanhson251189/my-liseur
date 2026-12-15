@@ -16,6 +16,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -71,6 +72,7 @@ internal class MyUpdateController private constructor(context: Context) {
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .followSslRedirects(false)
         .build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -93,7 +95,9 @@ internal class MyUpdateController private constructor(context: Context) {
     val currentLabel: String get() = currentVersion?.label ?: BuildConfig.VERSION_NAME
 
     private var latestRelease: MyRelease? = null
+    @Volatile
     private var checkJob: Job? = null
+    @Volatile
     private var downloadJob: Job? = null
 
     @Volatile
@@ -177,7 +181,9 @@ internal class MyUpdateController private constructor(context: Context) {
         ) {
             return
         }
-        checkJob = scope.launch { runCheck(manual = false) }
+        val launched = scope.launch(start = CoroutineStart.LAZY) { runCheck(manual = false) }
+        checkJob = launched
+        launched.start()
     }
 
     /** The Settings row: show the dialog and check right away. */
@@ -190,8 +196,12 @@ internal class MyUpdateController private constructor(context: Context) {
         ) {
             return
         }
-        checkJob?.cancel()
-        checkJob = scope.launch { runCheck(manual = true) }
+        val previous = checkJob
+        checkJob = null
+        previous?.cancel()
+        val launched = scope.launch(start = CoroutineStart.LAZY) { runCheck(manual = true) }
+        checkJob = launched
+        launched.start()
     }
 
     private suspend fun runCheck(manual: Boolean) {
@@ -246,10 +256,18 @@ internal class MyUpdateController private constructor(context: Context) {
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "LiseurFork/${BuildConfig.VERSION_NAME}")
             .build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val body = response.body.string()
-            MyReleaseParser.parse(body)
+        val call = client.newCall(request)
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) call.cancel()
+        }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+                val body = response.body.string()
+                MyReleaseParser.parse(body)
+            }
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 
@@ -260,9 +278,10 @@ internal class MyUpdateController private constructor(context: Context) {
         _dialogVisible.value = true
         userCancelled = false
         downloadCall?.cancel()
-        downloadJob?.cancel()
-        lateinit var launched: Job
-        launched = scope.launch {
+        val previous = downloadJob
+        downloadJob = null
+        previous?.cancel()
+        val launched = scope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             _state.value = MyUpdateState.Downloading(percent = 0, totalBytes = asset.sizeBytes)
             try {
@@ -294,6 +313,7 @@ internal class MyUpdateController private constructor(context: Context) {
             }
         }
         downloadJob = launched
+        launched.start()
     }
 
     fun cancelDownload() {
@@ -504,8 +524,9 @@ internal class MyUpdateController private constructor(context: Context) {
         _dialogVisible.value = false
         when (val state = _state.value) {
             is MyUpdateState.Checking -> {
-                checkJob?.cancel()
+                val active = checkJob
                 checkJob = null
+                active?.cancel()
                 _state.value = MyUpdateState.Idle
             }
             is MyUpdateState.Available -> {

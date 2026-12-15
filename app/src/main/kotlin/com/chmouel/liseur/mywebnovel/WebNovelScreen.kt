@@ -676,10 +676,11 @@ private fun WebNovelHomeScreen(
                 }
             }
 
-            if (state.activeSearchQuery != null) {
+            val activeQuery = state.activeSearchQuery
+            if (activeQuery != null) {
                 FederatedSearchContent(
                     webNovel = webNovel,
-                    query = state.activeSearchQuery!!,
+                    query = activeQuery,
                     inFlight = state.searchInFlight,
                     completedCount = state.searchCompletedCount,
                     totalCount = state.searchTargetTotal,
@@ -693,7 +694,7 @@ private fun WebNovelHomeScreen(
                             state.collapsedGroupIds + id
                         }
                     },
-                    onRetry = { runFederatedSearch(state.activeSearchQuery!!) },
+                    onRetry = { state.activeSearchQuery?.let(::runFederatedSearch) },
                     onOpenBook = { src, summary -> onOpenBook(src, summary.bookPath, summary) },
                 )
             } else {

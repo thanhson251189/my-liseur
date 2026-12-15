@@ -54,6 +54,7 @@
 - **Đã kiểm tra** (`v0.38.0-fork.2`, 14/12/2026):
   - `./gradlew testPlayDebugUnitTest --tests "com.chmouel.liseur.mypretranslate.*"` và `testFossDebugUnitTest` đều pass 100%, `lintPlayDebug` 0 lỗi, `assemblePlayRelease` + `assembleFossRelease` thành công.
   - **Cơ chế lấp câu bị nhảy cóc trong chương (`v0.38.0-fork.4`, 15/12/2026)**: `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `PageTranslationTest`, `PageSwapsTest` và `com.chmouel.liseur.mypretranslate.*` (`PageTranslationBackfillTest`) pass 100%; `lintPlayDebug`, `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`), `assembleFossRelease` (`171.6 MB`) + `apksigner` pass trong đợt phát hành `v0.38.0-fork.4`.
+  - **Đợt `v0.38.0-fork.5` (15/12/2026)**: dọn `lateinit var launched` thừa trong `PreTranslateController.startJobLocked`; pass `testPlayDebugUnitTest` + `testFossDebugUnitTest`, `lintPlayDebug` + `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner`.
   - Chưa test trực tiếp trên máy thật (cần cài bản mới để kiểm chứng luồng FGS, lật chương cuốn chiếu và tiêu thụ bộ nhớ trên truyện dài).
 
 - **Bug đã phát hiện và cách sửa (12/2026)**:

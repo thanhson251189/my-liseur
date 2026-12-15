@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The reader's word rules, one per process. [TextFix.get] hands out the
@@ -42,6 +44,7 @@ class TextFixStore internal constructor(context: Context) {
     val revision: StateFlow<Int> = mutableRevision.asStateFlow()
 
     private val cachedEngines = ConcurrentHashMap<String, TextFixEngine>()
+    private val writeMutex = Mutex()
 
     @Volatile
     private var loaded = false
@@ -107,23 +110,25 @@ class TextFixStore internal constructor(context: Context) {
         if (cleanFind.isEmpty()) return
         val now = System.currentTimeMillis()
         scope.launch {
-            val existing = db.rules().all().firstOrNull {
-                it.bookUrl == bookUrl && normalizeRuleInput(it.find).equals(cleanFind, ignoreCase = true)
+            writeMutex.withLock {
+                val existing = db.rules().all().firstOrNull {
+                    it.bookUrl == bookUrl && normalizeRuleInput(it.find).equals(cleanFind, ignoreCase = true)
+                }
+                val rule = existing?.copy(
+                    find = cleanFind,
+                    replace = cleanReplace,
+                    bookTitle = bookTitle ?: existing.bookTitle,
+                    enabled = true,
+                    updatedAt = now,
+                ) ?: TextFixRule(
+                    find = cleanFind,
+                    replace = cleanReplace,
+                    bookUrl = bookUrl,
+                    bookTitle = bookTitle,
+                    updatedAt = now,
+                )
+                db.rules().upsert(rule)
             }
-            val rule = existing?.copy(
-                find = cleanFind,
-                replace = cleanReplace,
-                bookTitle = bookTitle ?: existing.bookTitle,
-                enabled = true,
-                updatedAt = now,
-            ) ?: TextFixRule(
-                find = cleanFind,
-                replace = cleanReplace,
-                bookUrl = bookUrl,
-                bookTitle = bookTitle,
-                updatedAt = now,
-            )
-            db.rules().upsert(rule)
         }
     }
 

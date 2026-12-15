@@ -314,8 +314,7 @@ internal class PreTranslateController internal constructor(context: Context) {
             PreTranslateService.start(appContext)
         }
 
-        lateinit var launched: Job
-        launched = scope.launch {
+        activeJob = scope.launch {
             val myJob = currentCoroutineContext()[Job]
             try {
                 if (readerPublication != null) {
@@ -343,7 +342,6 @@ internal class PreTranslateController internal constructor(context: Context) {
                 }
             }
         }
-        activeJob = launched
     }
 
     private inline fun updateStateIfOwner(ownerJob: Job?, build: () -> PreTranslateState) {

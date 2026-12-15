@@ -2499,7 +2499,6 @@
     <string name="myupdate_error_install">无法为此 APK 启动 Android 安装程序。</string>
     <string name="myupdate_retry">重试</string>
     <string name="myupdate_auto_check">每天自动检查一次</string>
-    <string name="myupdate_auto_check_detail">打开应用时，每天最多向 GitHub 查询一次该分支的最新版本。</string>
     <string name="myupdate_auto_check_mode">自动检查更新</string>
     <string name="myupdate_mode_off">关闭</string>
     <string name="myupdate_mode_daily">每天</string>

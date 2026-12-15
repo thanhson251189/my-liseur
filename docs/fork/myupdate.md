@@ -55,7 +55,7 @@ Trùng bảng "Bảng chỗ nối" trong `MY_CHANGES.md` (mục myupdate): 1 dò
 `buildConfigField` trong `app/build.gradle.kts`, quyền + provider trong
 `AndroidManifest.xml`, 2 import + 3 dòng trong `MainActivity.kt`, 1 import
 + hàng cập nhật trong `SettingsScreen.kt`, chuỗi `myupdate_*` trong 10
-file `strings.xml`, một mục trong `docs/PRIVACY.md`.
+file `strings.xml` (33 chuỗi), một mục trong `docs/PRIVACY.md`.
 
 ## Đã kiểm tra
 
@@ -81,6 +81,7 @@ file `strings.xml`, một mục trong `docs/PRIVACY.md`.
   `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.myupdate.*` pass 100%, `lintPlayDebug` 0 lỗi, build & xác minh chữ ký release Play + FOSS (`v0.38.0-fork.2` và `v0.38.0-fork.3`); chi tiết ở bảng **Bug đã phát hiện và cách sửa** bên dưới.
 - **Bổ sung 3 chế độ tự kiểm tra (`v0.38.0-fork.4`, 15/12/2026 — `OFF` / `DAILY` / `ON_LAUNCH`)**:
   `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.myupdate.*` pass 100%, `lintPlayDebug`, `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner` khớp chữ ký fork trong đợt phát hành `v0.38.0-fork.4`.
+- **Gia cố đợt `v0.38.0-fork.5` (15/12/2026)**: hủy HTTP `Call` khi đóng/hủy kiểm tra cập nhật, tắt `.followSslRedirects(false)`, sửa race `@Volatile` + `CoroutineStart.LAZY` và xóa chuỗi thừa `myupdate_auto_check_detail`; pass `testPlayDebugUnitTest` + `testFossDebugUnitTest`, `lintPlayDebug` + `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner`.
 
 ## Cách gỡ bỏ
 
@@ -115,12 +116,13 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 | Mất APK vừa tải sau khi xin quyền `REQUEST_INSTALL_PACKAGES`; giữ trạng thái hỏng nếu `onAppStart()` xóa nhầm | `onAppStart()` xóa cache mọi lần mở nếu không lưu `pendingTag`/`pendingSha256`; lỗi cài đặt dùng chung `FailureKind.DOWNLOAD` | Lưu `pendingTag`, `pendingSha256`, `awaitingInstallPermission` trong `MyUpdatePreferences`; khôi phục `ReadyToInstall` và mở lại dialog sau khi cấp quyền; tách `FailureKind.INSTALL` + `myupdate_error_install` (`MyUpdateController.kt`, `MyUpdatePreferences.kt`, `MyUpdateUi.kt`) |
 | Lỗ hổng phân tích URL/digest/tag & clock rollback | `toInt()` không guard, không khóa HTTPS-only, `"digest": null` hóa literal `"null"`, digest không phải SHA-256 64-hex bị bỏ qua, đồng hồ lùi giờ qua mốc 24h | Dùng `toIntOrNull()`, khóa `https://` cho `browser_download_url`/`html_url`, đọc `optString`/`isNull`, gắn `"invalid:..."` cho digest sai định dạng để fail xác minh, kiểm tra `elapsed in 0L until DAY_MS`, báo JSON hỏng là `Failed(CHECK)` thay vì `UpToDate`, ghi file `.part` theo job + đổi tên nguyên tử và guard `checkJob`/`downloadJob` (`MyForkVersion.kt`, `MyUpdateController.kt`) |
 | Hộp thoại thiếu ghi chú phát hành & nút đóng chưa đúng ngữ cảnh | Chỉ hiện tiêu đề tag, `dismiss()` xóa mất `Available`, Switch chỉ bấm ở nút tròn | Thêm `body` cuộn được, định dạng dung lượng theo `LocalLocale` (`%.1f` khi `< 10 MB`), giữ `Available`/`ReadyToInstall` khi `dismiss()`, toàn hàng `toggleable` cho Auto-check, nhãn `Cancel`/`Close`/`Later` theo trạng thái (`MyForkVersion.kt`, `MyUpdateController.kt`, `MyUpdateUi.kt`) |
+| `dismiss()` khi đang kiểm tra vẫn để HTTP call chạy nền; OkHttp mặc định cho phép redirect HTTPS → HTTP; race gán `checkJob`/`downloadJob` (`v0.38.0-fork.5`) | `fetchLatestRelease()` không gắn `invokeOnCompletion { call.cancel() }`; `OkHttpClient` thiếu `.followSslRedirects(false)`; `launch` chạy `Dispatchers.IO` trước khi gán job | Hủy `Call` qua `invokeOnCompletion`, clear `checkJob = null` trước `cancel()`, đặt `.followSslRedirects(false)`, dùng `@Volatile` + `CoroutineStart.LAZY`, xóa chuỗi chết `myupdate_auto_check_detail` (`MyUpdateController.kt`, 10 `strings.xml`) |
 
 ## Bất biến cần giữ (tránh lặp lỗi)
 
 - Đặt cờ hủy chủ động (`userCancelled`) trước khi hủy OkHttp `Call` để `IOException` do đóng socket không bị báo thành lỗi mạng đỏ.
 - `checkNow()` không ghi đè trạng thái khi đang `Checking`, `Downloading` hoặc `ReadyToInstall`; chỉ mở lại hộp thoại.
 - Chỉ dọn `cache/myupdate/liseur-update.apk` khi không có `pendingTag`/`pendingSha256` khớp bản chờ cài hợp lệ, và khôi phục `ReadyToInstall` khi quay lại từ màn cấp quyền `REQUEST_INSTALL_PACKAGES`.
-- Luôn kiểm tra HTTPS-only + SHA-256 đúng 64 hex ký tự cho digest (mọi digest khác định dạng phải fail xác minh, không bỏ qua).
+- Luôn kiểm tra HTTPS-only (`.followSslRedirects(false)` chặn chuyển hướng xuống HTTP) + SHA-256 đúng 64 hex ký tự cho digest (mọi digest khác định dạng phải fail xác minh, không bỏ qua), và hủy OkHttp `Call` qua `invokeOnCompletion` khi `checkJob` bị hủy.
 - Kiểm tra lại `file.isFile` trước khi cài (phòng Android tự dọn `cacheDir`) và luôn bọc `startActivity` trong `runCatching`.
 - `MyUpdateSettingsRow` tự vẽ `RowDivider()` sau chốt `if (!enabled) return` để bản debug/dev không bị đường kẻ đôi.

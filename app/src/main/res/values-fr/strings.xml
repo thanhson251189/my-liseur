@@ -2582,7 +2582,6 @@
     <string name="myupdate_error_install">Impossible de lancer le programme d\'installation Android pour cet APK.</string>
     <string name="myupdate_retry">Réessayer</string>
     <string name="myupdate_auto_check">Vérifier automatiquement une fois par jour</string>
-    <string name="myupdate_auto_check_detail">Interroge GitHub pour la dernière version du fork à l\'ouverture de l\'application, au plus une fois par jour.</string>
     <string name="myupdate_auto_check_mode">Vérification automatique</string>
     <string name="myupdate_mode_off">Désactivée</string>
     <string name="myupdate_mode_daily">Quotidienne</string>

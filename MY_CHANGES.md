@@ -144,7 +144,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/AndroidManifest.xml` | (myupdate) quyền `REQUEST_INSTALL_PACKAGES` + provider FileProvider `${applicationId}.myupdate` | xóa quyền + khối provider |
 | `app/src/main/kotlin/com/chmouel/liseur/MainActivity.kt` | (myupdate) 2 import + `LaunchedEffect` gọi `onAppStart()` + `MyUpdateHost()` ngay sau `LiseurApp` | xóa 2 import + khối Fork hook |
 | `app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsScreen.kt` | (myupdate) 1 import + hàng `MyUpdateSettingsRow()` trong nhóm About (tự vẽ `RowDivider()` khi bật) | xóa import + các dòng Fork hook |
-| 10 file `res/values*/strings.xml` | (myupdate) chuỗi `myupdate_*` (34 chuỗi) | xóa các dòng `myupdate_` |
+| 10 file `res/values*/strings.xml` | (myupdate) chuỗi `myupdate_*` (33 chuỗi) | xóa các dòng `myupdate_` |
 | `docs/PRIVACY.md` | (myupdate) mục "App updates from GitHub (fork builds)"; (mywebnovel) mục "Web novel search query translation (fork builds)" cho `translate.googleapis.com` | xóa hai mục đó |
 | `app/src/main/kotlin/.../ui/navigation/Routes.kt` | (mywebnovel) thêm `Route.WebNovel` (5 dòng) | xóa `WebNovel` khỏi `Route`, `tag`, `objectRoutes` |
 | `app/src/main/kotlin/.../MainActivity.kt` | (mywebnovel) truyền `onOpenWebNovel` vào `LibraryRoute`/`SettingsScreen`, thêm nhánh `Route.WebNovel` | xóa các dòng `Fork hook` `onOpenWebNovel` và nhánh `Route.WebNovel` |
@@ -170,6 +170,14 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.38.0-fork.5** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.5`, `versionCode 127`,
+  `FORK_BUILD 5`, release kèm `app-play-release.apk` (232.8 MB) + `app-foss-release.apk` (171.6 MB).
+  Nội dung: rà soát, vá lỗi và tinh gọn 6 module fork cùng bộ từ điển QT:
+  - `mywebnovel`: giới hạn stream tải ảnh bìa tối đa 5 MiB qua `readBoundedBytes` (chặn OOM khi `contentLength == -1`); sửa `escapeXml` duyệt theo Unicode code point giữ nguyên emoji & chữ Hán mở rộng (CJK Ext B+) cho cả đọc trực tuyến qua overlay và xuất EPUB; bỏ `!!` khi thử lại tìm kiếm; gom `matchedRelativePath` và `resolvePairState` (thêm fallback cắt mã vùng cho dịch tìm kiếm); xóa 2 hàm chết (`isSourceEnabled`, `resetSourceUrl`).
+  - `myqt`: sửa mục từ điển cốt lõi `"新世界"` → `"thế giới mới"` trong `merge_qt_data.py` và đóng gói lại `qt_dict.qtgz` (fingerprint `7c2c5c6e1474`); giới hạn luồng nhập file đè 16 MiB (`readBoundedUtf8`), thay nguyên tử bằng `Files.move(REPLACE_EXISTING)`; kiểm tra header `QTDB` (magic/version/fingerprint/section bounds) và tự giải nén lại nếu file binary cache hỏng (`openOrRepairQtdb`); xóa hàm chết `clearAllOverrides`.
+  - `mymoxhimt`: dọn file `.bak`/`.meta.part` mồ côi đầu `downloadMissing`, sao lưu `.meta` và ghi qua `.meta.part` khi swap, nâng WakeLock tải mô hình lên 6 giờ (`WAKE_LOCK_TIMEOUT_MS`), và sửa race condition gán `downloadJob` (`@Volatile` + `CoroutineStart.LAZY`).
+  - `myupdate`, `mytextfix` & `mypretranslate`: hủy OkHttp `Call` ngay khi hủy kiểm tra cập nhật (`invokeOnCompletion`), chặn redirect xuống HTTP (`.followSslRedirects(false)`), sửa race condition `checkJob`/`downloadJob` (`@Volatile` + `CoroutineStart.LAZY`) và xóa chuỗi thừa `myupdate_auto_check_detail` ở 10 `strings.xml`; khóa `writeMutex` trong `TextFixStore.add()` tránh trùng rule khi bấm nhanh; dọn `lateinit var launched` thừa ở `PreTranslateController`.
 - **v0.38.0-fork.4** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.4`, `versionCode 126`,
   `FORK_BUILD 4`, release kèm `app-play-release.apk` (232.8 MB) + `app-foss-release.apk` (171.6 MB).

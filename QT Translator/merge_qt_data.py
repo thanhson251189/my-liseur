@@ -40,6 +40,7 @@ CORE_NAME_FIXES = {
         "Hợp chúng quốc Hoa Kỳ/United States of America",
     ),
     "格洛里厄斯群岛": ("quàn đảo Glorioso", "quần đảo Glorioso"),
+    "新世界": ("New World/Thế Giới Mới (phim)", "thế giới mới"),
 }
 VP_VALUE_FIXES = {
     "再看第三眼": ("lại nhìn lần thứ Bao", "lại nhìn lần thứ Ba"),

@@ -2782,7 +2782,6 @@
     <string name="myupdate_error_install">Nepodařilo se spustit instalační program Androidu pro tento soubor APK.</string>
     <string name="myupdate_retry">Zkusit znovu</string>
     <string name="myupdate_auto_check">Kontrolovat automaticky jednou denně</string>
-    <string name="myupdate_auto_check_detail">Při otevření aplikace se nejvýše jednou denně zeptá GitHubu na nejnovější vydání forku.</string>
     <string name="myupdate_auto_check_mode">Automatická kontrola</string>
     <string name="myupdate_mode_off">Vypnuto</string>
     <string name="myupdate_mode_daily">Denně</string>

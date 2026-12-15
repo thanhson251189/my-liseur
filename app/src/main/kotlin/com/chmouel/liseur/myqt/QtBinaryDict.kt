@@ -5,9 +5,12 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
+import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.Normalizer
 import java.util.zip.GZIPInputStream
 
@@ -304,6 +307,7 @@ internal class QtBinaryDict(rawBuffer: ByteBuffer) {
     companion object {
         private val MAGIC = byteArrayOf('Q'.code.toByte(), 'T'.code.toByte(), 'D'.code.toByte(), 'B'.code.toByte())
         private const val VERSION = 1
+        private const val HEADER_BYTES = 24
 
         private const val SECTION_VIETPHRASE = 1
         private const val SECTION_MODERN_OVERRIDE = 2
@@ -313,6 +317,33 @@ internal class QtBinaryDict(rawBuffer: ByteBuffer) {
         private const val SECTION_LUAT_NHAN = 6
         private const val SECTION_RULES_NUMBER = 7
         private const val SECTION_PRONOUNS = 8
+
+        fun hasValidHeader(file: File, expectedFingerprint: String? = null): Boolean {
+            if (!file.isFile) return false
+            val length = file.length()
+            if (length <= HEADER_BYTES) return false
+            return runCatching {
+                val header = ByteArray(HEADER_BYTES)
+                file.inputStream().use { input ->
+                    var offset = 0
+                    while (offset < HEADER_BYTES) {
+                        val read = input.read(header, offset, HEADER_BYTES - offset)
+                        if (read < 0) return@runCatching false
+                        offset += read
+                    }
+                }
+                val buf = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN)
+                val magic = ByteArray(4) { i -> buf.get(i) }
+                if (!magic.contentEquals(MAGIC)) return@runCatching false
+                if (buf.getInt(4) != VERSION) return@runCatching false
+                if (!expectedFingerprint.isNullOrBlank()) {
+                    val fpBytes = ByteArray(12) { i -> buf.get(8 + i) }
+                    if (String(fpBytes, Charsets.US_ASCII) != expectedFingerprint) return@runCatching false
+                }
+                val sectionCount = buf.getInt(20)
+                sectionCount > 0 && HEADER_BYTES.toLong() + sectionCount.toLong() * 12L <= length
+            }.getOrDefault(false)
+        }
 
         fun fromGzipStream(input: InputStream): QtBinaryDict {
             val out = ByteArrayOutputStream()
@@ -407,6 +438,74 @@ private fun normalizeNfc(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFC)
     }
 
+internal const val MAX_QT_OVERRIDE_BYTES = 16 * 1024 * 1024
+
+internal fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_QT_OVERRIDE_BYTES): String {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        total += read
+        require(total <= maxBytes) { "Override dictionary exceeds size limit" }
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray().toString(Charsets.UTF_8)
+}
+
+internal fun openOrRepairQtdb(
+    rootDir: File,
+    rawFingerprint: String,
+    unpackAssetTo: (File) -> Unit,
+): QtBinaryDict {
+    val fp = rawFingerprint.ifBlank { "default" }
+    val expectedFp = rawFingerprint.takeIf { it.isNotBlank() }
+    val target = File(rootDir, "qt_dict_$fp.bin")
+
+    fun ensureFile(forceUnpack: Boolean): File {
+        rootDir.mkdirs()
+        if (!forceUnpack && QtBinaryDict.hasValidHeader(target, expectedFingerprint = expectedFp)) {
+            return target
+        }
+
+        // Remove stale unpacked binaries from earlier dictionary revisions.
+        rootDir.listFiles { file ->
+            file.isFile && file.name.startsWith("qt_dict_") && file.name.endsWith(".bin") && file.name != target.name
+        }?.forEach { it.delete() }
+
+        val part = File(rootDir, "${target.name}.part")
+        if (part.exists()) part.delete()
+        unpackAssetTo(part)
+        if (target.exists()) target.delete()
+        check(part.renameTo(target)) { "Failed to finalize unpacked QT dictionary" }
+        return target
+    }
+
+    fun mapAndParse(binFile: File): QtBinaryDict {
+        val mapped = RandomAccessFile(binFile, "r").use { raf ->
+            raf.channel.map(FileChannel.MapMode.READ_ONLY, 0L, raf.length())
+        }
+        return QtBinaryDict(mapped)
+    }
+
+    return try {
+        mapAndParse(ensureFile(forceUnpack = false))
+    } catch (error: RuntimeException) {
+        when (error) {
+            is IllegalArgumentException,
+            is IndexOutOfBoundsException,
+            is NoSuchElementException,
+            is BufferUnderflowException,
+            -> {
+                target.delete()
+                mapAndParse(ensureFile(forceUnpack = true))
+            }
+            else -> throw error
+        }
+    }
+}
+
 /**
  * Unpacks the gzipped `QTDB` binary atomically into app files on first use,
  * memory-maps it read-only, and manages optional user override dictionaries.
@@ -432,11 +531,15 @@ internal class QtDictStore(context: Context) {
         cachedDict?.let { return it }
         synchronized(openLock) {
             cachedDict?.let { return it }
-            val binFile = ensureUnpackedBinary()
-            val channel = RandomAccessFile(binFile, "r").channel
-            val mapped = channel.map(FileChannel.MapMode.READ_ONLY, 0L, channel.size())
-            channel.close()
-            return QtBinaryDict(mapped).also { cachedDict = it }
+            return openOrRepairQtdb(rootDir, meta.fingerprint) { part ->
+                appContext.assets.open(DICT_ASSET).use { assetIn ->
+                    GZIPInputStream(assetIn).use { gzIn ->
+                        part.outputStream().use { fileOut ->
+                            gzIn.copyTo(fileOut, bufferSize = 64 * 1024)
+                        }
+                    }
+                }
+            }.also { cachedDict = it }
         }
     }
 
@@ -460,18 +563,22 @@ internal class QtDictStore(context: Context) {
     }
 
     fun importOverride(kind: QtOverrideKind, input: InputStream): Int {
-        val raw = input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val raw = readBoundedUtf8(input, MAX_QT_OVERRIDE_BYTES)
         val entries = parseUserOverrideEntries(raw, firstMeaningOnly = kind.firstMeaningOnly)
         require(entries.isNotEmpty()) { "No valid key=value entries found" }
         overridesDir.mkdirs()
         val target = File(overridesDir, kind.fileName)
         val part = File(overridesDir, "${kind.fileName}.part")
-        part.writeText(
-            entries.joinToString(separator = "\n", postfix = "\n") { (k, v) -> "$k=$v" },
-            Charsets.UTF_8,
-        )
-        if (target.exists()) target.delete()
-        check(part.renameTo(target)) { "Failed to write ${target.name}" }
+        try {
+            part.writeText(
+                entries.joinToString(separator = "\n", postfix = "\n") { (k, v) -> "$k=$v" },
+                Charsets.UTF_8,
+            )
+            Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } catch (error: Throwable) {
+            part.delete()
+            throw error
+        }
         return entries.size
     }
 
@@ -480,43 +587,12 @@ internal class QtDictStore(context: Context) {
         if (target.exists()) target.delete()
     }
 
-    fun clearAllOverrides() {
-        QtOverrideKind.entries.forEach(::clearOverride)
-    }
-
     private fun readOverrideFile(kind: QtOverrideKind): List<Pair<String, String>> {
         val file = File(overridesDir, kind.fileName)
         if (!file.isFile) return emptyList()
         return runCatching {
             parseUserOverrideEntries(file.readText(Charsets.UTF_8), firstMeaningOnly = kind.firstMeaningOnly)
         }.getOrDefault(emptyList())
-    }
-
-    private fun ensureUnpackedBinary(): File {
-        rootDir.mkdirs()
-        val fp = meta.fingerprint.ifBlank { "default" }
-        val target = File(rootDir, "qt_dict_$fp.bin")
-        if (target.isFile && target.length() > 24L) {
-            return target
-        }
-
-        // Remove stale unpacked binaries from earlier dictionary revisions.
-        rootDir.listFiles { file ->
-            file.isFile && file.name.startsWith("qt_dict_") && file.name.endsWith(".bin") && file.name != target.name
-        }?.forEach { it.delete() }
-
-        val part = File(rootDir, "${target.name}.part")
-        if (part.exists()) part.delete()
-        appContext.assets.open(DICT_ASSET).use { assetIn ->
-            GZIPInputStream(assetIn).use { gzIn ->
-                part.outputStream().use { fileOut ->
-                    gzIn.copyTo(fileOut, bufferSize = 64 * 1024)
-                }
-            }
-        }
-        if (target.exists()) target.delete()
-        check(part.renameTo(target)) { "Failed to finalize unpacked QT dictionary" }
-        return target
     }
 
     companion object {

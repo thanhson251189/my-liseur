@@ -91,11 +91,7 @@ object PiaotiaSource : WebNovelSource {
     }
 
     override fun matchBookPath(url: String, effectiveBaseUrl: String): String? {
-        val trimmed = url.trim()
-        val host = extractHost(trimmed) ?: return null
-        val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
-        if (host !in knownHosts) return null
-        val rel = extractNormalizedPath(trimmed) ?: toRelativePath(trimmed, effectiveBaseUrl)
+        val rel = matchedRelativePath(url, effectiveBaseUrl) ?: return null
         BOOKINFO_PATH_REGEX.find(rel)?.let { return "/bookinfo/${it.groupValues[1]}/${it.groupValues[2]}.html" }
         HTML_PATH_REGEX.find(rel)?.let { return "/bookinfo/${it.groupValues[1]}/${it.groupValues[2]}.html" }
         return null

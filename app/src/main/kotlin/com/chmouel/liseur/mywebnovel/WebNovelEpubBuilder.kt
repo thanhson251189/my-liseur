@@ -378,20 +378,31 @@ object WebNovelEpubBuilder {
 
     internal fun escapeXml(text: String): String {
         val out = StringBuilder(text.length + 16)
-        for (ch in text) {
-            when (ch) {
-                '&' -> out.append("&amp;")
-                '<' -> out.append("&lt;")
-                '>' -> out.append("&gt;")
-                '"' -> out.append("&quot;")
-                '\'' -> out.append("&apos;")
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val charCount = Character.charCount(cp)
+            when (cp) {
+                '&'.code -> out.append("&amp;")
+                '<'.code -> out.append("&lt;")
+                '>'.code -> out.append("&gt;")
+                '"'.code -> out.append("&quot;")
+                '\''.code -> out.append("&apos;")
                 else -> {
-                    val code = ch.code
-                    val validXmlChar = code == 0x9 || code == 0xA || code == 0xD ||
-                        (code in 0x20..0xD7FF) || (code in 0xE000..0xFFFD)
-                    if (validXmlChar) out.append(ch)
+                    val validXmlChar = cp == 0x9 || cp == 0xA || cp == 0xD ||
+                        (cp in 0x20..0xD7FF) ||
+                        (cp in 0xE000..0xFFFD) ||
+                        (cp in 0x10000..0x10FFFF)
+                    if (validXmlChar) {
+                        if (charCount == 1) {
+                            out.append(cp.toChar())
+                        } else {
+                            out.append(text, i, i + charCount)
+                        }
+                    }
                 }
             }
+            i += charCount
         }
         return out.toString()
     }

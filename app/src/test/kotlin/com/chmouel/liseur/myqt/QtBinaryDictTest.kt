@@ -1,14 +1,20 @@
 package com.chmouel.liseur.myqt
 
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.zip.GZIPInputStream
 import kotlin.system.measureNanoTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class QtBinaryDictTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
     private fun locateAsset(relativePath: String): File {
         val candidates = listOf(
             File("src/main/assets/$relativePath"),
@@ -76,5 +82,53 @@ class QtBinaryDictTest {
         }
         val emptyTable = QtIndexedTable(emptyBuf, 0)
         assertEquals(null, emptyTable.findLongestMatch("测试", 0))
+    }
+
+    @Test
+    fun `readBoundedUtf8 rejects oversized override streams and accepts valid ones`() {
+        val ok = readBoundedUtf8(ByteArrayInputStream("key=val\n".toByteArray(Charsets.UTF_8)), maxBytes = 64)
+        assertEquals("key=val\n", ok)
+
+        val oversized = runCatching {
+            readBoundedUtf8(ByteArrayInputStream(ByteArray(128) { 'a'.code.toByte() }), maxBytes = 64)
+        }.exceptionOrNull()
+        assertTrue(oversized is IllegalArgumentException)
+    }
+
+    @Test
+    fun `hasValidHeader and openOrRepairQtdb replace corrupted cached QTDB binaries`() {
+        val meta = parseQtDictMeta(locateAsset("myqt/qt_dict.meta").readText(Charsets.UTF_8))
+        val rootDir = tempFolder.newFolder("myqt")
+        val target = File(rootDir, "qt_dict_${meta.fingerprint}.bin")
+        val stale = File(rootDir, "qt_dict_oldfp.bin").apply { writeBytes(ByteArray(40)) }
+
+        // Previously length > 24 passed blindly; invalid magic/version/fingerprint must be rejected.
+        target.writeBytes(ByteArray(64) { 0x42 })
+        assertFalse(QtBinaryDict.hasValidHeader(target, expectedFingerprint = meta.fingerprint))
+
+        // Valid QTDB header with wrong version or wrong fingerprint must also be rejected.
+        val validBytes = locateAsset("myqt/qt_dict.qtgz").inputStream().use { assetIn ->
+            GZIPInputStream(assetIn).use { it.readBytes() }
+        }
+        val wrongVersion = validBytes.copyOf().apply { this[7] = 99 }
+        target.writeBytes(wrongVersion)
+        assertFalse(QtBinaryDict.hasValidHeader(target, expectedFingerprint = meta.fingerprint))
+
+        target.writeBytes(validBytes)
+        assertTrue(QtBinaryDict.hasValidHeader(target, expectedFingerprint = meta.fingerprint))
+        assertFalse(QtBinaryDict.hasValidHeader(target, expectedFingerprint = "wrongfp12345"))
+
+        // Corrupt target again (>24 bytes) and ensure openOrRepairQtdb deletes stale & unpacks clean QTDB.
+        target.writeBytes(ByteArray(64) { 0x42 })
+        val dict = openOrRepairQtdb(rootDir, meta.fingerprint) { part ->
+            locateAsset("myqt/qt_dict.qtgz").inputStream().use { assetIn ->
+                GZIPInputStream(assetIn).use { gzIn ->
+                    part.outputStream().use { out -> gzIn.copyTo(out) }
+                }
+            }
+        }
+        assertEquals(meta.fingerprint, dict.fingerprint)
+        assertFalse(stale.exists())
+        assertTrue(QtBinaryDict.hasValidHeader(target, expectedFingerprint = meta.fingerprint))
     }
 }

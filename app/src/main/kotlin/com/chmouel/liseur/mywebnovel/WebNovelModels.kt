@@ -190,3 +190,12 @@ internal fun extractNormalizedPath(url: String): String? =
 
 internal fun extractHost(url: String): String? =
     runCatching { URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
+
+/** Returns the normalized relative path when [url] matches [effectiveBaseUrl] or [defaultBaseUrl], else null. */
+internal fun WebNovelSource.matchedRelativePath(url: String, effectiveBaseUrl: String): String? {
+    val trimmed = url.trim()
+    val host = extractHost(trimmed) ?: return null
+    val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
+    if (host !in knownHosts) return null
+    return extractNormalizedPath(trimmed) ?: toRelativePath(trimmed, effectiveBaseUrl).substringBefore('#')
+}

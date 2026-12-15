@@ -2750,7 +2750,6 @@
     <string name="myupdate_error_install">Не удалось запустить установщик Android для этого APK.</string>
     <string name="myupdate_retry">Повторить</string>
     <string name="myupdate_auto_check">Проверять автоматически раз в день</string>
-    <string name="myupdate_auto_check_detail">При открытии приложения не чаще раза в день запрашивает у GitHub последний релиз форка.</string>
     <string name="myupdate_auto_check_mode">Автопроверка обновлений</string>
     <string name="myupdate_mode_off">Выкл.</string>
     <string name="myupdate_mode_daily">Раз в день</string>

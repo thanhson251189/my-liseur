@@ -134,6 +134,9 @@ internal class MoxhiModelStore internal constructor(
     ) {
         withContext(Dispatchers.IO) {
             migrateLegacyFolders()
+            root.listFiles { file ->
+                file.isFile && (file.name.endsWith(".bak") || file.name.endsWith(".meta.part"))
+            }?.forEach { it.delete() }
             val staged = mutableListOf<Pair<MoxhiModelFile, MoxhiDownloadedVersion>>()
             val staging = File(root, "staging")
             try {
@@ -177,18 +180,31 @@ internal class MoxhiModelStore internal constructor(
                             if (bak.exists()) bak.delete()
                             if (to.renameTo(bak)) backups += bak to to
                         }
+                        if (meta.exists()) {
+                            val metaBak = File(root, "${modelFile.fileName}.meta.bak")
+                            if (metaBak.exists()) metaBak.delete()
+                            if (meta.renameTo(metaBak)) backups += metaBak to meta
+                        }
                         if (!from.renameTo(to)) {
                             from.copyTo(to, overwrite = true)
                             from.delete()
                         }
                         installedNew += to
-                        meta.writeText(version.encode())
+                        val metaPart = File(root, "${modelFile.fileName}.meta.part")
+                        metaPart.writeText(version.encode())
+                        if (!metaPart.renameTo(meta)) {
+                            metaPart.copyTo(meta, overwrite = true)
+                            metaPart.delete()
+                        }
                         installedNew += meta
                     }
                     backups.forEach { (bak, _) -> bak.delete() }
                 } catch (swapError: Throwable) {
                     installedNew.forEach { it.delete() }
                     backups.forEach { (bak, orig) -> bak.renameTo(orig) }
+                    root.listFiles { file ->
+                        file.isFile && file.name.endsWith(".meta.part")
+                    }?.forEach { it.delete() }
                     throw swapError
                 }
                 staging.deleteRecursively()

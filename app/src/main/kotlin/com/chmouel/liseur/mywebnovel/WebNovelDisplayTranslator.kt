@@ -284,7 +284,7 @@ class WebNovelDisplayTranslator internal constructor(
         for (id in orderedIds) {
             val service = byId[id] ?: continue
             val ready = runCatching { service.configured.first() }.getOrDefault(false)
-            val state = pairStateFor(service, sourceLang.bcp47, targetTag)
+            val state = resolvePairState(service, sourceLang.bcp47, targetTag)
             if (ready && state == PairState.Ready) {
                 return DisplayServiceStatus.Ready(service.label, targetTag)
             }
@@ -332,7 +332,7 @@ class WebNovelDisplayTranslator internal constructor(
         val service = orderedIds.firstNotNullOfOrNull { id ->
             val candidate = byId[id] ?: return@firstNotNullOfOrNull null
             val ready = runCatching { candidate.configured.first() }.getOrDefault(false)
-            if (ready && pairStateFor(candidate, sourceLang.bcp47, targetTag) == PairState.Ready) {
+            if (ready && resolvePairState(candidate, sourceLang.bcp47, targetTag) == PairState.Ready) {
                 candidate
             } else {
                 null
@@ -497,20 +497,6 @@ class WebNovelDisplayTranslator internal constructor(
         }
     }
 
-    private suspend fun pairStateFor(
-        service: TranslationService,
-        sourceTag: String,
-        targetTag: String,
-    ): PairState {
-        val map = runCatching { service.targets(sourceTag) }.getOrNull()
-            ?: runCatching { service.targets(sourceTag.substringBefore('-')) }.getOrNull()
-            ?: return PairState.Ready
-        map.entries.firstOrNull { (k, _) -> TranslationLanguages.same(k, targetTag) }?.let {
-            return it.value
-        }
-        return PairState.Unsupported
-    }
-
     private data class SessionCacheEntry(
         val engineIdentity: String,
         val translated: String,
@@ -642,4 +628,18 @@ internal fun rememberTranslatedText(
     return remember(translated, snapshot.textFixRevision) {
         translated?.let { textFixStore.correctTranslation(it, null) }
     }
+}
+
+internal suspend fun resolvePairState(
+    service: TranslationService,
+    sourceTag: String,
+    targetTag: String,
+): PairState {
+    val map = runCatching { service.targets(sourceTag) }.getOrNull()
+        ?: runCatching { service.targets(sourceTag.substringBefore('-')) }.getOrNull()
+        ?: return PairState.Ready
+    map.entries.firstOrNull { (k, _) -> TranslationLanguages.same(k, targetTag) }?.let {
+        return it.value
+    }
+    return PairState.Unsupported
 }

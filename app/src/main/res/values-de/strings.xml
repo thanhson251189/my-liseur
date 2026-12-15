@@ -2594,7 +2594,6 @@
     <string name="myupdate_error_install">Das Android-Installationsprogramm für diese APK konnte nicht gestartet werden.</string>
     <string name="myupdate_retry">Erneut versuchen</string>
     <string name="myupdate_auto_check">Täglich automatisch prüfen</string>
-    <string name="myupdate_auto_check_detail">Fragt beim Öffnen der App höchstens einmal täglich bei GitHub die neueste Fork-Version ab.</string>
     <string name="myupdate_auto_check_mode">Automatisch prüfen</string>
     <string name="myupdate_mode_off">Aus</string>
     <string name="myupdate_mode_daily">Täglich</string>

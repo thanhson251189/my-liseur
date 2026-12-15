@@ -106,7 +106,6 @@
     <string name="myupdate_error_install">Không mở được trình cài đặt Android cho tệp APK này.</string>
     <string name="myupdate_retry">Thử lại</string>
     <string name="myupdate_auto_check">Tự kiểm tra mỗi ngày một lần</string>
-    <string name="myupdate_auto_check_detail">Khi mở ứng dụng, hỏi GitHub bản fork mới nhất, tối đa một lần mỗi ngày.</string>
     <string name="myupdate_auto_check_mode">Tự động kiểm tra</string>
     <string name="myupdate_mode_off">Tắt</string>
     <string name="myupdate_mode_daily">Mỗi ngày</string>

@@ -131,7 +131,8 @@ class MoxhiDownloadService : Service() {
             "$packageName:moxhi-model-download",
         ).apply {
             setReferenceCounted(false)
-            acquire(30 * 60 * 1_000L)
+            // Matches Android 15's 6-hour dataSync limit and PreTranslateService.
+            acquire(WAKE_LOCK_TIMEOUT_MS)
         }
         synchronized(this) {
             wakeLock?.let { if (it.isHeld) it.release() }
@@ -211,6 +212,7 @@ class MoxhiDownloadService : Service() {
         private const val TAG = "MoxhiDownloadService"
         private const val CHANNEL = "moxhi_model_download"
         private const val ID = 4103
+        private const val WAKE_LOCK_TIMEOUT_MS = 6L * 60 * 60 * 1_000L
         private const val ACTION_CANCEL = "com.chmouel.liseur.mymoxhimt.CANCEL_DOWNLOAD"
 
         fun start(context: Context) {

@@ -2582,7 +2582,6 @@
     <string name="myupdate_error_install">No se pudo iniciar el instalador de Android para este APK.</string>
     <string name="myupdate_retry">Intentarlo de nuevo</string>
     <string name="myupdate_auto_check">Buscar automáticamente una vez al día</string>
-    <string name="myupdate_auto_check_detail">Pregunta a GitHub por la versión más reciente del fork al abrir la aplicación, como máximo una vez al día.</string>
     <string name="myupdate_auto_check_mode">Búsqueda automática</string>
     <string name="myupdate_mode_off">Desactivada</string>
     <string name="myupdate_mode_daily">Diaria</string>

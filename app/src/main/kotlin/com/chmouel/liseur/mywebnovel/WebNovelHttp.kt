@@ -79,7 +79,7 @@ class WebNovelHttp internal constructor(
         )
     }
 
-    suspend fun getBytes(url: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun getBytes(url: String, maxBytes: Int = MAX_COVER_BYTES): ByteArray? = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder()
                 .url(url)
@@ -88,11 +88,7 @@ class WebNovelHttp internal constructor(
                 .build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
-                val body = resp.body
-                val len = body.contentLength()
-                if (len > MAX_COVER_BYTES) return@withContext null
-                val bytes = body.bytes()
-                if (bytes.size > MAX_COVER_BYTES) null else bytes
+                readBoundedBytes(resp.body, maxBytes)
             }
         } catch (e: CancellationException) {
             throw e

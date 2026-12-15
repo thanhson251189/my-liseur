@@ -2666,7 +2666,6 @@
     <string name="myupdate_error_install">Couldn\'t start the Android installer for this APK.</string>
     <string name="myupdate_retry">Try again</string>
     <string name="myupdate_auto_check">Check automatically once a day</string>
-    <string name="myupdate_auto_check_detail">Asks GitHub for the newest fork release when the app opens, at most once a day.</string>
     <string name="myupdate_auto_check_mode">Automatic check</string>
     <string name="myupdate_mode_off">Off</string>
     <string name="myupdate_mode_daily">Daily</string>

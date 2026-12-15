@@ -83,7 +83,8 @@
 
 - **Đã kiểm tra** (12/2026, máy dev Windows):
   - `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `--tests com.chmouel.liseur.mytextfix.*` → pass 100% (kể cả sau đợt vá `v0.38.0-fork.2`).
-  - `lintPlayDebug` → 0 lỗi; build & kiểm tra chữ ký `assemblePlayRelease` + `assembleFossRelease` thành công (`v0.38.0-fork.2`, `v0.38.0-fork.3`).
+  - `lintPlayDebug` → 0 lỗi; build & kiểm tra chữ ký `assemblePlayRelease` + `assembleFossRelease` thành công (`v0.38.0-fork.2`, `v0.38.0-fork.3`, `v0.38.0-fork.5`).
+  - **Đợt `v0.38.0-fork.5` (15/12/2026)**: thêm `writeMutex` tuần tự hóa `TextFixStore.add()` tránh chèn rule trùng khi bấm lưu nhanh; pass `testPlayDebugUnitTest` + `testFossDebugUnitTest`, `lintPlayDebug` + `lintFossDebug`, `assemblePlayRelease` + `assembleFossRelease` + `apksigner`.
   - `testPlayDebugUnitTest` toàn sàn: các suite liên quan chỗ nối đều xanh
     (`SentenceTranslationsTest` 18, `PageTranslationTest` 31, `RoutesTest` 21,
     `WholeBookPublicationTest` 2, tts `TranslatedSpeech`/`ReadAloudPlayback`).
@@ -157,6 +158,7 @@
   | Dịch cả cuốn bỏ qua quy tắc riêng sách cho sách từ server | Truyền file URI cục bộ thay vì `bookUrl` | Thêm tham số `bookUrl` vào `withPublication` và truyền đúng `bookUrl` từ `withTranslationPublication` (`WholeBookPublication.kt`) |
   | Khoảng trắng thay thế bị trim; ký tự ẩn/entity HTML làm lệch vị trí sửa; `<p/>` self-closing và encoding non-UTF-8 gây lỗi | Dùng chung `normalize` cho `replace`; `decodeEntities` 2 lượt lỗi `&amp;lt;`; không có offset map; `TextFixContainer` ép UTF-8; `BLOCK` khớp `<p/>` | Tách `normalizeRuleInput` vs `normalizeReplaceInput`; thêm khớp ánh xạ offset (zero-width/NBSP/fullwidth/NFD); `decodeEntities`/`decodeEntitiesMapped` 1 lượt an toàn; viết lại từng XML text node giữ entity chưa chạm; sửa regex bỏ `<p/>`; dò BOM/XML/`<meta charset=>` (`TextFixEngine.kt`, `JunkDetect.kt`, `TextFixHtml.kt`, `TextFixContainer.kt`) |
   | Sửa nhầm sách ghép nhiều quyển, chậm CPU, dịch thừa khi bật/tắt công tắc và quên dọn rule khi xóa sách | Nhóm trùng TOC toàn sách không phân cấp; dựng lại `TextFixEngine` mỗi lần đọc; tăng `revision` khi chỉ đổi switch; bỏ sót `WebNovelContainer` | Chỉ nhóm trùng TOC ở từng cấp sibling; giữ `WebNovelContainer` khỏi `cleanManifest` & chương chưa cache khi `sampleJunk`; cache `TextFixEngine` theo `bookUrl`; khử trùng `(find, bookUrl)`; chỉ tăng `revision` khi rule thay đổi; thêm tìm kiếm + `LazyColumn` + Undo Snackbar ở Quản lý, mặc định `"Sách này"` khi đang đọc + chặn `find == replace` ở Dialog, dọn `deleteBook` ở `AppContainer` (`TextFixFeature.kt`, `TextFixStore.kt`, `TextFixManagerScreen.kt`, `TextFixRuleDialog.kt`, `AppContainer.kt`) |
+| Bấm lưu quy tắc nhanh 2 lần có thể tạo rule trùng trong `mytextfix.db` (`v0.38.0-fork.5`) | `TextFixStore.add()` đọc danh sách rồi `upsert` trên coroutine không có khóa tuần tự | Thêm `writeMutex.withLock` bao quanh đọc–ghi trong `TextFixStore.add()` (`TextFixStore.kt`) |
 
 - **Bất biến cần giữ (tránh lặp lỗi)**:
   - Luôn escape XML (`&`, `<`, `>`) cho phần chữ thay thế trong `TextFixHtml` bằng ánh xạ entity (`decodeEntitiesMapped`), giữ nguyên mọi entity gốc không nằm trong vùng khớp.

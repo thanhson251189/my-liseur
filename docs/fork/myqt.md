@@ -42,7 +42,7 @@
 
 - **Bất biến cần giữ**:
   - `QtIndexedTable` chỉ dùng getter theo chỉ số tuyệt đối trên `ByteBuffer` (`get(pos)`, `getInt(pos)`, `getShort(pos)`) để giữ 100% an toàn đa luồng không cần mutex khi `mywebnovel` dịch song song nhiều dòng.
-  - `QtDictStore.ensureUnpackedBinary` phải giải nén qua `.part` rồi `renameTo` nguyên tử, tên file gắn `qt_dict_<fingerprint>.bin` và tự dọn bản cũ khi cập nhật bộ từ điển mới.
+  - `openOrRepairQtdb` phải kiểm tra header `QTDB` (`hasValidHeader`: magic, version, fingerprint, bounds section directory) trước khi tái sử dụng `qt_dict_<fingerprint>.bin`, tự xóa/giải nén lại qua `.part` nếu hỏng, và `importOverride` luôn giới hạn `MAX_QT_OVERRIDE_BYTES` (`16 MiB`) kèm thay thế nguyên tử bằng `Files.move(..., REPLACE_EXISTING)`.
   - `QtTranslationService.ID` chỉ hỗ trợ một chiều `zh -> vi`, luôn lọc bỏ khỏi `WebNovelQueryTranslator` và danh sách nguồn khác (`ZH_TO_VI_ONLY_DISPLAY_PROVIDERS`).
   - Mọi setter của `QtPreferences` và mọi thao tác nhập/xóa override phải tăng `settingsRevision` để cả `ReaderScreen` lẫn `WebNovelDisplayTranslator` tự dịch lại ngay.
 
@@ -52,8 +52,9 @@
    - File nhị phân gồm header `magic = "QTDB"`, `version = 1` và `8` bảng: `vietphrase`, `modern_override`, `names_core`, `names_ext`, `phien_am`, `luat_nhan`, `rules_number`, `pronouns`.
    - Mỗi bảng lưu `entryCount + 1` offsets (`uint32`) kèm mảng dữ liệu bản ghi `[uint8 keyByteLen][keyUtf8][valUtf8]`, sắp xếp sẵn để tìm nhị phân trực tiếp.
    - Đóng gói gzip với phần mở rộng `.qtgz` (`assets/myqt/qt_dict.qtgz`, `11,85 MB`, giải nén `35 MB`) thay vì `.gz` để AAPT2 không tự bóc đuôi nén lúc đóng gói APK.
-2. **Giải nén nguyên tử & `mmap` không khóa (`QtDictStore` & `QtIndexedTable`)**:
-   - `QtDictStore.ensureUnpackedBinary` giải nén stream `.qtgz` qua file tạm `.part` rồi `renameTo` nguyên tử sang `files/myqt/qt_dict_<fingerprint>.bin` và tự dọn các bản `.bin` fingerprint cũ.
+2. **Giải nén nguyên tử, tự kiểm tra & `mmap` không khóa (`QtDictStore`, `openOrRepairQtdb` & `QtIndexedTable`)**:
+   - `openOrRepairQtdb` xác minh header `QTDB` (`hasValidHeader`: magic, `VERSION = 1`, `fingerprint`, và phạm vi bảng thư mục section) trước khi tái sử dụng `files/myqt/qt_dict_<fingerprint>.bin`; nếu header sai hoặc lúc parse gặp lỗi, tự xóa file cũ và giải nén lại một lần qua `.part` rồi `renameTo` nguyên tử, đồng thời dọn các bản `.bin` fingerprint cũ.
+   - `importOverride` đọc luồng tối đa `16 MiB` (`readBoundedUtf8`) và thay thế file đích nguyên tử qua `Files.move(..., REPLACE_EXISTING)` để không làm mất bản override cũ nếu ghi lỗi.
    - `QtIndexedTable` chỉ dùng các getter theo chỉ số tuyệt đối trên `MappedByteBuffer` (`get(pos)`, `getInt(pos)`, `getShort(pos)`), không thay đổi `position()` nên giữ 100% an toàn đa luồng không cần mutex khi `mywebnovel` dịch song song nhiều tiêu đề/tên chương.
 3. **Pipeline dịch 5 tầng (`QtEngine`, `QtNumberRules`, `QtLuatNhan`)**:
    - (1) Chuyển Phồn → Giản qua `MoxhiTextConverter` (`trad_simp.txt`).
@@ -74,6 +75,7 @@
 |---|---|---|
 | AAPT2 tự bóc đuôi `.gz` của `qt_dict.bin.gz` thành `qt_dict.bin` trong APK | Hành vi mặc định của AAPT2 với asset có đuôi `.gz` | Đổi tên asset sang `.qtgz` (`pack_qt_bin.py`, `QtBinaryDict.kt`) |
 | Mở Chương 1 trên máy thật xuất hiện cụm `"như thế"` (`的`) và `"tới liễu"` (`了`) | `VietPhrase.txt` có các mục 1 chữ `的=như thế/đích`, `了=liễu`, `着=lấy/mắng` khớp trước bước kiểm tra `dropParticles` | Kiểm tra `dropParticles` ngay khi `matchBestToken` khớp 1 chữ thuộc `的/了/着` trừ khi có override từ `userNames`/`userVietPhrase` (`QtEngine.kt`, `QtEngineTest.kt`) và tăng tiền tố cache `v2-` (`QtTranslationService.kt`) |
+| Từ điển gộp dịch nhầm `"新世界"` (`New World/Thế Giới Mới (phim)`); file override quá lớn hoặc binary cache hỏng không tự phục hồi | `names_core` giữ bản phim cho `"新世界"`; `importOverride` gọi `readText()` không cap và xóa file cũ trước khi rename; cache binary chỉ check `length > 24` | Sửa `"新世界"` → `"thế giới mới"` trong `merge_qt_data.py` & đóng gói lại `qt_dict.qtgz` (`7c2c5c6e1474`); giới hạn 16 MiB qua `readBoundedUtf8` + `Files.move(REPLACE_EXISTING)`; thêm `hasValidHeader` + `openOrRepairQtdb` và xóa `clearAllOverrides` (`QtBinaryDict.kt`, `QtBinaryDictTest.kt`) |
 
 ## Kiểm tra sau khi kéo code gốc (upstream merge)
 
@@ -104,6 +106,7 @@
   - `.\gradlew.bat testFossDebugUnitTest --tests "com.chmouel.liseur.myqt.*" --tests "com.chmouel.liseur.mywebnovel.*"` → **BUILD SUCCESSFUL** (sau lần sửa cuối).
   - `.\gradlew.bat lintPlayDebug` & `.\gradlew.bat lintFossDebug` → **BUILD SUCCESSFUL** (đợt release `v0.38.0-fork.4`, sau lần sửa cuối).
   - `.\gradlew.bat assemblePlayDev`, `assemblePlayRelease` (`232.8 MB`) & `assembleFossRelease` (`171.6 MB`) → **BUILD SUCCESSFUL**; `apksigner verify --print-certs` cả hai APK release khớp chữ ký fork `1bfa1949…4f4baa`.
+  - **Đã kiểm tra đợt `v0.38.0-fork.5` (15/12/2026)**: cập nhật `"新世界"` → `"thế giới mới"` (`qt_dict.qtgz` fingerprint `7c2c5c6e1474`); `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.myqt.*` (gồm test mới cho `readBoundedUtf8`, `hasValidHeader` và `openOrRepairQtdb`) pass 100%, `lintPlayDebug` + `lintFossDebug` 0 lỗi, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner` khớp chữ ký fork.
   - Smoke test trực tiếp trên máy thật `SM_G991B` (`com.chmouel.liseur.dev`): giải nén `files/myqt/qt_dict_7a43f98d58bc.bin` (`35 MB`), dịch hiển thị `mywebnovel` (`Mãng hoang kỷ`, `Không có tiền tu cái gì tiên?`, `Trong Kha Nam lựa chọn làm trai đểu`, `Tống đàn kí sự`), mở chi tiết truyện & `Chương 1 Địa Phủ` trong Reader (đã bắt và sửa 2 lỗi thực tế: AAPT2 cắt đuôi `.gz` → đổi sang `.qtgz`, và trợ từ 1 chữ `的/了/着` → thêm khóa cache `v2-`), `logcat` 0 crash (`AndroidRuntime:E *:F`).
 - **Chưa kiểm tra**: nhập file `.txt` đè qua SAF trên máy thật và cài đè APK release lên máy thật (mới xác nhận qua `app-play-dev.apk`).
 - **Cách gỡ bỏ**: Xóa thư mục `app/src/main/kotlin/com/chmouel/liseur/myqt/`, `app/src/main/assets/myqt/`, `app/src/test/kotlin/com/chmouel/liseur/myqt/`, các chuỗi `myqt_*` và gỡ các khối `Fork hook` ở bảng trên.

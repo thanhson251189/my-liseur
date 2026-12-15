@@ -135,4 +135,53 @@ class WebNovelEpubBuilderTest {
             assertNull(zip.getEntry("OEBPS/cover.jpg"))
         }
     }
+
+    @Test
+    fun `escapeXml and EPUB outputs preserve non-BMP Unicode while stripping lone surrogates and invalid XML chars`() {
+        val nonBmp = "😀𠀀𪚥"
+        val escaped = WebNovelEpubBuilder.escapeXml("A&$nonBmp<B>\t\n\r\u0000\u000B\u001F\uFFFE\uD83D\uDE00x\uD83Dy\uDE00")
+        // Note: "\uD83D\uDE00" in the middle forms a valid surrogate pair U+1F600 ("😀"), whereas trailing \uD83D and \uDE00 are lone surrogates.
+        assertEquals("A&amp;$nonBmp&lt;B&gt;\t\n\r😀xy", escaped)
+        assertEquals("x", WebNovelEpubBuilder.escapeXml("\uD83Dx\uDE00"))
+
+        val xhtml = WebNovelEpubBuilder.renderChapterXhtml(
+            title = "Ch $nonBmp",
+            bodyText = "Body $nonBmp",
+            language = "zh-Hans",
+            placeholderText = "Placeholder",
+        )
+        assertTrue(xhtml.contains("<title>Ch $nonBmp</title>"))
+        assertTrue(xhtml.contains("<p>Body $nonBmp</p>"))
+
+        val output = File(tempFolder.root, "nonbmp.epub")
+        val bookKey = bookKeyOf("sudugu520", "/nonbmp/")
+        val book = WebBookEntity(
+            bookKey = bookKey,
+            sourceId = "sudugu520",
+            bookPath = "/nonbmp/",
+            fileSlug = fileSlugOf(bookKey),
+            title = "Title $nonBmp",
+            author = "Author $nonBmp",
+            description = "Desc $nonBmp",
+            totalChapters = 1,
+        )
+        val chapters = listOf(WebChapterEntity(bookKey, 0, "/nonbmp/1.html", "Ch $nonBmp", "Text $nonBmp"))
+        WebNovelEpubBuilder.buildEpub(
+            outputFile = output,
+            book = book,
+            chapters = chapters,
+            language = "zh-Hans",
+            placeholderText = "Placeholder",
+        )
+        ZipFile(output).use { zip ->
+            val opf = zip.getInputStream(zip.getEntry("OEBPS/content.opf")).bufferedReader().readText()
+            val nav = zip.getInputStream(zip.getEntry("OEBPS/nav.xhtml")).bufferedReader().readText()
+            val ncx = zip.getInputStream(zip.getEntry("OEBPS/toc.ncx")).bufferedReader().readText()
+            val ch = zip.getInputStream(zip.getEntry("OEBPS/ch_00001.xhtml")).bufferedReader().readText()
+            assertTrue(opf.contains(nonBmp))
+            assertTrue(nav.contains(nonBmp))
+            assertTrue(ncx.contains(nonBmp))
+            assertTrue(ch.contains(nonBmp))
+        }
+    }
 }

@@ -109,8 +109,6 @@ class WebNovelPreferences internal constructor(context: Context) {
 
     fun setOfflineSmartThrottle(value: Boolean) = writeBool(offlineSmartState, KEY_OFFLINE_SMART, value)
 
-    fun isSourceEnabled(sourceId: String): Boolean = sourceConfigsState.value[sourceId]?.enabled ?: true
-
     fun setSourceEnabled(sourceId: String, enabled: Boolean) {
         updateSourceConfig(sourceId) { existing ->
             (existing ?: SourceOverrideConfig()).copy(enabled = enabled)
@@ -160,12 +158,6 @@ class WebNovelPreferences internal constructor(context: Context) {
             }
         }
         return true
-    }
-
-    fun resetSourceUrl(sourceId: String) {
-        updateSourceConfig(sourceId) { existing ->
-            existing?.copy(customBaseUrl = null, defaultUrlWhenEdited = null)
-        }
     }
 
     @Synchronized

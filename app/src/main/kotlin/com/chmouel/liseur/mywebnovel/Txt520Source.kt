@@ -68,11 +68,7 @@ object Txt520Source : WebNovelSource {
     }
 
     override fun matchBookPath(url: String, effectiveBaseUrl: String): String? {
-        val trimmed = url.trim()
-        val host = extractHost(trimmed) ?: return null
-        val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))
-        if (host !in knownHosts) return null
-        val rel = extractNormalizedPath(trimmed) ?: toRelativePath(trimmed, effectiveBaseUrl)
+        val rel = matchedRelativePath(url, effectiveBaseUrl) ?: return null
         return BOOK_PATH_REGEX.find(rel)?.value
     }
 
