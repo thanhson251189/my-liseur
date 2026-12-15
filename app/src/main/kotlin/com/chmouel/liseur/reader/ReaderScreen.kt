@@ -2995,6 +2995,7 @@ internal fun ReaderScreen(
 
     // Fork hook (MY_CHANGES.md): shared setting stores and snapshot used to re-translate stale pages.
     val moxhiSwitches = remember { com.chmouel.liseur.mymoxhimt.MoxhiPreferences(context.applicationContext) }
+    val qtSwitches = remember { com.chmouel.liseur.myqt.QtPreferences(context.applicationContext) }
     val textFixStore = remember { com.chmouel.liseur.mytextfix.TextFix.get(context.applicationContext) }
     val appSettingsStore = context.container.appSettings
     var explicitPageChanges by remember { mutableIntStateOf(0) }
@@ -3012,6 +3013,7 @@ internal fun ReaderScreen(
             termsRevision = moxhiSwitches.termsRevision.value,
             textFixRevision = textFixStore.revision.value,
             cacheClearRevision = com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.cacheClearRevision.value,
+            qtRevision = qtSwitches.settingsRevision.value,
         )
 
     // The reader turned translation off for this book: it opens in its own words from now on.
@@ -3180,7 +3182,9 @@ internal fun ReaderScreen(
                     val event = if (ready) com.chmouel.liseur.insights.UsageEvent.PAGE_TRANSLATION_READY
                     else com.chmouel.liseur.insights.UsageEvent.PAGE_TRANSLATION_HALTED
                     report(event)
-                })
+                },
+                // Fork hook (MY_CHANGES.md): backfill skipped same-chapter sentences once visible work catches up.
+                backfillSkipped = true)
             cachedBookOrbitCfi = null
             // A place measured on the book's words is no longer the page's, nor will one measured from now on be.
             heldPlace.retire()
@@ -3282,7 +3286,7 @@ internal fun ReaderScreen(
     // Fork hook (MY_CHANGES.md): MoxhiMT switches (bilingual, dialogue italics, model set,
     // context window, terms), TextFix rules, cache clears, and upstream translation settings
     // re-run an active page translation from its live language pair once settings close.
-    val latestTranslationSettings by remember(moxhiSwitches, textFixStore, appSettingsStore) {
+    val latestTranslationSettings by remember(moxhiSwitches, qtSwitches, textFixStore, appSettingsStore) {
         combine(
             combine(
                 moxhiSwitches.bilingual,
@@ -3292,20 +3296,22 @@ internal fun ReaderScreen(
             combine(
                 moxhiSwitches.contextWindow,
                 moxhiSwitches.termsRevision,
-            ) { window, terms -> window to terms },
+                qtSwitches.settingsRevision,
+            ) { window, terms, qtRev -> Triple(window, terms, qtRev) },
             textFixStore.revision,
             com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.cacheClearRevision,
             appSettingsStore.settings,
-        ) { displayAndModel, contextAndTerms, textFixRev, clearRev, app ->
+        ) { displayAndModel, contextTermsQt, textFixRev, clearRev, app ->
             com.chmouel.liseur.mymoxhimt.pageTranslationSettingsSnapshot(
                 app = app,
                 bilingual = displayAndModel.first,
                 italicDialogue = displayAndModel.second,
                 modelChoice = displayAndModel.third,
-                contextWindow = contextAndTerms.first,
-                termsRevision = contextAndTerms.second,
+                contextWindow = contextTermsQt.first,
+                termsRevision = contextTermsQt.second,
                 textFixRevision = textFixRev,
                 cacheClearRevision = clearRev,
+                qtRevision = contextTermsQt.third,
             )
         }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)

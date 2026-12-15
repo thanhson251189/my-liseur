@@ -68,7 +68,10 @@ vốn không bị sửa nên không cần làm gì.
 | Bug / biểu hiện | Nguyên nhân | Cách đã sửa & file liên quan |
 |---|---|---|
 | Kéo nhanh thanh trượt tốc độ đọc bị khựng hoặc giật lùi | Gọi `scope.launch { feature.setSpeed(...) }` ghi DataStore liên tục ở mỗi nấc `onValueChange` | Giữ state tạm `dragging` khi đang kéo và chỉ gọi `feature.setSpeed(...)` ở `onValueChangeFinished` (và khi bấm nút nhanh `1×`/`1.5×`/`2×`) (`MyReadAloudSpeed.kt`) |
+| Kéo dở thanh trượt rồi bấm ra ngoài làm mất tốc độ vừa chọn; giá trị `NaN`/vô cực làm sai `of()` | Menu đóng không commit `dragging`; `of()` không kiểm tra `isFinite()` | Commit giá trị `dragging` còn dở khi `onDismissRequest`; trả `DEFAULT` nếu `!stored.isFinite()` (`MyReadAloudSpeed.kt`) |
+| Bấm nút chu kỳ tai nghe phải đi qua tới 26 mức; UI thiếu bước tinh chỉnh nhanh và TalkBack chưa đọc trạng thái | `next()` xoay toàn bộ `STEPS`; chỉ có Slider; dùng `Locale.getDefault()` trong Compose | Dùng `CYCLE_STEPS` 7 mức (`0.8×..2.5×`) cho `next()`; thêm nút `-`/`+` `0.1×`, tô nổi preset đang chọn (`0.8×, 1×, 1.5×, 2×`), thêm `stateDescription` TalkBack và dùng `LocalLocale.current.platformLocale` (`MyReadAloudSpeed.kt`, `MyReadAloudSpeedTest.kt`) |
 
 ## Bất biến cần giữ (tránh lặp lỗi)
 
-- `MySpeedButton` giữ state tạm khi kéo (`dragging`) và chỉ gọi `feature.setSpeed(...)` ghi DataStore ở `onValueChangeFinished` (hoặc khi bấm nút nhanh) để thanh trượt không giật lùi khi kéo nhanh.
+- `MySpeedButton` giữ state tạm khi kéo (`dragging`) và chỉ gọi `feature.setSpeed(...)` ghi DataStore ở `onValueChangeFinished`, khi bấm preset/`-`/`+` hoặc khi đóng menu còn `dragging` dở để thanh trượt vừa mượt vừa không rơi mất lựa chọn.
+- `MyReadAloudSpeed.of()` luôn chặn `!stored.isFinite()` trước khi làm tròn về `STEPS`, và dùng `LocalLocale.current.platformLocale` bên trong `@Composable`.

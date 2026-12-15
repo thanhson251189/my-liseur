@@ -18,6 +18,7 @@ import com.chmouel.liseur.providers.ServerConnections
 import com.chmouel.liseur.providers.ServiceAccounts
 import com.chmouel.liseur.providers.ServicesScreen
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
+import com.chmouel.liseur.myqt.QtTranslationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -389,12 +390,13 @@ internal class ServiceTranslate(
             override val target = target
             override val destination get() = bound.destination
             override val model get() = bound.model
-            // Fork hook (MY_CHANGES.md): MoxhiMT's bilingual switch, read live.
+            // Fork hook (MY_CHANGES.md): MoxhiMT & QT Translator bilingual/dialogue-italic switches, read live.
             override val bilingual: Boolean
-                get() = (bound.service as? MoxhiTranslationService)?.bilingual?.value == true
-            // Fork hook (MY_CHANGES.md): MoxhiMT's dialogue-italic switch, read live.
+                get() = (bound.service as? MoxhiTranslationService)?.bilingual?.value == true ||
+                    (bound.service as? QtTranslationService)?.bilingual?.value == true
             override val italicDialogue: Boolean
-                get() = (bound.service as? MoxhiTranslationService)?.italicDialogue?.value == true
+                get() = (bound.service as? MoxhiTranslationService)?.italicDialogue?.value == true ||
+                    (bound.service as? QtTranslationService)?.italicDialogue?.value == true
 
             override suspend fun answering() = rebound().identity
 

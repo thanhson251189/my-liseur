@@ -102,6 +102,9 @@ internal class MyUpdateController private constructor(context: Context) {
     @Volatile
     private var userCancelled = false
 
+    @Volatile
+    private var lastSessionCheckAt: Long = 0L
+
     /** True only in this fork's signed release builds of the real package. */
     val enabled: Boolean
         get() = BuildConfig.APPLICATION_ID == BASE_APPLICATION_ID && !BuildConfig.DEBUG
@@ -110,9 +113,8 @@ internal class MyUpdateController private constructor(context: Context) {
     fun updateFile(): File = File(File(appContext.cacheDir, FOLDER), FILE_NAME)
 
     /**
-     * App-start hook: check at most once a day, and only when the switch
-     * allows it. A found update nobody dismissed yet opens the dialog;
-     * everything else stays silent.
+     * App-start hook: restores a verified pending APK if present, then triggers
+     * an automatic release check according to the selected [MyUpdateCheckMode].
      */
     fun onAppStart() {
         if (!enabled) return
@@ -135,6 +137,7 @@ internal class MyUpdateController private constructor(context: Context) {
                         }
                     } else {
                         clearPendingFile()
+                        maybeAutoCheck(fromResume = false)
                     }
                 }
                 return
@@ -142,11 +145,38 @@ internal class MyUpdateController private constructor(context: Context) {
                 scope.launch { clearPendingFile() }
             }
         }
-        if (!prefs.autoCheck.value) return
-        val last = prefs.lastCheckAt
-        val elapsed = System.currentTimeMillis() - last
-        if (last > 0L && elapsed in 0L until DAY_MS) return
+        maybeAutoCheck(fromResume = false)
+    }
+
+    fun onAppResume() {
+        refreshCanInstall()
+        maybeAutoCheck(fromResume = true)
+    }
+
+    private fun maybeAutoCheck(fromResume: Boolean) {
+        if (!enabled) return
+        if (_dialogVisible.value) return
         if (checkJob?.isActive == true) return
+        val currentState = _state.value
+        if (currentState is MyUpdateState.Checking ||
+            currentState is MyUpdateState.Downloading ||
+            currentState is MyUpdateState.ReadyToInstall
+        ) {
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (!shouldAutoCheck(
+                mode = prefs.checkMode.value,
+                nowMs = now,
+                lastPersistedCheckAt = prefs.lastCheckAt,
+                lastSessionCheckAt = lastSessionCheckAt,
+                fromResume = fromResume,
+                dayMs = DAY_MS,
+                resumeCooldownMs = RESUME_COOLDOWN_MS,
+            )
+        ) {
+            return
+        }
         checkJob = scope.launch { runCheck(manual = false) }
     }
 
@@ -166,12 +196,17 @@ internal class MyUpdateController private constructor(context: Context) {
 
     private suspend fun runCheck(manual: Boolean) {
         val myJob = currentCoroutineContext()[Job]
-        _state.value = MyUpdateState.Checking
+        val priorState = _state.value
+        if (manual || priorState !is MyUpdateState.Available) {
+            _state.value = MyUpdateState.Checking
+        }
         try {
             val release = fetchLatestRelease()
                 ?: throw IOException("Unparsable release reply")
             if (checkJob !== myJob) return
-            prefs.lastCheckAt = System.currentTimeMillis()
+            val finishedAt = System.currentTimeMillis()
+            prefs.lastCheckAt = finishedAt
+            lastSessionCheckAt = finishedAt
             val current = currentVersion
             if (current == null || release.version <= current) {
                 _state.value = if (manual) MyUpdateState.UpToDate else MyUpdateState.Idle
@@ -193,12 +228,14 @@ internal class MyUpdateController private constructor(context: Context) {
             throw cancelled
         } catch (_: Exception) {
             if (checkJob !== myJob) return
-            // One attempt a day, win or lose, keeps a dead network from
-            // being asked again on every single launch.
-            prefs.lastCheckAt = System.currentTimeMillis()
-            _state.value =
-                if (manual) MyUpdateState.Failed(MyUpdateState.FailureKind.CHECK)
-                else MyUpdateState.Idle
+            val finishedAt = System.currentTimeMillis()
+            prefs.lastCheckAt = finishedAt
+            lastSessionCheckAt = finishedAt
+            _state.value = when {
+                manual -> MyUpdateState.Failed(MyUpdateState.FailureKind.CHECK)
+                priorState is MyUpdateState.Available -> priorState
+                else -> MyUpdateState.Idle
+            }
         }
     }
 
@@ -489,6 +526,7 @@ internal class MyUpdateController private constructor(context: Context) {
         private const val LATEST_RELEASE_URL =
             "https://api.github.com/repos/thanhson251189/my-liseur/releases/latest"
         private const val DAY_MS = 24L * 60 * 60 * 1000
+        private const val RESUME_COOLDOWN_MS = 60L * 1000
         private const val FOLDER = "myupdate"
         private const val FILE_NAME = "liseur-update.apk"
         private const val APK_MIME_TYPE = "application/vnd.android.package-archive"

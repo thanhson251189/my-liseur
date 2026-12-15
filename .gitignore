@@ -26,3 +26,6 @@ fastlane/README.md
 fastlane/Preview.html
 fastlane/play-service-account.json
 /AGENTS.override.md
+
+# Local QT Translator raw & merged text dictionaries (packed into assets/myqt/qt_dict.qtgz)
+QT Translator/QT Translator_*/

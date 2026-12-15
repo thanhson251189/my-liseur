@@ -2583,6 +2583,13 @@
     <string name="myupdate_retry">Riprova</string>
     <string name="myupdate_auto_check">Controlla automaticamente una volta al giorno</string>
     <string name="myupdate_auto_check_detail">All\'apertura dell\'app chiede a GitHub l\'ultima versione del fork, al massimo una volta al giorno.</string>
+    <string name="myupdate_auto_check_mode">Controllo automatico</string>
+    <string name="myupdate_mode_off">Disattivo</string>
+    <string name="myupdate_mode_daily">Giornaliero</string>
+    <string name="myupdate_mode_on_launch">All\'avvio</string>
+    <string name="myupdate_mode_off_detail">Controlla solo toccando Aggiornamenti nelle Impostazioni</string>
+    <string name="myupdate_mode_daily_detail">Controlla GitHub al massimo una volta al giorno</string>
+    <string name="myupdate_mode_on_launch_detail">Controlla GitHub a ogni apertura dell\'app</string>
     <!-- Fork (MY_CHANGES.md): web novel sources, federated search and reader overlay. -->
     <string name="webnovel_title">Romanzi web</string>
     <string name="webnovel_settings_summary_on">Sfoglia, cerca e leggi romanzi da fonti web</string>
@@ -2704,9 +2711,9 @@
     <string name="webnovel_display_target_label">Lingua di destinazione</string>
     <string name="webnovel_display_target_app_default">Segui impostazione dell\'app</string>
     <string name="webnovel_display_zh_provider_label">Traduttore per fonti cinesi</string>
-    <string name="webnovel_display_zh_provider_auto">Auto (preferisci MoxhiMT locale)</string>
+    <string name="webnovel_display_zh_provider_auto">Auto (preferisci QT / MoxhiMT locale)</string>
     <string name="webnovel_display_other_provider_label">Traduttore per inglese e altre lingue</string>
-    <string name="webnovel_display_other_provider_auto">Auto (ML Kit / Dispositivo / configurato)</string>
+    <string name="webnovel_display_other_provider_auto">Auto (sul dispositivo: ML Kit / Dispositivo)</string>
     <string name="webnovel_display_translate_chip">Traduci</string>
     <string name="webnovel_display_needs_download">Pacchetto o modello richiesto (%1$s)</string>
     <string name="webnovel_display_unavailable">Nessun traduttore pronto per questa coppia di lingue</string>
@@ -2716,6 +2723,8 @@
     <string name="webnovel_download_paused_badge">In pausa</string>
     <string name="webnovel_download_failed_badge">Errore</string>
     <string name="webnovel_add_to_shelf_failed">Impossibile aggiungere alla libreria</string>
+    <string name="webnovel_desc_show_more">Mostra altro</string>
+    <string name="webnovel_desc_show_less">Mostra meno</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Pre-traduzione in background</string>
     <string name="pretranslate_mode_off">Disattivata</string>
@@ -2744,4 +2753,31 @@
     <string name="pretranslate_error_not_set_up">Servizio di traduzione non configurato</string>
     <string name="pretranslate_error_rate_limited">Limite di richieste raggiunto</string>
     <string name="pretranslate_error_other">Interrotto per un errore</string>
+    <string name="myqt_summary">Traduzione istantanea da cinese a vietnamita tramite dizionario locale.</string>
+    <string name="myqt_mode">Modalità di traduzione</string>
+    <string name="myqt_mode_vietphrase">VietPhrase</string>
+    <string name="myqt_mode_hanviet">Han-Viet</string>
+    <string name="myqt_style">Stile lessicale</string>
+    <string name="myqt_style_classic">Classico (vBook)</string>
+    <string name="myqt_style_modern">Moderno (GD)</string>
+    <string name="myqt_extended_names">Nomi estesi</string>
+    <string name="myqt_extended_names_detail">Includi 175 mila nomi extra dal dizionario vBook.</string>
+    <string name="myqt_drop_particles">Ometti particelle superflue</string>
+    <string name="myqt_drop_particles_detail">Ometti 的, 了, 着 isolati per una resa più fluida.</string>
+    <string name="myqt_bilingual">Mostra originale sopra la traduzione</string>
+    <string name="myqt_bilingual_detail">Mantieni ogni frase cinese sopra la traduzione QT nella pagina.</string>
+    <string name="myqt_italic">Dialoghi in corsivo</string>
+    <string name="myqt_italic_detail">Mostra le battute tra virgolette in corsivo.</string>
+    <string name="myqt_overrides_title">Dizionari personalizzati</string>
+    <string name="myqt_overrides_detail">Importa file .txt UTF-8 (chiave=valore) per sostituire le voci integrate.</string>
+    <string name="myqt_override_names">Names.txt</string>
+    <string name="myqt_override_vietphrase">VietPhrase.txt</string>
+    <string name="myqt_override_luatnhan">LuatNhan.txt</string>
+    <string name="myqt_override_import">Importa</string>
+    <string name="myqt_override_clear">Cancella sostituzione</string>
+    <string name="myqt_override_count">%1$d voci personalizzate</string>
+    <string name="myqt_override_empty">Solo dizionario integrato</string>
+    <string name="myqt_override_imported">Importate %2$d voci in %1$s.</string>
+    <string name="myqt_override_import_failed">Impossibile leggere voci chiave=valore valide dal file.</string>
+    <string name="myqt_dict_summary">Integrato: %1$d frasi · %2$d nomi · %3$d regole</string>
 </resources>

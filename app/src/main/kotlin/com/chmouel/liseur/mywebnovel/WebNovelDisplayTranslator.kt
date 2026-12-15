@@ -16,6 +16,8 @@ import com.chmouel.liseur.data.settings.ServerSettings
 import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import com.chmouel.liseur.mymoxhimt.MoxhiTextConverter
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
+import com.chmouel.liseur.myqt.QtPreferences
+import com.chmouel.liseur.myqt.QtTranslationService
 import com.chmouel.liseur.mytextfix.TextFix
 import com.chmouel.liseur.translate.PairState
 import com.chmouel.liseur.translate.ServiceTranslate
@@ -29,6 +31,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,16 +79,33 @@ internal fun needsDisplayTranslation(
     return trimmed.any { it.isLetter() }
 }
 
+internal val ZH_TO_VI_ONLY_DISPLAY_PROVIDERS = setOf(
+    QtTranslationService.ID,
+    MoxhiTranslationService.ID,
+)
+
+private val ZH_VI_AUTO_DISPLAY_ORDER = listOf(
+    QtTranslationService.ID,
+    MoxhiTranslationService.ID,
+    "mlkit",
+    ServerSettings.DEVICE_TRANSLATION_PROVIDER,
+)
+
+private val OTHER_AUTO_DISPLAY_ORDER = listOf(
+    "mlkit",
+    ServerSettings.DEVICE_TRANSLATION_PROVIDER,
+)
+
 /**
  * Pure priority order of service IDs for translating display text of a source in [sourceLang]
- * into [targetTag], honoring separate user choices for Chinese vs. English/other sources.
+ * into [targetTag], decoupled from the reader's `translationProvider` so browsing never silently
+ * calls cloud/API translators.
  */
 internal fun selectDisplayServiceIds(
     sourceLang: SourceLanguage,
     targetTag: String,
     chosenZhProvider: String,
     chosenOtherProvider: String,
-    appDefaultProvider: String?,
     availableIds: List<String>,
 ): List<String> {
     val explicit = if (sourceLang == SourceLanguage.ZH) chosenZhProvider else chosenOtherProvider
@@ -94,28 +114,8 @@ internal fun selectDisplayServiceIds(
     }
 
     val isZhToVi = sourceLang == SourceLanguage.ZH && TranslationLanguages.same(targetTag, "vi")
-    val candidates = availableIds.filter { id ->
-        if (id == MoxhiTranslationService.ID) isZhToVi else true
-    }
-    if (candidates.isEmpty()) return emptyList()
-
-    val ordered = LinkedHashSet<String>(candidates.size)
-    if (isZhToVi && MoxhiTranslationService.ID in candidates) {
-        ordered += MoxhiTranslationService.ID
-    }
-    if (!appDefaultProvider.isNullOrBlank() && appDefaultProvider in candidates) {
-        ordered += appDefaultProvider
-    }
-    for (preferred in listOf(
-        "mlkit",
-        ServerSettings.DEVICE_TRANSLATION_PROVIDER,
-        "gemini",
-        ServerSettings.SERVER_PROVIDER,
-    )) {
-        if (preferred in candidates) ordered += preferred
-    }
-    ordered.addAll(candidates)
-    return ordered.toList()
+    val preferredOrder = if (isZhToVi) ZH_VI_AUTO_DISPLAY_ORDER else OTHER_AUTO_DISPLAY_ORDER
+    return preferredOrder.filter { it in availableIds }
 }
 
 internal fun translationCacheKey(
@@ -140,7 +140,6 @@ internal fun displaySessionKey(
     targetPref: String,
     zhProvider: String,
     otherProvider: String,
-    appProvider: String?,
     appTarget: String?,
     moxhiModel: String,
     moxhiContext: Boolean,
@@ -148,8 +147,9 @@ internal fun displaySessionKey(
     cacheEpoch: Int,
     multiline: Boolean,
     text: String,
+    qtRevision: Int = 0,
 ): String =
-    "${sourceLang.name}|$targetPref|$zhProvider|$otherProvider|${appProvider.orEmpty()}|${appTarget.orEmpty()}|$moxhiModel|$moxhiContext|$moxhiTermsRevision|$cacheEpoch|$multiline|${text.trim()}"
+    "${sourceLang.name}|$targetPref|$zhProvider|$otherProvider|${appTarget.orEmpty()}|$moxhiModel|$moxhiContext|$moxhiTermsRevision|$qtRevision|$cacheEpoch|$multiline|${text.trim()}"
 
 internal fun splitDescriptionForTranslation(raw: String, maxChars: Int = 1200): List<String> {
     val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -168,6 +168,55 @@ internal fun splitDescriptionForTranslation(raw: String, maxChars: Int = 1200): 
         }
     }
     return out
+}
+
+internal data class MultilineTranslationOutcome(
+    val text: String?,
+    val complete: Boolean,
+)
+
+/**
+ * Translates synopsis paragraphs independently so one failed or timed-out line
+ * (or a punctuation-only divider such as `"……"`) never discards the rest.
+ */
+internal suspend fun translateDescriptionParts(
+    parts: List<String>,
+    sourceLang: SourceLanguage,
+    targetTag: String,
+    translatePart: suspend (String) -> String?,
+): MultilineTranslationOutcome {
+    if (parts.isEmpty()) return MultilineTranslationOutcome(text = null, complete = false)
+    val out = ArrayList<String>(parts.size)
+    var anyTranslated = false
+    var allSucceeded = true
+    for (part in parts) {
+        if (!needsDisplayTranslation(part, sourceLang, targetTag)) {
+            out += part
+            continue
+        }
+        val translated = try {
+            translatePart(part)
+        } catch (_: TimeoutCancellationException) {
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val clean = translated?.trim().orEmpty()
+        if (clean.isNotEmpty()) {
+            out += clean
+            anyTranslated = true
+        } else {
+            out += part
+            allSucceeded = false
+        }
+    }
+    if (!anyTranslated) return MultilineTranslationOutcome(text = null, complete = false)
+    return MultilineTranslationOutcome(
+        text = out.joinToString("\n\n").ifBlank { null },
+        complete = allSucceeded,
+    )
 }
 
 /**
@@ -202,7 +251,7 @@ class WebNovelDisplayTranslator internal constructor(
     internal fun availableOtherServices(context: Context): List<DisplayServiceOption> {
         val feature = context.container.translate as? ServiceTranslate ?: return emptyList()
         return feature.services
-            .filter { it.id != MoxhiTranslationService.ID }
+            .filter { it.id !in ZH_TO_VI_ONLY_DISPLAY_PROVIDERS }
             .map { DisplayServiceOption(id = it.id, labelRes = it.label) }
     }
 
@@ -223,13 +272,11 @@ class WebNovelDisplayTranslator internal constructor(
         if (TranslationLanguages.same(sourceLang.bcp47, targetTag)) {
             return DisplayServiceStatus.Ready(feature.services.firstOrNull()?.label ?: 0, targetTag)
         }
-        val appSettings = context.container.appSettings.settings.first()
         val orderedIds = selectDisplayServiceIds(
             sourceLang = sourceLang,
             targetTag = targetTag,
             chosenZhProvider = webNovel.prefs.zhDisplayProvider.value,
             chosenOtherProvider = webNovel.prefs.otherDisplayProvider.value,
-            appDefaultProvider = appSettings.translationProvider,
             availableIds = feature.services.map { it.id },
         )
         val byId = feature.services.associateBy { it.id }
@@ -279,7 +326,6 @@ class WebNovelDisplayTranslator internal constructor(
             targetTag = targetTag,
             chosenZhProvider = webNovel.prefs.zhDisplayProvider.value,
             chosenOtherProvider = webNovel.prefs.otherDisplayProvider.value,
-            appDefaultProvider = appSettings.translationProvider,
             availableIds = feature.services.map { it.id },
         )
         val byId = feature.services.associateBy { it.id }
@@ -315,7 +361,7 @@ class WebNovelDisplayTranslator internal constructor(
         val existingFlight = inFlight[cacheKey]
         if (existingFlight != null) {
             val res = existingFlight.await()
-            if (res != null && sessionKey != null) {
+            if (res != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
                 sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
             }
             return res
@@ -324,20 +370,16 @@ class WebNovelDisplayTranslator internal constructor(
         lateinit var deferred: Deferred<String?>
         deferred = webNovel.scope.async(start = CoroutineStart.LAZY) {
             try {
-                val result = concurrencyGate.withPermit {
+                val runUncached: suspend () -> Pair<String?, Boolean> = {
                     // Re-check DB in case an identical concurrent request just wrote it.
-                    resolvedCache[cacheKey]?.let { return@withPermit it }
-                    withContext(Dispatchers.IO) {
-                        webNovel.dao.getTranslation(cacheKey)?.takeIf { it.isNotBlank() }
-                    }?.let { return@withPermit it }
-
-                    withTimeout(TRANSLATE_TIMEOUT_MS) {
-                        if (multiline) {
+                    resolvedCache[cacheKey]?.let { it to true }
+                        ?: withContext(Dispatchers.IO) {
+                            webNovel.dao.getTranslation(cacheKey)?.takeIf { it.isNotBlank() }
+                        }?.let { it to true }
+                        ?: if (multiline) {
                             val parts = splitDescriptionForTranslation(text)
-                            if (parts.isEmpty()) {
-                                null
-                            } else {
-                                val translatedParts = parts.map { part ->
+                            val outcome = translateDescriptionParts(parts, sourceLang, targetTag) { part ->
+                                withTimeout(TRANSLATE_TIMEOUT_MS) {
                                     val prepared = withContext(Dispatchers.IO) {
                                         prepareInput(part, sourceLang, service)
                                     }
@@ -347,25 +389,32 @@ class WebNovelDisplayTranslator internal constructor(
                                         source = sourceLang.bcp47,
                                         target = targetTag,
                                     )
-                                    cleanOutput(prepared, raw)
+                                    cleanOutput(prepared, raw).ifBlank { null }
                                 }
-                                translatedParts.filter { it.isNotEmpty() }.joinToString("\n").ifBlank { null }
                             }
+                            outcome.text to outcome.complete
                         } else {
-                            val prepared = withContext(Dispatchers.IO) {
-                                prepareInput(text.trim(), sourceLang, service)
+                            val single = withTimeout(TRANSLATE_TIMEOUT_MS) {
+                                val prepared = withContext(Dispatchers.IO) {
+                                    prepareInput(text.trim(), sourceLang, service)
+                                }
+                                val raw = feature.translate(
+                                    service = service,
+                                    passage = prepared,
+                                    source = sourceLang.bcp47,
+                                    target = targetTag,
+                                )
+                                cleanOutput(prepared, raw).ifBlank { null }
                             }
-                            val raw = feature.translate(
-                                service = service,
-                                passage = prepared,
-                                source = sourceLang.bcp47,
-                                target = targetTag,
-                            )
-                            cleanOutput(prepared, raw).ifBlank { null }
+                            single to (single != null)
                         }
-                    }
                 }
-                if (result != null) {
+                val (result, shouldCache) = if (service.id == QtTranslationService.ID) {
+                    runUncached()
+                } else {
+                    concurrencyGate.withPermit { runUncached() }
+                }
+                if (result != null && shouldCache) {
                     withContext(Dispatchers.IO) {
                         webNovel.dao.upsertTranslation(
                             WebTranslationEntity(
@@ -393,7 +442,7 @@ class WebNovelDisplayTranslator internal constructor(
         return if (winner != null) {
             deferred.cancel()
             val res = winner.await()
-            if (res != null && sessionKey != null) {
+            if (res != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
                 sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
             }
             res
@@ -408,7 +457,7 @@ class WebNovelDisplayTranslator internal constructor(
         sourceLang: SourceLanguage,
         service: TranslationService,
     ): String {
-        if (sourceLang == SourceLanguage.ZH && service.id == MoxhiTranslationService.ID) {
+        if (sourceLang == SourceLanguage.ZH && service.id in ZH_TO_VI_ONLY_DISPLAY_PROVIDERS) {
             return t2sConverter?.convertText(input) ?: input
         }
         return input
@@ -486,12 +535,12 @@ internal data class DisplayTranslateSnapshot(
     val targetPref: String,
     val zhProvider: String,
     val otherProvider: String,
-    val appProvider: String?,
     val appTarget: String?,
     val appSettingsLoaded: Boolean,
     val moxhiModel: String,
     val moxhiContext: Boolean,
     val moxhiTermsRevision: Int,
+    val qtRevision: Int,
     val cacheEpoch: Int,
     val textFixRevision: Int,
 ) {
@@ -501,7 +550,6 @@ internal data class DisplayTranslateSnapshot(
             targetPref = targetPref,
             zhProvider = zhProvider,
             otherProvider = otherProvider,
-            appProvider = appProvider,
             appTarget = appTarget,
             moxhiModel = moxhiModel,
             moxhiContext = moxhiContext,
@@ -509,6 +557,7 @@ internal data class DisplayTranslateSnapshot(
             cacheEpoch = cacheEpoch,
             multiline = multiline,
             text = text,
+            qtRevision = qtRevision,
         )
 }
 
@@ -525,6 +574,8 @@ internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTransl
     val moxhiModel by moxhiPrefs.modelChoice.collectAsState()
     val moxhiContext by moxhiPrefs.contextWindow.collectAsState()
     val moxhiTermsRevision by moxhiPrefs.termsRevision.collectAsState()
+    val qtPrefs = remember(context) { QtPreferences(context.applicationContext) }
+    val qtRevision by qtPrefs.settingsRevision.collectAsState()
     val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
     val textFixStore = remember(context) { TextFix.get(context.applicationContext) }
     val textFixRevision by textFixStore.revision.collectAsState()
@@ -537,6 +588,7 @@ internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTransl
         moxhiModel,
         moxhiContext,
         moxhiTermsRevision,
+        qtRevision,
         cacheEpoch,
         textFixRevision,
     ) {
@@ -544,12 +596,12 @@ internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTransl
             targetPref = targetPref,
             zhProvider = zhProvider,
             otherProvider = otherProvider,
-            appProvider = appSettings?.translationProvider,
             appTarget = appSettings?.translationTarget,
             appSettingsLoaded = appSettings != null,
             moxhiModel = moxhiModel.name,
             moxhiContext = moxhiContext,
             moxhiTermsRevision = moxhiTermsRevision,
+            qtRevision = qtRevision,
             cacheEpoch = cacheEpoch,
             textFixRevision = textFixRevision,
         )

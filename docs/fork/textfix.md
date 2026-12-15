@@ -68,8 +68,9 @@
 
   | File | Chỗ nối |
   |---|---|
-  | `reader/ReaderViewModel.kt` | tham số ctor `textFix` (mặc định null cho test); 2 dòng trong `onCreatePublication` (wrap container, cleanManifest); 1 dòng gắn trong factory |
-  | `translate/WholeBookPublication.kt` | 1 `private val textFix`; wrap + cleanManifest trong `onCreatePublication` (dịch cả sách cũng không dịch quảng cáo) |
+  | `reader/ReaderViewModel.kt` | tham số ctor `textFix` (mặc định null cho test); 2 dòng trong `onCreatePublication` (wrap nhận `webNovelContainer`, `cleanManifest` nhận `rawForManifest`); 1 dòng gắn trong factory |
+  | `translate/WholeBookPublication.kt` | 1 `private val textFix`; `wrap` (dùng `bookUrl` + `webNovelContainer`) + `cleanManifest` (dùng `rawForManifest`) trong `onCreatePublication` |
+  | `AppContainer.kt` | dọn rule riêng sách trong `BookRemoval.onBooksForgotten` (`TextFix.get(context).deleteBook`) |
   | `translate/SentenceTranslations.kt` | tham số `correct` (mặc định nguyên văn); giữ nguyên bản thô trong cache và `accepted`, chỉ áp `applyCorrection` khi trả về cho trang/giọng đọc |
   | `translate/TranslationSheet.kt` | áp `TextFix.correctTranslation` lên `Outcome.Done` theo `revision` để dịch đoạn chọn cũng theo quy tắc từ |
   | `reader/annotations/SelectionPopup.kt` | trường `onFixText` + 1 nút cuối hàng ActionButtons |
@@ -81,7 +82,8 @@
   | `app/build.gradle.kts` | khối `lint { disable += "MissingTranslation" }` — `values-vi` chỉ dịch chuỗi của fork, không dịch hết kho chuỗi gốc |
 
 - **Đã kiểm tra** (12/2026, máy dev Windows):
-  - `testPlayDebugUnitTest --tests com.chmouel.liseur.mytextfix.*` → 19/19 pass.
+  - `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `--tests com.chmouel.liseur.mytextfix.*` → pass 100% (kể cả sau đợt vá `v0.38.0-fork.2`).
+  - `lintPlayDebug` → 0 lỗi; build & kiểm tra chữ ký `assemblePlayRelease` + `assembleFossRelease` thành công (`v0.38.0-fork.2`, `v0.38.0-fork.3`).
   - `testPlayDebugUnitTest` toàn sàn: các suite liên quan chỗ nối đều xanh
     (`SentenceTranslationsTest` 18, `PageTranslationTest` 31, `RoutesTest` 21,
     `WholeBookPublicationTest` 2, tts `TranslatedSpeech`/`ReadAloudPlayback`).
@@ -116,9 +118,7 @@
   dòng `textfix_`, route `TextFix`. App về đúng như bản gốc.
 
 - **Lưu ý / giới hạn đã biết**:
-  - Quy tắc khớp chuỗi con không phân biệt hoa thường; **không** nối entity:
-    nếu sách ghi `&agrave;` mà người dùng bôi đen "à" thì không khớp (hiếm
-    gặp vì EPUB quét web thường UTF-8 thẳng).
+  - Quy tắc khớp chuỗi con không phân biệt hoa thường và có **ánh xạ entity HTML** (`decodeEntitiesMapped`): quy tắc như `"Tom & Jerry"` khớp được với `Tom &amp; Jerry`, đồng thời giữ nguyên mọi entity gốc không nằm trong vùng khớp (như `&nbsp;`, `&amp;`).
   - Quy tắc khớp trong từng text-node; một từ bị tag chẽ đôi (rất hiếm vì
     converter thường để câu nguyên khối) nằm ngoài phạm vi.
   - Sửa chữ sách gốc làm **dịch chuyển nhẹ bookmark/highlight** cũ nằm quanh
@@ -126,11 +126,15 @@
     bytes đã sửa nên vị trí đọc mới luôn đúng.
   - `bookUrl` của quy tắc theo sách lấy từ identifier phía reader (`bookId`);
     `WholeBookPublication` đã truyền `bookUrl` thay vì URI file cục bộ để quy tắc
-    riêng-sách áp được ở cả dịch cả cuốn.
+    riêng-sách áp được ở cả dịch cả cuốn. Khi xóa sách khỏi thư viện, `AppContainer`
+    tự xóa luôn rule riêng sách đó qua `TextFix.deleteBook`.
+  - Truyện mạng `WebNovelContainer` được bỏ qua khỏi `cleanManifest` và không đọc
+    các chương chưa cache khi lấy mẫu quảng cáo.
   - Chữ ký rác phát hiện từ 16 chương rải đều; quảng cáo chỉ xuất hiện ở
     một số chương khác mẫu thì không bắt được — người dùng tự bôi đen "Xóa sạch".
-  - Chương bị ẩn khỏi readingOrder: nếu đang đọc dở trong chương đó, app rơi
-    về vị trí kế tiếp theo cơ chế `resumeTarget` sẵn có của Readium/Liseur.
+  - Chương bị ẩn khỏi readingOrder: chỉ so trùng theo từng cấp anh/em (sibling level)
+    để không xóa nhầm sách ghép nhiều quyển (omnibus); nếu đang đọc dở trong chương
+    bị ẩn, app rơi về vị trí kế tiếp theo cơ chế `resumeTarget` của Readium/Liseur.
   - Module thuần Kotlin + Room + Compose, không gọi mạng, không Gemini/ML
     Kit → `foss` an toàn; `mytextfix.db` nằm ngoài backup/sync (không thuộc
     `liseur.db`, không đụng `RemoteAccountRepository`).
@@ -151,15 +155,19 @@
   | Hộp thoại Sửa từ dễ bấm nhầm nút "Xóa sạch" vì nằm ở chỗ nút Hủy & xoay màn hình mất chữ đang gõ | Đặt `save("")` ở `dismissButton` và dùng `remember` | Đổi `dismissButton` thành nút Hủy chuẩn, tách nút "Xóa sạch" màu đỏ vào thân hộp thoại, đổi sang `rememberSaveable` (`TextFixRuleDialog.kt`) |
   | Ẩn chương trùng khỏi Mục lục bỏ sót EPUB có `mediaType = null` và làm mất chương con | `dropLinks` lọc `it.mediaType in HTML` trên TOC và xóa luôn nhánh con khi ẩn mục cha | Tách `dropHiddenLinks`, bỏ điều kiện `mediaType` (tập `hidden` vốn chỉ gồm HTML) và trả về `children` khi mục cha bị ẩn (`TextFixFeature.kt`, `TextFixFeatureTest.kt`) |
   | Dịch cả cuốn bỏ qua quy tắc riêng sách cho sách từ server | Truyền file URI cục bộ thay vì `bookUrl` | Thêm tham số `bookUrl` vào `withPublication` và truyền đúng `bookUrl` từ `withTranslationPublication` (`WholeBookPublication.kt`) |
+  | Khoảng trắng thay thế bị trim; ký tự ẩn/entity HTML làm lệch vị trí sửa; `<p/>` self-closing và encoding non-UTF-8 gây lỗi | Dùng chung `normalize` cho `replace`; `decodeEntities` 2 lượt lỗi `&amp;lt;`; không có offset map; `TextFixContainer` ép UTF-8; `BLOCK` khớp `<p/>` | Tách `normalizeRuleInput` vs `normalizeReplaceInput`; thêm khớp ánh xạ offset (zero-width/NBSP/fullwidth/NFD); `decodeEntities`/`decodeEntitiesMapped` 1 lượt an toàn; viết lại từng XML text node giữ entity chưa chạm; sửa regex bỏ `<p/>`; dò BOM/XML/`<meta charset=>` (`TextFixEngine.kt`, `JunkDetect.kt`, `TextFixHtml.kt`, `TextFixContainer.kt`) |
+  | Sửa nhầm sách ghép nhiều quyển, chậm CPU, dịch thừa khi bật/tắt công tắc và quên dọn rule khi xóa sách | Nhóm trùng TOC toàn sách không phân cấp; dựng lại `TextFixEngine` mỗi lần đọc; tăng `revision` khi chỉ đổi switch; bỏ sót `WebNovelContainer` | Chỉ nhóm trùng TOC ở từng cấp sibling; giữ `WebNovelContainer` khỏi `cleanManifest` & chương chưa cache khi `sampleJunk`; cache `TextFixEngine` theo `bookUrl`; khử trùng `(find, bookUrl)`; chỉ tăng `revision` khi rule thay đổi; thêm tìm kiếm + `LazyColumn` + Undo Snackbar ở Quản lý, mặc định `"Sách này"` khi đang đọc + chặn `find == replace` ở Dialog, dọn `deleteBook` ở `AppContainer` (`TextFixFeature.kt`, `TextFixStore.kt`, `TextFixManagerScreen.kt`, `TextFixRuleDialog.kt`, `AppContainer.kt`) |
 
 - **Bất biến cần giữ (tránh lặp lỗi)**:
-  - Luôn escape XML (`&`, `<`, `>`) cho phần chữ thay thế trong `TextFixHtml`, không escape text gốc (giữ nguyên entity có sẵn như `&nbsp;`).
-  - Trong `fixHtml`: phẳng thẻ `<p><p>` (`repairParagraphs`, hỗ trợ nhiều lớp) **trước** `stripBlocks`, và không xóa text-node nằm trực tiếp trong `<p>…</p>` trước khi `stripBlocks` bỏ cả cặp thẻ.
+  - Luôn escape XML (`&`, `<`, `>`) cho phần chữ thay thế trong `TextFixHtml` bằng ánh xạ entity (`decodeEntitiesMapped`), giữ nguyên mọi entity gốc không nằm trong vùng khớp.
+  - Tách `normalizeRuleInput` (dùng cho `find`) khỏi `normalizeReplaceInput` (giữ nguyên khoảng trắng hợp lệ ở `replace`).
+  - Trong `fixHtml`: phẳng thẻ `<p><p>` (`repairParagraphs`, hỗ trợ nhiều lớp) **trước** `stripBlocks` và không nhận diện `<p/>` self-closing là thẻ mở block.
   - `stripRepeats`: chỉ xóa lặp tiêu đề trong vài block đầu chương và chỉ xóa lặp liền kề với dòng đủ dài (≥ 8 ký tự) để không mất lời thoại ngắn hay dấu phân cảnh.
-  - `TextFixEngine.of`: sắp xếp ưu tiên độ dài từ → quy tắc riêng sách (`bookUrl != null`) → mới hơn (`updatedAt`, `id`).
-  - `dropHiddenLinks`: không lọc theo `mediaType in HTML` trên `tableOfContents` (TOC từ NCX/NAV hay để `mediaType = null`), và giữ lại `children` nếu mục cha bị ẩn.
-  - `WholeBookPublication.kt`: luôn truyền `bookUrl` (định danh sách) thay vì file URI cục bộ cho `textFix.wrap`.
-  - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình và luôn để `dismissButton` là nút Hủy chuẩn, tách riêng nút "Xóa sạch".
+  - `TextFixEngine.of`: sắp xếp ưu tiên độ dài từ → quy tắc riêng sách (`bookUrl != null`) → mới hơn (`updatedAt`, `id`), và cache engine theo `bookUrl`.
+  - `cleanManifest`: luôn nhận container gốc chưa bọc (`rawForManifest`) để bỏ qua `WebNovelContainer`, chỉ nhóm trùng theo cùng cấp sibling của TOC, và không làm mất `children` trong `dropHiddenLinks`.
+  - Chỉ tăng `revision` khi dữ liệu rule thực sự đổi (thêm/sửa/xóa/bật/tắt rule), không tăng khi chỉ gạt công tắc chế độ khiến `ReaderScreen` dịch lại thừa.
+  - `WholeBookPublication.kt` & `ReaderViewModel.kt`: truyền `webNovelContainer` cho `textFix.wrap` và `bookUrl` (định danh sách) thay vì file URI cục bộ; dọn rule theo sách trong `AppContainer` khi xóa sách.
+  - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình, mặc định `"This book"` khi đang đọc, chặn lưu khi `find == replace`, và tách riêng nút "Xóa sạch".
 
 ## Kiểm tra sau khi kéo code gốc
 

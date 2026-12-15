@@ -10,15 +10,15 @@
 
 - **Cách chạy**:
   ```
-  ReaderScreen (đang bật dịch trang)
+  ReaderScreen (đang bật dịch trang, chờ preTranslateIdentity sẵn sàng)
     ├─ pageTranslation.state == Translating ──▶ PreTranslateController.setVisiblePageBusy(true)
     │                                           (luồng nền nhường trước khi gọi translator)
     └─ LaunchedEffect(chương hiện tại, mode, N, onDeviceOnly, identityKey)
-         ├─ mode = AHEAD_CHAPTERS ──▶ PreTranslateController dùng publication đang mở
+         ├─ mode = AHEAD_CHAPTERS ──▶ PreTranslateController dùng WeakReference publication đang mở
          │     duyệt [k .. min(k + N, last)]:
-         │     (nếu là mywebnovel chưa có nội dung thì tải chương theo giãn cách mạng)
+         │     (bỏ qua chương WebNovelContainer chưa cache và báo số chương bỏ qua)
          │     ──▶ preTranslateChapter ──▶ lưu bản dịch thô vào SavedTranslations
-         └─ mode = WHOLE_BOOK ──▶ PreTranslateService (FGS dataSync)
+         └─ mode = WHOLE_BOOK ──▶ PreTranslateService (FGS dataSync, WakeLock 6h)
                mở TranslationPublicationOpener (có overlay WebNovelFeature + MoxhiScript + TextFix)
                duyệt [k .. last] + [0 .. k-1] ──▶ lưu vào SavedTranslations
   ```
@@ -28,28 +28,46 @@
 
   | File | Việc |
   |---|---|
-  | `PreTranslatePlan.kt` | Thuần JVM: enum chế độ, tính danh sách chương (`orderedChapterIndices`), kiểm tra on-device, lọc file EPUB `mywebnovel`, khóa định danh không phụ thuộc chế độ hiển thị, phân loại lỗi |
+  | `PreTranslatePlan.kt` | Thuần JVM: enum chế độ, tính danh sách chương (`orderedChapterIndices`), `Paused(resumePosition, anchorChapterIndex)`, kiểm tra on-device, lọc file EPUB `mywebnovel`, khóa định danh không phụ thuộc chế độ hiển thị, phân loại lỗi |
   | `PreTranslatePreferences.kt` | `SharedPreferences` riêng `mypretranslate` dùng chung `StateFlow` (chế độ mặc định `AHEAD_CHAPTERS`, `N = 5`, `onDeviceOnly = true`) |
-  | `PreTranslateEngine.kt` | Coroutine engine `preTranslateChapter` dịch từng câu trong 1 chương, nhường theo `visiblePageBusy`, bỏ qua hit cache và lỗi câu đơn lẻ |
-  | `PreTranslateController.kt` | Singleton `PreTranslate.get`: điều phối job cuốn chiếu / FGS toàn bộ sách, Pause / Resume / Stop |
-  | `PreTranslateService.kt` | Foreground Service `dataSync` giữ tiến trình dịch toàn bộ sách khi tắt màn hình hoặc đổi app, kèm notification Tạm dừng / Dừng |
-  | `PreTranslateUi.kt` | Card cài đặt `PreTranslateSettingsGroup` (dùng `SegmentedChoiceRow`/`Segment`) và thanh trạng thái gọn `PreTranslateReaderStrip` trong reader |
-  | `SessionFallbackPageTranslationCache.kt` | Lớp bọc cache trong RAM theo `stamp` cho `AppContainer.pageTranslations` để sách chưa nhập thư viện vẫn giữ bản dịch khi Ngừng → bật dịch lại, và tự xóa khi cache gốc đổi `stamp` |
+  | `PreTranslateEngine.kt` | Coroutine engine `preTranslateChapter` dịch từng câu trong 1 chương, nhường theo `visiblePageBusy`, hủy sạch khi đổi identity mà không cộng dồn sai bộ đếm |
+  | `PreTranslateController.kt` | Singleton `PreTranslate.get`: điều phối bằng `stateLock` & `activeJob === ownerJob`, `suppressedBookUrl` tôn trọng Pause/Stop, Pause / Resume giữ bộ đếm & cắt prefix đã xong, `stopForBook` |
+  | `PreTranslateService.kt` | Foreground Service `dataSync` giữ tiến trình dịch toàn bộ sách khi tắt màn hình hoặc đổi app (WakeLock 6h, guard `inForeground` khi Pause/Stop), kèm notification Tạm dừng / Dừng |
+  | `PreTranslateUi.kt` | Card cài đặt `PreTranslateSettingsGroup` (dùng `SegmentedChoiceRow`/`Segment`, nút Đóng khi hoàn thành, thông báo số chương bỏ qua) và thanh trạng thái `PreTranslateReaderStrip` (hiện lý do lỗi khi dừng) |
+  | `SessionFallbackPageTranslationCache.kt` | Lớp bọc cache trong RAM theo `stamp` đơn điệu (`stamp > current`) cho `AppContainer.pageTranslations` để sách chưa nhập thư viện vẫn giữ bản dịch khi Ngừng → bật dịch lại, và tự xóa khi cache gốc đổi `stamp` |
 
-  Test: `app/src/test/kotlin/com/chmouel/liseur/mypretranslate/PreTranslateTest.kt`.
+  Test: `app/src/test/kotlin/com/chmouel/liseur/mypretranslate/PreTranslateTest.kt`, `app/src/test/kotlin/com/chmouel/liseur/mypretranslate/PageTranslationBackfillTest.kt`.
 
 - **Chỗ nối trong code gốc** (đều có comment `Fork hook (MY_CHANGES.md)`):
 
   | File | Chỗ nối |
   |---|---|
   | `AndroidManifest.xml` | Khai báo `<service>` `PreTranslateService` (`foregroundServiceType="dataSync"`) |
-  | `AppContainer.kt` | Mở rộng `present` trong `savedTranslationsOpening` cho các file EPUB hiện có trong `files/mywebnovel/` (chạy kiểm tra file trên `Dispatchers.IO`), và bọc `pageTranslations` bằng `SessionFallbackPageTranslationCache` |
+  | `AppContainer.kt` | Mở rộng `present` trong `savedTranslationsOpening` cho các file EPUB hiện có trong `files/mywebnovel/`, chia sẻ `sessionFallbackCaches` theo `bookUrl`, và gọi `TranslationSettingsTracker.notifyCacheCleared()` trong `clearBookTranslations` |
   | `translate/WholeBookPublication.kt` | Gọi `WebNovelFeature.wrap` trong `onCreatePublication` để dịch nền đọc được các chương web đã tải offline |
   | `translate/TranslationSettingsScreen.kt` | Chèn `PreTranslateSettingsGroup()` trước `WholeBookTranslationsGroup()` |
-  | `reader/ReaderScreen.kt` | Theo dõi chương hiện tại + trạng thái bận của trang hiển thị để gọi `syncReaderWindow` / `stopAheadForBook`, và vẽ `PreTranslateReaderStrip` phía trên `PageBar` |
+  | `reader/ReaderScreen.kt` | Chờ `preTranslateIdentity` sẵn sàng trước khi chốt `appliedTranslationSettings`, theo dõi chương hiện tại + trạng thái bận để gọi `syncReaderWindow` / `stopForBook`, vẽ `PreTranslateReaderStrip` phía trên `PageBar`, và bật `backfillSkipped = true` cho `PageTranslation` |
+  | `translate/PageTranslation.kt` | Thêm cờ `backfillSkipped` lưu lại các câu bị nhảy cóc trong cùng chương (tối đa `120` câu) để dịch bù ngay khi cuộn ngược lên vùng nhìn thấy hoặc khi cửa sổ trước mắt đã xong |
+  | `reader/PageSwaps.kt` | Neo phần tử khối đầu tiên đang hiện trên màn hình ở chế độ cuộn dọc (`window.scrollY > 0`) để khi các đoạn bị lấp phía trên dài ra, khung nhìn không bị nhảy chữ |
   | 10 file `res/values*/strings.xml` | Các chuỗi `pretranslate_*` |
 
-- **Đã kiểm tra**:
-  - Chưa test trực tiếp trên máy thật (cần cài bản `app-play-dev.apk` mới để kiểm chứng luồng FGS, lật chương cuốn chiếu và tiêu thụ bộ nhớ trên truyện dài).
+- **Đã kiểm tra** (`v0.38.0-fork.2`, 14/12/2026):
+  - `./gradlew testPlayDebugUnitTest --tests "com.chmouel.liseur.mypretranslate.*"` và `testFossDebugUnitTest` đều pass 100%, `lintPlayDebug` 0 lỗi, `assemblePlayRelease` + `assembleFossRelease` thành công.
+  - **Cơ chế lấp câu bị nhảy cóc trong chương (`v0.38.0-fork.4`, 15/12/2026)**: `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `PageTranslationTest`, `PageSwapsTest` và `com.chmouel.liseur.mypretranslate.*` (`PageTranslationBackfillTest`) pass 100%; `lintPlayDebug`, `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`), `assembleFossRelease` (`171.6 MB`) + `apksigner` pass trong đợt phát hành `v0.38.0-fork.4`.
+  - Chưa test trực tiếp trên máy thật (cần cài bản mới để kiểm chứng luồng FGS, lật chương cuốn chiếu và tiêu thụ bộ nhớ trên truyện dài).
+
+- **Bug đã phát hiện và cách sửa (12/2026)**:
+
+  | Bug / biểu hiện | Nguyên nhân | Cách đã sửa & file liên quan |
+  |---|---|---|
+  | Ngừng → bật dịch lại sách ngoài thư viện làm mất hoặc hiện nhầm cache cũ | `SessionFallbackPageTranslationCache` tạo instance mới mỗi lần đọc và cho phép `stamp <= current` ghi đè | Dùng chung `sessionFallbackCaches` theo `bookUrl` trong `AppContainer`, chỉ nhận `stamp > current`, và gọi `notifyCacheCleared()` trong `clearBookTranslations` (`AppContainer.kt`, `SessionFallbackPageTranslationCache.kt`) |
+  | Bấm Tạm dừng/Dừng rồi lật trang tự chạy lại; Resume bị reset số đếm về 0; bấm Pause/Stop ở notification crash Android 12+ | Không nhớ `suppressedBookUrl`; `resume()` dùng lại toàn bộ range ban đầu; Service gọi `promote()` trên `ACTION_PAUSE`/`ACTION_STOP` dù chưa ở foreground | Thêm `suppressedBookUrl`, lưu `resumePosition`/`anchorChapterIndex` và cắt prefix đã xong khi `resume()`, bảo vệ bằng `stateLock` & `activeJob === ownerJob`, kiểm tra `inForeground` + WakeLock 6h trong `PreTranslateService`, dừng cả `WHOLE_BOOK` khi đổi mode/`onDeviceOnly`, bỏ qua chương web chưa tải qua `WebNovelEpubBuilder.parseChapterIndex` kèm `pretranslate_skipped_chapters` (`PreTranslateController.kt`, `PreTranslateService.kt`, `PreTranslateEngine.kt`, `PreTranslateUi.kt`, `ReaderScreen.kt`) |
+  | Kéo nhanh xuống dưới khi đang dịch trang làm các đoạn ở giữa bị bỏ qua không dịch | `PageTranslation` ở trạng thái `Beyond` đánh dấu các câu lướt qua là đã đi qua rồi bỏ hẳn | Bật `backfillSkipped = true` giữ hàng đợi câu bị nhảy cóc cùng chương (tối đa `120` câu, kèm ngữ cảnh câu trước), ưu tiên dịch ngay nếu cuộn ngược thấy trên màn hình và tự lấp nốt từ gần nhất khi rảnh; thêm neo `scrollY` trong `PageSwaps.sync` tránh nhảy trang (`PageTranslation.kt`, `ReaderScreen.kt`, `PageSwaps.kt`) |
+
+- **Bất biến cần giữ (tránh lặp lỗi)**:
+  - Mọi cập nhật trạng thái job trên `PreTranslateController` phải kiểm tra `activeJob === ownerJob` dưới `stateLock` và rethrow `CancellationException` (kèm `ensureActive()` trong khối `catch`).
+  - Giữ `WeakReference` tới publication của reader; không đếm chương web chưa cache vào số chương đã dịch hoặc xem là lỗi mạng.
+  - `PreTranslateService` chỉ gọi `promote()` khi thực sự bắt đầu chạy foreground (`inForeground`), không gọi ở nhánh `ACTION_PAUSE`/`ACTION_STOP`.
+  - `ReaderScreen.kt` chỉ chốt `appliedTranslationSettings = latest` sau khi `preTranslateIdentity != null`.
 
 - **Cách gỡ bỏ**: Xóa thư mục `mypretranslate/` (main + test), `docs/fork/mypretranslate.md`, các chuỗi `pretranslate_*`, khối `<service android:name=".mypretranslate.PreTranslateService">` và các khối `Fork hook` liệt kê ở trên.

@@ -10,9 +10,9 @@ thay vì phải tự vào GitHub tải APK bằng tay.
 ## Cách chạy
 
 ```
-mở app → MainActivity (Fork hook) → MyUpdateController.onAppStart()
+mở app → MainActivity (Fork hook) → MyUpdateController.onAppStart() / onAppResume()
   cổng: bản release của fork (đúng applicationId, không phải DEBUG)
-        + công tắc tự kiểm tra đang bật + chưa kiểm tra trong 24h gần nhất
+        + chế độ kiểm tra: Khi mở app (mặc định, cooldown 60s khi resume) / Mỗi ngày / Tắt
   → GET api.github.com/repos/thanhson251189/my-liseur/releases/latest
   → phân tích tag (vX.Y.Z-fork.N) và so với (versionName + FORK_BUILD)
   → không mới hơn: im lặng
@@ -31,8 +31,8 @@ Cài đặt → Giới thiệu → "Cập nhật ứng dụng": kiểm tra ngay 
 - Bản trên CH Play / bản F-Droid chính thức không có code này và ký bằng
   khóa khác, nên không có chuyện tự cập nhật "lẫn" sang fork hay ngược
   lại: Android chặn cài đè khi khác chữ ký ở cả hai chiều.
-- Tắt công tắc "Tự kiểm tra mỗi ngày" trong hộp thoại thì app không còn
-  tự gọi GitHub nữa; kiểm tra tay vẫn còn.
+- Chuyển chế độ **Tự động kiểm tra** sang **Mỗi ngày** hoặc **Tắt** trong hộp thoại
+  để giảm tần suất hoặc tắt tự kiểm tra; kiểm tra tay vẫn luôn còn trong Cài đặt.
 
 ## File mới
 
@@ -42,7 +42,8 @@ Cài đặt → Giới thiệu → "Cập nhật ứng dụng": kiểm tra ngay 
 - `.../myupdate/MyUpdateController.kt` — kiểm tra/tải/xác minh/cài,
   trạng thái hộp thoại, cổng 24h, tag đã "Để sau".
 - `.../myupdate/MyUpdatePreferences.kt` — SharedPreferences riêng
-  `myupdate`: công tắc tự kiểm tra, mốc kiểm tra cuối, tag đã bỏ qua.
+  `myupdate`: chế độ kiểm tra (`MyUpdateCheckMode`: `OFF`/`DAILY`/`ON_LAUNCH`, migrate từ `auto_check` cũ), mốc kiểm tra cuối, tag đã bỏ qua,
+  `pendingTag` / `pendingSha256` / `awaitingInstallPermission` (giữ APK đã xác minh qua bước xin quyền).
 - `.../myupdate/MyUpdateUi.kt` — hàng trong Cài đặt và hộp thoại.
 - `app/src/main/res/xml/myupdate_paths.xml` — đường cache cho FileProvider.
 - `app/src/test/kotlin/com/chmouel/liseur/myupdate/MyForkVersionTest.kt`,
@@ -76,7 +77,10 @@ file `strings.xml`, một mục trong `docs/PRIVACY.md`.
   trùng vân tay quy tắc 10 trong `MY_CHANGES.md`.
 - Chưa kiểm tra trên máy thật/emulator: luồng tải APK trên điện thoại,
   quyền cài đặt và cài đè fork.1 — cần làm trước khi phát hành fork.2.
-- **Vá chuỗi bug 12/2026**: xem chi tiết lỗi, nguyên nhân và cách sửa ở mục **Bug đã phát hiện và cách sửa** bên dưới.
+- **Vá chuỗi bug & UX đợt `v0.38.0-fork.2` (14/12/2026)**:
+  `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.myupdate.*` pass 100%, `lintPlayDebug` 0 lỗi, build & xác minh chữ ký release Play + FOSS (`v0.38.0-fork.2` và `v0.38.0-fork.3`); chi tiết ở bảng **Bug đã phát hiện và cách sửa** bên dưới.
+- **Bổ sung 3 chế độ tự kiểm tra (`v0.38.0-fork.4`, 15/12/2026 — `OFF` / `DAILY` / `ON_LAUNCH`)**:
+  `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.myupdate.*` pass 100%, `lintPlayDebug`, `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner` khớp chữ ký fork trong đợt phát hành `v0.38.0-fork.4`.
 
 ## Cách gỡ bỏ
 
@@ -91,9 +95,7 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
   fork từng được gửi lên Play: khi đó phải bỏ quyền này và chỉ giữ đường
   mở trang GitHub Release. Fork hiện không gửi Play/F-Droid (xem
   `MY_CHANGES.md`, mục Phát hành fork).
-- GitHub API không đăng nhập giới hạn 60 request/giờ/IP: kiểm tra tối đa
-  1 lần/ngày theo mặc định là dư sức; bấm tay liên tục cũng chỉ tốn vài
-  request.
+- GitHub API không đăng nhập giới hạn 60 request/giờ/IP: mặc định mới là **Khi mở app** (`ON_LAUNCH`, kèm thời gian chờ `60s` giữa các lần quay lại từ nền) vẫn nằm xa dưới mức giới hạn này; người dùng có thể đổi về **Mỗi ngày** hoặc **Tắt** trong hộp thoại cập nhật.
 - Tên APK trong release PHẢI giữ `app-foss-release.apk` /
   `app-play-release.apk`: updater tìm đúng hai tên này, không có đường
   lùi sang APK flavor kia (cài nhầm flavor sẽ âm thầm thêm/bỏ tính năng
@@ -110,11 +112,15 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 | Bấm lại hàng Cập nhật khi đang tải ngầm/kiểm tra gây chạy chồng chéo | `checkNow()` không kiểm tra trạng thái đang chạy và subtitle không hiện tiến độ | Giữ nguyên tác vụ đang chạy khi ở `Checking`/`Downloading`/`ReadyToInstall`, quản lý `checkJob`, hiện subtitle cho `Downloading`/`ReadyToInstall`, clamp `%` và bắt `Exception` tổng quát trong `download()` (`MyUpdateController.kt`, `MyUpdateUi.kt`) |
 | APK cũ (~160–220 MB) đọng trong cache; mất cache thì bấm Cài đặt đứng im; máy thiếu trình duyệt bị crash | Không dọn APK ở lần mở sau, `if (!file.isFile) return` im lặng, `startActivity` không bọc lỗi | Dọn file cũ trong `onAppStart()` khi `Idle`; nếu mất file chuyển về `Available`/`Failed` để tải lại; bọc mọi `startActivity` bằng `runCatching` (`MyUpdateController.kt`) |
 | Đường kẻ đôi thừa trên màn Cài đặt ở bản `debug`/`dev` | `SettingsScreen` vẽ 2 `RowDivider()` kẹp `MyUpdateSettingsRow()` dù hàng này ẩn | Chuyển `RowDivider()` vào trong `MyUpdateSettingsRow()` sau `if (!controller.enabled) return` (`MyUpdateUi.kt`, `SettingsScreen.kt`) |
+| Mất APK vừa tải sau khi xin quyền `REQUEST_INSTALL_PACKAGES`; giữ trạng thái hỏng nếu `onAppStart()` xóa nhầm | `onAppStart()` xóa cache mọi lần mở nếu không lưu `pendingTag`/`pendingSha256`; lỗi cài đặt dùng chung `FailureKind.DOWNLOAD` | Lưu `pendingTag`, `pendingSha256`, `awaitingInstallPermission` trong `MyUpdatePreferences`; khôi phục `ReadyToInstall` và mở lại dialog sau khi cấp quyền; tách `FailureKind.INSTALL` + `myupdate_error_install` (`MyUpdateController.kt`, `MyUpdatePreferences.kt`, `MyUpdateUi.kt`) |
+| Lỗ hổng phân tích URL/digest/tag & clock rollback | `toInt()` không guard, không khóa HTTPS-only, `"digest": null` hóa literal `"null"`, digest không phải SHA-256 64-hex bị bỏ qua, đồng hồ lùi giờ qua mốc 24h | Dùng `toIntOrNull()`, khóa `https://` cho `browser_download_url`/`html_url`, đọc `optString`/`isNull`, gắn `"invalid:..."` cho digest sai định dạng để fail xác minh, kiểm tra `elapsed in 0L until DAY_MS`, báo JSON hỏng là `Failed(CHECK)` thay vì `UpToDate`, ghi file `.part` theo job + đổi tên nguyên tử và guard `checkJob`/`downloadJob` (`MyForkVersion.kt`, `MyUpdateController.kt`) |
+| Hộp thoại thiếu ghi chú phát hành & nút đóng chưa đúng ngữ cảnh | Chỉ hiện tiêu đề tag, `dismiss()` xóa mất `Available`, Switch chỉ bấm ở nút tròn | Thêm `body` cuộn được, định dạng dung lượng theo `LocalLocale` (`%.1f` khi `< 10 MB`), giữ `Available`/`ReadyToInstall` khi `dismiss()`, toàn hàng `toggleable` cho Auto-check, nhãn `Cancel`/`Close`/`Later` theo trạng thái (`MyForkVersion.kt`, `MyUpdateController.kt`, `MyUpdateUi.kt`) |
 
 ## Bất biến cần giữ (tránh lặp lỗi)
 
 - Đặt cờ hủy chủ động (`userCancelled`) trước khi hủy OkHttp `Call` để `IOException` do đóng socket không bị báo thành lỗi mạng đỏ.
 - `checkNow()` không ghi đè trạng thái khi đang `Checking`, `Downloading` hoặc `ReadyToInstall`; chỉ mở lại hộp thoại.
-- Dọn `cache/myupdate/liseur-update.apk` khi mở app ở trạng thái `Idle` để không đọng file APK ~160–220 MB.
+- Chỉ dọn `cache/myupdate/liseur-update.apk` khi không có `pendingTag`/`pendingSha256` khớp bản chờ cài hợp lệ, và khôi phục `ReadyToInstall` khi quay lại từ màn cấp quyền `REQUEST_INSTALL_PACKAGES`.
+- Luôn kiểm tra HTTPS-only + SHA-256 đúng 64 hex ký tự cho digest (mọi digest khác định dạng phải fail xác minh, không bỏ qua).
 - Kiểm tra lại `file.isFile` trước khi cài (phòng Android tự dọn `cacheDir`) và luôn bọc `startActivity` trong `runCatching`.
 - `MyUpdateSettingsRow` tự vẽ `RowDivider()` sau chốt `if (!enabled) return` để bản debug/dev không bị đường kẻ đôi.

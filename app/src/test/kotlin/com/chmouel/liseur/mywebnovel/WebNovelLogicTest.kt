@@ -1,6 +1,10 @@
 package com.chmouel.liseur.mywebnovel
 
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -139,32 +143,33 @@ class WebNovelLogicTest {
 
     @Test
     fun `selectDisplayServiceIds separates Chinese and English provider policies`() {
-        val available = listOf("device", "moxhimt", "mlkit", "gemini", "openai")
+        // Auto ZH -> vi prioritizes QT Translator, then MoxhiMT, and stays on-device only.
+        val available = listOf("device", "moxhimt", "myqt", "mlkit", "gemini", "openai")
 
-        // Auto ZH -> vi prioritizes MoxhiMT.
         val zhViAuto = selectDisplayServiceIds(
             sourceLang = SourceLanguage.ZH,
             targetTag = "vi",
             chosenZhProvider = "",
             chosenOtherProvider = "",
-            appDefaultProvider = "device",
             availableIds = available,
         )
-        assertEquals("moxhimt", zhViAuto.first())
+        assertEquals(listOf("myqt", "moxhimt", "mlkit", "device"), zhViAuto)
 
-        // Auto ZH -> en excludes MoxhiMT (since MoxhiMT only translates zh -> vi).
+        // Auto ZH -> en excludes one-way ZH->VI engines and stays on-device only.
         val zhEnAuto = selectDisplayServiceIds(
             sourceLang = SourceLanguage.ZH,
             targetTag = "en",
             chosenZhProvider = "",
             chosenOtherProvider = "",
-            appDefaultProvider = "moxhimt",
             availableIds = available,
         )
+        assertFalse("myqt" in zhEnAuto)
         assertFalse("moxhimt" in zhEnAuto)
-        assertEquals("mlkit", zhEnAuto.first())
+        assertFalse("gemini" in zhEnAuto)
+        assertFalse("openai" in zhEnAuto)
+        assertEquals(listOf("mlkit", "device"), zhEnAuto)
 
-        // Explicit ZH provider overrides Auto.
+        // Explicit ZH provider overrides Auto (allows cloud/API when chosen explicitly).
         assertEquals(
             listOf("gemini"),
             selectDisplayServiceIds(
@@ -172,7 +177,6 @@ class WebNovelLogicTest {
                 targetTag = "vi",
                 chosenZhProvider = "gemini",
                 chosenOtherProvider = "mlkit",
-                appDefaultProvider = "moxhimt",
                 availableIds = available,
             ),
         )
@@ -183,7 +187,6 @@ class WebNovelLogicTest {
             targetTag = "vi",
             chosenZhProvider = "moxhimt",
             chosenOtherProvider = "device",
-            appDefaultProvider = "moxhimt",
             availableIds = available,
         )
         assertEquals(listOf("device"), enViExplicit)
@@ -202,13 +205,12 @@ class WebNovelLogicTest {
     }
 
     @Test
-    fun `displaySessionKey changes whenever model, context, terms, app settings or cacheEpoch change`() {
+    fun `displaySessionKey changes whenever model, context, terms, display prefs, app target or cacheEpoch change`() {
         val base = displaySessionKey(
             sourceLang = SourceLanguage.ZH,
             targetPref = "",
             zhProvider = "",
             otherProvider = "",
-            appProvider = "moxhimt",
             appTarget = "vi",
             moxhiModel = "MOXHI60",
             moxhiContext = false,
@@ -217,12 +219,14 @@ class WebNovelLogicTest {
             multiline = false,
             text = "没钱修什么仙？",
         )
-        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "HACHIMI60", false, 0, 0, false, "没钱修什么仙？"))
-        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", true, 0, 0, false, "没钱修什么仙？"))
-        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", false, 1, 0, false, "没钱修什么仙？"))
-        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "mlkit", "vi", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
-        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "en", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
-        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "moxhimt", "vi", "MOXHI60", false, 0, 1, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "vi", "HACHIMI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "vi", "MOXHI60", true, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "vi", "MOXHI60", false, 1, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "mlkit", "", "vi", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "device", "vi", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "en", "MOXHI60", false, 0, 0, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "vi", "MOXHI60", false, 0, 1, false, "没钱修什么仙？"))
+        assertFalse(base == displaySessionKey(SourceLanguage.ZH, "", "", "", "vi", "MOXHI60", false, 0, 0, false, "没钱修什么仙？", qtRevision = 1))
     }
 
     @Test
@@ -283,5 +287,68 @@ class WebNovelLogicTest {
         assertEquals("Downloaded body", merged[0].contentText)
         assertEquals(2, merged[2].chapterIndex)
         assertEquals("Ch 3", merged[2].title)
+    }
+
+    @Test
+    fun `translateDescriptionParts skips punctuation lines and preserves double newlines`() = runBlocking {
+        val called = mutableListOf<String>()
+        val outcome = translateDescriptionParts(
+            parts = listOf("第一段", "……", "第三段"),
+            sourceLang = SourceLanguage.ZH,
+            targetTag = "vi",
+        ) { part ->
+            called += part
+            "Dịch $part"
+        }
+        assertEquals(listOf("第一段", "第三段"), called)
+        assertTrue(outcome.complete)
+        assertEquals("Dịch 第一段\n\n……\n\nDịch 第三段", outcome.text)
+    }
+
+    @Test
+    fun `translateDescriptionParts isolates per-paragraph errors and timeouts without dropping others`() = runBlocking {
+        val outcome = translateDescriptionParts(
+            parts = listOf("第一段", "第二段", "第三段"),
+            sourceLang = SourceLanguage.ZH,
+            targetTag = "vi",
+        ) { part ->
+            when (part) {
+                "第一段" -> "Đoạn 1"
+                "第二段" -> withTimeout(10L) {
+                    delay(100L)
+                    "unreachable"
+                }
+                else -> error("model error")
+            }
+        }
+        assertFalse(outcome.complete)
+        assertEquals("Đoạn 1\n\n第二段\n\n第三段", outcome.text)
+    }
+
+    @Test
+    fun `translateDescriptionParts returns null when all translatable lines fail and rethrows cancellation`() = runBlocking {
+        val allFailed = translateDescriptionParts(
+            parts = listOf("……", "第一段"),
+            sourceLang = SourceLanguage.ZH,
+            targetTag = "vi",
+        ) { _ ->
+            error("boom")
+        }
+        assertNull(allFailed.text)
+        assertFalse(allFailed.complete)
+
+        var cancelled = false
+        try {
+            translateDescriptionParts(
+                parts = listOf("第一段"),
+                sourceLang = SourceLanguage.ZH,
+                targetTag = "vi",
+            ) { _ ->
+                throw CancellationException("caller cancelled")
+            }
+        } catch (_: CancellationException) {
+            cancelled = true
+        }
+        assertTrue(cancelled)
     }
 }

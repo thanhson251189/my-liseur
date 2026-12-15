@@ -5,6 +5,7 @@ import com.chmouel.liseur.R
 import com.chmouel.liseur.container
 import com.chmouel.liseur.data.settings.ServerSettings
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
+import com.chmouel.liseur.myqt.QtTranslationService
 import com.chmouel.liseur.translate.PairState
 import com.chmouel.liseur.translate.ServiceTranslate
 import com.chmouel.liseur.translate.TranslationLanguages
@@ -169,7 +170,9 @@ internal object WebNovelQueryTranslator {
     ): QueryTranslateResult {
         val feature = context.container.translate as? ServiceTranslate
             ?: return QueryTranslateResult.Unavailable
-        val services = feature.services.filter { it.id != MoxhiTranslationService.ID }
+        val services = feature.services.filter {
+            it.id != MoxhiTranslationService.ID && it.id != QtTranslationService.ID
+        }
         if (services.isEmpty()) return QueryTranslateResult.Unavailable
 
         val ordered = if (explicitProviderId != null) {

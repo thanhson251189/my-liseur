@@ -220,6 +220,8 @@ internal class PageTranslation<P>(
     private val ahead: Int = AHEAD,
     private val behind: suspend (PageSentence) -> Boolean = { false },
     private val onOutcome: (Boolean) -> Unit = {},
+    // Fork hook (MY_CHANGES.md): prioritize on-screen catch-up, then backfill skipped same-chapter sentences.
+    private val backfillSkipped: Boolean = false,
 ) {
     constructor(
         scope: CoroutineScope,
@@ -228,7 +230,8 @@ internal class PageTranslation<P>(
         sentencesFrom: (P) -> PageSentences,
         ahead: Int = AHEAD,
         behind: suspend (PageSentence) -> Boolean = { false },
-    ) : this(scope, SentenceTranslations(translator, cache), sentencesFrom, ahead, behind)
+        backfillSkipped: Boolean = false,
+    ) : this(scope, SentenceTranslations(translator, cache), sentencesFrom, ahead, behind, backfillSkipped = backfillSkipped)
 
     val translator: SentenceTranslator get() = translations.translator
 
@@ -249,6 +252,7 @@ internal class PageTranslation<P>(
     private var seen = -1
     private var restart: PageReader.Elsewhere<P>? = null
     private var catchingUp = false
+    private var checkSkippedVisible = false
     private var startedAt: String? = null
     private var halted: TranslationError? = null
     private var failureScope: SentenceTranslations.PageFailureScope? = null
@@ -358,6 +362,7 @@ internal class PageTranslation<P>(
                 asking?.cancel()
             }
         }
+        if (backfillSkipped) checkSkippedVisible = true
         wake.trySend(Unit)
     }
 
@@ -380,11 +385,62 @@ internal class PageTranslation<P>(
 
     private var stopped = false
 
+    private data class Skipped(
+        val sentence: PageSentence,
+        val context: String?,
+        val predecessor: PageSentence?,
+    )
+
     private suspend fun walk(first: PageSentences) {
         var sentences = first
         var previous: PageSentence? = null
         var pending: PageSentence? = null
         var ended = false
+        val skipped = ArrayDeque<Skipped>()
+        var pendingSkipped: Skipped? = null
+
+        fun pruneSkipped() {
+            val readerHref = walked.getOrNull(seen)?.href ?: walked.lastOrNull()?.href
+            skipped.removeAll { entry ->
+                entry.sentence in placed || (readerHref != null && entry.sentence.href != readerHref)
+            }
+        }
+
+        suspend fun translateSkipped(entry: Skipped) {
+            pendingSkipped = entry
+            mutableState.value = PageTranslationState.Translating
+            val translation = try {
+                coroutineScope {
+                    val pageScope = checkNotNull(failureScope)
+                    val asked = async { translations.resolveForPage(pageScope, entry.sentence, entry.context) }
+                    asking = asked
+                    asked.await()
+                }
+            } catch (e: CancellationException) {
+                asking = null
+                currentCoroutineContext().ensureActive()
+                if (restart == null) throw e
+                return
+            } catch (e: TranslationError) {
+                asking = null
+                if (e.halts) {
+                    if (!reportedHalt) {
+                        reportedHalt = true
+                        runCatching { onOutcome(false) }
+                    }
+                    halted = e
+                    return
+                }
+                pendingSkipped = null
+                return
+            }
+            asking = null
+            pendingSkipped = null
+            if (placed.add(entry.sentence)) {
+                emitSwap(entry.sentence, translation, entry.predecessor)
+            }
+        }
+
         while (true) {
             restart?.let {
                 restart = null
@@ -395,16 +451,53 @@ internal class PageTranslation<P>(
                 pending = null
                 ended = false
                 catchingUp = false
+                skipped.clear()
+                pendingSkipped = null
+                checkSkippedVisible = false
             }
             val error = halted
-            val waiting = when {
-                error != null -> PageTranslationState.Halted(error)
-                ended -> PageTranslationState.Ended
-                walked.size - 1 - seen >= ahead && !catchingUp -> PageTranslationState.Ahead
-                else -> null
+            if (error != null) {
+                mutableState.value = PageTranslationState.Halted(error)
+                wake.receive()
+                continue
             }
-            if (waiting != null) {
-                mutableState.value = waiting
+            val retryingSkipped = pendingSkipped
+            if (retryingSkipped != null) {
+                if (catchingUp) {
+                    if (retryingSkipped.sentence !in placed) skipped.addLast(retryingSkipped)
+                    pendingSkipped = null
+                } else {
+                    translateSkipped(retryingSkipped)
+                    continue
+                }
+            }
+            if (backfillSkipped && !catchingUp && checkSkippedVisible) {
+                pruneSkipped()
+                val candidate = skipped.lastOrNull()
+                if (candidate == null) {
+                    checkSkippedVisible = false
+                } else {
+                    val stillBehind = behind(candidate.sentence)
+                    if (restart != null) continue
+                    if (!stillBehind) {
+                        skipped.removeLast()
+                        translateSkipped(candidate)
+                        continue
+                    }
+                    checkSkippedVisible = false
+                }
+            }
+            val needForward = catchingUp || (!ended && walked.size - 1 - seen < ahead)
+            if (!needForward) {
+                if (backfillSkipped) {
+                    pruneSkipped()
+                    val nextSkipped = skipped.removeLastOrNull()
+                    if (nextSkipped != null) {
+                        translateSkipped(nextSkipped)
+                        continue
+                    }
+                }
+                mutableState.value = if (ended) PageTranslationState.Ended else PageTranslationState.Ahead
                 wake.receive()
                 continue
             }
@@ -415,6 +508,15 @@ internal class PageTranslation<P>(
             }
             if (catchingUp) {
                 if (behind(sentence)) {
+                    if (backfillSkipped && sentence !in placed) {
+                        if (skipped.isNotEmpty() && skipped.last().sentence.href != sentence.href) {
+                            skipped.clear()
+                        }
+                        val prevInChapter = previous?.takeIf { it.href == sentence.href }
+                        skipped.addLast(Skipped(sentence, prevInChapter?.text, prevInChapter))
+                        while (skipped.size > MAX_SKIPPED) skipped.removeFirst()
+                        checkSkippedVisible = true
+                    }
                     pending = null
                     walked += sentence
                     seen = walked.size - 1
@@ -434,11 +536,13 @@ internal class PageTranslation<P>(
                     asked.await()
                 }
             } catch (e: CancellationException) {
+                asking = null
                 // Dropped for a jump: the walk starts again where the reader went. A stopped run ends here.
                 currentCoroutineContext().ensureActive()
                 if (restart == null) throw e
                 continue
             } catch (e: TranslationError) {
+                asking = null
                 if (e.halts) {
                     if (!reportedHalt) {
                         reportedHalt = true
@@ -455,38 +559,41 @@ internal class PageTranslation<P>(
             walked += sentence
             previous = sentence
             if (translation != null && placed.add(sentence)) {
-                if (!reportedReady) {
-                    reportedReady = true
-                    runCatching { onOutcome(true) }
-                }
-                val predecessor = walked.getOrNull(walked.size - 2)
-                predecessor?.let { predecessors[sentence] = it }
-                // Fork hook (MY_CHANGES.md): bilingual swaps carry the original above the
-                // translation; a paragraph's first sentence also indents its translation,
-                // mirroring the original's first-line indent.
-                val bilingual = translations.translator.bilingual
-                val paragraphStart = predecessor == null || !sentence.follows(predecessor)
-                val shown = if (bilingual) {
-                    // Fork hook (MY_CHANGES.md): one uniform first-line indent for both
-                    // languages — strip whatever leading blanks each side brought.
-                    // The original's indent comes from the paragraph's CSS (set uniform in
-                    // PageSwaps); the translation sits mid-paragraph, so it carries two
-                    // em spaces itself — one em each, matching the CSS 2em by definition.
-                    val indent = if (paragraphStart) "  " else ""
-                    val original = sentence.text.trimStart(' ', '\t', ' ', '　')
-                    val translated = translation.text.trimStart(' ', '\t', ' ', '　')
-                    original + "\n" + indent + translated
-                } else {
-                    translation.text
-                }
-                val swap = PageSwap(
-                    nextId++, sentence, shown, translation.by, bilingual,
-                    // Fork hook (MY_CHANGES.md): dialogue italics follow the service switch, not the bilingual one.
-                    translations.translator.italicDialogue,
-                )
-                mutableSwaps.value += sentence.href to (mutableSwaps.value[sentence.href].orEmpty() + swap)
+                emitSwap(sentence, translation, walked.getOrNull(walked.size - 2))
             }
         }
+    }
+
+    private fun emitSwap(sentence: PageSentence, translation: Translated, predecessor: PageSentence?) {
+        if (!reportedReady) {
+            reportedReady = true
+            runCatching { onOutcome(true) }
+        }
+        predecessor?.let { predecessors[sentence] = it }
+        // Fork hook (MY_CHANGES.md): bilingual swaps carry the original above the
+        // translation; a paragraph's first sentence also indents its translation,
+        // mirroring the original's first-line indent.
+        val bilingual = translations.translator.bilingual
+        val paragraphStart = predecessor == null || !sentence.follows(predecessor)
+        val shown = if (bilingual) {
+            // Fork hook (MY_CHANGES.md): one uniform first-line indent for both
+            // languages — strip whatever leading blanks each side brought.
+            // The original's indent comes from the paragraph's CSS (set uniform in
+            // PageSwaps); the translation sits mid-paragraph, so it carries two
+            // em spaces itself — one em each, matching the CSS 2em by definition.
+            val indent = if (paragraphStart) "  " else ""
+            val original = sentence.text.trimStart(' ', '\t', ' ', '　')
+            val translated = translation.text.trimStart(' ', '\t', ' ', '　')
+            original + "\n" + indent + translated
+        } else {
+            translation.text
+        }
+        val swap = PageSwap(
+            nextId++, sentence, shown, translation.by, bilingual,
+            // Fork hook (MY_CHANGES.md): dialogue italics follow the service switch, not the bilingual one.
+            translations.translator.italicDialogue,
+        )
+        mutableSwaps.value += sentence.href to (mutableSwaps.value[sentence.href].orEmpty() + swap)
     }
 
     private val TranslationError.halts: Boolean
@@ -504,6 +611,9 @@ internal class PageTranslation<P>(
 
         /** How far back the page is asked about: a reader further back than this has jumped. */
         const val LOOKBACK = 200
+
+        // Cap skipped backfill queue per chapter to avoid unbounded memory after a long jump.
+        private const val MAX_SKIPPED = 120
 
         // Enough of a selection, and of the text before it, to tell sentences apart.
         private const val MATCHED = 40

@@ -2783,6 +2783,13 @@
     <string name="myupdate_retry">Zkusit znovu</string>
     <string name="myupdate_auto_check">Kontrolovat automaticky jednou denně</string>
     <string name="myupdate_auto_check_detail">Při otevření aplikace se nejvýše jednou denně zeptá GitHubu na nejnovější vydání forku.</string>
+    <string name="myupdate_auto_check_mode">Automatická kontrola</string>
+    <string name="myupdate_mode_off">Vypnuto</string>
+    <string name="myupdate_mode_daily">Denně</string>
+    <string name="myupdate_mode_on_launch">Při spuštění</string>
+    <string name="myupdate_mode_off_detail">Kontrolovat jen ručně z Nastavení</string>
+    <string name="myupdate_mode_daily_detail">Zkontrolovat GitHub nejvýše jednou denně</string>
+    <string name="myupdate_mode_on_launch_detail">Zkontrolovat GitHub při každém otevření aplikace</string>
     <!-- Fork (MY_CHANGES.md): web novel sources, federated search and reader overlay. -->
     <string name="webnovel_title">Webové romány</string>
     <string name="webnovel_settings_summary_on">Procházení, hledání a čtení románů z webových zdrojů</string>
@@ -2904,9 +2911,9 @@
     <string name="webnovel_display_target_label">Cílový jazyk</string>
     <string name="webnovel_display_target_app_default">Podle nastavení aplikace</string>
     <string name="webnovel_display_zh_provider_label">Překladač pro čínské zdroje</string>
-    <string name="webnovel_display_zh_provider_auto">Auto (upřednostnit lokální MoxhiMT)</string>
+    <string name="webnovel_display_zh_provider_auto">Auto (upřednostnit lokální QT / MoxhiMT)</string>
     <string name="webnovel_display_other_provider_label">Překladač pro angličtinu a další</string>
-    <string name="webnovel_display_other_provider_auto">Auto (ML Kit / Zařízení / nastavený)</string>
+    <string name="webnovel_display_other_provider_auto">Auto (v zařízení: ML Kit / Zařízení)</string>
     <string name="webnovel_display_translate_chip">Přeložit</string>
     <string name="webnovel_display_needs_download">Vyžadován jazykový balíček nebo model (%1$s)</string>
     <string name="webnovel_display_unavailable">Žádný připravený překladač pro tento jazykový pár</string>
@@ -2916,6 +2923,8 @@
     <string name="webnovel_download_paused_badge">Pozastaveno</string>
     <string name="webnovel_download_failed_badge">Chyba</string>
     <string name="webnovel_add_to_shelf_failed">Nepodařilo se přidat do knihovny</string>
+    <string name="webnovel_desc_show_more">Zobrazit více</string>
+    <string name="webnovel_desc_show_less">Zobrazit méně</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Předběžný překlad</string>
     <string name="pretranslate_mode_off">Vypnuto</string>
@@ -2944,4 +2953,31 @@
     <string name="pretranslate_error_not_set_up">Překladová služba není nastavena</string>
     <string name="pretranslate_error_rate_limited">Omezení rychlosti služby</string>
     <string name="pretranslate_error_other">Zastaveno kvůli chybě</string>
+    <string name="myqt_summary">Okamžitý slovníkový překlad z čínštiny do vietnamštiny v telefonu.</string>
+    <string name="myqt_mode">Režim překladu</string>
+    <string name="myqt_mode_vietphrase">VietPhrase</string>
+    <string name="myqt_mode_hanviet">Han-Viet</string>
+    <string name="myqt_style">Styl slovníku</string>
+    <string name="myqt_style_classic">Klasický (vBook)</string>
+    <string name="myqt_style_modern">Moderní (GD)</string>
+    <string name="myqt_extended_names">Rozšířená jména</string>
+    <string name="myqt_extended_names_detail">Zahrnout 175 tis. dalších jmen ze slovníku vBook.</string>
+    <string name="myqt_drop_particles">Vynechat nadbytečné částice</string>
+    <string name="myqt_drop_particles_detail">Vynechat samostatné 的, 了, 着 pro plynulejší text.</string>
+    <string name="myqt_bilingual">Zobrazit originál nad překladem</string>
+    <string name="myqt_bilingual_detail">Ponechat každou čínskou větu nad jejím QT překladem.</string>
+    <string name="myqt_italic">Kurzíva pro přímou řeč</string>
+    <string name="myqt_italic_detail">Zobrazit uvozené dialogy kurzívou na stránkách i v kartě.</string>
+    <string name="myqt_overrides_title">Vlastní slovníky</string>
+    <string name="myqt_overrides_detail">Importovat vlastní soubory .txt (UTF-8, klíč=hodnota).</string>
+    <string name="myqt_override_names">Names.txt</string>
+    <string name="myqt_override_vietphrase">VietPhrase.txt</string>
+    <string name="myqt_override_luatnhan">LuatNhan.txt</string>
+    <string name="myqt_override_import">Importovat</string>
+    <string name="myqt_override_clear">Vymazat přepsání</string>
+    <string name="myqt_override_count">%1$d vlastních položek</string>
+    <string name="myqt_override_empty">Používá se jen vestavěný slovník</string>
+    <string name="myqt_override_imported">Importováno %2$d položek do %1$s.</string>
+    <string name="myqt_override_import_failed">Ze souboru se nepodařilo načíst platné položky klíč=hodnota.</string>
+    <string name="myqt_dict_summary">Vestavěné: %1$d frází · %2$d jmen · %3$d pravidel</string>
 </resources>

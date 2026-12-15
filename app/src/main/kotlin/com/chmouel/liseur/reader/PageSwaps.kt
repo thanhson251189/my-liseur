@@ -431,12 +431,37 @@ internal object PageSwaps {
               if (from > this.received) return this.received;
               // Fork hook (MY_CHANGES.md): unwrap dialogue before applying new swaps so
               // edits land on the intact text node, then re-wrap once applied.
+              // Also anchor the first visible block in vertical scroll mode so backfilling
+              // earlier skipped sentences does not jump the viewport down/up.
               const hadNew = this.received - from < swaps.length;
-              if (hadNew) unwrapDialogue();
+              let anchor = null;
+              let anchorTop = 0;
+              if (hadNew) {
+                try {
+                  if (window.scrollY > 0) {
+                    const blocks = document.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, blockquote");
+                    let fallback = null;
+                    for (const el of blocks) {
+                      const r = el.getBoundingClientRect();
+                      if (r.height <= 0 || r.bottom <= 0 || r.top >= window.innerHeight) continue;
+                      if (r.top >= 0) { anchor = el; anchorTop = r.top; break; }
+                      if (!fallback) fallback = { el, top: r.top };
+                    }
+                    if (!anchor && fallback) { anchor = fallback.el; anchorTop = fallback.top; }
+                  }
+                } catch (e) {}
+                unwrapDialogue();
+              }
               for (let i = this.received - from; i < swaps.length; i++) {
                 try { apply(swaps[i]); } catch (e) {}
               }
               italiciseDialogue(); // Fork hook (MY_CHANGES.md): wrap dialogue after the swaps stand shown.
+              if (anchor) {
+                try {
+                  const dy = anchor.getBoundingClientRect().top - anchorTop;
+                  if (Math.abs(dy) >= 1) window.scrollBy(0, dy);
+                } catch (e) {}
+              }
               if (hadNew && activeSpoken) {
                 const spoken = activeSpoken;
                 this.mark(spoken.url, spoken.s);

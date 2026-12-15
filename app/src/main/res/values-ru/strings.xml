@@ -2751,6 +2751,13 @@
     <string name="myupdate_retry">Повторить</string>
     <string name="myupdate_auto_check">Проверять автоматически раз в день</string>
     <string name="myupdate_auto_check_detail">При открытии приложения не чаще раза в день запрашивает у GitHub последний релиз форка.</string>
+    <string name="myupdate_auto_check_mode">Автопроверка обновлений</string>
+    <string name="myupdate_mode_off">Выкл.</string>
+    <string name="myupdate_mode_daily">Раз в день</string>
+    <string name="myupdate_mode_on_launch">При запуске</string>
+    <string name="myupdate_mode_off_detail">Проверять только вручную в Настройках</string>
+    <string name="myupdate_mode_daily_detail">Проверять GitHub не чаще одного раза в день</string>
+    <string name="myupdate_mode_on_launch_detail">Проверять GitHub при каждом открытии приложения</string>
     <!-- Fork (MY_CHANGES.md): web novel sources, federated search and reader overlay. -->
     <string name="webnovel_title">Веб-новеллы</string>
     <string name="webnovel_settings_summary_on">Просмотр, общий поиск и чтение веб-источников онлайн и офлайн</string>
@@ -2872,9 +2879,9 @@
     <string name="webnovel_display_target_label">Целевой язык</string>
     <string name="webnovel_display_target_app_default">Как в настройках приложения</string>
     <string name="webnovel_display_zh_provider_label">Переводчик для китайских источников</string>
-    <string name="webnovel_display_zh_provider_auto">Авто (приоритет MoxhiMT на устройстве)</string>
+    <string name="webnovel_display_zh_provider_auto">Авто (приоритет QT / MoxhiMT на устройстве)</string>
     <string name="webnovel_display_other_provider_label">Переводчик для английского и др.</string>
-    <string name="webnovel_display_other_provider_auto">Авто (ML Kit / Устройство / настроенный)</string>
+    <string name="webnovel_display_other_provider_auto">Авто (на устройстве: ML Kit / Устройство)</string>
     <string name="webnovel_display_translate_chip">Перевод</string>
     <string name="webnovel_display_needs_download">Требуется языковой пакет или модель (%1$s)</string>
     <string name="webnovel_display_unavailable">Нет готового переводчика для этой пары языков</string>
@@ -2884,6 +2891,8 @@
     <string name="webnovel_download_paused_badge">Пауза</string>
     <string name="webnovel_download_failed_badge">Ошибка</string>
     <string name="webnovel_add_to_shelf_failed">Не удалось добавить на полку</string>
+    <string name="webnovel_desc_show_more">Показать полностью</string>
+    <string name="webnovel_desc_show_less">Свернуть</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Предварительный перевод</string>
     <string name="pretranslate_mode_off">Выкл.</string>
@@ -2912,4 +2921,31 @@
     <string name="pretranslate_error_not_set_up">Служба перевода не настроена</string>
     <string name="pretranslate_error_rate_limited">Превышен лимит запросов</string>
     <string name="pretranslate_error_other">Остановлено из-за ошибки</string>
+    <string name="myqt_summary">Мгновенный словарный перевод с китайского на вьетнамский на устройстве.</string>
+    <string name="myqt_mode">Режим перевода</string>
+    <string name="myqt_mode_vietphrase">VietPhrase</string>
+    <string name="myqt_mode_hanviet">Хан-Вьет</string>
+    <string name="myqt_style">Стиль лексики</string>
+    <string name="myqt_style_classic">Классика (vBook)</string>
+    <string name="myqt_style_modern">Современный (GD)</string>
+    <string name="myqt_extended_names">Расширенные имена</string>
+    <string name="myqt_extended_names_detail">Включить 175 тыс. дополнительных имён из словаря vBook.</string>
+    <string name="myqt_drop_particles">Опускать лишние частицы</string>
+    <string name="myqt_drop_particles_detail">Опускать одиночные 的, 了, 着 для более плавного текста.</string>
+    <string name="myqt_bilingual">Оригинал над переводом</string>
+    <string name="myqt_bilingual_detail">Показывать китайскую фразу над переводом QT на странице.</string>
+    <string name="myqt_italic">Курсив для диалогов</string>
+    <string name="myqt_italic_detail">Выделять реплики в кавычках курсивом.</string>
+    <string name="myqt_overrides_title">Свои словари</string>
+    <string name="myqt_overrides_detail">Импортируйте файлы .txt UTF-8 (ключ=значение) поверх встроенного словаря.</string>
+    <string name="myqt_override_names">Names.txt</string>
+    <string name="myqt_override_vietphrase">VietPhrase.txt</string>
+    <string name="myqt_override_luatnhan">LuatNhan.txt</string>
+    <string name="myqt_override_import">Импорт</string>
+    <string name="myqt_override_clear">Сбросить замену</string>
+    <string name="myqt_override_count">%1$d своих записей</string>
+    <string name="myqt_override_empty">Только встроенный словарь</string>
+    <string name="myqt_override_imported">Импортировано записей в %1$s: %2$d.</string>
+    <string name="myqt_override_import_failed">Не удалось прочитать корректные записи ключ=значение из файла.</string>
+    <string name="myqt_dict_summary">Встроено: %1$d фраз · %2$d имён · %3$d правил</string>
 </resources>

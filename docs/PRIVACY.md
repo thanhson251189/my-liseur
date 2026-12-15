@@ -201,18 +201,18 @@ decide which sites are offered; the four above are what this version offers.
 ### App updates from GitHub (fork builds)
 
 This fork's builds can check this fork's GitHub releases
-(`github.com/thanhson251189/my-liseur`) for a newer build: automatically,
-at most once a day when the app opens, or when you tap **App updates** in
-Settings → About. The check is an ordinary HTTPS request to
-`api.github.com`; GitHub sees the connection metadata (such as your IP
-address) and the app version in the request's User-Agent, nothing else —
-no account, no identifier of the device, no reading state. If you choose
-**Download & install**, the APK for your build variant downloads from
-GitHub over HTTPS and is checked against the release SHA-256 digest
-before Android's installer opens. Turn off **Check automatically once a
-day** in that dialog to stop the automatic checks; the manual check then
-remains the only way the app asks GitHub about releases. This check
-exists only in this fork's builds.
+(`github.com/thanhson251189/my-liseur`) for a newer build: automatically
+when opening the app (default) or at most once a day, or only when you
+tap **App updates** in Settings → About. The check is an ordinary HTTPS
+request to `api.github.com`; GitHub sees the connection metadata (such as
+your IP address) and the app version in the request's User-Agent, nothing
+else — no account, no identifier of the device, no reading state. If you
+choose **Download & install**, the APK for your build variant downloads
+from GitHub over HTTPS and is checked against the release SHA-256 digest
+before Android's installer opens. Choose **Daily** or **Off** under
+**Automatic check** in that dialog to reduce or stop automatic checks;
+the manual check then remains available in Settings. This check exists
+only in this fork's builds.
 
 ### Web novel search query translation (fork builds)
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SystemUpdate
@@ -18,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,12 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.R
+import com.chmouel.liseur.ui.Segment
+import com.chmouel.liseur.ui.SegmentedChoiceRow
 import com.chmouel.liseur.ui.settings.ConnectionRow
 import com.chmouel.liseur.ui.settings.RowDivider
 
@@ -104,10 +104,9 @@ internal fun MyUpdateHost() {
     val visible by controller.dialogVisible.collectAsStateWithLifecycle()
     val state by controller.state.collectAsStateWithLifecycle()
     val canInstall by controller.canInstall.collectAsStateWithLifecycle()
-    val autoCheck by controller.preferences.autoCheck.collectAsStateWithLifecycle()
-    // Returning from Android's install-permission page must flip the
-    // dialog's Install button without anyone tapping anything first.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { controller.refreshCanInstall() }
+    val checkMode by controller.preferences.checkMode.collectAsStateWithLifecycle()
+    // Refresh unknown-source install permission and run launch/resume update check if eligible.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { controller.onAppResume() }
     if (!visible) return
 
     AlertDialog(
@@ -135,30 +134,49 @@ internal fun MyUpdateHost() {
                         Text(stringResource(R.string.myupdate_open_github))
                     }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp)
-                        .toggleable(
-                            value = autoCheck,
-                            role = Role.Switch,
-                            onValueChange = { controller.preferences.setAutoCheck(it) },
-                        )
-                        .padding(vertical = 4.dp),
+                        .padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.myupdate_auto_check))
-                        Text(
-                            stringResource(R.string.myupdate_auto_check_detail),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Text(
+                        text = stringResource(R.string.myupdate_auto_check_mode),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    SegmentedChoiceRow(Modifier.fillMaxWidth()) {
+                        val modes = MyUpdateCheckMode.entries
+                        modes.forEachIndexed { index, option ->
+                            val labelRes = when (option) {
+                                MyUpdateCheckMode.OFF -> R.string.myupdate_mode_off
+                                MyUpdateCheckMode.DAILY -> R.string.myupdate_mode_daily
+                                MyUpdateCheckMode.ON_LAUNCH -> R.string.myupdate_mode_on_launch
+                            }
+                            Segment(
+                                index = index,
+                                count = modes.size,
+                                selected = checkMode == option,
+                                onClick = { controller.preferences.setCheckMode(option) },
+                                icon = {},
+                                label = {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
                     }
-                    Switch(
-                        checked = autoCheck,
-                        onCheckedChange = null,
+                    val detailRes = when (checkMode) {
+                        MyUpdateCheckMode.OFF -> R.string.myupdate_mode_off_detail
+                        MyUpdateCheckMode.DAILY -> R.string.myupdate_mode_daily_detail
+                        MyUpdateCheckMode.ON_LAUNCH -> R.string.myupdate_mode_on_launch_detail
+                    }
+                    Text(
+                        text = stringResource(detailRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

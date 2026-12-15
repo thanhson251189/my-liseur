@@ -85,6 +85,7 @@ import coil3.compose.AsyncImage
 import com.chmouel.liseur.R
 import com.chmouel.liseur.container
 import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
+import com.chmouel.liseur.myqt.QtPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -1492,6 +1493,8 @@ internal fun DisplayTranslateBar(
     val appSettings by context.container.appSettings.settings.collectAsState(initial = null)
     val moxhiPrefs = remember(context) { MoxhiPreferences(context.applicationContext) }
     val moxhiModel by moxhiPrefs.modelChoice.collectAsState()
+    val qtPrefs = remember(context) { QtPreferences(context.applicationContext) }
+    val qtRevision by qtPrefs.settingsRevision.collectAsState()
     val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
     var status by remember(sourceLang) { mutableStateOf<DisplayServiceStatus?>(null) }
 
@@ -1501,9 +1504,9 @@ internal fun DisplayTranslateBar(
         targetPref,
         zhProvider,
         otherProvider,
-        appSettings?.translationProvider,
         appSettings?.translationTarget,
         moxhiModel,
+        qtRevision,
         cacheEpoch,
     ) {
         status = if (checked) {

@@ -2500,6 +2500,13 @@
     <string name="myupdate_retry">重试</string>
     <string name="myupdate_auto_check">每天自动检查一次</string>
     <string name="myupdate_auto_check_detail">打开应用时，每天最多向 GitHub 查询一次该分支的最新版本。</string>
+    <string name="myupdate_auto_check_mode">自动检查更新</string>
+    <string name="myupdate_mode_off">关闭</string>
+    <string name="myupdate_mode_daily">每天</string>
+    <string name="myupdate_mode_on_launch">每次打开</string>
+    <string name="myupdate_mode_off_detail">仅在“设置”中手动点击检查更新</string>
+    <string name="myupdate_mode_daily_detail">每天最多向 GitHub 检查一次</string>
+    <string name="myupdate_mode_on_launch_detail">每次打开应用时自动检查 GitHub</string>
     <!-- Fork (MY_CHANGES.md): web novel sources, federated search and reader overlay. -->
     <string name="webnovel_title">网络书源</string>
     <string name="webnovel_settings_summary_on">从网络书源浏览、聚合搜索并在线或离线阅读小说</string>
@@ -2621,9 +2628,9 @@
     <string name="webnovel_display_target_label">目标语言</string>
     <string name="webnovel_display_target_app_default">跟随应用翻译设置</string>
     <string name="webnovel_display_zh_provider_label">中文书源翻译引擎</string>
-    <string name="webnovel_display_zh_provider_auto">自动（优先本地 MoxhiMT）</string>
+    <string name="webnovel_display_zh_provider_auto">自动（优先本地 QT / MoxhiMT）</string>
     <string name="webnovel_display_other_provider_label">英文及其他语言翻译引擎</string>
-    <string name="webnovel_display_other_provider_auto">自动（ML Kit / 系统 / 已配置）</string>
+    <string name="webnovel_display_other_provider_auto">自动（本地：ML Kit / 系统）</string>
     <string name="webnovel_display_translate_chip">翻译显示</string>
     <string name="webnovel_display_needs_download">需要下载语言包或模型（%1$s）</string>
     <string name="webnovel_display_unavailable">当前语言对没有可用的翻译引擎</string>
@@ -2633,6 +2640,8 @@
     <string name="webnovel_download_paused_badge">已暂停</string>
     <string name="webnovel_download_failed_badge">下载出错</string>
     <string name="webnovel_add_to_shelf_failed">无法加入主书架</string>
+    <string name="webnovel_desc_show_more">展开全部</string>
+    <string name="webnovel_desc_show_less">收起</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">后台预翻译</string>
     <string name="pretranslate_mode_off">关闭</string>
@@ -2661,4 +2670,31 @@
     <string name="pretranslate_error_not_set_up">翻译服务未配置</string>
     <string name="pretranslate_error_rate_limited">请求频率受限</string>
     <string name="pretranslate_error_other">发生错误已暂停</string>
+    <string name="myqt_summary">本机离线词典中译越，秒级响应。</string>
+    <string name="myqt_mode">翻译模式</string>
+    <string name="myqt_mode_vietphrase">VietPhrase</string>
+    <string name="myqt_mode_hanviet">汉越音</string>
+    <string name="myqt_style">用词风格</string>
+    <string name="myqt_style_classic">古典（vBook）</string>
+    <string name="myqt_style_modern">现代（GD）</string>
+    <string name="myqt_extended_names">扩展专名库</string>
+    <string name="myqt_extended_names_detail">启用来自 vBook 词库的 17.5 万条人名与术语。</string>
+    <string name="myqt_drop_particles">省略多余助词</string>
+    <string name="myqt_drop_particles_detail">略过未匹配成词的孤立“的、了、着”使语句更通顺。</string>
+    <string name="myqt_bilingual">译文上方显示原文</string>
+    <string name="myqt_bilingual_detail">在已翻译页面上保留中文原句于 QT 译文上方。</string>
+    <string name="myqt_italic">对话斜体显示</string>
+    <string name="myqt_italic_detail">将引号内的对话以斜体显示在译文页面和弹窗中。</string>
+    <string name="myqt_overrides_title">自定义覆盖词典</string>
+    <string name="myqt_overrides_detail">导入 UTF-8 的 词条=译文 .txt 文件以覆盖内置词典。</string>
+    <string name="myqt_override_names">Names.txt</string>
+    <string name="myqt_override_vietphrase">VietPhrase.txt</string>
+    <string name="myqt_override_luatnhan">LuatNhan.txt</string>
+    <string name="myqt_override_import">导入</string>
+    <string name="myqt_override_clear">清除覆盖</string>
+    <string name="myqt_override_count">%1$d 条自定义词条</string>
+    <string name="myqt_override_empty">仅使用内置词典</string>
+    <string name="myqt_override_imported">已向 %1$s 导入 %2$d 条词条。</string>
+    <string name="myqt_override_import_failed">无法从所选文件读取有效的 词条=译文 条目。</string>
+    <string name="myqt_dict_summary">内置：%1$d 短语 · %2$d 专名 · %3$d 规则</string>
 </resources>

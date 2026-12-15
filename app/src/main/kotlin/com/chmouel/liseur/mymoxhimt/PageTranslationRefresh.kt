@@ -67,6 +67,7 @@ internal data class PageTranslationSettingsSnapshot(
     val termsRevision: Int,
     val textFixRevision: Int,
     val cacheClearRevision: Int,
+    val qtRevision: Int = 0,
     val provider: String?,
     val server: String?,
     val translationStates: Map<String, ServerTranslationState>,
@@ -85,6 +86,7 @@ internal fun pageTranslationSettingsSnapshot(
     termsRevision: Int,
     textFixRevision: Int,
     cacheClearRevision: Int,
+    qtRevision: Int = 0,
 ): PageTranslationSettingsSnapshot = PageTranslationSettingsSnapshot(
     bilingual = bilingual,
     italicDialogue = italicDialogue,
@@ -93,6 +95,7 @@ internal fun pageTranslationSettingsSnapshot(
     termsRevision = termsRevision,
     textFixRevision = textFixRevision,
     cacheClearRevision = cacheClearRevision,
+    qtRevision = qtRevision,
     provider = app.translationProvider,
     server = app.translationServer,
     translationStates = app.translationStates,

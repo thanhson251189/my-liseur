@@ -2595,6 +2595,13 @@
     <string name="myupdate_retry">Erneut versuchen</string>
     <string name="myupdate_auto_check">Täglich automatisch prüfen</string>
     <string name="myupdate_auto_check_detail">Fragt beim Öffnen der App höchstens einmal täglich bei GitHub die neueste Fork-Version ab.</string>
+    <string name="myupdate_auto_check_mode">Automatisch prüfen</string>
+    <string name="myupdate_mode_off">Aus</string>
+    <string name="myupdate_mode_daily">Täglich</string>
+    <string name="myupdate_mode_on_launch">Beim Öffnen</string>
+    <string name="myupdate_mode_off_detail">Nur beim Tippen auf App-Updates in den Einstellungen prüfen</string>
+    <string name="myupdate_mode_daily_detail">GitHub höchstens einmal pro Tag prüfen</string>
+    <string name="myupdate_mode_on_launch_detail">GitHub bei jedem Öffnen der App prüfen</string>
     <!-- Fork (MY_CHANGES.md): web novel sources, federated search and reader overlay. -->
     <string name="webnovel_title">Webromane</string>
     <string name="webnovel_settings_summary_on">Romane aus Webquellen durchsuchen, suchen und lesen</string>
@@ -2716,9 +2723,9 @@
     <string name="webnovel_display_target_label">Zielsprache</string>
     <string name="webnovel_display_target_app_default">App-Einstellung folgen</string>
     <string name="webnovel_display_zh_provider_label">Übersetzer für chinesische Quellen</string>
-    <string name="webnovel_display_zh_provider_auto">Auto (lokales MoxhiMT bevorzugen)</string>
+    <string name="webnovel_display_zh_provider_auto">Auto (lokales QT / MoxhiMT bevorzugen)</string>
     <string name="webnovel_display_other_provider_label">Übersetzer für Englisch &amp; andere</string>
-    <string name="webnovel_display_other_provider_auto">Auto (ML Kit / Gerät / konfiguriert)</string>
+    <string name="webnovel_display_other_provider_auto">Auto (auf dem Gerät: ML Kit / Gerät)</string>
     <string name="webnovel_display_translate_chip">Übersetzen</string>
     <string name="webnovel_display_needs_download">Sprachpaket oder Modell nötig (%1$s)</string>
     <string name="webnovel_display_unavailable">Kein bereiter Übersetzer für dieses Sprachpaar</string>
@@ -2728,6 +2735,8 @@
     <string name="webnovel_download_paused_badge">Pausiert</string>
     <string name="webnovel_download_failed_badge">Fehler</string>
     <string name="webnovel_add_to_shelf_failed">Konnte nicht zur Bibliothek hinzugefügt werden</string>
+    <string name="webnovel_desc_show_more">Mehr anzeigen</string>
+    <string name="webnovel_desc_show_less">Weniger anzeigen</string>
     <!-- Fork (MY_CHANGES.md): rolling & whole-book background pre-translation. -->
     <string name="pretranslate_title">Vorab-Übersetzung</string>
     <string name="pretranslate_mode_off">Aus</string>
@@ -2756,4 +2765,31 @@
     <string name="pretranslate_error_not_set_up">Übersetzungsdienst nicht eingerichtet</string>
     <string name="pretranslate_error_rate_limited">Anfragelimit erreicht</string>
     <string name="pretranslate_error_other">Wegen eines Fehlers gestoppt</string>
+    <string name="myqt_summary">Sofortige wörterbuchbasierte Übersetzung Chinesisch–Vietnamesisch auf dem Gerät.</string>
+    <string name="myqt_mode">Übersetzungsmodus</string>
+    <string name="myqt_mode_vietphrase">VietPhrase</string>
+    <string name="myqt_mode_hanviet">Han-Viet</string>
+    <string name="myqt_style">Wortstil</string>
+    <string name="myqt_style_classic">Klassisch (vBook)</string>
+    <string name="myqt_style_modern">Modern (GD)</string>
+    <string name="myqt_extended_names">Erweiterte Namen</string>
+    <string name="myqt_extended_names_detail">175.000 zusätzliche Namen aus dem vBook-Wörterbuch einbeziehen.</string>
+    <string name="myqt_drop_particles">Überflüssige Partikel auslassen</string>
+    <string name="myqt_drop_particles_detail">Einzelstehende 的, 了, 着 für flüssigeren Text auslassen.</string>
+    <string name="myqt_bilingual">Original über Übersetzung zeigen</string>
+    <string name="myqt_bilingual_detail">Jeden chinesischen Satz über der QT-Übersetzung anzeigen.</string>
+    <string name="myqt_italic">Dialoge kursiv setzen</string>
+    <string name="myqt_italic_detail">Wörtliche Rede in Anführungszeichen kursiv darstellen.</string>
+    <string name="myqt_overrides_title">Eigene Wörterbücher</string>
+    <string name="myqt_overrides_detail">Eigene UTF-8-.txt-Dateien (Schlüssel=Wert) importieren.</string>
+    <string name="myqt_override_names">Names.txt</string>
+    <string name="myqt_override_vietphrase">VietPhrase.txt</string>
+    <string name="myqt_override_luatnhan">LuatNhan.txt</string>
+    <string name="myqt_override_import">Importieren</string>
+    <string name="myqt_override_clear">Überschreibung löschen</string>
+    <string name="myqt_override_count">%1$d eigene Einträge</string>
+    <string name="myqt_override_empty">Nur integriertes Wörterbuch aktiv</string>
+    <string name="myqt_override_imported">%2$d Einträge in %1$s importiert.</string>
+    <string name="myqt_override_import_failed">Keine gültigen Schlüssel=Wert-Einträge in dieser Datei gefunden.</string>
+    <string name="myqt_dict_summary">Integriert: %1$d Phrasen · %2$d Namen · %3$d Regeln</string>
 </resources>

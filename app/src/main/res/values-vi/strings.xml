@@ -107,6 +107,13 @@
     <string name="myupdate_retry">Thử lại</string>
     <string name="myupdate_auto_check">Tự kiểm tra mỗi ngày một lần</string>
     <string name="myupdate_auto_check_detail">Khi mở ứng dụng, hỏi GitHub bản fork mới nhất, tối đa một lần mỗi ngày.</string>
+    <string name="myupdate_auto_check_mode">Tự động kiểm tra</string>
+    <string name="myupdate_mode_off">Tắt</string>
+    <string name="myupdate_mode_daily">Mỗi ngày</string>
+    <string name="myupdate_mode_on_launch">Khi mở app</string>
+    <string name="myupdate_mode_off_detail">Chỉ kiểm tra khi bạn bấm tay trong Cài đặt</string>
+    <string name="myupdate_mode_daily_detail">Kiểm tra GitHub tối đa 1 lần mỗi ngày</string>
+    <string name="myupdate_mode_on_launch_detail">Kiểm tra GitHub ngay mỗi khi mở ứng dụng</string>
     <!-- Fork (MY_CHANGES.md): module nguồn truyện mạng, tìm kiếm gộp và đọc online/offline. -->
     <string name="webnovel_title">Nguồn truyện mạng</string>
     <string name="webnovel_settings_summary_on">Duyệt, tìm kiếm gộp và đọc truyện trực tuyến/ngoại tuyến từ web</string>
@@ -228,9 +235,9 @@
     <string name="webnovel_display_target_label">Ngôn ngữ dịch sang</string>
     <string name="webnovel_display_target_app_default">Theo cài đặt dịch của ứng dụng</string>
     <string name="webnovel_display_zh_provider_label">Công cụ dịch nguồn tiếng Trung</string>
-    <string name="webnovel_display_zh_provider_auto">Tự động (ưu tiên MoxhiMT trên máy)</string>
+    <string name="webnovel_display_zh_provider_auto">Tự động (ưu tiên QT / MoxhiMT trên máy)</string>
     <string name="webnovel_display_other_provider_label">Công cụ dịch tiếng Anh &amp; nguồn khác</string>
-    <string name="webnovel_display_other_provider_auto">Tự động (ML Kit / Hệ thống / Đã cấu hình)</string>
+    <string name="webnovel_display_other_provider_auto">Tự động (trên máy: ML Kit / Hệ thống)</string>
     <string name="webnovel_display_translate_chip">Dịch hiển thị</string>
     <string name="webnovel_display_needs_download">Cần tải gói ngôn ngữ/mô hình (%1$s)</string>
     <string name="webnovel_display_unavailable">Chưa có công cụ sẵn sàng cho cặp ngôn ngữ này</string>
@@ -240,6 +247,8 @@
     <string name="webnovel_download_paused_badge">Tạm dừng</string>
     <string name="webnovel_download_failed_badge">Lỗi tải</string>
     <string name="webnovel_add_to_shelf_failed">Không thể thêm vào kệ sách</string>
+    <string name="webnovel_desc_show_more">Xem thêm</string>
+    <string name="webnovel_desc_show_less">Thu gọn</string>
     <!-- Fork (MY_CHANGES.md): dịch trước theo chương & toàn bộ sách chạy nền. -->
     <string name="pretranslate_title">Dịch trước</string>
     <string name="pretranslate_mode_off">Tắt</string>
@@ -268,4 +277,32 @@
     <string name="pretranslate_error_not_set_up">Dịch vụ dịch chưa cấu hình</string>
     <string name="pretranslate_error_rate_limited">Dịch vụ giới hạn tốc độ</string>
     <string name="pretranslate_error_other">Đã dừng do lỗi</string>
+    <!-- Fork (MY_CHANGES.md): QT Translator dịch Trung→Việt tức thì trên máy. -->
+    <string name="myqt_summary">Dịch nhanh Trung sang Việt bằng bộ từ điển VietPhrase/Names ngay trên máy, không cần mạng.</string>
+    <string name="myqt_mode">Chế độ dịch</string>
+    <string name="myqt_mode_vietphrase">VietPhrase</string>
+    <string name="myqt_mode_hanviet">Hán–Việt</string>
+    <string name="myqt_style">Văn phong</string>
+    <string name="myqt_style_classic">Cổ điển (vBook)</string>
+    <string name="myqt_style_modern">Hiện đại (GD)</string>
+    <string name="myqt_extended_names">Kho Name mở rộng</string>
+    <string name="myqt_extended_names_detail">Bật thêm 175k tên nhân vật, công pháp, địa danh từ nguồn vBook.</string>
+    <string name="myqt_drop_particles">Lược bỏ trợ từ thừa</string>
+    <string name="myqt_drop_particles_detail">Tự bỏ chữ 的, 了, 着 đứng lẻ không khớp cụm để câu mượt hơn.</string>
+    <string name="myqt_bilingual">Hiện song ngữ</string>
+    <string name="myqt_bilingual_detail">Giữ câu tiếng Trung gốc ngay phía trên bản dịch QT trên trang đọc.</string>
+    <string name="myqt_italic">In nghiêng lời thoại</string>
+    <string name="myqt_italic_detail">Hiển thị câu thoại trong ngoặc kép bằng chữ in nghiêng.</string>
+    <string name="myqt_overrides_title">Từ điển bổ sung của bạn</string>
+    <string name="myqt_overrides_detail">Nhập file .txt UTF-8 (khóa=nghĩa) để ghi đè từ điển tích hợp sẵn.</string>
+    <string name="myqt_override_names">Names.txt</string>
+    <string name="myqt_override_vietphrase">VietPhrase.txt</string>
+    <string name="myqt_override_luatnhan">LuatNhan.txt</string>
+    <string name="myqt_override_import">Nhập file</string>
+    <string name="myqt_override_clear">Xóa file đè</string>
+    <string name="myqt_override_count">%1$d mục tùy chỉnh</string>
+    <string name="myqt_override_empty">Đang dùng từ điển tích hợp sẵn</string>
+    <string name="myqt_override_imported">Đã nhập %2$d mục vào %1$s.</string>
+    <string name="myqt_override_import_failed">Không đọc được mục khóa=nghĩa hợp lệ từ file đã chọn.</string>
+    <string name="myqt_dict_summary">Tích hợp sẵn: %1$d cụm từ · %2$d Name · %3$d luật</string>
 </resources>

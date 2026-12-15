@@ -5,26 +5,64 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+internal enum class MyUpdateCheckMode {
+    OFF,
+    DAILY,
+    ON_LAUNCH,
+}
+
+internal fun shouldAutoCheck(
+    mode: MyUpdateCheckMode,
+    nowMs: Long,
+    lastPersistedCheckAt: Long,
+    lastSessionCheckAt: Long,
+    fromResume: Boolean,
+    dayMs: Long = 24L * 60 * 60 * 1000,
+    resumeCooldownMs: Long = 60L * 1000,
+): Boolean = when (mode) {
+    MyUpdateCheckMode.OFF -> false
+    MyUpdateCheckMode.DAILY ->
+        !(lastPersistedCheckAt > 0L && (nowMs - lastPersistedCheckAt) in 0L until dayMs)
+    MyUpdateCheckMode.ON_LAUNCH -> {
+        if (!fromResume && lastSessionCheckAt == 0L) {
+            true
+        } else {
+            !(lastSessionCheckAt > 0L && (nowMs - lastSessionCheckAt) in 0L until resumeCooldownMs)
+        }
+    }
+}
+
 /**
  * This fork's own switches for release checking, kept out of the upstream
  * settings store like TextFixPreferences: a backup or sync from the
  * original app never has to know them.
  *
- * The automatic check is on by default — the fork releases only on its own
- * GitHub, so without it nobody would ever learn a new fork build exists —
- * and the switch in the update dialog turns it off.
+ * Defaults to checking on app launch so readers always see new fork builds
+ * right away, while allowing them to switch to daily checks or turn it off.
  */
 internal class MyUpdatePreferences(context: Context) {
     private val prefs =
         context.applicationContext.getSharedPreferences("myupdate", Context.MODE_PRIVATE)
-    private val autoCheckState = MutableStateFlow(prefs.getBoolean(KEY_AUTO_CHECK, true))
+    private val checkModeState = MutableStateFlow(loadInitialMode())
 
-    /** Whether opening the app may check GitHub for a newer fork release (at most once a day). */
-    val autoCheck: StateFlow<Boolean> get() = autoCheckState.asStateFlow()
+    val checkMode: StateFlow<MyUpdateCheckMode> get() = checkModeState.asStateFlow()
 
-    fun setAutoCheck(value: Boolean) {
-        prefs.edit().putBoolean(KEY_AUTO_CHECK, value).apply()
-        autoCheckState.value = value
+    fun setCheckMode(mode: MyUpdateCheckMode) {
+        prefs.edit()
+            .putString(KEY_CHECK_MODE, mode.name)
+            .putBoolean(KEY_AUTO_CHECK, mode != MyUpdateCheckMode.OFF)
+            .apply()
+        checkModeState.value = mode
+    }
+
+    private fun loadInitialMode(): MyUpdateCheckMode {
+        val stored = prefs.getString(KEY_CHECK_MODE, null)
+        val parsed = stored?.let { raw -> MyUpdateCheckMode.entries.firstOrNull { it.name == raw } }
+        if (parsed != null) return parsed
+        if (prefs.contains(KEY_AUTO_CHECK) && !prefs.getBoolean(KEY_AUTO_CHECK, true)) {
+            return MyUpdateCheckMode.OFF
+        }
+        return MyUpdateCheckMode.ON_LAUNCH
     }
 
     /** Epoch millis of the last finished check, manual or automatic; 0 = never. */
@@ -34,7 +72,7 @@ internal class MyUpdatePreferences(context: Context) {
             prefs.edit().putLong(KEY_LAST_CHECK_AT, value).apply()
         }
 
-    /** Tag of the newest release the reader waved away, so the daily check stays quiet about it. */
+    /** Tag of the newest release the reader waved away, so checks stay quiet about it. */
     var dismissedTag: String?
         get() = prefs.getString(KEY_DISMISSED_TAG, null)
         set(value) {
@@ -64,6 +102,7 @@ internal class MyUpdatePreferences(context: Context) {
 
     private companion object {
         const val KEY_AUTO_CHECK = "auto_check"
+        const val KEY_CHECK_MODE = "check_mode"
         const val KEY_LAST_CHECK_AT = "last_check_at"
         const val KEY_DISMISSED_TAG = "dismissed_tag"
         const val KEY_PENDING_TAG = "pending_tag"

@@ -499,14 +499,42 @@ internal fun WebNovelDetailScreen(
                     }
 
                     if (displayDesc.isNotBlank()) {
-                        Text(
-                            text = translatedDesc ?: displayDesc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = if (descExpanded) Int.MAX_VALUE else 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { descExpanded = !descExpanded },
-                        )
+                        val descText = translatedDesc ?: displayDesc
+                        var descOverflows by remember(descText) { mutableStateOf(false) }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = descOverflows || descExpanded) {
+                                    descExpanded = !descExpanded
+                                },
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = descText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = if (descExpanded) Int.MAX_VALUE else 6,
+                                overflow = TextOverflow.Ellipsis,
+                                onTextLayout = { result ->
+                                    if (!descExpanded) {
+                                        descOverflows = result.hasVisualOverflow
+                                    }
+                                },
+                            )
+                            if (descOverflows || descExpanded) {
+                                Text(
+                                    text = stringResource(
+                                        if (descExpanded) {
+                                            R.string.webnovel_desc_show_less
+                                        } else {
+                                            R.string.webnovel_desc_show_more
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                     }
 
                     DisplayTranslateBar(
