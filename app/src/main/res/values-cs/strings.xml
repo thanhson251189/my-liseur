@@ -2794,6 +2794,9 @@
     <string name="webnovel_hide_adult_desc">Skryje zdroje 18+ ze seznamu i vyhledávání</string>
     <string name="webnovel_translate_query_checkbox">Přeložit dotaz do jazyka zdroje</string>
     <string name="webnovel_translate_query_desc">Automaticky přeloží dotaz před hledáním v jiných jazycích</string>
+    <string name="webnovel_query_provider_label">Překladač hledaného dotazu</string>
+    <string name="webnovel_query_provider_google_web">Překladač Google (online)</string>
+    <string name="webnovel_query_provider_auto">Automaticky (překladače aplikace)</string>
     <string name="webnovel_online_section">Online čtení</string>
     <string name="webnovel_offline_section">Offline stahování</string>
     <string name="webnovel_prefetch_count_label">Přednačítání dopředu: %1$d kapitol</string>

@@ -163,6 +163,13 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.38.0-fork.3** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.3`, `versionCode 125`,
+  `FORK_BUILD 3`, release kèm `app-play-release.apk` (221.0 MB) + `app-foss-release.apk` (159.8 MB).
+  Nội dung: tách riêng công cụ dịch từ khóa tìm kiếm trong `mywebnovel` (không dùng chung mô hình dịch
+  đọc sách), mặc định **Google Dịch (trực tuyến)** tự nhận diện ngôn ngữ gõ (`sl=auto`) và dịch sang
+  đúng ngôn ngữ nguồn truyện, tự dự phòng sang công cụ trên máy nếu lỗi, đồng thời sửa nhận diện đầy đủ
+  nguyên âm tiếng Việt có dấu cho các công cụ offline.
 - **v0.38.0-fork.2** (14/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.2`, `versionCode 124`,
   `FORK_BUILD 2`, release kèm `app-play-release.apk` (221.0 MB) + `app-foss-release.apk` (159.8 MB).

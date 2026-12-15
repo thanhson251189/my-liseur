@@ -2606,6 +2606,9 @@
     <string name="webnovel_hide_adult_desc">Blendet 18+-Quellen in Liste und Suche aus</string>
     <string name="webnovel_translate_query_checkbox">Suchbegriff in Quellsprache übersetzen</string>
     <string name="webnovel_translate_query_desc">Übersetzt Suchbegriffe vor der Suche in anderen Sprachen</string>
+    <string name="webnovel_query_provider_label">Suchbegriff-Übersetzer</string>
+    <string name="webnovel_query_provider_google_web">Google Übersetzer (online)</string>
+    <string name="webnovel_query_provider_auto">Automatisch (App-Übersetzer)</string>
     <string name="webnovel_online_section">Online-Lesen</string>
     <string name="webnovel_offline_section">Offline-Download</string>
     <string name="webnovel_prefetch_count_label">Vorladen beim Lesen: %1$d Kapitel</string>

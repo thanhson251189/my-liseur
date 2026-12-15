@@ -2678,6 +2678,9 @@
     <string name="webnovel_hide_adult_desc">Hides 18+ sources from the source list and federated search</string>
     <string name="webnovel_translate_query_checkbox">Translate search query to source language</string>
     <string name="webnovel_translate_query_desc">Automatically translates your query before searching sources in other languages</string>
+    <string name="webnovel_query_provider_label">Search query translator</string>
+    <string name="webnovel_query_provider_google_web">Google Translate (online)</string>
+    <string name="webnovel_query_provider_auto">Auto (app translators)</string>
     <string name="webnovel_online_section">Online reading</string>
     <string name="webnovel_offline_section">Offline download</string>
     <string name="webnovel_prefetch_count_label">Prefetch ahead: %1$d chapters</string>

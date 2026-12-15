@@ -118,6 +118,9 @@
     <string name="webnovel_hide_adult_desc">Ẩn hoàn toàn các nguồn 18+ khỏi danh sách và tìm kiếm gộp</string>
     <string name="webnovel_translate_query_checkbox">Dịch từ khóa theo ngôn ngữ nguồn</string>
     <string name="webnovel_translate_query_desc">Tự động dịch từ khóa trước khi tìm trên nguồn khác ngôn ngữ</string>
+    <string name="webnovel_query_provider_label">Công cụ dịch từ khóa tìm kiếm</string>
+    <string name="webnovel_query_provider_google_web">Google Dịch (trực tuyến)</string>
+    <string name="webnovel_query_provider_auto">Tự động (công cụ trong app)</string>
     <string name="webnovel_online_section">Đọc trực tuyến</string>
     <string name="webnovel_offline_section">Tải offline</string>
     <string name="webnovel_prefetch_count_label">Tải trước khi đọc: %1$d chương</string>

@@ -99,6 +99,7 @@ internal fun WebNovelQuickSettingsDialog(
     val enabled by webNovel.prefs.enabled.collectAsState()
     val hideAdult by webNovel.prefs.hideAdultSources.collectAsState()
     val translateQuery by webNovel.prefs.translateSearchQuery.collectAsState()
+    val queryTranslateProvider by webNovel.prefs.queryTranslateProvider.collectAsState()
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
     val displayTargetLang by webNovel.prefs.displayTargetLang.collectAsState()
     val zhDisplayProvider by webNovel.prefs.zhDisplayProvider.collectAsState()
@@ -124,6 +125,12 @@ internal fun WebNovelQuickSettingsDialog(
 
     val selectedZhLabelRes = zhServices.firstOrNull { it.id == zhDisplayProvider }?.labelRes
     val selectedOtherLabelRes = otherServices.firstOrNull { it.id == otherDisplayProvider }?.labelRes
+    val selectedQueryLabelRes = when (queryTranslateProvider) {
+        WebNovelPreferences.QUERY_PROVIDER_GOOGLE_WEB -> R.string.webnovel_query_provider_google_web
+        WebNovelPreferences.QUERY_PROVIDER_AUTO -> R.string.webnovel_query_provider_auto
+        else -> otherServices.firstOrNull { it.id == queryTranslateProvider }?.labelRes
+            ?: R.string.webnovel_query_provider_google_web
+    }
 
     if (confirmClearAll) {
         ConfirmClearCacheDialog(
@@ -167,6 +174,18 @@ internal fun WebNovelQuickSettingsDialog(
                     subtitle = stringResource(R.string.webnovel_translate_query_desc),
                     checked = translateQuery,
                     onCheckedChange = webNovel.prefs::setTranslateSearchQuery,
+                )
+                DropdownSettingRow(
+                    title = stringResource(R.string.webnovel_query_provider_label),
+                    selectedLabel = stringResource(selectedQueryLabelRes),
+                    options = listOf(
+                        WebNovelPreferences.QUERY_PROVIDER_GOOGLE_WEB to
+                            stringResource(R.string.webnovel_query_provider_google_web),
+                    ) + otherServices.map { it.id to stringResource(it.labelRes) } + listOf(
+                        WebNovelPreferences.QUERY_PROVIDER_AUTO to
+                            stringResource(R.string.webnovel_query_provider_auto),
+                    ),
+                    onSelect = webNovel.prefs::setQueryTranslateProvider,
                 )
                 HorizontalDivider()
                 Text(

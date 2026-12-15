@@ -239,8 +239,30 @@ class WebNovelLogicTest {
     fun `inferQuerySourceTag detects Vietnamese diacritics and respects device locale otherwise`() {
         assertEquals("vi", inferQuerySourceTag("Đấu phá thương khung", Locale.ENGLISH))
         assertEquals("vi", inferQuerySourceTag("Tu tiên truyện", Locale.ENGLISH))
+        assertEquals("vi", inferQuerySourceTag("trùng sinh", Locale.ENGLISH))
+        assertEquals("vi", inferQuerySourceTag("phàm nhân", Locale.ENGLISH))
+        assertEquals("vi", inferQuerySourceTag("ta là", Locale.ENGLISH))
+        assertEquals("vi", inferQuerySourceTag("ngã dục", Locale.ENGLISH))
+        assertEquals("zh-Hans", inferQuerySourceTag("凡人修仙传", Locale.ENGLISH))
         assertEquals("en", inferQuerySourceTag("Shadow Slave", Locale.ENGLISH))
         assertEquals("fr", inferQuerySourceTag("Shadow Slave", Locale.FRENCH))
+    }
+
+    @Test
+    fun `googleTranslateTargetTag maps source languages and parseGoogleTranslateResponse joins segments`() {
+        assertEquals("zh-CN", googleTranslateTargetTag(SourceLanguage.ZH))
+        assertEquals("en", googleTranslateTargetTag(SourceLanguage.EN))
+        assertEquals("ja", googleTranslateTargetTag(SourceLanguage.JA))
+        assertEquals("vi", googleTranslateTargetTag(SourceLanguage.VI))
+
+        val single = """[[["凡人修仙传","phàm nhân tu tiên",null,null,1]],null,"vi"]"""
+        assertEquals("凡人修仙传", parseGoogleTranslateResponse(single))
+
+        val multiQuoted = """[[["《凡人","a",null,null,1],["修仙传》","b",null,null,1]],null,"vi"]"""
+        assertEquals("凡人修仙传", parseGoogleTranslateResponse(multiQuoted))
+
+        assertNull(parseGoogleTranslateResponse("not json"))
+        assertNull(parseGoogleTranslateResponse("[[],null,\"vi\"]"))
     }
 
     @Test

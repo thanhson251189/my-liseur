@@ -57,6 +57,7 @@ class WebNovelPreferences internal constructor(context: Context) {
     private val enabledState = sharedBool(prefs, KEY_ENABLED, true)
     private val hideAdultState = sharedBool(prefs, KEY_HIDE_ADULT, true)
     private val translateQueryState = sharedBool(prefs, KEY_TRANSLATE_QUERY, false)
+    private val queryTranslateProviderState = sharedString(prefs, KEY_QUERY_TRANSLATE_PROVIDER, QUERY_PROVIDER_GOOGLE_WEB)
     private val translateDisplayState = sharedBool(prefs, KEY_TRANSLATE_DISPLAY, false)
     private val displayTargetLangState = sharedString(prefs, KEY_DISPLAY_TARGET_LANG, TARGET_LANG_APP_DEFAULT)
     private val zhDisplayProviderState = sharedString(prefs, KEY_ZH_DISPLAY_PROVIDER, PROVIDER_AUTO)
@@ -70,6 +71,7 @@ class WebNovelPreferences internal constructor(context: Context) {
     val enabled: StateFlow<Boolean> get() = enabledState.asStateFlow()
     val hideAdultSources: StateFlow<Boolean> get() = hideAdultState.asStateFlow()
     val translateSearchQuery: StateFlow<Boolean> get() = translateQueryState.asStateFlow()
+    val queryTranslateProvider: StateFlow<String> get() = queryTranslateProviderState.asStateFlow()
     val translateDisplay: StateFlow<Boolean> get() = translateDisplayState.asStateFlow()
     val displayTargetLang: StateFlow<String> get() = displayTargetLangState.asStateFlow()
     val zhDisplayProvider: StateFlow<String> get() = zhDisplayProviderState.asStateFlow()
@@ -85,6 +87,8 @@ class WebNovelPreferences internal constructor(context: Context) {
     fun setHideAdultSources(value: Boolean) = writeBool(hideAdultState, KEY_HIDE_ADULT, value)
 
     fun setTranslateSearchQuery(value: Boolean) = writeBool(translateQueryState, KEY_TRANSLATE_QUERY, value)
+
+    fun setQueryTranslateProvider(value: String) = writeString(queryTranslateProviderState, KEY_QUERY_TRANSLATE_PROVIDER, value)
 
     fun setTranslateDisplay(value: Boolean) = writeBool(translateDisplayState, KEY_TRANSLATE_DISPLAY, value)
 
@@ -212,6 +216,7 @@ class WebNovelPreferences internal constructor(context: Context) {
         private const val KEY_ENABLED = "enabled"
         private const val KEY_HIDE_ADULT = "hide_adult_sources"
         private const val KEY_TRANSLATE_QUERY = "translate_search_query"
+        private const val KEY_QUERY_TRANSLATE_PROVIDER = "query_translate_provider"
         private const val KEY_TRANSLATE_DISPLAY = "translate_display"
         private const val KEY_DISPLAY_TARGET_LANG = "display_target_lang"
         private const val KEY_ZH_DISPLAY_PROVIDER = "zh_display_provider"
@@ -225,6 +230,8 @@ class WebNovelPreferences internal constructor(context: Context) {
 
         const val TARGET_LANG_APP_DEFAULT = ""
         const val PROVIDER_AUTO = ""
+        const val QUERY_PROVIDER_GOOGLE_WEB = "google_web"
+        const val QUERY_PROVIDER_AUTO = ""
         const val DEFAULT_PREFETCH_COUNT = 3
         const val MAX_PREFETCH_COUNT = 20
         const val DEFAULT_ONLINE_DELAY_SEC = 8

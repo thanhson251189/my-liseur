@@ -214,6 +214,15 @@ day** in that dialog to stop the automatic checks; the manual check then
 remains the only way the app asks GitHub about releases. This check
 exists only in this fork's builds.
 
+### Web novel search query translation (fork builds)
+
+When **Translate search query to source language** is enabled in Web
+novels and **Search query translator** is set to the default **Google
+Translate (online)**, Liseur sends only the search query text over HTTPS
+to `translate.googleapis.com` to translate it into the target source's
+language. Switching **Search query translator** to an on-device service
+or turning off query translation stops those requests.
+
 ### A dictionary site, if you enable it
 
 Looking a word up online is off by default. When you switch it on, Liseur

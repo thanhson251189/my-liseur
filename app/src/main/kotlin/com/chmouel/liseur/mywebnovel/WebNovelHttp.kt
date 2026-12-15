@@ -101,6 +101,35 @@ class WebNovelHttp internal constructor(
         }
     }
 
+    /** Fetches a UTF-8 JSON/plain-text response bounded to [maxBytes], throwing [WebNovelHttpException] on error. */
+    suspend fun getText(url: String, maxBytes: Int = MAX_JSON_BYTES): String = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/json, text/plain, */*")
+                .get()
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    throw WebNovelHttpException(
+                        statusCode = resp.code,
+                        retryAfterSeconds = parseRetryAfter(resp.header("Retry-After")),
+                        message = "HTTP ${resp.code}",
+                    )
+                }
+                val bytes = readBoundedBytes(resp.body, maxBytes)
+                bytes.toString(Charsets.UTF_8)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: WebNovelHttpException) {
+            throw e
+        } catch (e: IOException) {
+            throw WebNovelHttpException(message = e.message ?: "Network error", cause = e)
+        }
+    }
+
     /** Probes [baseUrl] with a short request to verify reachability from the Edit Source dialog. */
     suspend fun ping(baseUrl: String): Result<Int> = withContext(Dispatchers.IO) {
         try {
@@ -197,6 +226,7 @@ class WebNovelHttp internal constructor(
     internal companion object {
         private const val MAX_COVER_BYTES = 5 * 1024 * 1024
         private const val MAX_HTML_BYTES = 8 * 1024 * 1024
+        private const val MAX_JSON_BYTES = 256 * 1024
         private const val CHARSET_SCAN_BYTES = 4096
         private val CHARSET_META_REGEX = Regex("""charset\s*=\s*["']?([a-z0-9_-]+)""")
         private const val USER_AGENT =

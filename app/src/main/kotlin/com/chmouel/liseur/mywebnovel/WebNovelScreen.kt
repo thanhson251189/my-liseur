@@ -321,7 +321,7 @@ private fun WebNovelHomeScreen(
                     val distinctLangs = candidates.map { it.language }.distinct()
                     for (lang in distinctLangs) {
                         if (!needsQueryTranslation(trimmed, lang)) continue
-                        when (val res = WebNovelQueryTranslator.translate(context, trimmed, lang)) {
+                        when (val res = WebNovelQueryTranslator.translate(context, webNovel, trimmed, lang)) {
                             is QueryTranslateResult.Success -> queriesByLang[lang] = res.translated
                             QueryTranslateResult.NeedsLanguagePack ->
                                 state.translateNoticeRes = R.string.webnovel_translate_needs_pack
@@ -962,7 +962,7 @@ private fun WebNovelBrowseSourceScreen(
             val myJob = currentCoroutineContext()[Job]
             try {
                 val effectiveQuery = if (translateQuery && needsQueryTranslation(clean, source.language)) {
-                    when (val res = WebNovelQueryTranslator.translate(context, clean, source.language)) {
+                    when (val res = WebNovelQueryTranslator.translate(context, webNovel, clean, source.language)) {
                         is QueryTranslateResult.Success -> {
                             state.translatedTerm = res.translated
                             res.translated

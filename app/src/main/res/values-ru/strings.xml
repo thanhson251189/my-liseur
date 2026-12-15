@@ -2762,6 +2762,9 @@
     <string name="webnovel_hide_adult_desc">Скрывает источники 18+ из списка и общего поиска</string>
     <string name="webnovel_translate_query_checkbox">Переводить запрос на язык источника</string>
     <string name="webnovel_translate_query_desc">Автоматически переводит запрос перед поиском на других языках</string>
+    <string name="webnovel_query_provider_label">Переводчик поискового запроса</string>
+    <string name="webnovel_query_provider_google_web">Google Переводчик (онлайн)</string>
+    <string name="webnovel_query_provider_auto">Авто (переводчики приложения)</string>
     <string name="webnovel_online_section">Онлайн-чтение</string>
     <string name="webnovel_offline_section">Офлайн-загрузка</string>
     <string name="webnovel_prefetch_count_label">Предзагрузка глав: %1$d</string>

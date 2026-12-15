@@ -2594,6 +2594,9 @@
     <string name="webnovel_hide_adult_desc">Nasconde le fonti 18+ dalla lista e dalla ricerca</string>
     <string name="webnovel_translate_query_checkbox">Traduci ricerca nella lingua della fonte</string>
     <string name="webnovel_translate_query_desc">Traduce automaticamente le parole chiave prima di cercare in altre lingue</string>
+    <string name="webnovel_query_provider_label">Traduttore ricerca</string>
+    <string name="webnovel_query_provider_google_web">Google Traduttore (online)</string>
+    <string name="webnovel_query_provider_auto">Automatico (traduttori dell\'app)</string>
     <string name="webnovel_online_section">Lettura online</string>
     <string name="webnovel_offline_section">Download offline</string>
     <string name="webnovel_prefetch_count_label">Precaricamento: %1$d capitoli</string>

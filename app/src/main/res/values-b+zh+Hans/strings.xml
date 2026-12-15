@@ -2511,6 +2511,9 @@
     <string name="webnovel_hide_adult_desc">在书源列表与聚合搜索中隐藏 18+ 书源</string>
     <string name="webnovel_translate_query_checkbox">将搜索词翻译为书源语言</string>
     <string name="webnovel_translate_query_desc">搜索其他语言书源前自动翻译搜索词</string>
+    <string name="webnovel_query_provider_label">搜索词翻译引擎</string>
+    <string name="webnovel_query_provider_google_web">Google 翻译（在线）</string>
+    <string name="webnovel_query_provider_auto">自动（应用内翻译器）</string>
     <string name="webnovel_online_section">在线阅读</string>
     <string name="webnovel_offline_section">离线下载</string>
     <string name="webnovel_prefetch_count_label">阅读时预加载：后 %1$d 章</string>
