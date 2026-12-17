@@ -172,6 +172,15 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.39.0-fork.6** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.6`, `versionCode 129`,
+  `FORK_BUILD 6`, release kèm `app-play-release.apk` (233.4 MB) + `app-foss-release.apk` (172.2 MB).
+  Nội dung: đồng bộ nền upstream **v0.39.0** (audiobook nghe offline và phát song song qua
+  liseur-sync, sửa đồng bộ Google Drive, tách focus reading khỏi read aloud, sửa ngắt câu sau
+  chữ viết tắt) và giữ nguyên toàn bộ tính năng fork; `ReaderScreen` vượt giới hạn 64 KB method
+  của JVM nên phần wiring pre-translate/Moxhi được tách sang
+  `mypretranslate/PreTranslateReaderHooks.kt` và `mymoxhimt/MoxhiReaderHooks.kt`, kèm tắt
+  source information/trace markers của Compose compiler.
 - **v0.38.0-fork.5** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.5`, `versionCode 127`,
   `FORK_BUILD 5`, release kèm `app-play-release.apk` (232.8 MB) + `app-foss-release.apk` (171.6 MB).
