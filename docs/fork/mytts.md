@@ -38,7 +38,7 @@ khác nối lại về phía module, tổng 6 dòng đổi hướng:
 | File | Nối gì |
 |---|---|
 | `tts/SpeechReadAloud.kt` | `speed` và `setSpeed` dùng `MyReadAloudSpeed.of` |
-| `tts/ReadAloudPlayer.kt` | gọi `MySpeedButton(feature)` thay `SpeedButton` |
+| `tts/ReadAloudPlayer.kt` | gọi `MySpeedButton(feature)` thay `SpeedButton` — sau upstream `v0.39.0` có **2 chỗ gọi** (hàng công cụ inline và `FlowRow`), cả hai đều dùng `MySpeedButton` |
 | `tts/ReadAloudService.kt` | nút chu kỳ tốc độ: `MyReadAloudSpeed.next`; nhãn MediaSession: `commandLabel` |
 | `tts/PcmOutput.kt` | ngân sách thời gian stall chia theo `minimum()` (0,5 thay 0,75) |
 
@@ -49,6 +49,11 @@ Xóa hộp `mytts/` + test, rồi xóa các khối `Fork hook` trong 4 file trê
 vốn không bị sửa nên không cần làm gì.
 
 ## Đã kiểm tra
+
+- Merge upstream `v0.39.0` (17/12/2026): upstream tách focus reading khỏi read
+  aloud và dựng lại hàng công cụ của player; cả hai chỗ gọi `SpeedButton` nay là
+  `MySpeedButton`, các chỗ nối còn lại giữ nguyên. `assemblePlayDev`,
+  `lintPlayDebug` và `assembleFossDebug` pass.
 
 - Test JVM: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mytts.*"` +
   2 lớp test tốc độ gốc (vẫn đậu, chứng code gốc còn nguyên nghĩa).

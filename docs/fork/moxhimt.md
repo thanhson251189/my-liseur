@@ -432,6 +432,11 @@ người đọc và vá sau khi dịch.
   công tắc (trước đây mỗi instance có flow riêng nên khung dịch/cài đặt có
   thể lệch nhau) — khung dịch nay ẩn/hiện câu gốc đúng theo công tắc,
   đã kiểm tra trên máy: tắt thì khung chỉ hiện bản dịch.
+- **Đợt `v0.39.0-fork.6` (17/12/2026)**: đồng bộ upstream `v0.39.0`; hai khối
+  wiring của `ReaderScreen` (snapshot cài đặt dịch trực tiếp và hiệu ứng dịch lại
+  trang) được tách sang `MoxhiReaderHooks.kt` (`rememberLatestTranslationSettings`,
+  `MoxhiRetranslatePageEffect`) vì hàm `ReaderScreen` vượt giới hạn 64 KB method
+  của JVM. Cùng logic, cùng key.
 
 ## 7. Đọc sách Trung phồn thể bằng chữ giản thể (mặc định bật)
 

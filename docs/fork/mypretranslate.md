@@ -35,6 +35,7 @@
   | `PreTranslateService.kt` | Foreground Service `dataSync` giữ tiến trình dịch toàn bộ sách khi tắt màn hình hoặc đổi app (WakeLock 6h, guard `inForeground` khi Pause/Stop), kèm notification Tạm dừng / Dừng |
   | `PreTranslateUi.kt` | Card cài đặt `PreTranslateSettingsGroup` (dùng `SegmentedChoiceRow`/`Segment`, nút Đóng khi hoàn thành, thông báo số chương bỏ qua) và thanh trạng thái `PreTranslateReaderStrip` (hiện lý do lỗi khi dừng) |
   | `SessionFallbackPageTranslationCache.kt` | Lớp bọc cache trong RAM theo `stamp` đơn điệu (`stamp > current`) cho `AppContainer.pageTranslations` để sách chưa nhập thư viện vẫn giữ bản dịch khi Ngừng → bật dịch lại, và tự xóa khi cache gốc đổi `stamp` |
+  | `PreTranslateReaderHooks.kt` | `PreTranslateReaderHooks(...)`: khối wiring của reader (theo dõi chương hiện tại, trạng thái trang bận, `syncReaderWindow` / `stopAheadForBook`, dọn khi rời trang) tách khỏi `ReaderScreen` để hàm đó nằm dưới giới hạn 64 KB method của JVM |
 
   Test: `app/src/test/kotlin/com/chmouel/liseur/mypretranslate/PreTranslateTest.kt`, `app/src/test/kotlin/com/chmouel/liseur/mypretranslate/PageTranslationBackfillTest.kt`.
 
@@ -46,7 +47,7 @@
   | `AppContainer.kt` | Mở rộng `present` trong `savedTranslationsOpening` cho các file EPUB hiện có trong `files/mywebnovel/`, chia sẻ `sessionFallbackCaches` theo `bookUrl`, và gọi `TranslationSettingsTracker.notifyCacheCleared()` trong `clearBookTranslations` |
   | `translate/WholeBookPublication.kt` | Gọi `WebNovelFeature.wrap` trong `onCreatePublication` để dịch nền đọc được các chương web đã tải offline |
   | `translate/TranslationSettingsScreen.kt` | Chèn `PreTranslateSettingsGroup()` trước `WholeBookTranslationsGroup()` |
-  | `reader/ReaderScreen.kt` | Chờ `preTranslateIdentity` sẵn sàng trước khi chốt `appliedTranslationSettings`, theo dõi chương hiện tại + trạng thái bận để gọi `syncReaderWindow` / `stopForBook`, vẽ `PreTranslateReaderStrip` phía trên `PageBar`, và bật `backfillSkipped = true` cho `PageTranslation` |
+  | `reader/ReaderScreen.kt` | Gọi `PreTranslateReaderHooks(...)` (khối wiring nằm trong `mypretranslate/PreTranslateReaderHooks.kt`), vẽ `PreTranslateReaderStrip` phía trên `PageBar`, và bật `backfillSkipped = true` cho `PageTranslation` |
   | `translate/PageTranslation.kt` | Thêm cờ `backfillSkipped` lưu lại các câu bị nhảy cóc trong cùng chương (tối đa `120` câu) để dịch bù ngay khi cuộn ngược lên vùng nhìn thấy hoặc khi cửa sổ trước mắt đã xong |
   | `reader/PageSwaps.kt` | Neo phần tử khối đầu tiên đang hiện trên màn hình ở chế độ cuộn dọc (`window.scrollY > 0`) để khi các đoạn bị lấp phía trên dài ra, khung nhìn không bị nhảy chữ |
   | 10 file `res/values*/strings.xml` | Các chuỗi `pretranslate_*` |
@@ -55,6 +56,7 @@
   - `./gradlew testPlayDebugUnitTest --tests "com.chmouel.liseur.mypretranslate.*"` và `testFossDebugUnitTest` đều pass 100%, `lintPlayDebug` 0 lỗi, `assemblePlayRelease` + `assembleFossRelease` thành công.
   - **Cơ chế lấp câu bị nhảy cóc trong chương (`v0.38.0-fork.4`, 15/12/2026)**: `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `PageTranslationTest`, `PageSwapsTest` và `com.chmouel.liseur.mypretranslate.*` (`PageTranslationBackfillTest`) pass 100%; `lintPlayDebug`, `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`), `assembleFossRelease` (`171.6 MB`) + `apksigner` pass trong đợt phát hành `v0.38.0-fork.4`.
   - **Đợt `v0.38.0-fork.5` (15/12/2026)**: dọn `lateinit var launched` thừa trong `PreTranslateController.startJobLocked`; pass `testPlayDebugUnitTest` + `testFossDebugUnitTest`, `lintPlayDebug` + `lintFossDebug`, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner`.
+  - **Đợt `v0.39.0-fork.6` (17/12/2026)**: đồng bộ nền upstream `v0.39.0`. `ReaderScreen` vượt giới hạn 64 KB method sau merge, nên khối wiring được tách sang `PreTranslateReaderHooks.kt` (cùng effect, cùng key); `compilePlayDevKotlin`, `assemblePlayDev`, `lintPlayDebug` và `assembleFossDebug` đều pass.
   - Chưa test trực tiếp trên máy thật (cần cài bản mới để kiểm chứng luồng FGS, lật chương cuốn chiếu và tiêu thụ bộ nhớ trên truyện dài).
 
 - **Bug đã phát hiện và cách sửa (12/2026)**:

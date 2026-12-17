@@ -174,6 +174,8 @@ class RemoteAccountRepository(
      * Shared lock serialized with any mutually exclusive external
      * library-sync backend across deactivation and server publication.
      */
+    private val forgetAudio: suspend (String) -> Unit = {},
+    private val rekeyAudio: suspend (String, String) -> Boolean = { _, _ -> true },
     private val switchCoordinator: LibrarySyncSwitchCoordinator = LibrarySyncSwitchCoordinator(),
 ) {
     val server: Flow<RemoteServer?> = dao.observe()
@@ -1012,8 +1014,8 @@ class RemoteAccountRepository(
         // everything else is still under the old one. Counting it would
         // read that as somebody else's state and refuse the move for
         // good; it is written over harmlessly if the move runs again.
-        if (occupied > 0) {
-            Log.w(TAG, "Not moving sync state to a key that already has $occupied rows; keeping the old key")
+        if (occupied > 0 || !rekeyAudio(from, to)) {
+            Log.w(TAG, "Keeping the old sync key because the destination is occupied or audio could not move")
             return next.copy(liseurAccountId = existing.liseurAccountId)
         }
         peerStateDao?.rekeyPeer(from, to)
@@ -1267,6 +1269,7 @@ class RemoteAccountRepository(
             bookOrbit?.clear()
         }
         if (server.kind != ServerKind.LISEUR_SYNC) return
+        forgetAudio(server.accountKey)
         peerStateDao?.forgetPeer(server.accountKey)
         furthestDao?.forgetPeer(server.accountKey)
         identityDao?.forgetPeerAliases(server.accountKey)

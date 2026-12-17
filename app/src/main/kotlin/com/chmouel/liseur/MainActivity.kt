@@ -89,6 +89,8 @@ import com.chmouel.liseur.ui.library.ConfirmRemoveDownloadDialog
 import com.chmouel.liseur.ui.library.ConfirmRemoveFromLibraryDialog
 import com.chmouel.liseur.ui.library.ConfirmServerDeleteDialog
 import com.chmouel.liseur.ui.library.LibraryScreen
+import com.chmouel.liseur.ui.library.RatingPrompt
+import com.chmouel.liseur.ui.library.ratingAction
 import com.chmouel.liseur.ui.library.rememberBookFileActions
 import com.chmouel.liseur.ui.library.SeriesPickerSheet
 import com.chmouel.liseur.ui.library.SeriesScreen
@@ -342,7 +344,6 @@ class MainActivity : ComponentActivity() {
 
 private const val SOURCE_URL = "https://github.com/chmouel/liseur"
 private const val SPONSOR_URL = "https://github.com/sponsors/chmouel"
-private const val PLAY_LISTING = "https://play.google.com/store/apps/details?id=com.chmouel.liseur"
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -569,6 +570,12 @@ private fun LiseurApp(
     }
 
     val atLibraryRoot = backStack.toList() == listOf(Route.Library)
+    if (atLibraryRoot && launch == null && !libraryState.loading && !libraryState.libraryIsEmpty &&
+        !libraryState.isSearchActive && !libraryState.filters.archived && libraryState.pendingUploads.isEmpty() &&
+        (!pagerActive || currentSwipeTab == MainTab.HOME || currentSwipeTab == MainTab.LIBRARY)
+    ) {
+        RatingPrompt()
+    }
     val shownTab = when {
         pagerActive && atLibraryRoot -> {
             // Stats and Settings have no LibraryScreen to set libraryBar, so always
@@ -1045,7 +1052,11 @@ private fun LiseurApp(
                         browserDownloads.firstOrNull()?.let { BrowserDownloadDialog(it, library::dismissBrowserDownload) }
                         val detailsBook = (detailsState as? BookDetailsUiState.Ready)?.details?.book
                         val context = LocalContext.current
+                        val audio by remember(target.bookUrl) {
+                            context.container.recordings(target.bookUrl, playback = false)
+                        }.collectAsStateWithLifecycle(emptyList())
                         BookDetailsScreen(
+                            audiobooks = { com.chmouel.liseur.ui.library.AudiobookDownloads(target.bookUrl, audio) },
                             state = detailsState,
                             etaSeconds = serverInsights?.etaSeconds,
                             canDownload = detailsBook?.let { libraryState.canDownload(it) } ?: false,
@@ -1386,15 +1397,7 @@ private fun LiseurApp(
                                 runCatching { context.startActivity(Intent.createChooser(send, null)) }
                             },
                             onReport = { context.openLink("$SOURCE_URL/issues/new/choose".toUri()) },
-                            onRate = if (BuildConfig.FLAVOR == "play") {
-                                {
-                                    val uri = "market://details?id=com.chmouel.liseur".toUri()
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                                        .onFailure { context.openLink(PLAY_LISTING.toUri()) }
-                                }
-                            } else {
-                                null
-                            },
+                            onRate = ratingAction(context),
                         )
                     }
 

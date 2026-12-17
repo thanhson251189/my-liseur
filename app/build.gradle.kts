@@ -7,6 +7,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Fork hook (MY_CHANGES.md): ReaderScreen exceeds the JVM's 64 KB method limit
+// once upstream grows it further. Dropping the Compose compiler's debug-only
+// source information and trace markers shrinks every generated composable;
+// no behavior changes. Remove when ReaderScreen is split upstream.
+composeCompiler {
+    includeSourceInformation = false
+    includeTraceMarkers = false
+}
+
 // Release signing is optional and kept out of git: if keystore.properties
 // is absent (e.g. on a fresh clone or in CI), the release build type simply
 // stays unsigned rather than failing the build.
@@ -56,13 +65,13 @@ android {
         minSdk = 26
         targetSdk = 37
         // Fork hook (MY_CHANGES.md, rule 10): bumped with every fork release.
-        versionCode = 127
-        versionName = "0.38.0"
+        versionCode = 129
+        versionName = "0.39.0"
         // Fork hook (MY_CHANGES.md): this source build's fork number, bumped
         // together with versionCode at every fork release (fork.1 predates
         // the field, so the first build carrying it is fork.2). The
         // self-updater compares release tags against it.
-        buildConfigField("int", "FORK_BUILD", "5")
+        buildConfigField("int", "FORK_BUILD", "6")
     }
 
     signingConfigs {
@@ -103,7 +112,7 @@ android {
         // its own database, DataStore and SAF grant, so the installed
         // app is never touched.
         //
-        // Only the id and the label differ: it is the debug build in
+        // The id, label and icon differ. It is the debug build in
         // every other respect, debug-signed and unminified, so what is
         // tested here behaves the way `make run` behaves on the
         // emulator. `release` is deliberately not its base — F-Droid
@@ -286,6 +295,8 @@ dependencies {
     // service is Play's.
     implementation(libs.readium.navigator.media.tts)
     implementation(libs.media3.session)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.datasource.okhttp)
 
     // Already inside readium-navigator, which uses it to lift footnotes out
     // of a chapter. Declared here because the reader parses notes of its own

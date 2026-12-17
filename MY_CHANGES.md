@@ -140,6 +140,8 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../tts/ReadAloudService.kt` | nút chu kỳ tốc độ + nhãn MediaSession đi qua `MyReadAloudSpeed` | xóa import + khôi phục 2 dòng gọi hàm gốc |
 | `app/src/main/.../tts/PcmOutput.kt` | ngân sách stall chia theo `MyReadAloudSpeed.minimum()` | xóa import + khôi phục 1 dòng |
 | `app/build.gradle.kts` | (myupdate) `FORK_BUILD` trong `defaultConfig` (bump cùng `versionCode` mỗi lần phát hành fork) | xóa dòng `buildConfigField` + comment |
+| `app/build.gradle.kts` | (merge v0.39.0) khối `composeCompiler { includeSourceInformation = false; includeTraceMarkers = false }`: `ReaderScreen` vượt giới hạn 64 KB method của JVM; chỉ mất thông tin debug của Compose, không đổi hành vi | xóa khối + comment `Fork hook` |
+| `app/src/main/.../reader/ReaderScreen.kt` | (merge v0.39.0) các khối wiring được tách sang `mypretranslate/PreTranslateReaderHooks.kt` và `mymoxhimt/MoxhiReaderHooks.kt` để `ReaderScreen` nằm dưới giới hạn 64 KB | thay lời gọi bằng code cũ rồi xóa 2 file helper |
 | `app/src/main/AndroidManifest.xml` | (mymoxhimt) 1 `<service>` `MoxhiDownloadService` (`foregroundServiceType="dataSync"`) để giữ lượt tải mô hình khi chuyển app | xóa khối `<service>` + comment |
 | `app/src/main/AndroidManifest.xml` | (myupdate) quyền `REQUEST_INSTALL_PACKAGES` + provider FileProvider `${applicationId}.myupdate` | xóa quyền + khối provider |
 | `app/src/main/kotlin/com/chmouel/liseur/MainActivity.kt` | (myupdate) 2 import + `LaunchedEffect` gọi `onAppStart()` + `MyUpdateHost()` ngay sau `LiseurApp` | xóa 2 import + khối Fork hook |
