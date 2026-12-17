@@ -65,13 +65,13 @@ android {
         minSdk = 26
         targetSdk = 37
         // Fork hook (MY_CHANGES.md, rule 10): bumped with every fork release.
-        versionCode = 129
+        versionCode = 130
         versionName = "0.39.0"
         // Fork hook (MY_CHANGES.md): this source build's fork number, bumped
         // together with versionCode at every fork release (fork.1 predates
         // the field, so the first build carrying it is fork.2). The
         // self-updater compares release tags against it.
-        buildConfigField("int", "FORK_BUILD", "6")
+        buildConfigField("int", "FORK_BUILD", "7")
     }
 
     signingConfigs {
