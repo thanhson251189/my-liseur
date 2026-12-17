@@ -179,10 +179,11 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
-- **v0.39.0-fork.7** (17/12/2026): tag `v0.39.0-fork.7`, `versionCode 130`,
-  `FORK_BUILD 7`, ký bằng khóa của fork. Nội dung: thêm `myimport` (nhập
-  TXT/Markdown/HTML thành EPUB lên kệ) và nâng `mytextfix` (regex, xem trước,
-  nhập/xuất bộ luật JSON, DB v2).
+- **v0.39.0-fork.7** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.7`, `versionCode 130`,
+  `FORK_BUILD 7`, release kèm `app-play-release.apk` (233.5 MB) + `app-foss-release.apk` (172.3 MB).
+  Nội dung: thêm `myimport` (nhập TXT/Markdown/HTML thành EPUB lên kệ) và nâng `mytextfix`
+  (regex, xem trước, nhập/xuất bộ luật JSON, DB v2).
 - **v0.39.0-fork.6** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.6`, `versionCode 129`,
   `FORK_BUILD 6`, release kèm `app-play-release.apk` (233.4 MB) + `app-foss-release.apk` (172.2 MB).
