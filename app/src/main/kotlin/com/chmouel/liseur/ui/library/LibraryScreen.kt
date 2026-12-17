@@ -238,6 +238,8 @@ fun LibraryScreen(
     onBrowseLibraries: () -> Unit,
     // Fork hook (MY_CHANGES.md): opens the web novel sources module when enabled.
     onOpenWebNovel: (() -> Unit)? = null,
+    // Fork hook (MY_CHANGES.md): opens the text import when enabled.
+    onOpenImport: (() -> Unit)? = null,
     onDownload: (Book) -> Unit,
     onCancelDownload: (Book) -> Unit,
     onRemoveDownload: (Book, clearAccountTranslations: Boolean) -> Unit,
@@ -889,6 +891,26 @@ fun LibraryScreen(
                                         onAddBook()
                                     },
                                 )
+                                // Fork hook (MY_CHANGES.md): text import entry.
+                                if (onOpenImport != null) {
+                                    val importEnabled by com.chmouel.liseur.myimport.MyImport
+                                        .get(context).prefs.enabled.collectAsStateWithLifecycle()
+                                    if (importEnabled) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.myimport_title)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    Icons.Outlined.LibraryAdd,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            onClick = {
+                                                addMenuOpen = false
+                                                onOpenImport()
+                                            },
+                                        )
+                                    }
+                                }
                                 // Below the line because it is a
                                 // different kind of thing: the two above
                                 // bring books off this device, this one

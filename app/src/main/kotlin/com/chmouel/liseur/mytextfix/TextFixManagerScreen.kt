@@ -1,5 +1,9 @@
 package com.chmouel.liseur.mytextfix
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +62,10 @@ import com.chmouel.liseur.ui.settings.RowDivider
 import com.chmouel.liseur.ui.settings.SettingsGroup
 import com.chmouel.liseur.ui.settings.SwitchRow
 import com.chmouel.liseur.ui.windowWidth
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * This fork's manager for the word rules: the four switches, every rule
@@ -83,6 +90,42 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val message = runCatching {
+                    val bytes = withContext(Dispatchers.IO) { readTransferFile(context, uri) }
+                    val parsed = TextFixTransfer.decode(String(bytes, Charsets.UTF_8))
+                    val merged = store.importRules(parsed)
+                    resources.getString(R.string.textfix_imported, merged.added, merged.updated, merged.skipped)
+                }.getOrElse { error ->
+                    if ((error as? TransferException)?.error == TransferError.TOO_MANY) {
+                        resources.getString(R.string.textfix_transfer_too_many)
+                    } else {
+                        resources.getString(R.string.textfix_transfer_failed)
+                    }
+                }
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+    }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = runCatching {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(TextFixTransfer.encode(rules).toByteArray(Charsets.UTF_8))
+                        } != null
+                    }
+                }.getOrDefault(false)
+                snackbarHostState.showSnackbar(
+                    resources.getString(if (ok) R.string.textfix_exported else R.string.textfix_transfer_failed),
+                )
+            }
+        }
+    }
 
     val filteredRules = remember(rules, searchQuery) {
         val q = searchQuery.trim()
@@ -171,6 +214,19 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
                                     stringResource(R.string.textfix_add_rule),
                                     modifier = Modifier.padding(start = 8.dp),
                                 )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                            ) {
+                                Text(stringResource(R.string.textfix_import))
+                            }
+                            TextButton(
+                                onClick = { exportLauncher.launch("textfix-rules.json") },
+                                enabled = rules.isNotEmpty(),
+                            ) {
+                                Text(stringResource(R.string.textfix_export))
                             }
                         }
                         if (rules.isNotEmpty()) {
@@ -289,7 +345,7 @@ private fun TextFixRuleRow(
                 rule.bookTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.textfix_scope_book)
             }
             Text(
-                scopeLabel,
+                if (rule.regex) "$scopeLabel · ${stringResource(R.string.textfix_regex_badge)}" else scopeLabel,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -304,4 +360,24 @@ private fun TextFixRuleRow(
             Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.annotation_delete))
         }
     }
+}
+
+private const val MAX_TRANSFER_BYTES = 5 * 1024 * 1024
+
+/** Reads a rules file with a size limit, so a huge pick cannot exhaust memory. */
+private fun readTransferFile(context: Context, uri: Uri): ByteArray {
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_TRANSFER_BYTES) throw IllegalStateException("rules file too large")
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
+    throw IllegalStateException("rules file unreadable")
 }

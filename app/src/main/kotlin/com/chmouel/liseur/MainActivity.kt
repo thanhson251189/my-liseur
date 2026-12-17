@@ -638,6 +638,8 @@ private fun LiseurApp(
             onOpenTextFix = { openPage(Route.TextFix) },
             // Fork hook (MY_CHANGES.md): web novel browser entry.
             onOpenWebNovel = { backStack.push(Route.WebNovel) },
+            // Fork hook (MY_CHANGES.md): text import entry.
+            onOpenImport = { backStack.push(Route.MyImport) },
             onOpenWatchedFolders = { openPage(Route.WatchedFolders) },
             onOpenSettingsBackup = { openPage(Route.SettingsBackup) },
             onOpenHiddenBooks = { openPage(Route.HiddenBooks) },
@@ -774,6 +776,8 @@ private fun LiseurApp(
                                 onBrowseLibraries = { backStack.push(Route.BrowseLibraries) },
                                 // Fork hook (MY_CHANGES.md): opens the web novel sources screen.
                                 onOpenWebNovel = { backStack.push(Route.WebNovel) },
+                                // Fork hook (MY_CHANGES.md): opens the text import screen.
+                                onOpenImport = { backStack.push(Route.MyImport) },
                                 onStartWithFreeBooks = {
                                     openFreeCatalogs = true
                                     backStack.push(Route.BrowseLibraries)
@@ -1330,6 +1334,11 @@ private fun LiseurApp(
                         )
                     }
 
+                    // Fork hook (MY_CHANGES.md): import TXT/Markdown/HTML as a book.
+                    Route.MyImport -> {
+                        com.chmouel.liseur.myimport.ImportScreen(onBack = back)
+                    }
+
                     Route.SelectionToolbar -> {
                         NestedPage {
                             SelectionToolbarScreen(
@@ -1557,6 +1566,8 @@ private fun LibraryRoute(
     onBrowseLibraries: () -> Unit,
     // Fork hook (MY_CHANGES.md): opens the web novel module from Library.
     onOpenWebNovel: (() -> Unit)? = null,
+    // Fork hook (MY_CHANGES.md): opens the text import from Library.
+    onOpenImport: (() -> Unit)? = null,
     onStartWithFreeBooks: () -> Unit,
     onRestoreBackup: () -> Unit = {},
     tabs: MainTabsState,
@@ -2017,6 +2028,8 @@ private fun LibraryRoute(
         onBrowseLibraries = onBrowseLibraries,
         // Fork hook (MY_CHANGES.md): web novel module entry.
         onOpenWebNovel = onOpenWebNovel,
+        // Fork hook (MY_CHANGES.md): text import entry.
+        onOpenImport = onOpenImport,
         onStartWithFreeBooks = onStartWithFreeBooks,
         onTrySampleBook = viewModel::openSampleBook,
         openingSample = openingSample,

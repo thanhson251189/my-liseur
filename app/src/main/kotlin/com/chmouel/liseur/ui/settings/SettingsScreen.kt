@@ -120,6 +120,8 @@ fun SettingsScreen(
     onOpenTextFix: () -> Unit = {},
     // Fork hook (MY_CHANGES.md): opens this fork's web novel module.
     onOpenWebNovel: () -> Unit = {},
+    // Fork hook (MY_CHANGES.md): opens this fork's text import.
+    onOpenImport: () -> Unit = {},
     onOpenWatchedFolders: () -> Unit = {},
     onOpenHiddenBooks: () -> Unit,
     libraryFolders: Flow<List<LibraryFolder>>,
@@ -265,6 +267,9 @@ fun SettingsScreen(
                     // Fork hook (MY_CHANGES.md): web novel sources, search and reader overlay.
                     RowDivider()
                     com.chmouel.liseur.mywebnovel.WebNovelSettingsRow(onClick = onOpenWebNovel)
+                    // Fork hook (MY_CHANGES.md): import text books.
+                    RowDivider()
+                    com.chmouel.liseur.myimport.ImportSettingsRow(onClick = onOpenImport)
                     flavorReadingRows()
                 }
 

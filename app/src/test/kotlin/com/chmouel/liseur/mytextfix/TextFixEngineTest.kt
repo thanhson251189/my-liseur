@@ -8,8 +8,8 @@ import org.junit.Test
 
 class TextFixEngineTest {
 
-    private fun rule(find: String, replace: String, bookUrl: String? = null, enabled: Boolean = true, id: Long = 0) =
-        TextFixRule(id = id, find = find, replace = replace, bookUrl = bookUrl, enabled = enabled, updatedAt = 0)
+    private fun rule(find: String, replace: String, bookUrl: String? = null, enabled: Boolean = true, id: Long = 0, regex: Boolean = false) =
+        TextFixRule(id = id, find = find, replace = replace, regex = regex, bookUrl = bookUrl, enabled = enabled, updatedAt = 0)
 
     @Test
     fun `rules rewrite every occurrence ignoring case`() {
@@ -102,5 +102,74 @@ class TextFixEngineTest {
         assertEquals(" ", normalizeReplaceInput(" "))
         val engine = TextFixEngine.of(listOf(rule("-", " ")), null)
         assertEquals("A B", engine.apply("A-B"))
+    }
+
+    @Test
+    fun `regex rules replace with numbered and named groups`() {
+        val numbered = TextFixEngine.of(listOf(rule("""(\d+)-(\d+)""", "$2-$1", regex = true)), null)
+        assertEquals("456-123", numbered.apply("123-456"))
+        val named = TextFixEngine.of(listOf(rule("""(?<num>\d+)""", "${'$'}{num}x", regex = true)), null)
+        assertEquals("12x", named.apply("12"))
+    }
+
+    @Test
+    fun `regex rules ignore case like plain rules`() {
+        val engine = TextFixEngine.of(listOf(rule("hello", "hi", regex = true)), null)
+        assertEquals("hi world", engine.apply("HELLO world"))
+    }
+
+    @Test
+    fun `an invalid regex rule is left out`() {
+        val engine = TextFixEngine.of(listOf(rule("([", "x", regex = true)), null)
+        assertTrue(engine.empty)
+        assertEquals("unchanged", engine.apply("unchanged"))
+    }
+
+    @Test
+    fun `the longest match wins between a regex and a plain rule`() {
+        val engine = TextFixEngine.of(
+            listOf(rule("ab", "LITERAL", id = 2), rule("a.c", "REGEX", id = 1, regex = true)),
+            null,
+        )
+        assertEquals("REGEX", engine.apply("abc"))
+        val shorter = TextFixEngine.of(
+            listOf(rule("abc", "LITERAL", id = 2), rule("a.", "REGEX", id = 1, regex = true)),
+            null,
+        )
+        assertEquals("LITERAL", shorter.apply("abc"))
+    }
+
+    @Test
+    fun `a book regex rule beats a global one of the same length`() {
+        val rules = listOf(
+            rule("a.", "GLOBAL", id = 1, regex = true),
+            rule("ab", "BOOK", bookUrl = "file:///one.epub", id = 2, regex = true),
+        )
+        assertEquals("BOOK", TextFixEngine.of(rules, "file:///one.epub").apply("ab"))
+        assertEquals("GLOBAL", TextFixEngine.of(rules, "file:///two.epub").apply("ab"))
+    }
+
+    @Test
+    fun `zero-length regex matches never loop or consume text`() {
+        val engine = TextFixEngine.of(listOf(rule("a*", "x", regex = true)), null)
+        assertEquals("bbb", engine.apply("bbb"))
+    }
+
+    @Test
+    fun `regex rules run on normalized text`() {
+        val engine = TextFixEngine.of(listOf(rule("""Tôi\s+thích""", "Tôi mến", regex = true)), null)
+        assertEquals("Tôi mến sách", engine.apply("Tôi\u00A0thích sách"))
+    }
+
+    @Test
+    fun `a dollar can be escaped in a regex replacement`() {
+        val engine = TextFixEngine.of(listOf(rule("a", """\$1""", regex = true)), null)
+        assertEquals("$1", engine.apply("a"))
+    }
+
+    @Test
+    fun `a trailing digit after a group reference stays literal`() {
+        val engine = TextFixEngine.of(listOf(rule("""(\d)(\d)""", "$12", regex = true)), null)
+        assertEquals("32", engine.apply("34"))
     }
 }

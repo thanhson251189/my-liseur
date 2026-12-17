@@ -11,6 +11,8 @@
      từ web: cùng một tên chương lặp liên tục).
   Quy tắc do người đọc tạo, áp dụng lúc hiển thị; **file EPUB gốc không
   bao giờ bị sửa**.
+  Từ 12/2026 quy tắc còn nhận **regex**, có **xem trước** ngay trong hộp
+  thoại và **nhập/xuất** cả bộ luật dạng JSON.
 
 - **Cách chạy**:
 
@@ -48,11 +50,13 @@
   | `TextFixContainer.kt` | `Container<Resource>` bọc trang HTML (khuôn `MoxhiSimplifiedContainer`) |
   | `JunkDetect.kt` | thuần: chuẩn hóa, chữ ký đoạn lặp (≥3 chương và ≥½ mẫu, dài ≥12 ký tự), ghép đôi chương trùng tên, bỏ `<p>` rác, bỏ dòng tiêu đề lặp ở đầu chương và đoạn lặp liền kề đủ dài (giữ lời thoại ngắn & dấu phân cảnh), sửa tag `<p>` lồng nhiều lớp |
   | `TextFixFeature.kt` | điểm gọi cho 2 chỗ mở sách: `wrap` (lấy mẫu 16 chương rải đều tìm chữ ký rác) + `cleanManifest` (lọc TOC/spine, cache digest = cỡ file + 8KB đầu, chặn nhóm >150) |
+  | `TextFixTransfer.kt` | JSON nhập/xuất bộ luật: `encode`, `decode` (giới hạn 2.000 luật, 4.000 ký tự find, 20.000 replace, 5 MiB file đọc ở màn hình), `merge` (khóa theo phạm vi + find, regex phân biệt với literal) |
   | `TextFixRuleDialog.kt` | hộp thoại từ nút "Sửa từ": ô Thay bằng điền sẵn chữ bôi đen, giữ input qua xoay màn hình, chọn phạm vi, nút "Xóa sạch" tách riêng khỏi nút "Hủy" |
   | `TextFixManagerScreen.kt` | màn Quản lý trong Cài đặt: 4 công tắc + danh sách quy tắc (bật/tắt, sửa, xóa, thêm tay) |
 
-  Test: `app/src/test/.../mytextfix/` — `TextFixEngineTest`, `TextFixHtmlTest`,
-  `JunkDetectTest`, `TextFixFeatureTest` (Robolectric) (29 test).
+  Test: `app/src/test/.../mytextfix/` — `TextFixEngineTest`,
+  `TextFixHtmlTest`, `JunkDetectTest`, `TextFixFeatureTest` (Robolectric),
+  `TextFixTransferTest` (55 test).
 
 - **Luồng dùng**: bôi đen trong trang (kể cả trang đã dịch) → nút **"Sửa từ"**
   trên thanh công cụ chọn văn bản → ô "Thay bằng" đã điền sẵn chữ bôi đen →
@@ -114,8 +118,8 @@
     trên sách rác thật.
 
 - **Cách gỡ bỏ**: xóa thư mục `mytextfix` (main + test + assets không có gì),
-  `values-vi`, `app/schemas/com.chmouel.liseur.mytextfix/`, khối `lint` trong
-  `app/build.gradle.kts`, các khối `Fork hook (MY_CHANGES.md): word…`, các
+  `values-vi`, `app/schemas/com.chmouel.liseur.mytextfix.TextFixDatabase/`,
+  khối `lint` trong `app/build.gradle.kts`, các khối `Fork hook (MY_CHANGES.md): word…`, các
   dòng `textfix_`, route `TextFix`. App về đúng như bản gốc.
 
 - **Lưu ý / giới hạn đã biết**:
@@ -170,6 +174,38 @@
   - Chỉ tăng `revision` khi dữ liệu rule thực sự đổi (thêm/sửa/xóa/bật/tắt rule), không tăng khi chỉ gạt công tắc chế độ khiến `ReaderScreen` dịch lại thừa.
   - `WholeBookPublication.kt` & `ReaderViewModel.kt`: truyền `webNovelContainer` cho `textFix.wrap` và `bookUrl` (định danh sách) thay vì file URI cục bộ; dọn rule theo sách trong `AppContainer` khi xóa sách.
   - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình, mặc định `"This book"` khi đang đọc, chặn lưu khi `find == replace`, và tách riêng nút "Xóa sạch".
+
+## Bổ sung 12/2026: regex, xem trước, nhập/xuất
+
+- **Regex**: `TextFixRule.regex` (cột `is_regex`, DB `mytextfix.db` lên
+  version 2 qua `MIGRATION_1_2` `ALTER TABLE … ADD COLUMN is_regex INTEGER
+  NOT NULL DEFAULT 0`; entity khai `defaultValue = "0"` để Room kiểm schema
+  khớp). Engine gom match của luật regex và luật thường, tại mỗi vị trí chọn
+  match **dài nhất**, hòa thì luật riêng sách → mới hơn → id lớn hơn. Regex
+  chạy không phân biệt hoa thường (`(?-i)` để tắt), trên chữ đã chuẩn hóa
+  NFC/khoảng trắng như luật thường; replacement hỗ trợ `$1`, `${name}`,
+  `\$`. Match rỗng bị bỏ; mỗi luật tối đa 20.000 match, tổng 50.000 ứng viên.
+- **Xem trước**: hộp thoại Sửa từ có ô "Văn bản mẫu" (≤20.000 ký tự), chạy
+  engine trên `Dispatchers.Default` và hiện số chỗ khớp + kết quả; regex sai
+  hiện lỗi và chặn Lưu.
+- **Nhập/xuất**: Quản lý có nút Nhập/Xuất, định dạng
+  `{"format":"liseur-textfix","version":1,"rules":[{"find","replace","regex","enabled","bookUrl","bookTitle"}]}`
+  (chấp nhận cả mảng trần). Nhập gộp theo khóa (regex + phạm vi + find),
+  luật cũ giữ id và nhận replace/enabled/bookTitle mới; báo thêm/cập nhật/bỏ qua.
+- **Đã kiểm tra**: `testPlayDebugUnitTest`/`testFossDebugUnitTest` cho
+  `com.chmouel.liseur.mytextfix.*` pass (Engine 21, Transfer 8, Html 9,
+  Junk 16, Feature 1), `RoutesTest` pass, `lintPlayDebug` 0 lỗi,
+  `assemblePlayDev` + `assembleFossDebug` thành công.
+- **Bất biến thêm**: regex không được chuẩn hóa `find` khi lưu (chỉ trim);
+  literal vẫn đi qua `normalizeRuleInput`. Với regex, `find == replace` không
+  có nghĩa là vô tác dụng (chuỗi thay thế y nguyên find vẫn có thể là chủ
+  đích), nên không được lọc như luật thường. Luật regex không compile được bị
+  engine bỏ qua nhưng vẫn hiện trong Quản lý. Mọi chỗ đọc file luật đều giới
+  hạn 5 MiB; số luật ≤2.000.
+- **Cách gỡ phần bổ sung**: xóa `TextFixTransfer.kt`, `TextFixTransferTest.kt`,
+  `app/schemas/...TextFixDatabase/2.json`, trả `version = 1` và bỏ migration,
+  xóa các chuỗi `textfix_regex*`/`textfix_preview*`/`textfix_import*`/
+  `textfix_export*`/`textfix_transfer*`.
 
 ## Kiểm tra sau khi kéo code gốc
 

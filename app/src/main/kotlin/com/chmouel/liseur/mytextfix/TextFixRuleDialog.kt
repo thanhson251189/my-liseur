@@ -2,11 +2,13 @@ package com.chmouel.liseur.mytextfix
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -14,11 +16,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -26,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.SegmentedChoiceRow
 import com.chmouel.liseur.ui.Segment
+import java.util.regex.PatternSyntaxException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The dialog a selection's word-rule action opens. Both fields start with
@@ -34,6 +41,10 @@ import com.chmouel.liseur.ui.Segment
  * replacement as a removal.
  *
  * [existing] edits a saved rule instead, as the manager screen does.
+ *
+ * A rule can be a regular expression, in which case the replacement may
+ * name groups (`$1`, `${name}`) and a sample text shows what it would do
+ * before saving.
  */
 @Composable
 fun TextFixRuleDialog(
@@ -49,22 +60,60 @@ fun TextFixRuleDialog(
     val bookScopeTitle = existing?.bookTitle ?: bookTitle
     var find by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.find ?: cleanedInitial) }
     var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: cleanedInitial) }
+    var regex by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.regex ?: false) }
+    var sample by rememberSaveable(existing?.id) { mutableStateOf("") }
+    var preview by remember { mutableStateOf<PreviewResult?>(null) }
     var forThisBook by rememberSaveable(existing?.id, cleanedInitial, bookScopeUrl) {
         mutableStateOf(existing?.let { it.bookUrl != null } ?: (bookScopeUrl != null))
     }
     val scopedTo = if (forThisBook) bookScopeUrl else null
-    val cleanFind = normalizeRuleInput(find)
+    val cleanFind = if (regex) find.trim() else normalizeRuleInput(find)
     val cleanReplace = normalizeReplaceInput(replace)
-    val canSave = cleanFind.isNotEmpty() && cleanFind != cleanReplace
+    val regexError = remember(find, regex) {
+        if (!regex || find.isBlank()) {
+            null
+        } else {
+            runCatching { compileRuleRegex(find.trim()) }.exceptionOrNull()?.let { error ->
+                (error as? PatternSyntaxException)?.description ?: error.message ?: "invalid"
+            }
+        }
+    }
+    val canSave = if (regex) {
+        find.isNotBlank() && regexError == null
+    } else {
+        cleanFind.isNotEmpty() && cleanFind != cleanReplace
+    }
+
+    LaunchedEffect(find, replace, regex, sample) {
+        if (sample.isEmpty() || find.isBlank() || regexError != null) {
+            preview = null
+            return@LaunchedEffect
+        }
+        preview = withContext(Dispatchers.Default) {
+            val engine = TextFixEngine.of(
+                listOf(TextFixRule(find = find, replace = replace, regex = regex, updatedAt = 0)),
+                null,
+            )
+            PreviewResult(engine.findMatches(sample).size, engine.apply(sample))
+        }
+    }
 
     fun save(replacement: String) {
-        if (cleanFind.isEmpty()) return
+        if (find.isBlank()) return
         // A global rule names no book: the manager shows "All books" for it.
         val title = if (scopedTo == null) null else bookScopeTitle
         if (existing != null) {
-            store.update(existing.copy(find = find, replace = replacement, bookUrl = scopedTo, bookTitle = title))
+            store.update(
+                existing.copy(
+                    find = find,
+                    replace = replacement,
+                    bookUrl = scopedTo,
+                    bookTitle = title,
+                    regex = regex,
+                ),
+            )
         } else {
-            store.add(find, replacement, scopedTo, title)
+            store.add(find, replacement, scopedTo, title, regex)
         }
         onDismiss()
     }
@@ -100,6 +149,17 @@ fun TextFixRuleDialog(
                         null
                     },
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = regex, onCheckedChange = { regex = it })
+                    Text(stringResource(R.string.textfix_regex))
+                }
+                if (regexError != null) {
+                    Text(
+                        stringResource(R.string.textfix_regex_invalid, regexError),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (bookScopeUrl != null) {
                     SegmentedChoiceRow {
                         Segment(
@@ -123,10 +183,39 @@ fun TextFixRuleDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = { save("") }, enabled = cleanFind.isNotEmpty()) {
+                OutlinedTextField(
+                    value = sample,
+                    onValueChange = { if (it.length <= MAX_SAMPLE) sample = it },
+                    label = { Text(stringResource(R.string.textfix_preview_sample)) },
+                    minLines = 2,
+                    maxLines = 4,
+                )
+                val result = preview
+                when {
+                    sample.isEmpty() -> Text(
+                        stringResource(R.string.textfix_preview_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    result != null -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.textfix_preview_matches, result.count),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        if (result.text != sample) {
+                            Text(
+                                result.text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 8,
+                            )
+                        }
+                    }
+                }
+                TextButton(onClick = { save("") }, enabled = find.isNotBlank()) {
                     Text(
                         stringResource(R.string.textfix_remove_it),
-                        color = if (cleanFind.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        color = if (find.isNotBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                     )
                 }
             }
@@ -143,3 +232,7 @@ fun TextFixRuleDialog(
         },
     )
 }
+
+private data class PreviewResult(val count: Int, val text: String)
+
+private const val MAX_SAMPLE = 20_000

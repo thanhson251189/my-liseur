@@ -29,7 +29,9 @@ class TextFixStore internal constructor(context: Context) {
     private val appContext = context.applicationContext
     internal val prefs = TextFixPreferences(appContext)
     private val db by lazy {
-        Room.databaseBuilder(appContext, TextFixDatabase::class.java, TextFixDatabase.NAME).build()
+        Room.databaseBuilder(appContext, TextFixDatabase::class.java, TextFixDatabase.NAME)
+            .addMigrations(TextFixDatabase.MIGRATION_1_2)
+            .build()
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -104,25 +106,32 @@ class TextFixStore internal constructor(context: Context) {
     }
 
     /** Remembers [find] becoming [replace] for every book or just [bookUrl]; an empty [replace] removes it. */
-    fun add(find: String, replace: String, bookUrl: String?, bookTitle: String?) {
-        val cleanFind = normalizeRuleInput(find)
+    fun add(find: String, replace: String, bookUrl: String?, bookTitle: String?, regex: Boolean = false) {
+        val cleanFind = if (regex) find.trim() else normalizeRuleInput(find)
         val cleanReplace = normalizeReplaceInput(replace)
         if (cleanFind.isEmpty()) return
         val now = System.currentTimeMillis()
         scope.launch {
             writeMutex.withLock {
                 val existing = db.rules().all().firstOrNull {
-                    it.bookUrl == bookUrl && normalizeRuleInput(it.find).equals(cleanFind, ignoreCase = true)
+                    it.bookUrl == bookUrl && it.regex == regex &&
+                        (if (regex) {
+                            it.find == cleanFind
+                        } else {
+                            normalizeRuleInput(it.find).equals(cleanFind, ignoreCase = true)
+                        })
                 }
                 val rule = existing?.copy(
                     find = cleanFind,
                     replace = cleanReplace,
+                    regex = regex,
                     bookTitle = bookTitle ?: existing.bookTitle,
                     enabled = true,
                     updatedAt = now,
                 ) ?: TextFixRule(
                     find = cleanFind,
                     replace = cleanReplace,
+                    regex = regex,
                     bookUrl = bookUrl,
                     bookTitle = bookTitle,
                     updatedAt = now,
@@ -139,12 +148,19 @@ class TextFixStore internal constructor(context: Context) {
 
     fun update(rule: TextFixRule) {
         val changed = rule.copy(
-            find = normalizeRuleInput(rule.find),
+            find = if (rule.regex) rule.find.trim() else normalizeRuleInput(rule.find),
             replace = normalizeReplaceInput(rule.replace),
             updatedAt = System.currentTimeMillis(),
         )
         if (changed.find.isEmpty()) return
         scope.launch { db.rules().upsert(changed) }
+    }
+
+    /** Merges rules read from a file into the kept ones; returns what changed. */
+    internal suspend fun importRules(incoming: List<TextFixRule>): TextFixTransfer.MergeResult = writeMutex.withLock {
+        val merged = TextFixTransfer.merge(db.rules().all(), incoming, System.currentTimeMillis())
+        if (merged.toWrite.isNotEmpty()) db.rules().upsertAll(merged.toWrite)
+        merged
     }
 
     fun delete(id: Long) {

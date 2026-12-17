@@ -44,6 +44,8 @@ sealed interface Route {
     data object TextFix : Route
     // Fork hook (MY_CHANGES.md): web novel sources, federated search and reader overlay.
     data object WebNovel : Route
+    // Fork hook (MY_CHANGES.md): import TXT/Markdown/HTML as a book.
+    data object MyImport : Route
     data object Notes : Route
     data object Stats : Route
     data class BookStats(val bookUrl: String, val title: String) : Route
@@ -84,6 +86,8 @@ internal val Route.tag: String
         Route.TextFix -> "TextFix"
         // Fork hook (MY_CHANGES.md): web novel sources.
         Route.WebNovel -> "WebNovel"
+        // Fork hook (MY_CHANGES.md): text import.
+        Route.MyImport -> "MyImport"
         Route.Notes -> "Notes"
         Route.Stats -> "Stats"
         is Route.BookStats -> "BookStats"
@@ -97,6 +101,7 @@ private val objectRoutes: Map<String, Route> = listOf(
     Route.About, Route.Support, Route.Notes, Route.Stats, Route.Vocabulary, Route.VocabularyReview, Route.VocabularySettings,
     Route.TextFix, // Fork hook (MY_CHANGES.md): word-fix manager.
     Route.WebNovel, // Fork hook (MY_CHANGES.md): web novel sources.
+    Route.MyImport, // Fork hook (MY_CHANGES.md): text import.
 ).associateBy { it.tag }
 
 /**
