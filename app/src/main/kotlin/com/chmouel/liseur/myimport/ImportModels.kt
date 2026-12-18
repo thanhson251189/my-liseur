@@ -55,6 +55,7 @@ internal sealed interface ImportState {
         val chapterPattern: String = "",
         val requestedCharset: String? = null,
         val patternError: String? = null,
+        val cleanStats: ImportCleanStats = ImportCleanStats(),
     ) : ImportState
 
     data class Importing(val step: ImportStep) : ImportState

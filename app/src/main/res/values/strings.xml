@@ -2953,6 +2953,12 @@
     <string name="myimport_error_unsupported_named">Could not import “%1$s”. Pick a TXT, Markdown, HTML or XHTML file.</string>
     <string name="myimport_error_unreadable_detail">The file could not be read: %1$s</string>
     <string name="myimport_error_failed_detail">Could not import the file: %1$s</string>
+    <string name="myimport_clean_title">Clean up junk while importing</string>
+    <string name="myimport_clean_duplicates">Duplicate chapters</string>
+    <string name="myimport_clean_title_echo">Repeated title lines</string>
+    <string name="myimport_clean_ads_pattern">Ads by known patterns</string>
+    <string name="myimport_clean_ads_repeated">Ads repeated across chapters</string>
+    <string name="myimport_clean_summary">Cleaned: %1$d chapters, %2$d repeated title lines, %3$d ad lines removed</string>
     <string name="textfix_replace_hint">Leave empty to delete the matched text.</string>
     <string name="textfix_find_required">Enter the word to find.</string>
     <string name="textfix_same_find_replace">The replacement is the same as the word to find. Change it or use Delete word.</string>

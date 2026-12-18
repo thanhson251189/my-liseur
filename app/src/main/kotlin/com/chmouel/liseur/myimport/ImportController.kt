@@ -46,6 +46,8 @@ internal class ImportController(private val appContext: Context) {
     @Volatile
     private var lastPreviewState: ImportState.Preview? = null
     @Volatile
+    private var rawPreview: ImportState.Preview? = null
+    @Volatile
     private var reparseFallback: ImportState.Preview? = null
     @Volatile
     private var importFallback: ImportState.Preview? = null
@@ -106,9 +108,12 @@ internal class ImportController(private val appContext: Context) {
                     chapterPattern = pattern.orEmpty(),
                     requestedCharset = charset,
                 )
-                lastPreviewState = parsed
+                rawPreview = parsed
                 reparseFallback = null
-                _state.value = parsed
+                val ready = applyClean(parsed, prefs.cleanOptions.value)
+                ensureActive()
+                lastPreviewState = ready
+                _state.value = ready
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ImportException) {
@@ -117,6 +122,29 @@ internal class ImportController(private val appContext: Context) {
                 _state.value = ImportState.Failed(ImportError.FAILED, e.message)
             }
         }
+    }
+
+    /** Re-runs cleaning over the already parsed preview when a cleanup option changes. */
+    fun reclean() {
+        val base = rawPreview ?: return
+        if (_state.value !is ImportState.Preview) return
+        val options = prefs.cleanOptions.value
+        val previous = job
+        job = scope.launch {
+            previous?.cancelAndJoin()
+            if (_state.value !is ImportState.Preview) return@launch
+            val ready = applyClean(base, options)
+            ensureActive()
+            if (_state.value is ImportState.Preview) {
+                lastPreviewState = ready
+                _state.value = ready
+            }
+        }
+    }
+
+    private fun applyClean(preview: ImportState.Preview, options: ImportCleanOptions): ImportState.Preview {
+        val result = ImportCleaner.clean(preview.chapters, options)
+        return preview.copy(chapters = result.chapters, cleanStats = result.stats)
     }
 
     /** Builds the EPUB for the previewed chapters and files it on the shelf. */
@@ -196,6 +224,7 @@ internal class ImportController(private val appContext: Context) {
         lastPreviewRequest = null
         lastImportRequest = null
         lastPreviewState = null
+        rawPreview = null
         reparseFallback = null
         importFallback = null
         lastAction = null
@@ -290,16 +319,45 @@ internal object MyImport {
 internal class ImportPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("myimport", Context.MODE_PRIVATE)
     private val enabledState = sharedEnabled(prefs)
+    private val cleanState = sharedCleanOptions(prefs)
 
     val enabled: StateFlow<Boolean> = enabledState.asStateFlow()
+    val cleanOptions: StateFlow<ImportCleanOptions> = cleanState.asStateFlow()
 
     fun setEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, value).apply()
         enabledState.value = value
     }
 
+    fun setCleanEnabled(value: Boolean) = updateClean { it.copy(enabled = value) }
+
+    fun setCleanDuplicates(value: Boolean) = updateClean { it.copy(duplicates = value) }
+
+    fun setCleanTitleEcho(value: Boolean) = updateClean { it.copy(titleEcho = value) }
+
+    fun setCleanAdsByPattern(value: Boolean) = updateClean { it.copy(adsByPattern = value) }
+
+    fun setCleanAdsRepeated(value: Boolean) = updateClean { it.copy(adsRepeated = value) }
+
+    private fun updateClean(transform: (ImportCleanOptions) -> ImportCleanOptions) {
+        val next = transform(cleanState.value)
+        prefs.edit()
+            .putBoolean(KEY_CLEAN_ENABLED, next.enabled)
+            .putBoolean(KEY_CLEAN_DUPLICATES, next.duplicates)
+            .putBoolean(KEY_CLEAN_TITLE_ECHO, next.titleEcho)
+            .putBoolean(KEY_CLEAN_ADS_PATTERN, next.adsByPattern)
+            .putBoolean(KEY_CLEAN_ADS_REPEATED, next.adsRepeated)
+            .apply()
+        cleanState.value = next
+    }
+
     private companion object {
         const val KEY_ENABLED = "enabled"
+        const val KEY_CLEAN_ENABLED = "clean_enabled"
+        const val KEY_CLEAN_DUPLICATES = "clean_duplicates"
+        const val KEY_CLEAN_TITLE_ECHO = "clean_title_echo"
+        const val KEY_CLEAN_ADS_PATTERN = "clean_ads_pattern"
+        const val KEY_CLEAN_ADS_REPEATED = "clean_ads_repeated"
 
         @Volatile
         private var sharedEnabledState: MutableStateFlow<Boolean>? = null
@@ -308,5 +366,20 @@ internal class ImportPreferences(context: Context) {
         private fun sharedEnabled(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedEnabledState ?: MutableStateFlow(prefs.getBoolean(KEY_ENABLED, true))
                 .also { sharedEnabledState = it }
+
+        @Volatile
+        private var sharedCleanState: MutableStateFlow<ImportCleanOptions>? = null
+
+        @Synchronized
+        private fun sharedCleanOptions(prefs: SharedPreferences): MutableStateFlow<ImportCleanOptions> =
+            sharedCleanState ?: MutableStateFlow(
+                ImportCleanOptions(
+                    enabled = prefs.getBoolean(KEY_CLEAN_ENABLED, true),
+                    duplicates = prefs.getBoolean(KEY_CLEAN_DUPLICATES, true),
+                    titleEcho = prefs.getBoolean(KEY_CLEAN_TITLE_ECHO, true),
+                    adsByPattern = prefs.getBoolean(KEY_CLEAN_ADS_PATTERN, true),
+                    adsRepeated = prefs.getBoolean(KEY_CLEAN_ADS_REPEATED, true),
+                ),
+            ).also { sharedCleanState = it }
     }
 }

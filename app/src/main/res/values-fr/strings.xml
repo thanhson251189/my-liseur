@@ -2865,6 +2865,12 @@
     <string name="myimport_error_unsupported_named">Impossible d’importer « %1$s ». Choisissez un fichier TXT, Markdown, HTML ou XHTML.</string>
     <string name="myimport_error_unreadable_detail">Impossible de lire le fichier : %1$s</string>
     <string name="myimport_error_failed_detail">Impossible d’importer le fichier : %1$s</string>
+    <string name="myimport_clean_title">Nettoyer les déchets à l’import</string>
+    <string name="myimport_clean_duplicates">Chapitres en double</string>
+    <string name="myimport_clean_title_echo">Titres de chapitre répétés</string>
+    <string name="myimport_clean_ads_pattern">Publicités selon des motifs connus</string>
+    <string name="myimport_clean_ads_repeated">Publicités répétées entre chapitres</string>
+    <string name="myimport_clean_summary">Nettoyage : %1$d chapitres, %2$d titres répétés et %3$d lignes publicitaires supprimés</string>
     <string name="textfix_replace_hint">Laissez vide pour supprimer le texte correspondant.</string>
     <string name="textfix_find_required">Saisissez le mot à rechercher.</string>
     <string name="textfix_same_find_replace">Le remplacement est identique au mot recherché. Modifiez-le ou utilisez Supprimer le mot.</string>

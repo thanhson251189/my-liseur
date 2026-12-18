@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -98,9 +99,13 @@ fun ImportScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val controller = remember(context) { MyImport.get(context) }
     val state by controller.state.collectAsState()
+    val cleanOptions by controller.prefs.cleanOptions.collectAsState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.preview(uri)
+    }
+    LaunchedEffect(cleanOptions) {
+        controller.reclean()
     }
 
     Scaffold(
@@ -138,6 +143,10 @@ fun ImportScreen(onBack: () -> Unit) {
                             }
                         }
                     }
+                }
+
+                item(key = "cleanup") {
+                    CleanupCard(options = cleanOptions, prefs = controller.prefs)
                 }
 
                 when (val current = state) {
@@ -260,6 +269,18 @@ private fun PreviewHeader(preview: ImportState.Preview, onReparse: (String?, Str
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!preview.cleanStats.isEmpty) {
+                Text(
+                    stringResource(
+                        R.string.myimport_clean_summary,
+                        preview.cleanStats.removedChapters,
+                        preview.cleanStats.removedTitleLines,
+                        preview.cleanStats.removedAdLines,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
                 Icon(
                     imageVector = if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -347,6 +368,63 @@ private fun PreviewMetadata(preview: ImportState.Preview, onImport: (String, Str
                 Text(stringResource(R.string.myimport_import))
             }
         }
+    }
+}
+
+@Composable
+private fun CleanupCard(options: ImportCleanOptions, prefs: ImportPreferences) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Switch) { prefs.setCleanEnabled(!options.enabled) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.myimport_clean_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = options.enabled, onCheckedChange = prefs::setCleanEnabled)
+            }
+            if (options.enabled) {
+                CleanupOptionRow(
+                    label = stringResource(R.string.myimport_clean_duplicates),
+                    checked = options.duplicates,
+                    onCheckedChange = prefs::setCleanDuplicates,
+                )
+                CleanupOptionRow(
+                    label = stringResource(R.string.myimport_clean_title_echo),
+                    checked = options.titleEcho,
+                    onCheckedChange = prefs::setCleanTitleEcho,
+                )
+                CleanupOptionRow(
+                    label = stringResource(R.string.myimport_clean_ads_pattern),
+                    checked = options.adsByPattern,
+                    onCheckedChange = prefs::setCleanAdsByPattern,
+                )
+                CleanupOptionRow(
+                    label = stringResource(R.string.myimport_clean_ads_repeated),
+                    checked = options.adsRepeated,
+                    onCheckedChange = prefs::setCleanAdsRepeated,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CleanupOptionRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Checkbox) { onCheckedChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

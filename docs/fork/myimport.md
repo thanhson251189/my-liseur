@@ -98,3 +98,70 @@
 - Đổi mã hóa xong các ô tiêu đề/tác giả/ngôn ngữ cập nhật lại theo giao diện mới (khóa `rememberSaveable` gồm `uri` + `charset`) (`ImportScreen.kt`).
 - Hủy lúc đang đưa sách lên kệ không còn báo đã hủy trong khi sách vẫn được thêm (`ImportController.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myimport.*"` pass (thêm test UTF-16LE/BE không BOM).
+
+## Tự dọn rác khi nhập (18/12/2026)
+
+- **Mục đích**: file TXT truyện convert thường có chương trùng, tiêu đề lặp và
+  quảng cáo web truyện chèn giữa chương. Dọn ngay lúc nhập để sách lên kệ sạch
+  và không phải sửa file gốc của người dùng.
+- **Cách chạy**:
+
+  ```
+  ImportScreen: công tắc "Tự dọn rác khi nhập" (mặc định bật) + 4 tùy chọn con
+    └─ ImportController.preview: split chương thô (rawPreview)
+         └─ ImportCleaner.clean(chapters, options) → chapters sạch + cleanStats
+              └─ Preview(chapters sạch, cleanStats) → hiện dòng "Đã dọn: ..."
+    └─ đổi công tắc/tùy chọn → ImportController.reclean() chạy lại trên rawPreview
+    └─ Import → dùng chapters đã dọn để dựng EPUB + tính sha256
+  ```
+
+- **File mới**: `ImportCleaner.kt` (`ImportCleanOptions`, `ImportCleanStats`,
+  `ImportCleanResult`, `ImportCleaner.clean/normalize`) — thuần JVM, không đụng
+  Android/mạng; test `ImportCleanerTest.kt` (12 test).
+- **Chỗ nối**: chỉ trong module `myimport` (không thêm chỗ nối code gốc ngoài
+  các chuỗi `myimport_clean_*` trong 10 `strings.xml`):
+  - `ImportModels.kt`: `ImportState.Preview.cleanStats` (mặc định rỗng).
+  - `ImportController.kt`: `rawPreview`, `applyClean`, `reclean()`; `ImportPreferences`
+    lưu `clean_enabled/clean_duplicates/clean_title_echo/clean_ads_pattern/clean_ads_repeated`
+    trong SharedPreferences `myimport` (mặc định `true`) và phát `StateFlow<ImportCleanOptions>`.
+  - `ImportScreen.kt`: `CleanupCard` (công tắc + 4 checkbox `CleanupOptionRow`),
+    `LaunchedEffect(cleanOptions) { controller.reclean() }`, dòng tóm tắt
+    `myimport_clean_summary` trong `PreviewHeader`.
+- **Quy tắc dọn** (theo thứ tự, mỗi bước tắt được riêng):
+  1. **Tiêu đề lặp** (`titleEcho`): trong 4 dòng có chữ đầu tiên của chương, bỏ
+     dòng trùng tiêu đề chương (bỏ khoảng trắng/không phân biệt hoa thường); nếu
+     chương không có tiêu đề thì lấy dòng đầu làm mốc và giữ dòng đầu. Không
+     đụng câu chữ giữa chương.
+  2. **Quảng cáo theo mẫu** (`adsByPattern`): dòng (≤200 ký tự) khớp một trong:
+     URL `http(s)://`/`www.`, dòng chỉ là tên miền, cụm quảng cáo Trung/Việt/Anh/
+     Nhật/Hàn (`观看访问`, `想看更多精彩章节`, `章节来源于`, `提醒您查看最新内容`,
+     `看本书，`, `记住本站`, `笔趣阁`, `本章未完`, `点击下一页`, `Đọc truyện tại`,
+     `Nguồn:`, `Read more at`, `Advertisement`, `無料で読む`, `무료로 보기`…), hoặc
+     dòng lỗi font chứa `??` (ngắn ≤12 ký tự, có dấu chấm, hoặc từ 3 dấu `?` trở lên).
+     Dòng mẫu xóa cả khi ngắn hơn 12 ký tự.
+  3. **Quảng cáo lặp theo thống kê** (`adsRepeated`): dòng đã chuẩn hóa khoảng
+     trắng, dài ≥12 ký tự, xuất hiện ở ≥ một nửa số chương và ≥3 chương (chỉ chạy
+     khi có ≥3 chương). Không xóa dòng ngắn và dòng chỉ lặp ở 1–2 chương.
+  4. **Chương rỗng sau dọn**: bỏ chương không còn dòng chữ nào.
+  5. **Chương trùng** (`duplicates`): cùng tiêu đề (chuẩn hóa khoảng trắng, không
+     phân biệt hoa thường) **và** cùng nội dung (SHA-256 của text đã chuẩn hóa) →
+     giữ bản đầu, bỏ bản sau. Cùng tiêu đề khác nội dung → giữ cả hai. Nếu dọn
+     xong không còn chương nào (sách toàn rác) → trả lại nguyên bản gốc, không lỗi.
+- **Đã kiểm tra** (18/12/2026):
+  - `testPlayDebugUnitTest --tests "com.chmouel.liseur.myimport.*"` → pass (thêm 12 test).
+  - Thử trên file mẫu thật `没钱修什么仙？(1-500章).txt` (5.27 MB, UTF-8):
+    489 chương thô → 485 chương; bỏ 4 chương trùng (`第354章…`, `第431章…`,
+    `第445章…`, `第446章…`), bỏ 369 dòng quảng cáo; còn 1 dòng là thông báo sự kiện
+    của tác giả (không phải quảng cáo web) → giữ nguyên.
+  - `lintPlayDebug` → BUILD SUCCESSFUL; `assemblePlayDev` → BUILD SUCCESSFUL.
+  - `testFossDebugUnitTest --tests "com.chmouel.liseur.myimport.*"` → pass;
+    `assemblePlayRelease` + `assembleFossRelease` → BUILD SUCCESSFUL.
+  - Chưa bấm thử UI trên máy thật.
+- **Cách gỡ bỏ**: xóa `ImportCleaner.kt` + `ImportCleanerTest.kt`, bỏ `cleanStats`
+  khỏi `ImportState.Preview`, `rawPreview/applyClean/reclean` và các khóa `clean_*`
+  trong `ImportPreferences`, `CleanupCard/CleanupOptionRow/LaunchedEffect` trong
+  `ImportScreen.kt`, và 6 chuỗi `myimport_clean_*` ở 10 `strings.xml`.
+- **Lưu ý / giới hạn**: quảng cáo nằm chung dòng với văn truyện (không xuống dòng)
+  chưa xử lý; luật `??` là suy đoán cho file lỗi font, có thể bỏ nhầm một câu thoại
+  hiếm gặp chứa `??` ASCII; danh sách mẫu viết trong `ImportCleaner.AD_PATTERN`,
+  thêm nguồn mới thì bổ sung cụm đặc trưng tại đó + test.

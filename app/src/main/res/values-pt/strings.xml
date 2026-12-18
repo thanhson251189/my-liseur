@@ -2934,6 +2934,12 @@
     <string name="myimport_error_unsupported_named">Não foi possível importar “%1$s”. Escolha um arquivo TXT, Markdown, HTML ou XHTML.</string>
     <string name="myimport_error_unreadable_detail">Não foi possível ler o arquivo: %1$s</string>
     <string name="myimport_error_failed_detail">Não foi possível importar o arquivo: %1$s</string>
+    <string name="myimport_clean_title">Limpar lixo ao importar</string>
+    <string name="myimport_clean_duplicates">Capítulos duplicados</string>
+    <string name="myimport_clean_title_echo">Linhas de título repetidas</string>
+    <string name="myimport_clean_ads_pattern">Anúncios por padrões conhecidos</string>
+    <string name="myimport_clean_ads_repeated">Anúncios repetidos entre capítulos</string>
+    <string name="myimport_clean_summary">Limpo: %1$d capítulos, %2$d linhas de título repetidas e %3$d linhas de anúncio removidos</string>
     <string name="textfix_replace_hint">Deixe vazio para apagar o texto encontrado.</string>
     <string name="textfix_find_required">Digite a palavra a procurar.</string>
     <string name="textfix_same_find_replace">A substituição é igual à palavra a procurar. Altere-a ou use Excluir palavra.</string>
