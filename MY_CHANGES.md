@@ -203,6 +203,14 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.39.0-fork.9** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.9`, `versionCode 132`,
+  `FORK_BUILD 9`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
+  `4db0adb94bb5e5f71fd36f8c57be25f83705f9ba6abb930b821eac9b24ca11f3`) + `app-foss-release.apk`
+  (172.3 MiB, SHA-256 `a41418d0bd2dc6b61dd789343255c6c3eab5c25fc8dea58ccc0d0b4e28c59429`).
+  Nội dung: sửa lỗi toàn bộ module fork (xem mục "Rà soát và sửa lỗi các module
+  fork (18/12/2026)" ở trên) và các cải thiện UX từ commit `fix(ux)` (trạng thái
+  giữ qua xoay màn hình, hộp thoại gọn hơn, mô tả/nhãn rõ ràng hơn).
 - **v0.39.0-fork.8** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.8`, `versionCode 131`,
   `FORK_BUILD 8`, release kèm `app-play-release.apk` (233.5 MB) + `app-foss-release.apk` (172.3 MB).
