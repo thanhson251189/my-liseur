@@ -244,6 +244,9 @@ internal class PageTranslation<P>(
     val swaps: StateFlow<Map<String, List<PageSwap>>> = mutableSwaps.asStateFlow()
 
     private val wake = Channel<Unit>(Channel.CONFLATED)
+    // Fork hook (MY_CHANGES.md, focus-translation): Focus Reading translates
+    // its own sentences through this run; pause the page walk while it is open.
+    private var forkPaused = false
     private val walked = mutableListOf<PageSentence>()
     private val placed = mutableSetOf<PageSentence>()
 
@@ -372,6 +375,12 @@ internal class PageTranslation<P>(
         wake.trySend(Unit)
     }
 
+    // Fork hook (MY_CHANGES.md, focus-translation): pause/resume the page walk without closing translations.
+    fun setForkPaused(paused: Boolean) {
+        forkPaused = paused
+        wake.trySend(Unit)
+    }
+
     /** Stops asking and lets go of the translations, closing the translator unless read aloud still holds them. What was put in the page stays in [swaps]. */
     fun stop() {
         if (stopped) return
@@ -455,6 +464,11 @@ internal class PageTranslation<P>(
                 skipped.clear()
                 pendingSkipped = null
                 checkSkippedVisible = false
+            }
+            // Fork hook (MY_CHANGES.md, focus-translation): stay put while Focus Reading asks the translator itself.
+            if (forkPaused && !stopped) {
+                wake.receive()
+                continue
             }
             val error = halted
             if (error != null) {

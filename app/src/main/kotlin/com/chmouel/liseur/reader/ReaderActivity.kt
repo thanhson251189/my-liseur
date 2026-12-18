@@ -41,6 +41,7 @@ import com.chmouel.liseur.reader.chrome.ExternalLinkDialog
 import com.chmouel.liseur.reader.chrome.PageTurner
 import com.chmouel.liseur.reader.chrome.effectiveFor
 import com.chmouel.liseur.reader.chrome.rememberReaderFoldPosture
+import com.chmouel.liseur.reader.focus.FocusSentenceTranslator
 import androidx.lifecycle.lifecycleScope
 import com.chmouel.liseur.R
 import com.chmouel.liseur.container
@@ -689,6 +690,10 @@ class ReaderActivity : FragmentActivity() {
                                     onFocusReadingAction = remember {
                                         ReaderFocusReadingActions(
                                             start = viewModel::startFocusReading,
+                                            // Fork hook (MY_CHANGES.md, focus-translation): translated Focus Reading.
+                                            startTranslated = { selection, translator ->
+                                                viewModel.startFocusReading(selection, translator)
+                                            },
                                             stop = viewModel::stopFocusReading,
                                             step = viewModel::stepFocusReading,
                                             play = viewModel::playFocusReading,

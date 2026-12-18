@@ -120,6 +120,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 | Dịch trước theo chương & Toàn bộ (`mypretranslate`) | Đã nối, đã pass unit test JVM | Thêm chế độ **Dịch trước N chương cuốn chiếu** (mặc định `5`, chỉnh `1–20`) và **Dịch toàn bộ sách chạy nền** (FGS `dataSync` kèm WakeLock 6h, Pause/Resume giữ nguyên số đếm & vị trí, Stop không tự chạy lại khi lật trang), mặc định chỉ tự chạy cho dịch trên máy để bảo vệ API trả phí, tự bỏ qua chương web chưa tải kèm thông báo số chương bỏ qua, đồng thời giữ cache `SavedTranslations` qua `sessionFallbackCaches` dùng chung. UX 18/12/2026: mặc định Tắt; nếu `onDeviceOnly` chặn dịch vụ ngoài máy thì dừng ở trạng thái Tạm dừng kèm lỗi rõ ràng. | [`docs/fork/mypretranslate.md`](docs/fork/mypretranslate.md) |
 | QT Translator (`myqt`) — dịch nhanh theo từ điển trên máy | Đã nối, đã xác nhận trên máy thật | Dịch tức thì Trung→Việt (<1 ms/câu) thuần Kotlin/FOSS trên cả `play` và `foss`, dùng từ điển nhị phân `QTDB` mmap từ gộp Google Drive + vBook (~828k VietPhrase, 175k+2.6k Names, 16.7k Phiên âm, 693 luật số/`{0}`), hỗ trợ chế độ **VietPhrase / Hán–Việt**, văn phong **Cổ điển / Hiện đại**, kho Name mở rộng, lược `的/了/着`, song ngữ, in nghiêng lời thoại, nhập file `.txt` đè và đặt làm ưu tiên #1 cho dịch hiển thị `mywebnovel`. UX 18/12/2026: xác nhận trước khi xóa override, chú thích định dạng + mô tả 3 file, báo lỗi nhập cụ thể (rỗng/quá lớn/đọc lỗi). | [`docs/fork/myqt.md`](docs/fork/myqt.md) |
 | Nhập sách văn bản (`myimport`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Nhập TXT/Markdown/HTML (tối đa 64 MB) → tự nhận mã hóa (BOM, UTF-8, GB18030, Big5, UTF-16), đọc metadata `书名/作者`, chia chương (`第X章`, `序章`, `Chapter N`, `# heading` hoặc regex riêng), chương quá dài cắt theo đoạn ≤20k ký tự, dựng EPUB 3 nội bộ tại `files/myimport/<sha256>.epub` rồi đưa lên kệ qua `importExternalBook`. UX 18/12/2026: hủy giữa chừng, Thử lại đúng request/Chọn file khác, hiện chi tiết lỗi, gom mã hóa/mẫu chia chương vào Tùy chọn nâng cao. **Tự dọn rác khi nhập** (18/12/2026, mặc định bật, 4 tùy chọn con bật/tắt riêng): chương trùng tên + nội dung giống hệt (giữ bản đầu, cùng tên khác nội dung giữ cả hai), dòng tiêu đề lặp đầu chương, quảng cáo theo mẫu đa ngôn ngữ (Trung/Việt/Anh/Nhật/Hàn + URL/tên miền + dòng lỗi font `??`), quảng cáo lặp ≥ nửa số chương (dòng ≥12 ký tự, ≥3 chương); hiện tóm tắt số đã bỏ, đổi tùy chọn tự dọn lại bản xem trước; file mẫu 5.27 MB giảm 489→485 chương, bỏ 369 dòng quảng cáo. | [`docs/fork/myimport.md`](docs/fork/myimport.md) |
+| Focus Reading trên trang đã dịch (`focus-translation`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Mở Focus Reading ngay trên trang đang dịch (trước bị tắt vì đọc XHTML gốc thay vì bản dịch): câu hiện trong Focus là bản dịch tiếng Việt, giữ locator câu gốc để đồng bộ trang/lưu vị trí/thoát đúng chỗ; **song ngữ** hiện `nguyên văn\nbản dịch`; dùng chung `SentenceTranslations` (dịch vụ/model/cache/TextFix) của lượt dịch trang và tạm dừng lượt dịch trang khi Focus mở để tránh dịch trùng; lỗi dịch quay về nguyên văn. | [`docs/fork/focus-translation.md`](docs/fork/focus-translation.md) |
 
 ## Bảng chỗ nối vào code gốc
 
@@ -197,12 +198,26 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | 10 file `res/values*/strings.xml` | (myimport) chuỗi `myimport_*`; (textfix) 12 chuỗi mới `textfix_regex*`/`textfix_preview*`/`textfix_import*`/`textfix_export*`/`textfix_transfer*` | xóa các dòng tương ứng |
 | `app/schemas/com.chmouel.liseur.mytextfix.TextFixDatabase/2.json` | (textfix) schema DB v2 (cột `is_regex`) | xóa file, trả DB về version 1 |
 | `app/schemas/com.chmouel.liseur.mywebnovel.WebNovelDatabase/3.json` | (mywebnovel) schema DB v3 (cột `favorite` cho tab Đã lưu) | xóa file, trả DB về version 2 |
+| `app/src/main/.../reader/focus/FocusReadingController.kt` | (focus-translation) field `cursor` đổi sang `FocusSentenceSource` (file fork), thêm tham số `translator: FocusSentenceTranslator? = null` cho `start`, bọc `PlainFocusSource` ở `startWithCursor` | khôi phục kiểu `FocusReadingCursor`, bỏ tham số translator |
+| `app/src/main/.../reader/ReaderScreen.kt` | (focus-translation) bỏ `!pageTranslated` ở `focusReadingFromHere`, gọi `startTranslated` khi có `pageTranslation`, thêm field `startTranslated` vào `ReaderFocusReadingActions`, `LaunchedEffect` gọi `setForkPaused` | xóa các khối Fork hook, khôi phục điều kiện `!pageTranslated` |
+| `app/src/main/.../reader/ReaderActivity.kt` | (focus-translation) truyền `startTranslated` vào `ReaderFocusReadingActions` | xóa khối + import `FocusSentenceTranslator` |
+| `app/src/main/.../reader/ReaderViewModel.kt` | (focus-translation) overload `startFocusReading(selection, translator)` | xóa overload + import |
+| `app/src/main/.../translate/PageTranslation.kt` | (focus-translation) `forkPaused` + `setForkPaused` và nhánh chờ trong `walk` | xóa field, method và nhánh Fork hook |
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
 
 ## Phát hành fork
 
+- **v0.39.0-fork.12** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.12`, `versionCode 135`,
+  `FORK_BUILD 12`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
+  `89462ddd7cf9a7cfb1481425c6c530cc8c2ebc02f51814ea7e6f830290e8828a`) + `app-foss-release.apk`
+  (172.4 MiB, SHA-256 `a7fb87792249ef15a2dbf62d1e2026dc52468ad58eed5baaf9c01ea7609ba1ce`).
+  Nội dung: **Focus Reading trên trang đã dịch** kể cả chế độ song ngữ (câu hiện
+  bản dịch, giữ locator câu gốc để đồng bộ/lưu vị trí/thoát đúng chỗ; dùng chung
+  `SentenceTranslations` của lượt dịch trang, tạm dừng dịch trang khi Focus mở;
+  lỗi dịch hiện nguyên văn).
 - **v0.39.0-fork.11** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.11`, `versionCode 134`,
   `FORK_BUILD 11`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256

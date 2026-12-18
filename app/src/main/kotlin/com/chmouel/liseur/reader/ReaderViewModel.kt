@@ -21,6 +21,7 @@ import com.chmouel.liseur.reader.chrome.BookSyncVerdict
 import com.chmouel.liseur.reader.chrome.SyncRelation
 import com.chmouel.liseur.reader.focus.FocusReadingController
 import com.chmouel.liseur.reader.focus.FocusReadingState
+import com.chmouel.liseur.reader.focus.FocusSentenceTranslator
 import com.chmouel.liseur.data.calibre.BookDownloadRepository
 import com.chmouel.liseur.data.remote.PreviewOutcome
 import com.chmouel.liseur.data.remote.RemoteAccountRepository
@@ -1901,6 +1902,15 @@ class ReaderViewModel(
         readAloud.stop()
         viewModelScope.launch {
             focusReadingController.start(pub, selection)
+        }
+    }
+
+    // Fork hook (MY_CHANGES.md, focus-translation): Focus Reading on a translated page.
+    fun startFocusReading(selection: Locator, translator: FocusSentenceTranslator?) {
+        val pub = publication ?: return
+        readAloud.stop()
+        viewModelScope.launch {
+            focusReadingController.start(pub, selection, translator)
         }
     }
 

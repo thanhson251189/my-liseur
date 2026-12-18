@@ -231,6 +231,8 @@ import com.chmouel.liseur.reader.chrome.FocusReadingOverlay
 import com.chmouel.liseur.reader.chrome.autoScrollControlsShown
 import com.chmouel.liseur.reader.focus.FocusReadingHud
 import com.chmouel.liseur.reader.focus.FocusReadingState
+import com.chmouel.liseur.reader.focus.FocusSentenceTranslator
+import com.chmouel.liseur.reader.focus.PageFocusTranslator
 import com.chmouel.liseur.ui.reading.readingFamily
 import com.chmouel.liseur.reader.chrome.ExtendSelectionPill
 import com.chmouel.liseur.reader.chrome.JumpBackPill
@@ -3162,9 +3164,10 @@ internal fun ReaderScreen(
         }
 
     // Starts standalone Focus Reading from the current page.
-    // Disabled while page translation is active because FocusReadingCursor
-    // walks the publication's original XHTML rather than translated swaps.
-    val focusReadingFromHere: (() -> Unit)? = if (reflowableText && !pageTranslated) {
+    // Fork hook (MY_CHANGES.md, focus-translation): also works on a translated
+    // page, showing the page translation's sentence (original + translation in
+    // bilingual mode) while keeping the book's own sentence locator.
+    val focusReadingFromHere: (() -> Unit)? = if (reflowableText) {
         {
             autoScrollArmed = false
             readAloudFeature.stop()
@@ -3194,7 +3197,13 @@ internal fun ReaderScreen(
                 ) {
                     return@launch
                 }
-                onFocusReadingAction.start(startLocator)
+                val translationRun = if (pageTranslated) pageTranslation else null
+                val startedTranslated = translationRun != null &&
+                    onFocusReadingAction.startTranslated?.invoke(
+                        startLocator,
+                        PageFocusTranslator(translationRun.translations),
+                    ) != null
+                if (!startedTranslated) onFocusReadingAction.start(startLocator)
             }
         }
     } else {
@@ -3423,6 +3432,11 @@ internal fun ReaderScreen(
                 layoutGeneration++
             }
         }
+    }
+    // Fork hook (MY_CHANGES.md, focus-translation): Focus Reading uses the same
+    // translator run for its sentences, so pause the page walk while it is open.
+    LaunchedEffect(focusReadingActive, pageTranslation) {
+        pageTranslation?.setForkPaused(focusReadingActive)
     }
     DisposableEffect(Unit) { onDispose { pageTranslation?.stop() } }
 
@@ -7401,6 +7415,8 @@ private fun dwellMillis(viewportPixels: Int, pixelsPerSecond: Double): Long {
 
 class ReaderFocusReadingActions(
     val start: (Locator) -> Unit = {},
+    // Fork hook (MY_CHANGES.md, focus-translation): start on the translated page's text.
+    val startTranslated: ((Locator, FocusSentenceTranslator) -> Unit)? = null,
     val stop: () -> Locator? = { null },
     val step: (Boolean) -> Unit = {},
     val play: () -> Unit = {},

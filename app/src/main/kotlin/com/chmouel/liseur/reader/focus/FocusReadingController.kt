@@ -52,7 +52,7 @@ class FocusReadingController(
     private val mutableState = MutableStateFlow<FocusReadingState?>(null)
     val state: StateFlow<FocusReadingState?> = mutableState.asStateFlow()
 
-    private var cursor: FocusReadingCursor? = null
+    private var cursor: FocusSentenceSource? = null
     private var timerJob: Job? = null
     private var stepJob: Job? = null
     private var sessionGeneration = 0L
@@ -108,7 +108,13 @@ class FocusReadingController(
         }
     }
 
-    suspend fun start(publication: Publication, startLocator: Locator): Boolean {
+    // Fork hook (MY_CHANGES.md, focus-translation): an optional translator
+    // makes the cursor show the same sentence in the page's translation.
+    suspend fun start(
+        publication: Publication,
+        startLocator: Locator,
+        translator: FocusSentenceTranslator? = null,
+    ): Boolean {
         val generation = ++sessionGeneration
         playRequested = false
         timerJob?.cancel()
@@ -116,7 +122,14 @@ class FocusReadingController(
         stepJob?.cancel()
         stepJob = null
 
-        val opened = FocusReadingCursor.open(publication, startLocator)
+        val raw = FocusReadingCursor.open(publication, startLocator)
+        val opened = if (raw == null) {
+            null
+        } else if (translator == null) {
+            PlainFocusSource(raw)
+        } else {
+            TranslatedFocusSource.open(raw, translator)
+        }
         if (generation != sessionGeneration) return false
         val first = opened?.current() ?: run {
             cursor = null
@@ -143,12 +156,13 @@ class FocusReadingController(
         stepJob?.cancel()
         stepJob = null
 
-        val first = opened.current() ?: run {
+        val source = PlainFocusSource(opened)
+        val first = source.current() ?: run {
             cursor = null
             mutableState.value = null
             return false
         }
-        cursor = opened
+        cursor = source
         mutableState.value = FocusReadingState(
             sentence = first.text,
             locator = first.locator,
