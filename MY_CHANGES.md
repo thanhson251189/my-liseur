@@ -74,6 +74,19 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
       `sudugu520` dùng `p-2.html#dir`) và **chương có chia nhiều trang con**
       hay không; luôn resolve link phân trang tương đối theo URL thư mục
       sách (không phải gốc domain) và khử trùng theo `chapterPath`.
+    - Google Drive (bản Play): OAuth Android không nhúng client ID, Google
+      Play Services khớp theo `(applicationId, SHA-1)` và cần bật **Google
+      Drive API** đúng project.
+      - Bản dev: gói `com.chmouel.liseur.fork.dev`, ký bằng debug key
+        `androiddebugkey` (`~/.android/debug.keystore`, mật khẩu `android`),
+        SHA-1 `A6:82:CC:84:C7:9D:3E:97:55:6C:67:5C:DE:50:11:9A:B2:DB:DD:64`.
+        Đã khai báo OAuth client và xác nhận chạy được trên máy thật
+        (18/12/2026).
+      - Bản release: gói `com.chmouel.liseur.fork`, ký bằng khóa fork
+        `liseur-fork` (`fork-release.p12`), SHA-1
+        `7C:F5:48:26:C8:66:D3:AF:16:75:E8:00:77:23:B6:75:CF:36:0A:CD`.
+        Phải tạo thêm Android OAuth client cho đúng gói này + SHA-1 này,
+        nếu không sẽ báo "Could not authorize/reach Google Drive".
     - Chi tiết bất biến của từng module ghi ở mục "Bất biến cần giữ"
       trong `docs/fork/<tên>.md`.
 
@@ -103,7 +116,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 | Hy-MT3 — dịch trên máy, đa ngôn ngữ | **Đã gỡ (12/2026)** | Model 1.8B chạy trên máy dịch quá chậm (~6 chữ/giây trên chip MediaTek), không cứu được bằng cấu hình. Bài học còn giữ trong file chi tiết. | [`docs/fork/hyllm.md`](docs/fork/hyllm.md) |
 | mytts — tốc độ đọc 0,5×–3× bước 0,1 | Đang dùng, đã xác nhận trên máy thật | Nút tốc độ trong trình đọc to thành tiếng thay danh sách cứng 6 mức (0,75–2×) bằng **thanh trượt 26 mức bước 0,1** (chặn giá trị `NaN`/vô cực, lưu cả khi kéo dở rồi đóng menu, hỗ trợ TalkBack `stateDescription`) kèm nút `-`/`+` `0,1×` và 4 nút nhanh `0,8×`/`1×`/`1,5×`/`2×`; nút chu kỳ qua tai nghe xoay 7 mức thực dụng (`0,8×–2,5×`). Module riêng `mytts/`, code gốc `ReadAloudSpeed.kt` giữ nguyên. | [`docs/fork/mytts.md`](docs/fork/mytts.md) |
 | Tự cập nhật (`myupdate`) — cập nhật từ GitHub Release của fork | Đã nối, chưa kiểm tra trên máy thật | Chọn 3 chế độ tự kiểm tra (**Khi mở app** [mặc định] / **Mỗi ngày** / **Tắt**), kèm kiểm tra khi quay lại app từ nền sau 60s; hiện hộp thoại kèm **ghi chú phát hành cuộn được**, tải APK đúng flavor qua file `.part` tạm + đổi tên nguyên tử, đối chiếu HTTPS & SHA-256 64-hex (kể cả khi `digest: null`), **giữ lại APK đã tải** qua bước xin quyền `REQUEST_INSTALL_PACKAGES` rồi mở cài đặt hệ thống. Chỉ chạy ở bản release của fork. | [`docs/fork/myupdate.md`](docs/fork/myupdate.md) |
-| Nguồn truyện mạng (`mywebnovel`) — đọc online & tải EPUB | Đã nối, đã xác nhận trên máy thật | Module riêng kéo truyện từ web (`sudugu520`, `piaotia`, `txt520`) có công tắc bật/tắt từng nguồn, sửa domain dự phòng, bộ lọc thông minh & ẩn nguồn 18+, **tìm kiếm gộp song song** (giữ nguyên kết quả & vị trí duyệt khi xem chi tiết rồi quay lại), **công cụ dịch từ khóa tìm kiếm riêng** (mặc định **Google Dịch trực tuyến** tự nhận diện ngôn ngữ gõ và dịch sang ngôn ngữ của nguồn truyện, tự dự phòng sang công cụ trong app, cho đổi trong Cài đặt), dán link bỏ `?`/`#`, **dịch hiển thị tách độc lập hoàn toàn khỏi `translationProvider` của trình đọc** (Trung→Việt tự động ưu tiên **QT Translator** → **MoxhiMT** → ML Kit, tối ưu bằng `DisplayTranslateSnapshot` qua `CompositionLocal` + lọc chương cả tên gốc lẫn tên dịch), dịch mô tả từng đoạn độc lập (bỏ qua dòng dấu câu `……`, timeout riêng từng đoạn, giữ ngắt đoạn `\n\n`, không cache bản dịch dở) + xem trước 6 dòng kèm nút **Xem thêm/Thu gọn**. Đọc online qua Readium (kể cả khi ẩn nút thư viện) kèm LRU 20 chương, tải offline EPUB khóa `Mutex` theo sách + kiểm tra ảnh bìa thật (JPEG/PNG/GIF/WebP). DB riêng `mywebnovel.db` (v2, `MIGRATION_1_2`). | [`docs/fork/mywebnovel.md`](docs/fork/mywebnovel.md) |
+| Nguồn truyện mạng (`mywebnovel`) — đọc online & tải EPUB | Đã nối, đã xác nhận trên máy thật (riêng tab Nhật ký/Đã lưu mới pass test + build, chưa kiểm tra máy thật) | Module riêng kéo truyện từ web (`sudugu520`, `piaotia`, `txt520`) có công tắc bật/tắt từng nguồn, sửa domain dự phòng, bộ lọc thông minh & ẩn nguồn 18+, **tìm kiếm gộp song song** (giữ nguyên kết quả & vị trí duyệt khi xem chi tiết rồi quay lại), **công cụ dịch từ khóa tìm kiếm riêng** (mặc định **Google Dịch trực tuyến** tự nhận diện ngôn ngữ gõ và dịch sang ngôn ngữ của nguồn truyện, tự dự phòng sang công cụ trong app, cho đổi trong Cài đặt), dán link bỏ `?`/`#`, **dịch hiển thị tách độc lập hoàn toàn khỏi `translationProvider` của trình đọc** (Trung→Việt tự động ưu tiên **QT Translator** → **MoxhiMT** → ML Kit, tối ưu bằng `DisplayTranslateSnapshot` qua `CompositionLocal` + lọc chương cả tên gốc lẫn tên dịch), dịch mô tả từng đoạn độc lập (bỏ qua dòng dấu câu `……`, timeout riêng từng đoạn, giữ ngắt đoạn `\n\n`, không cache bản dịch dở) + xem trước 6 dòng kèm nút **Xem thêm/Thu gọn**, tiêu đề màn hình 1 dòng. **3 tab Nguồn / Nhật ký / Đã lưu**: Nhật ký tự ghi mọi truyện đã mở/tải, Đã lưu chỉ chứa truyện người dùng bấm bookmark (nút ở chi tiết & từng dòng; bỏ lưu không xóa cache/chương). Đọc online qua Readium (kể cả khi ẩn nút thư viện) kèm LRU 20 chương, tải offline EPUB khóa `Mutex` theo sách + kiểm tra ảnh bìa thật (JPEG/PNG/GIF/WebP). DB riêng `mywebnovel.db` (v3, `MIGRATION_1_2` + `MIGRATION_2_3` thêm cột `favorite`). | [`docs/fork/mywebnovel.md`](docs/fork/mywebnovel.md) |
 | Dịch trước theo chương & Toàn bộ (`mypretranslate`) | Đã nối, đã pass unit test JVM | Thêm chế độ **Dịch trước N chương cuốn chiếu** (mặc định `5`, chỉnh `1–20`) và **Dịch toàn bộ sách chạy nền** (FGS `dataSync` kèm WakeLock 6h, Pause/Resume giữ nguyên số đếm & vị trí, Stop không tự chạy lại khi lật trang), mặc định chỉ tự chạy cho dịch trên máy để bảo vệ API trả phí, tự bỏ qua chương web chưa tải kèm thông báo số chương bỏ qua, đồng thời giữ cache `SavedTranslations` qua `sessionFallbackCaches` dùng chung. | [`docs/fork/mypretranslate.md`](docs/fork/mypretranslate.md) |
 | QT Translator (`myqt`) — dịch nhanh theo từ điển trên máy | Đã nối, đã xác nhận trên máy thật | Dịch tức thì Trung→Việt (<1 ms/câu) thuần Kotlin/FOSS trên cả `play` và `foss`, dùng từ điển nhị phân `QTDB` mmap từ gộp Google Drive + vBook (~828k VietPhrase, 175k+2.6k Names, 16.7k Phiên âm, 693 luật số/`{0}`), hỗ trợ chế độ **VietPhrase / Hán–Việt**, văn phong **Cổ điển / Hiện đại**, kho Name mở rộng, lược `的/了/着`, song ngữ, in nghiêng lời thoại, nhập file `.txt` đè và đặt làm ưu tiên #1 cho dịch hiển thị `mywebnovel`. | [`docs/fork/myqt.md`](docs/fork/myqt.md) |
 | Nhập sách văn bản (`myimport`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Nhập TXT/Markdown/HTML (tối đa 64 MB) → tự nhận mã hóa (BOM, UTF-8, GB18030, Big5, UTF-16), đọc metadata `书名/作者`, chia chương (`第X章`, `序章`, `Chapter N`, `# heading` hoặc regex riêng), chương quá dài cắt theo đoạn ≤20k ký tự, dựng EPUB 3 nội bộ tại `files/myimport/<sha256>.epub` rồi đưa lên kệ qua `importExternalBook`. | [`docs/fork/myimport.md`](docs/fork/myimport.md) |
@@ -183,12 +196,19 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/kotlin/.../ui/settings/SettingsScreen.kt` | (myimport) tham số `onOpenImport` + 1 hàng `ImportSettingsRow` | xóa tham số + 2 dòng `Fork hook` |
 | 10 file `res/values*/strings.xml` | (myimport) chuỗi `myimport_*`; (textfix) 12 chuỗi mới `textfix_regex*`/`textfix_preview*`/`textfix_import*`/`textfix_export*`/`textfix_transfer*` | xóa các dòng tương ứng |
 | `app/schemas/com.chmouel.liseur.mytextfix.TextFixDatabase/2.json` | (textfix) schema DB v2 (cột `is_regex`) | xóa file, trả DB về version 1 |
+| `app/schemas/com.chmouel.liseur.mywebnovel.WebNovelDatabase/3.json` | (mywebnovel) schema DB v3 (cột `favorite` cho tab Đã lưu) | xóa file, trả DB về version 2 |
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
 
 ## Phát hành fork
 
+- **v0.39.0-fork.8** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.8`, `versionCode 131`,
+  `FORK_BUILD 8`, release kèm `app-play-release.apk` (233.5 MB) + `app-foss-release.apk` (172.3 MB).
+  Nội dung: tách định danh **My Liseur** (`com.chmouel.liseur.fork`) khỏi Liseur
+  CH Play/F-Droid, thêm 3 tab Nguồn/Nhật ký/Đã lưu và bookmark cho `mywebnovel`
+  (DB v3), ghi chú khóa OAuth Google Drive cho bản dev/release.
 - **Định danh & nâng cấp từ bản cũ (`v0.39.0-fork.7` trở về trước):** từ bản build tiếp theo trở đi, fork dùng `applicationId = "com.chmouel.liseur.fork"` (`dev`: `com.chmouel.liseur.fork.dev`) và tên `My Liseur` (`dev`: `My Liseur (dev)`). Khi cài lần đầu bản mới lên máy đang dùng bản fork cũ (`com.chmouel.liseur`), Android sẽ cài song song 2 app: vào bản cũ bấm **Sao lưu (Backup)** → mở `My Liseur` bấm **Khôi phục (Restore)** → rồi gỡ bản cũ; từ các bản sau trở đi lại cập nhật đè bình thường và không trùng CH Play nữa.
 - **v0.39.0-fork.7** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.7`, `versionCode 130`,
