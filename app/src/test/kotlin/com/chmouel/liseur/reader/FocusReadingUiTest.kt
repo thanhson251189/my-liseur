@@ -3,7 +3,9 @@ package com.chmouel.liseur.reader
 import com.chmouel.liseur.data.settings.TapLayout
 import com.chmouel.liseur.reader.chrome.ReaderTapZones
 import com.chmouel.liseur.reader.chrome.fitFocusFontSizeSp
+import com.chmouel.liseur.reader.chrome.focusDisplayText
 import com.chmouel.liseur.reader.chrome.focusSentenceFontSizeSp
+import androidx.compose.ui.graphics.Color
 import com.chmouel.liseur.reader.focus.formatFocusReadingHeader
 import com.chmouel.liseur.reader.progress.ExactLocatorAnchor
 import com.chmouel.liseur.reader.progress.ViewportTextAnchor
@@ -55,6 +57,21 @@ class FocusReadingUiTest {
         val hugeReader = focusSentenceFontSizeSp(readerFontSize = 3.0, charCount = 20)
         assertTrue(tinyReader >= 16f)
         assertTrue(hugeReader <= 36f)
+    }
+
+    @Test
+    fun `focusDisplayText colors the original and translation lines separately`() {
+        val bilingual = focusDisplayText("原文\nDịch", 2, Color.Red, Color.Blue)
+        assertEquals("原文\nDịch", bilingual.text)
+        assertEquals(2, bilingual.spanStyles.size)
+        assertEquals(Color.Red, bilingual.spanStyles[0].item.color)
+        assertEquals(Color.Blue, bilingual.spanStyles[1].item.color)
+        assertEquals("原文", bilingual.text.substring(bilingual.spanStyles[0].start, bilingual.spanStyles[0].end))
+        assertEquals("Dịch", bilingual.text.substring(bilingual.spanStyles[1].start, bilingual.spanStyles[1].end))
+
+        val mono = focusDisplayText("Một câu.", null, Color.Red, Color.Blue)
+        assertEquals("Một câu.", mono.text)
+        assertTrue(mono.spanStyles.isEmpty())
     }
 
     @Test

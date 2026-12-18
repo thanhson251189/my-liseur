@@ -3071,6 +3071,12 @@
     <string name="myimport_clean_ads_pattern">Reklamy podle známých vzorů</string>
     <string name="myimport_clean_ads_repeated">Reklamy opakované mezi kapitolami</string>
     <string name="myimport_clean_summary">Vyčištěno: odstraněno %1$d kapitol, %2$d opakovaných názvů a %3$d reklamních řádků</string>
+    <string name="bilingual_color_original">Barva původního textu</string>
+    <string name="bilingual_color_translation">Barva překladu</string>
+    <string name="bilingual_color_theme">Podle motivu aplikace (světlý/tmavý)</string>
+    <string name="bilingual_color_pick_title">Vybrat barvu</string>
+    <string name="bilingual_color_default">Výchozí (podle motivu)</string>
+    <string name="bilingual_color_hex">Hexadecimální barva</string>
     <string name="textfix_replace_hint">Ponechte prázdné pro smazání nalezeného textu.</string>
     <string name="textfix_find_required">Zadejte hledané slovo.</string>
     <string name="textfix_same_find_replace">Náhrada je stejná jako hledané slovo. Změňte ji nebo použijte Smazat slovo.</string>

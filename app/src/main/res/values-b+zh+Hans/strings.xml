@@ -2788,6 +2788,12 @@
     <string name="myimport_clean_ads_pattern">按已知特征清理广告</string>
     <string name="myimport_clean_ads_repeated">跨章节重复广告</string>
     <string name="myimport_clean_summary">已清理：删除 %1$d 个章节、%2$d 行重复标题、%3$d 行广告</string>
+    <string name="bilingual_color_original">原文颜色</string>
+    <string name="bilingual_color_translation">译文颜色</string>
+    <string name="bilingual_color_theme">跟随应用主题（浅色/深色）</string>
+    <string name="bilingual_color_pick_title">选择颜色</string>
+    <string name="bilingual_color_default">默认（跟随主题）</string>
+    <string name="bilingual_color_hex">十六进制颜色</string>
     <string name="textfix_replace_hint">留空将删除匹配的文字。</string>
     <string name="textfix_find_required">请输入要查找的词。</string>
     <string name="textfix_same_find_replace">替换内容与查找内容相同。请修改替换内容，或使用“删除该词”。</string>

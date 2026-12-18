@@ -1,6 +1,7 @@
 package com.chmouel.liseur.reader
 
 import android.webkit.WebView
+import com.chmouel.liseur.bilingualcolors.BilingualColors
 import com.chmouel.liseur.reader.chrome.attachedWebViews
 import com.chmouel.liseur.reader.chrome.layoutPasses
 import com.chmouel.liseur.reader.chrome.visibleWebView
@@ -160,12 +161,16 @@ internal object TranslatedPages {
         eInk: Boolean,
         spoken: StateFlow<PageSentence?> = MutableStateFlow(null),
         unmarked: MutableStateFlow<Pair<PageSentence, Locator.Text>?> = MutableStateFlow(null),
+        // Fork hook (MY_CHANGES.md, bilingual-colors): live original/translation colors.
+        colors: StateFlow<BilingualColors> = MutableStateFlow(BilingualColors()),
     ) {
         val root = nav.publicationViewOrNull ?: return
         val id = ++follows
         val sent = WeakHashMap<WebView, Pair<String, Int>>()
+        val sentColors = WeakHashMap<WebView, Pair<Int?, Int?>>()
         val marked = WeakHashMap<WebView, PageSentence?>()
-        merge(nav.currentLocator.map { }, layoutPasses(root), run.swaps.map { }, run.state.map { }, spoken.map { }).collect {
+        merge(nav.currentLocator.map { }, layoutPasses(root), run.swaps.map { }, run.state.map { }, spoken.map { }, colors.map { }).collect {
+            val wantColors = colors.value.original to colors.value.translation
             val rewritten = mutableSetOf<WebView>()
             if (!eInk || run.state.value != PageTranslationState.Translating) {
                 for (web in attachedWebViews(root)) {
@@ -176,6 +181,11 @@ internal object TranslatedPages {
                         // Changed by an earlier run and set aside before it could be put back.
                         if (web in touched && web.evaluate(PageSwaps.RESTORE) != null) touched -= web
                         continue
+                    }
+                    if (sentColors[web] != wantColors) {
+                        if (web.evaluate(PageSwaps.setColors(wantColors.first, wantColors.second)) != null) {
+                            sentColors[web] = wantColors
+                        }
                     }
                     val from = sent[web]?.takeIf { it.first == href }?.second ?: 0
                     // Before the script goes: Stop cannot call back one already sent.

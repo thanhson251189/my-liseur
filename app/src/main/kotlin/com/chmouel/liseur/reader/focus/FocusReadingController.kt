@@ -27,6 +27,8 @@ data class FocusReadingState(
     val atEnd: Boolean = false,
     // Fork hook (MY_CHANGES.md, focus-translation): Focus Reading mirrors Read aloud instead of its own timer.
     val followingReadAloud: Boolean = false,
+    // Fork hook (MY_CHANGES.md, bilingual-colors): original line length in a bilingual [sentence].
+    val originalLength: Int? = null,
 )
 
 /**
@@ -148,6 +150,7 @@ class FocusReadingController(
             playing = false,
             wpm = wpm.value,
             atEnd = false,
+            originalLength = first.originalLength,
         )
         return true
     }
@@ -175,12 +178,13 @@ class FocusReadingController(
             playing = false,
             wpm = wpm.value,
             atEnd = false,
+            originalLength = first.originalLength,
         )
         return true
     }
 
     // Fork hook (MY_CHANGES.md, focus-translation): follow Read aloud's current sentence.
-    fun startFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean) {
+    fun startFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean, originalLength: Int? = null) {
         ++sessionGeneration
         playRequested = false
         timerJob?.cancel()
@@ -197,19 +201,23 @@ class FocusReadingController(
             wpm = wpm.value,
             atEnd = false,
             followingReadAloud = true,
+            originalLength = originalLength,
         )
     }
 
     // Fork hook (MY_CHANGES.md, focus-translation): Read aloud moved to another sentence or paused.
-    fun updateFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean) {
+    fun updateFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean, originalLength: Int? = null) {
         if (!followReadAloud) return
         val current = mutableState.value ?: return
-        if (current.sentence == sentence && current.locator == locator && current.playing == playing) return
+        if (current.sentence == sentence && current.locator == locator && current.playing == playing &&
+            current.originalLength == originalLength
+        ) return
         mutableState.value = current.copy(
             sentence = sentence,
             locator = locator,
             playing = playing,
             atEnd = false,
+            originalLength = originalLength,
         )
     }
 
@@ -329,6 +337,7 @@ class FocusReadingController(
                     locator = moved.locator,
                     playing = keepPlaying,
                     atEnd = false,
+                    originalLength = moved.originalLength,
                 )
                 if (keepPlaying) {
                     restartTimerLoop()
@@ -378,6 +387,7 @@ class FocusReadingController(
                     locator = nextSentence.locator,
                     playing = keepPlaying,
                     atEnd = false,
+                    originalLength = nextSentence.originalLength,
                 )
                 if (!keepPlaying) return@launch
             }

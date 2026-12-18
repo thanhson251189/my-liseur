@@ -376,6 +376,12 @@
     <string name="myimport_clean_ads_pattern">Quảng cáo theo mẫu</string>
     <string name="myimport_clean_ads_repeated">Quảng cáo lặp lại</string>
     <string name="myimport_clean_summary">Đã dọn: bỏ %1$d chương, %2$d dòng tiêu đề lặp, %3$d dòng quảng cáo</string>
+    <string name="bilingual_color_original">Màu chữ bản gốc</string>
+    <string name="bilingual_color_translation">Màu chữ bản dịch</string>
+    <string name="bilingual_color_theme">Theo giao diện sáng/tối của app</string>
+    <string name="bilingual_color_pick_title">Chọn màu</string>
+    <string name="bilingual_color_default">Mặc định (theo giao diện)</string>
+    <string name="bilingual_color_hex">Mã màu Hex</string>
     <string name="textfix_replace_hint">Để trống nếu muốn xóa chữ khớp.</string>
     <string name="textfix_find_required">Nhập từ cần tìm.</string>
     <string name="textfix_same_find_replace">Phần thay thế giống hệt từ cần tìm. Hãy sửa lại hoặc dùng Xóa từ.</string>

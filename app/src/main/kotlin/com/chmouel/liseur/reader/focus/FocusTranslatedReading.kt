@@ -6,6 +6,16 @@ import kotlinx.coroutines.CancellationException
 import org.readium.r2.shared.publication.Locator
 
 /**
+ * Fork feature (MY_CHANGES.md, docs/fork/focus-translation.md): the text
+ * Focus Reading shows while the page is translated, plus the original line's
+ * length when it is bilingual (null for one language).
+ */
+data class FocusDisplayText(
+    val text: String,
+    val originalLength: Int? = null,
+)
+
+/**
  * Fork feature (MY_CHANGES.md, docs/fork/focus-translation.md): what Focus
  * Reading asks for the text it shows when the page is translated.
  *
@@ -18,7 +28,7 @@ interface FocusSentenceTranslator {
     val bilingual: Boolean
 
     /** The text Focus Reading shows for the book's sentence [original] at [locator]. */
-    suspend fun display(original: String, locator: Locator): String
+    suspend fun display(original: String, locator: Locator): FocusDisplayText
 }
 
 /**
@@ -33,7 +43,7 @@ internal class PageFocusTranslator(
     override val bilingual: Boolean
         get() = translations.translator.bilingual
 
-    override suspend fun display(original: String, locator: Locator): String {
+    override suspend fun display(original: String, locator: Locator): FocusDisplayText {
         val trimmed = original.trim()
         val sentence = SpeechKey.sentenceAt(trimmed, locator)
         val translated = try {
@@ -41,13 +51,17 @@ internal class PageFocusTranslator(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            return original
+            return FocusDisplayText(original)
         }
-        if (translated.isEmpty()) return original
+        if (translated.isEmpty()) return FocusDisplayText(original)
         return if (bilingual) {
-            if (translated == trimmed) original else "$trimmed\n$translated"
+            if (translated == trimmed) {
+                FocusDisplayText(original)
+            } else {
+                FocusDisplayText("$trimmed\n$translated", originalLength = trimmed.length)
+            }
         } else {
-            translated
+            FocusDisplayText(translated)
         }
     }
 }
@@ -92,14 +106,14 @@ internal class TranslatedFocusSource private constructor(
     }
 
     private suspend fun show(sentence: FocusSentence): FocusSentence {
-        val text = try {
+        val display = try {
             translator.display(sentence.text, sentence.locator)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            sentence.text
+            FocusDisplayText(sentence.text)
         }
-        return sentence.copy(text = text).also { shown = it }
+        return sentence.copy(text = display.text, originalLength = display.originalLength).also { shown = it }
     }
 
     companion object {

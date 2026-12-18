@@ -2940,6 +2940,12 @@
     <string name="myimport_clean_ads_pattern">Anúncios por padrões conhecidos</string>
     <string name="myimport_clean_ads_repeated">Anúncios repetidos entre capítulos</string>
     <string name="myimport_clean_summary">Limpo: %1$d capítulos, %2$d linhas de título repetidas e %3$d linhas de anúncio removidos</string>
+    <string name="bilingual_color_original">Cor do texto original</string>
+    <string name="bilingual_color_translation">Cor da tradução</string>
+    <string name="bilingual_color_theme">Segue o tema do app (claro/escuro)</string>
+    <string name="bilingual_color_pick_title">Escolher cor</string>
+    <string name="bilingual_color_default">Padrão (segue o tema)</string>
+    <string name="bilingual_color_hex">Cor hexadecimal</string>
     <string name="textfix_replace_hint">Deixe vazio para apagar o texto encontrado.</string>
     <string name="textfix_find_required">Digite a palavra a procurar.</string>
     <string name="textfix_same_find_replace">A substituição é igual à palavra a procurar. Altere-a ou use Excluir palavra.</string>

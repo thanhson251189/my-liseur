@@ -1,5 +1,6 @@
 package com.chmouel.liseur.reader
 
+import com.chmouel.liseur.bilingualcolors.bilingualColorHex
 import com.chmouel.liseur.translate.PageSentence
 import com.chmouel.liseur.translate.PageSwap
 import org.json.JSONArray
@@ -90,6 +91,13 @@ internal object PageSwaps {
     fun shownWords(url: String, sentence: PageSentence): String =
         call("shownWords(${JSONObject.quote(url)}, ${sentence.json()})")
 
+    // Fork hook (MY_CHANGES.md, bilingual-colors): original/translation text colors for bilingual swaps.
+    fun setColors(original: Int?, translation: Int?): String =
+        call("setColors(${colorLiteral(original)}, ${colorLiteral(translation)})")
+
+    private fun colorLiteral(argb: Int?): String =
+        argb?.let { JSONObject.quote(bilingualColorHex(it)) } ?: "null"
+
     /** Whether the current selection intersects text changed by an applied translation. */
     fun selectionIntersectsAppliedSwap(url: String, sentence: PageSentence): String =
         call("selectionIntersectsAppliedSwap(${JSONObject.quote(url)}, ${sentence.json()})")
@@ -130,8 +138,9 @@ internal object PageSwaps {
           const orig = new Map();
           const edits = new Map();
           const styled = new Map(); // Fork hook (MY_CHANGES.md): paragraphs given pre-wrap for bilingual swaps.
-          const wrapped = new Map(); // Fork hook (MY_CHANGES.md): original text node -> { parent, nodes } while dialogue spans are shown.
+          const wrapped = new Map(); // Fork hook (MY_CHANGES.md): original text node -> { parent, nodes } while styled spans are shown.
           const wrapOwner = new WeakMap(); // Fork hook (MY_CHANGES.md): wrapped text piece -> { node, first }.
+          const textColors = { original: null, translation: null }; // Fork hook (MY_CHANGES.md, bilingual-colors).
           const collapse = s => s.replace(/\s+/g, " ");
           // Readium drops zero-width spaces and soft hyphens from a sentence's text.
           const invisible = /[\u200b\u00ad]/;
@@ -281,12 +290,13 @@ internal object PageSwaps {
           const onScreen = rects => Array.from(rects).some(r =>
             r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight);
           const SPOKEN = "liseur-spoken";
-          // Fork hook (MY_CHANGES.md): real dialogue italics on the page. ::highlight()
-          // forbids font-style (only colour, background, decoration, shadow, stroke), so
-          // each quoted range of an italic swap becomes its own span. The original text
-          // node object stays intact off-DOM in `wrapped`, and is put back before new
-          // swaps render so later sentences in the same paragraph still translate cleanly.
-          const dialogueSpans = [];
+          // Fork hook (MY_CHANGES.md): real dialogue italics and bilingual text
+          // colors on the page. ::highlight() forbids font-style (only colour,
+          // background, decoration, shadow, stroke), so styled ranges become
+          // their own spans. The original text node object stays intact off-DOM
+          // in `wrapped`, and is put back before new swaps render so later
+          // sentences in the same paragraph still translate cleanly.
+          const styledSpans = [];
           // On this WebView `font-style: oblique <angle>` silently falls back to the
           // upright face (measured over CDP), so dialogue spans ask plain `italic`,
           // which follows the reader's chosen font: a real italic face when the font
@@ -314,7 +324,7 @@ internal object PageSwaps {
             }
             return lastText ? { node: lastText, offset: lastText.data.length } : { node, offset: 0 };
           };
-          const unwrapDialogue = () => {
+          const unwrapStyled = () => {
             for (const [node, info] of wrapped) {
               const parent = info.parent;
               if (!parent) continue;
@@ -325,78 +335,106 @@ internal object PageSwaps {
               }
             }
             wrapped.clear();
-            dialogueSpans.length = 0;
+            styledSpans.length = 0;
           };
-          const italiciseDialogue = () => {
-            // Re-decide the recipe for spans already wrapped, so changing the reading
-            // font re-styles the dialogue too (a plain-italic font may become weak, or
-            // the other way round).
-            for (const span of dialogueSpans) {
-              const host = span.parentElement;
-              if (host) span.setAttribute("style", italicStyleFor(host));
-            }
+          const styleSwaps = () => {
+            unwrapStyled();
             const CLOSERS = { '"': '"', "\u201c": "\u201d", "\u300c": "\u300d", "\u300e": "\u300f" };
             const byNode = new Map();
             for (const [node, list] of edits) {
-              if (wrapped.has(node)) continue;
-              const found = [];
+              const ranges = [];
               for (const e of list) {
-                if (!e.italic) continue;
-                // Bilingual swaps keep the original above the translation: italicise the tail only.
+                const base = shown(node, e.from);
+                const end = base + e.text.length;
+                // Bilingual swaps keep the original above the translation: split at the newline.
                 const nl = e.bilingual ? e.text.indexOf("\n") : -1;
-                const tail = nl >= 0 ? e.text.slice(nl + 1) : e.text;
-                const base = shown(node, e.from) + (nl >= 0 ? nl + 1 : 0);
-                let i = 0;
-                while (i < tail.length) {
-                  const closer = CLOSERS[tail[i]];
-                  if (!closer) { i++; continue; }
-                  const end = tail.indexOf(closer, i + 1);
-                  if (end < 0) { i++; continue; }
-                  found.push([base + i, base + end + 1]);
-                  i = end + 1;
+                if (e.bilingual && nl >= 0) {
+                  if (textColors.original) ranges.push({ from: base, to: base + nl, color: textColors.original });
+                  if (textColors.translation) ranges.push({ from: base + nl + 1, to: end, color: textColors.translation });
+                }
+                if (e.italic) {
+                  // Bilingual swaps keep the original above the translation: italicise the tail only.
+                  const tail = nl >= 0 ? e.text.slice(nl + 1) : e.text;
+                  const tailBase = base + (nl >= 0 ? nl + 1 : 0);
+                  let i = 0;
+                  while (i < tail.length) {
+                    const closer = CLOSERS[tail[i]];
+                    if (!closer) { i++; continue; }
+                    const closeAt = tail.indexOf(closer, i + 1);
+                    if (closeAt < 0) { i++; continue; }
+                    ranges.push({ from: tailBase + i, to: tailBase + closeAt + 1, italic: true });
+                    i = closeAt + 1;
+                  }
                 }
               }
-              if (found.length) byNode.set(node, found.sort((a, b) => a[0] - b[0]));
+              if (ranges.length) byNode.set(node, ranges);
             }
-            for (const [node, list] of byNode) {
+            for (const [node, ranges] of byNode) {
               const parent = node.parentElement;
               if (!parent) continue;
               const data = node.data;
-              const style = italicStyleFor(parent);
+              const italicStyle = italicStyleFor(parent);
+              const points = new Set([0, data.length]);
+              for (const r of ranges) {
+                points.add(Math.max(0, Math.min(data.length, r.from)));
+                points.add(Math.max(0, Math.min(data.length, r.to)));
+              }
+              const sorted = Array.from(points).sort((a, b) => a - b);
               const pieces = [];
-              let cursor = 0;
               let firstPiece = true;
               const recordOwner = (textNode) => {
                 wrapOwner.set(textNode, { node, first: firstPiece });
                 firstPiece = false;
               };
-              for (const [rawFrom, rawTo] of list) {
-                const from = Math.max(cursor, rawFrom);
-                const to = Math.min(rawTo, data.length);
+              for (let k = 0; k < sorted.length - 1; k++) {
+                const from = sorted[k];
+                const to = sorted[k + 1];
                 if (to <= from) continue;
-                if (from > cursor) {
-                  const plain = document.createTextNode(data.slice(cursor, from));
+                let italic = false;
+                let color = null;
+                for (const r of ranges) {
+                  if (from >= r.from && to <= r.to) {
+                    if (r.italic) italic = true;
+                    if (r.color) color = r.color;
+                  }
+                }
+                let style = "";
+                if (italic) style += italicStyle;
+                if (color) style += "color: " + color + " !important;";
+                const slice = data.slice(from, to);
+                if (!style) {
+                  const plain = document.createTextNode(slice);
                   recordOwner(plain);
                   pieces.push(plain);
+                } else {
+                  const span = document.createElement("span");
+                  if (italic) {
+                    span.setAttribute("data-italic", "1");
+                    span.setAttribute("style", italicStyle);
+                  }
+                  if (color) span.setAttribute("data-color", color);
+                  if (color) span.setAttribute("style", (italic ? italicStyle : "") + "color: " + color + " !important;");
+                  const inner = document.createTextNode(slice);
+                  recordOwner(inner);
+                  span.appendChild(inner);
+                  styledSpans.push(span);
+                  pieces.push(span);
                 }
-                const span = document.createElement("span");
-                span.setAttribute("style", style);
-                const inner = document.createTextNode(data.slice(from, to));
-                recordOwner(inner);
-                span.appendChild(inner);
-                dialogueSpans.push(span);
-                pieces.push(span);
-                cursor = to;
               }
               if (pieces.length === 0) continue;
-              if (cursor < data.length) {
-                const tailNode = document.createTextNode(data.slice(cursor));
-                recordOwner(tailNode);
-                pieces.push(tailNode);
-              }
               for (const p of pieces) parent.insertBefore(p, node);
               parent.removeChild(node);
               wrapped.set(node, { parent, nodes: pieces });
+            }
+          };
+          const refreshStyled = () => {
+            for (const span of styledSpans) {
+              const host = span.parentElement;
+              if (!host) continue;
+              let next = span.getAttribute("data-italic") ? italicStyleFor(host) : "";
+              const color = span.getAttribute("data-color");
+              if (color) next += "color: " + color + " !important;";
+              span.setAttribute("style", next);
             }
           };
           const unmark = () => {
@@ -429,7 +467,7 @@ internal object PageSwaps {
                 this.run = run;
               }
               if (from > this.received) return this.received;
-              // Fork hook (MY_CHANGES.md): unwrap dialogue before applying new swaps so
+              // Fork hook (MY_CHANGES.md): unwrap styled spans before applying new swaps so
               // edits land on the intact text node, then re-wrap once applied.
               // Also anchor the first visible block in vertical scroll mode so backfilling
               // earlier skipped sentences does not jump the viewport down/up.
@@ -450,12 +488,16 @@ internal object PageSwaps {
                     if (!anchor && fallback) { anchor = fallback.el; anchorTop = fallback.top; }
                   }
                 } catch (e) {}
-                unwrapDialogue();
+                unwrapStyled();
               }
               for (let i = this.received - from; i < swaps.length; i++) {
                 try { apply(swaps[i]); } catch (e) {}
               }
-              italiciseDialogue(); // Fork hook (MY_CHANGES.md): wrap dialogue after the swaps stand shown.
+              if (hadNew) {
+                styleSwaps(); // Fork hook (MY_CHANGES.md): wrap italics and bilingual colors after the swaps stand shown.
+              } else {
+                refreshStyled(); // Reading font changed: update italic recipe without rebuilding spans.
+              }
               if (anchor) {
                 try {
                   const dy = anchor.getBoundingClientRect().top - anchorTop;
@@ -468,6 +510,14 @@ internal object PageSwaps {
               }
               this.received = Math.max(this.received, from + swaps.length);
               return this.received;
+            },
+            // Fork hook (MY_CHANGES.md, bilingual-colors): recolor bilingual text in place.
+            setColors(original, translation) {
+              textColors.original = original;
+              textColors.translation = translation;
+              styleSwaps();
+              if (activeSpoken) this.mark(activeSpoken.url, activeSpoken.s);
+              return true;
             },
             reached(url, sentences) {
               if (!here(url)) return null;
@@ -590,8 +640,8 @@ internal object PageSwaps {
             },
             restore() {
               unmark();
-              // Fork hook (MY_CHANGES.md): dialogue spans end with the swaps.
-              unwrapDialogue();
+              // Fork hook (MY_CHANGES.md): styled spans end with the swaps.
+              unwrapStyled();
               for (const [node, data] of orig) node.data = data;
               // Fork hook (MY_CHANGES.md): undo the bilingual paragraphs' style.
               for (const [el, style] of styled) {

@@ -18,24 +18,33 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chmouel.liseur.R
+import com.chmouel.liseur.bilingualcolors.BilingualColorPreferences
 import com.chmouel.liseur.data.settings.ReaderPrefs
 import com.chmouel.liseur.data.settings.ReaderTheme
 import com.chmouel.liseur.data.settings.TapLayout
@@ -63,7 +72,13 @@ internal fun FocusReadingOverlay(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
+    originalLength: Int? = null,
 ) {
+    val context = LocalContext.current
+    val colorPrefs = remember(context) { BilingualColorPreferences(context) }
+    val bilingualColors by colorPrefs.colors.collectAsState()
+    val originalColor = bilingualColors.original?.let(::Color) ?: theme.foreground
+    val translationColor = bilingualColors.translation?.let(::Color) ?: theme.foreground
     val eInk = LocalEInk.current
     val scrimAlpha = when {
         eInk -> EINK_SCRIM_ALPHA
@@ -194,6 +209,9 @@ internal fun FocusReadingOverlay(
                         }
                     }
                 }
+                val styled = remember(text, originalLength, originalColor, translationColor) {
+                    focusDisplayText(text, originalLength, originalColor, translationColor)
+                }
                 Box(
                     modifier = Modifier
                         .widthIn(max = MAX_MEASURE)
@@ -202,7 +220,7 @@ internal fun FocusReadingOverlay(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = text,
+                        text = styled,
                         style = TextStyle(
                             color = theme.foreground,
                             fontFamily = fontFamily ?: FontFamily.Serif,
@@ -218,6 +236,27 @@ internal fun FocusReadingOverlay(
             }
         }
     }
+}
+
+/**
+ * Colors the original line and the translated line of a bilingual Focus
+ * Reading sentence separately; a one-language sentence stays as it is.
+ */
+internal fun focusDisplayText(
+    text: String,
+    originalLength: Int?,
+    originalColor: Color,
+    translationColor: Color,
+): AnnotatedString {
+    val split = originalLength
+    if (split != null && split in 1 until text.length && text[split] == '\n') {
+        return buildAnnotatedString {
+            withStyle(SpanStyle(color = originalColor)) { append(text.substring(0, split)) }
+            append('\n')
+            withStyle(SpanStyle(color = translationColor)) { append(text.substring(split + 1)) }
+        }
+    }
+    return buildAnnotatedString { append(text) }
 }
 
 /**

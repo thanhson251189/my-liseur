@@ -131,18 +131,22 @@ class FocusTranslatedReadingTest {
         val plain = PageFocusTranslator(
             SentenceTranslations(FakeTranslator { "VI:$it" }, MemoryPageTranslationCache()),
         )
-        assertEquals("VI:$SENTENCE_1", plain.display(SENTENCE_1, locator))
+        val plainText = plain.display(SENTENCE_1, locator)
+        assertEquals("VI:$SENTENCE_1", plainText.text)
+        assertEquals(null, plainText.originalLength)
 
         val bilingual = PageFocusTranslator(
             SentenceTranslations(FakeTranslator(bilingual = true) { "VI:$it" }, MemoryPageTranslationCache()),
         )
         assertTrue(bilingual.bilingual)
-        assertEquals("$SENTENCE_1\nVI:$SENTENCE_1", bilingual.display(SENTENCE_1, locator))
+        val bilingualText = bilingual.display(SENTENCE_1, locator)
+        assertEquals("$SENTENCE_1\nVI:$SENTENCE_1", bilingualText.text)
+        assertEquals(SENTENCE_1.length, bilingualText.originalLength)
 
         val failing = PageFocusTranslator(
             SentenceTranslations(FakeTranslator(fail = true) { it }, MemoryPageTranslationCache()),
         )
-        assertEquals(SENTENCE_1, failing.display(SENTENCE_1, locator))
+        assertEquals(SENTENCE_1, failing.display(SENTENCE_1, locator).text)
     }
 
     @Test
@@ -165,6 +169,12 @@ class FocusTranslatedReadingTest {
         val second = controller.state.value!!
         assertEquals("Câu hai.", second.sentence)
         assertFalse(second.playing)
+        assertTrue(second.followingReadAloud)
+
+        withContext(main) {
+            controller.updateFollowingReadAloud("原文\nDịch", start, playing = true, originalLength = 2)
+        }
+        assertEquals(2, controller.state.value?.originalLength)
 
         val exit = withContext(main) { controller.stop() }
         assertEquals(start, exit)
@@ -181,10 +191,12 @@ class FocusTranslatedReadingTest {
             utteranceText = "Xin chào.",
             translated = true,
         )
-        assertEquals("Xin chào.", focusReadAloudText(ui, bilingual = false))
-        assertEquals("你好。\nXin chào.", focusReadAloudText(ui, bilingual = true))
+        assertEquals("Xin chào.", focusReadAloudText(ui, bilingual = false).text)
+        val bilingual = focusReadAloudText(ui, bilingual = true)
+        assertEquals("你好。\nXin chào.", bilingual.text)
+        assertEquals("你好。".length, bilingual.originalLength)
         val original = ui.copy(translated = false, utteranceText = "你好。")
-        assertEquals("你好。", focusReadAloudText(original, bilingual = true))
+        assertEquals("你好。", focusReadAloudText(original, bilingual = true).text)
     }
 
     private class FakeFocusTranslator(
@@ -192,10 +204,14 @@ class FocusTranslatedReadingTest {
         private val fail: Boolean = false,
         private val answer: (String) -> String,
     ) : FocusSentenceTranslator {
-        override suspend fun display(original: String, locator: Locator): String {
+        override suspend fun display(original: String, locator: Locator): FocusDisplayText {
             if (fail) throw IllegalStateException("boom")
             val translated = answer(original)
-            return if (bilingual) "$original\n$translated" else translated
+            return if (bilingual) {
+                FocusDisplayText("$original\n$translated", originalLength = original.length)
+            } else {
+                FocusDisplayText(translated)
+            }
         }
     }
 

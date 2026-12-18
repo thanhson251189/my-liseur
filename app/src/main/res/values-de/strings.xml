@@ -2883,6 +2883,12 @@
     <string name="myimport_clean_ads_pattern">Werbung nach bekannten Mustern</string>
     <string name="myimport_clean_ads_repeated">In Kapiteln wiederholte Werbung</string>
     <string name="myimport_clean_summary">Bereinigt: %1$d Kapitel, %2$d wiederholte Titelkopfzeilen und %3$d Werbezeilen entfernt</string>
+    <string name="bilingual_color_original">Farbe des Originaltexts</string>
+    <string name="bilingual_color_translation">Farbe der Übersetzung</string>
+    <string name="bilingual_color_theme">Folgt dem App-Design (hell/dunkel)</string>
+    <string name="bilingual_color_pick_title">Farbe wählen</string>
+    <string name="bilingual_color_default">Standard (folgt dem Design)</string>
+    <string name="bilingual_color_hex">Hex-Farbe</string>
     <string name="textfix_replace_hint">Leer lassen, um den gefundenen Text zu löschen.</string>
     <string name="textfix_find_required">Gib das gesuchte Wort ein.</string>
     <string name="textfix_same_find_replace">Die Ersetzung entspricht dem gesuchten Wort. Ändere sie oder wähle Wort löschen.</string>

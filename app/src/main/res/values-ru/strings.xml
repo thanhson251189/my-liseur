@@ -3039,6 +3039,12 @@
     <string name="myimport_clean_ads_pattern">Реклама по известным шаблонам</string>
     <string name="myimport_clean_ads_repeated">Повторяющаяся реклама в главах</string>
     <string name="myimport_clean_summary">Очищено: удалено %1$d глав, %2$d строк заголовков и %3$d рекламных строк</string>
+    <string name="bilingual_color_original">Цвет исходного текста</string>
+    <string name="bilingual_color_translation">Цвет перевода</string>
+    <string name="bilingual_color_theme">Как в теме приложения (светлая/тёмная)</string>
+    <string name="bilingual_color_pick_title">Выбрать цвет</string>
+    <string name="bilingual_color_default">По умолчанию (как в теме)</string>
+    <string name="bilingual_color_hex">Цвет в HEX</string>
     <string name="textfix_replace_hint">Оставьте пустым, чтобы удалить найденный текст.</string>
     <string name="textfix_find_required">Введите слово для поиска.</string>
     <string name="textfix_same_find_replace">Замена совпадает с искомым словом. Измените её или выберите Удалить слово.</string>

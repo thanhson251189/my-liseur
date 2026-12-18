@@ -2959,6 +2959,12 @@
     <string name="myimport_clean_ads_pattern">Ads by known patterns</string>
     <string name="myimport_clean_ads_repeated">Ads repeated across chapters</string>
     <string name="myimport_clean_summary">Cleaned: %1$d chapters, %2$d repeated title lines, %3$d ad lines removed</string>
+    <string name="bilingual_color_original">Original text color</string>
+    <string name="bilingual_color_translation">Translation color</string>
+    <string name="bilingual_color_theme">Follows app theme (light/dark)</string>
+    <string name="bilingual_color_pick_title">Choose color</string>
+    <string name="bilingual_color_default">Default (follows theme)</string>
+    <string name="bilingual_color_hex">Hex color</string>
     <string name="textfix_replace_hint">Leave empty to delete the matched text.</string>
     <string name="textfix_find_required">Enter the word to find.</string>
     <string name="textfix_same_find_replace">The replacement is the same as the word to find. Change it or use Delete word.</string>

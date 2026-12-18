@@ -16,6 +16,8 @@ import org.readium.r2.shared.util.tokenizer.TextUnit
 data class FocusSentence(
     val text: String,
     val locator: Locator,
+    // Fork hook (MY_CHANGES.md, bilingual-colors): length of the original line in a bilingual display text.
+    val originalLength: Int? = null,
 )
 
 /**

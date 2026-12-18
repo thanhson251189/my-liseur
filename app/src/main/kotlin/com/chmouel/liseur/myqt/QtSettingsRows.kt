@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
+import com.chmouel.liseur.bilingualcolors.BilingualColorRows
 import com.chmouel.liseur.ui.Segment
 import com.chmouel.liseur.ui.SegmentedChoiceRow
 import com.chmouel.liseur.ui.settings.SwitchRow
@@ -159,6 +160,8 @@ internal fun QtSettingsRows(service: QtTranslationService) {
             checked = bilingual,
             onCheckedChange = service.preferences::setBilingual,
         )
+        // Fork hook (MY_CHANGES.md, bilingual-colors): shared original/translation colors under bilingual.
+        if (bilingual) BilingualColorRows()
         SwitchRow(
             title = stringResource(R.string.myqt_italic),
             subtitle = stringResource(R.string.myqt_italic_detail),

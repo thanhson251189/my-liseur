@@ -232,6 +232,7 @@ import com.chmouel.liseur.reader.chrome.autoScrollControlsShown
 import com.chmouel.liseur.reader.focus.FocusReadingHud
 import com.chmouel.liseur.reader.focus.FocusReadingState
 import com.chmouel.liseur.reader.focus.FocusSentenceTranslator
+import com.chmouel.liseur.bilingualcolors.BilingualColorPreferences
 import com.chmouel.liseur.reader.focus.PageFocusTranslator
 import com.chmouel.liseur.reader.focus.focusReadAloudText
 import com.chmouel.liseur.ui.reading.readingFamily
@@ -930,6 +931,8 @@ internal fun ReaderScreen(
     val translatedViews = remember { Collections.newSetFromMap(WeakHashMap<WebView, Boolean>()) }
     val view = LocalView.current
     val context = LocalContext.current
+    // Fork hook (MY_CHANGES.md, bilingual-colors): live original/translation colors for translated pages.
+    val bilingualColorFlow = remember(context) { BilingualColorPreferences(context).colors }
     val vocabulary = context.container.vocabulary
     val vocabularyBookId = bookUrl ?: readAloud?.bookId.orEmpty()
     val vocabularyPrefs = context.container.appSettings
@@ -3203,14 +3206,15 @@ internal fun ReaderScreen(
                     return@launch
                 }
                 if (followingVoice != null && onFocusReadingAction.startFollowing != null) {
-                    val text = focusReadAloudText(
+                    val display = focusReadAloudText(
                         followingVoice,
                         bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
                     )
                     onFocusReadingAction.startFollowing.invoke(
-                        text,
+                        display.text,
                         followingVoice.utterance ?: startLocator,
                         followingVoice.playing,
+                        display.originalLength,
                     )
                     return@launch
                 }
@@ -3255,13 +3259,13 @@ internal fun ReaderScreen(
             exitFocusReading()
             return@LaunchedEffect
         }
-        val text = focusReadAloudText(
+        val display = focusReadAloudText(
             voice,
             bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
         )
-        if (text.isBlank()) return@LaunchedEffect
+        if (display.text.isBlank()) return@LaunchedEffect
         val locator = voice.utterance ?: focusReadingState?.locator ?: return@LaunchedEffect
-        onFocusReadingAction.updateFollowing?.invoke(text, locator, voice.playing)
+        onFocusReadingAction.updateFollowing?.invoke(display.text, locator, voice.playing, display.originalLength)
     }
 
     /**
@@ -3463,7 +3467,15 @@ internal fun ReaderScreen(
         val nav = navigator ?: return@LaunchedEffect
         val run = pageTranslation
         if (run != null) {
-            TranslatedPages.follow(nav, run, translatedViews, eInkPage, spokenOnPage, spokenUnmarked)
+            TranslatedPages.follow(
+                nav,
+                run,
+                translatedViews,
+                eInkPage,
+                spokenOnPage,
+                spokenUnmarked,
+                colors = bilingualColorFlow,
+            )
         } else if (pageTranslated) {
             TranslatedPages.restore(nav, translatedViews) {
                 // Measured on translated words, and maybe still in flight.
@@ -4924,6 +4936,7 @@ internal fun ReaderScreen(
             if (activeFocusState.sentence.isNotBlank()) {
                 FocusReadingOverlay(
                     sentence = activeFocusState.sentence,
+                    originalLength = activeFocusState.originalLength,
                     theme = readingTheme,
                     prefs = prefs,
                     fontFamily = focusFontFamily,
@@ -7476,8 +7489,8 @@ class ReaderFocusReadingActions(
     // Fork hook (MY_CHANGES.md, focus-translation): start on the translated page's text.
     val startTranslated: ((Locator, FocusSentenceTranslator) -> Unit)? = null,
     // Fork hook (MY_CHANGES.md, focus-translation): follow Read aloud's sentence without stopping it.
-    val startFollowing: ((String, Locator, Boolean) -> Unit)? = null,
-    val updateFollowing: ((String, Locator, Boolean) -> Unit)? = null,
+    val startFollowing: ((String, Locator, Boolean, Int?) -> Unit)? = null,
+    val updateFollowing: ((String, Locator, Boolean, Int?) -> Unit)? = null,
     val stop: () -> Locator? = { null },
     val step: (Boolean) -> Unit = {},
     val play: () -> Unit = {},

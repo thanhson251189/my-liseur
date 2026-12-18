@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
+import com.chmouel.liseur.bilingualcolors.BilingualColorRows
 import com.chmouel.liseur.ui.settings.SwitchRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -309,6 +310,8 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             checked = bilingual,
             onCheckedChange = service.preferences::setBilingual,
         )
+        // Fork hook (MY_CHANGES.md, bilingual-colors): shared original/translation colors under bilingual.
+        if (bilingual) BilingualColorRows()
         SwitchRow(
             title = stringResource(R.string.moxhi_simplify),
             subtitle = stringResource(R.string.moxhi_simplify_detail),
