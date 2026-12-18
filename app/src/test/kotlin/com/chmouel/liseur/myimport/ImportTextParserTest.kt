@@ -181,6 +181,19 @@ class ImportTextParserTest {
     }
 
     @Test
+    fun `a lone prolonged sound mark or kana inside chinese stays chinese`() {
+        assertEquals("zh", ImportDocumentParser.detectLanguage("这是一个中文句子，很长很长。\n他说：超级ー厉害。"))
+        assertEquals("zh", ImportDocumentParser.detectLanguage("这是一本中文小说。\n她哼着「の」的小调。\n他继续往前走去。"))
+        assertEquals("zh", ImportDocumentParser.detectLanguage("中文正文很多很多很多。\n한"))
+    }
+
+    @Test
+    fun `japanese kana mixed with kanji is still japanese`() {
+        assertEquals("ja", ImportDocumentParser.detectLanguage("第1章 彼女は静かに微笑んだ。そして、窓の外を見た。"))
+        assertEquals("ko", ImportDocumentParser.detectLanguage("그는 조용히 웃으며 창밖을 바라보았다."))
+    }
+
+    @Test
     fun `html headings become chapter markers`() {
         val html = "<html><head><title>My Book</title></head><body>" +
             "<h1>First</h1><p>one</p><h1>Second</h1><p>two</p></body></html>"

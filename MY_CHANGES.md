@@ -203,6 +203,14 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.39.0-fork.11** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.11`, `versionCode 134`,
+  `FORK_BUILD 11`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
+  `196d98a2e39f58963a1ccfe15ca7772bdf85c9f7abbc45811ba8832f3f6ce6b5`) + `app-foss-release.apk`
+  (172.4 MiB, SHA-256 `eb1f4d09b724ecabea38fc213bbd64f1c7a7848e89fcb909dc254d3f41967a97`).
+  Nội dung: sửa nhận diện ngôn ngữ `myimport` cho truyện Trung có ký tự `ー`
+  hoặc kana/hangul lẻ (trước bị nhận nhầm tiếng Nhật/Hàn nên Dịch không dùng
+  được mô hình MoxhiMT/QT); sách cũ cần xoá và nhập lại file TXT.
 - **v0.39.0-fork.10** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.10`, `versionCode 133`,
   `FORK_BUILD 10`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256

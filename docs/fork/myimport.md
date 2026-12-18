@@ -99,6 +99,26 @@
 - Hủy lúc đang đưa sách lên kệ không còn báo đã hủy trong khi sách vẫn được thêm (`ImportController.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myimport.*"` pass (thêm test UTF-16LE/BE không BOM).
 
+## Sửa lỗi nhận diện tiếng Trung thành tiếng Nhật (18/12/2026)
+
+- **Lỗi**: file TXT tiếng Trung có một ký tự `ー` (dấu kéo dài katakana, U+30FC)
+  hoặc vài kana/hangul lẻ là bị `ImportDocumentParser.detectLanguage` trả về
+  `ja`/`ko` (do luật cũ `kana > 0 -> "ja"` và dải kana `3040..30FF` gồm cả
+  dấu câu `・`/`ー`). EPUB sinh ra có `dc:language = ja`, nên khi bấm Dịch,
+  app coi sách là tiếng Nhật; MoxhiMT/QT chỉ nhận nguồn tiếng Trung nên báo
+  không hỗ trợ (`targets("ja") = emptyMap`).
+- **Sửa** (`ImportDocumentParser.kt`):
+  - `KANA` chỉ còn chữ cái hiragana `3041..3096` và katakana `30A1..30FA`
+    (bỏ `・`, `ー` và dấu câu).
+  - Chỉ nhận `ja` khi `kana * 10 >= cjk` (hoặc không có kanji), nhận `ko`
+    khi `hangul * 4 >= cjk + kana` (hoặc không có chữ Hán/kana); chữ Hán vẫn
+    thắng khi đa số ký tự là CJK.
+- **Test mới** (`ImportTextParserTest.kt`): tiếng Trung có `ー`/`の` lẻ/`한` lẻ
+  vẫn ra `zh`; tiếng Nhật có kanji + kana ra `ja`; tiếng Hàn ra `ko`.
+- **File mẫu** `没钱修什么仙？(1-500章).txt` trước sửa ra `ja`, sau sửa ra `zh`.
+- **Lưu ý**: sách đã nhập từ bản cũ vẫn giữ `dc:language = ja` trong file EPUB
+  đã lưu; cần xoá sách cũ và nhập lại file TXT để có lại đúng tiếng Trung.
+
 ## Tự dọn rác khi nhập (18/12/2026)
 
 - **Mục đích**: file TXT truyện convert thường có chương trùng, tiêu đề lặp và

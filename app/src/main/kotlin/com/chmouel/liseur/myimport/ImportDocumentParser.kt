@@ -89,9 +89,13 @@ internal object ImportDocumentParser {
         }
         val letters = cjk + kana + hangul + latin
         if (letters == 0) return "und"
+        // A handful of kana or hangul letters inside a Chinese book does
+        // not make it Japanese or Korean; those need a real share of the text.
+        val japanese = kana > 0 && (cjk == 0 || kana * 10 >= cjk)
+        val korean = hangul > 0 && (cjk + kana == 0 || hangul * 4 >= cjk + kana)
         return when {
-            kana > 0 -> "ja"
-            hangul > 0 -> "ko"
+            japanese -> "ja"
+            korean -> "ko"
             cjk * 2 > letters -> "zh"
             vietnamese > 0 -> "vi"
             else -> "en"
@@ -171,7 +175,10 @@ internal object ImportDocumentParser {
         addAll('\u3400'..'\u4DBF')
     }
     private val KANA: Set<Char> = buildSet {
-        addAll('\u3040'..'\u30FF')
+        // Letters only: the middle dot (・) and prolonged sound mark (ー)
+        // appear in Chinese conversions too and must not vote for Japanese.
+        addAll('\u3041'..'\u3096')
+        addAll('\u30A1'..'\u30FA')
     }
     private val HANGUL: Set<Char> = buildSet {
         addAll('\uAC00'..'\uD7AF')
