@@ -179,3 +179,14 @@
 - **Cách gỡ bỏ**: Xóa thư mục `app/src/main/kotlin/com/chmouel/liseur/mywebnovel/`, `app/src/test/kotlin/com/chmouel/liseur/mywebnovel/`, `app/schemas/com.chmouel.liseur.mywebnovel.WebNovelDatabase/`, các chuỗi `webnovel_*` trong `strings.xml`, và gỡ các khối `Fork hook` ở 5 file gốc trên.
 
 - **Lưu ý**: `ixdzs8.com` hiện trả `403 Forbidden` (Tengine WAF) khi gọi HTTP trực tiếp nên chưa đưa vào Bước 1; có thể bổ sung adapter riêng vào `WebNovelSourceRegistry` ở bước sau khi có đường truy cập/HTML mẫu.
+
+## Sửa lỗi rà soát 18/12/2026
+
+- Tìm kiếm gộp / dịch từ khóa: `TimeoutCancellationException` không còn bị coi là hủy tác vụ; nguồn quá 15 giây chỉ báo lỗi riêng nguồn đó, Google Dịch quá 8 giây tự dự phòng sang công cụ trong app, dịch tiêu đề/mô tả quá 12 giây trả `null` thay vì hủy hiệu ứng hiển thị (`WebNovelQueryTranslator.kt`, `WebNovelScreen.kt`, `WebNovelDisplayTranslator.kt`).
+- Xóa ô tìm kiếm ở màn Nguồn tải lại danh sách nguồn đúng (`loadedSectionIndex = -1`, xóa kết quả cũ khi bắt đầu tìm) (`WebNovelScreen.kt`).
+- Giữ trạng thái tìm kiếm/tab/lịch sử duyệt qua xoay màn hình bằng `WebNovelUiViewModel` + chạy job tìm/duyệt trên scope của ViewModel; các cờ hộp thoại chuyển sang `rememberSaveable` (`WebNovelScreen.kt`, `WebNovelDetailScreen.kt`, `WebNovelSettingsSheet.kt`).
+- Nhận diện tiếng Nhật có Kanji + Kana ưu tiên Kana trước chữ Hán (`WebNovelQueryTranslator.kt`).
+- Lọc chương theo tên đã dịch tự cập nhật khi bản dịch về (`translationRevision` trong `WebNovelDisplayTranslator.kt`, dùng ở `WebNovelDetailScreen.kt`).
+- Mọi request OkHttp bị hủy theo coroutine khi rời màn hình (`WebNovelHttp.kt`).
+- Xóa toàn bộ cache chạy trên scope của `WebNovel`, không bị hủy khi đóng hộp thoại (`WebNovelSettingsSheet.kt`).
+- Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mywebnovel.*"` pass (thêm test nhận diện tiếng Nhật).

@@ -100,8 +100,12 @@ internal class MoxhiModelStore internal constructor(
      */
     suspend fun repoDrift(): Boolean? = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(MoxhiUpdates.treeUrl(set.repo)).build()
+        val call = client.newCall(request)
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) call.cancel()
+        }
         try {
-            client.newCall(request).execute().use { response ->
+            call.execute().use { response ->
                 if (!response.isSuccessful) return@use null
                 val source = response.body.source()
                 // A list larger than the cap is not read; guessing from it is worse than saying nothing.
@@ -111,7 +115,10 @@ internal class MoxhiModelStore internal constructor(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             null
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 
@@ -178,12 +185,18 @@ internal class MoxhiModelStore internal constructor(
                         if (to.exists()) {
                             val bak = File(root, "${modelFile.fileName}.bak")
                             if (bak.exists()) bak.delete()
-                            if (to.renameTo(bak)) backups += bak to to
+                            if (!to.renameTo(bak)) {
+                                throw IOException("Could not back up ${modelFile.fileName}")
+                            }
+                            backups += bak to to
                         }
                         if (meta.exists()) {
                             val metaBak = File(root, "${modelFile.fileName}.meta.bak")
                             if (metaBak.exists()) metaBak.delete()
-                            if (meta.renameTo(metaBak)) backups += metaBak to meta
+                            if (!meta.renameTo(metaBak)) {
+                                throw IOException("Could not back up ${metaFile(modelFile).name}")
+                            }
+                            backups += metaBak to meta
                         }
                         if (!from.renameTo(to)) {
                             from.copyTo(to, overwrite = true)

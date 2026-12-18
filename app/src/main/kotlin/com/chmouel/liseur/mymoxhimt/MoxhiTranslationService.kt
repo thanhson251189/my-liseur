@@ -83,6 +83,8 @@ internal class MoxhiTranslationService(
     val downloadState: StateFlow<MoxhiDownloadState> get() = _downloadState.asStateFlow()
     @Volatile
     private var downloadJob: Job? = null
+    @Volatile
+    private var cleanupJob: Job? = null
     @Volatile private var downloadCancelledByUser = false
 
     private val _benchmarkState = MutableStateFlow<MoxhiBenchmarkState>(MoxhiBenchmarkState.Idle)
@@ -361,6 +363,8 @@ internal class MoxhiTranslationService(
         val launched = serviceScope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             try {
+                // Wait for a previous cancel's staging cleanup so it cannot delete this run's files.
+                cleanupJob?.join()
                 store.downloadMissing { _, downloaded, total ->
                     if (downloadJob === myJob) {
                         _downloadState.value = MoxhiDownloadState.Running(set, downloaded, total)
@@ -399,7 +403,10 @@ internal class MoxhiTranslationService(
         downloadJob = null
         active?.cancel()
         if (clearStaging) {
-            serviceScope.launch { stores.values.forEach { it.clearStaging() } }
+            cleanupJob = serviceScope.launch {
+                active?.join()
+                stores.values.forEach { it.clearStaging() }
+            }
         }
         _downloadState.value = MoxhiDownloadState.Idle
     }
@@ -419,6 +426,7 @@ internal class MoxhiTranslationService(
         if (running is MoxhiDownloadState.Running && running.set == set) {
             cancelDownload(clearStaging = true)
         }
+        cleanupJob?.join()
         if (set == selected.value) {
             inference.withLock { closeHeld() }
         }

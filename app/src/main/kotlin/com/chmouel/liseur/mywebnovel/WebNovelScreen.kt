@@ -87,15 +87,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.chmouel.liseur.R
 import com.chmouel.liseur.container
 import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import com.chmouel.liseur.myqt.QtPreferences
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -143,6 +152,25 @@ private class BrowseSourceState {
     var loadJob: Job? = null
 }
 
+/** Activity-scoped UI state so rotation keeps search progress and browse state. */
+private class WebNovelUiViewModel : ViewModel() {
+    val homeState = WebNovelHomeState()
+    val browseStates = HashMap<String, BrowseSourceState>()
+    val jobs = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    var cachedSummary by mutableStateOf<WebNovelSummary?>(null)
+
+    override fun onCleared() {
+        jobs.cancel()
+    }
+
+    companion object {
+        val Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = WebNovelUiViewModel() as T
+        }
+    }
+}
+
 /**
  * Self-contained navigation host for the `mywebnovel` module.
  * Keeps `Routes.kt` and `MainActivity.kt` down to a single `Route.WebNovel` hook.
@@ -155,19 +183,20 @@ fun WebNovelHost(
     val context = LocalContext.current
     val webNovel = remember(context) { WebNovel.get(context) }
     val displaySnapshot = rememberDisplayTranslateSnapshot(webNovel)
+    val ui = viewModel<WebNovelUiViewModel>(factory = WebNovelUiViewModel.Factory)
 
     var activeSourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailSourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailBookPath by rememberSaveable { mutableStateOf<String?>(null) }
-    var cachedSummary by remember { mutableStateOf<WebNovelSummary?>(null) }
-    val homeState = remember { WebNovelHomeState() }
-    val browseStates = remember { HashMap<String, BrowseSourceState>() }
+    val homeState = ui.homeState
+    val browseStates = ui.browseStates
+    val jobScope = ui.jobs
 
     val navState: WebNovelNavState = when {
         detailSourceId != null && detailBookPath != null -> WebNovelNavState.BookDetail(
             sourceId = detailSourceId!!,
             bookPath = detailBookPath!!,
-            summary = cachedSummary?.takeIf {
+            summary = ui.cachedSummary?.takeIf {
                 it.sourceId == detailSourceId && it.bookPath == detailBookPath
             },
         )
@@ -180,7 +209,7 @@ fun WebNovelHost(
             is WebNovelNavState.BookDetail -> {
                 detailSourceId = null
                 detailBookPath = null
-                cachedSummary = null
+                ui.cachedSummary = null
             }
             is WebNovelNavState.BrowseSource -> {
                 activeSourceId = null
@@ -210,17 +239,18 @@ fun WebNovelHost(
                 if (source == null) {
                     activeSourceId = null
                 } else {
-                    val browseState = remember(source.id) {
-                        browseStates.getOrPut(source.id) { BrowseSourceState() }
+                    val browseState = browseStates[source.id] ?: BrowseSourceState().also {
+                        browseStates[source.id] = it
                     }
                     WebNovelBrowseSourceScreen(
                         source = source,
                         webNovel = webNovel,
                         state = browseState,
+                        stateScope = jobScope,
                         onBack = navigateBack,
                         onOpenTranslationSettings = onOpenTranslationSettings,
                         onOpenBook = { summary ->
-                            cachedSummary = summary
+                            ui.cachedSummary = summary
                             detailSourceId = summary.sourceId
                             detailBookPath = summary.bookPath
                         },
@@ -231,11 +261,12 @@ fun WebNovelHost(
                 WebNovelHomeScreen(
                     webNovel = webNovel,
                     state = homeState,
+                    stateScope = jobScope,
                     onBack = onBack,
                     onOpenTranslationSettings = onOpenTranslationSettings,
                     onOpenSource = { src -> activeSourceId = src.id },
                     onOpenBook = { src, bookPath, summary ->
-                        cachedSummary = summary
+                        ui.cachedSummary = summary
                         detailSourceId = src.id
                         detailBookPath = bookPath
                     },
@@ -250,14 +281,15 @@ fun WebNovelHost(
 private fun WebNovelHomeScreen(
     webNovel: WebNovel,
     state: WebNovelHomeState,
+    stateScope: CoroutineScope,
     onBack: () -> Unit,
     onOpenTranslationSettings: () -> Unit,
     onOpenSource: (WebNovelSource) -> Unit,
     onOpenBook: (WebNovelSource, String, WebNovelSummary?) -> Unit,
 ) {
-    val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val appContext = webNovel.appContext
     val keyboard = LocalSoftwareKeyboardController.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -289,11 +321,12 @@ private fun WebNovelHomeScreen(
         )
     }
 
-    var editingSource by remember { mutableStateOf<WebNovelSource?>(null) }
-    var showPasteLink by remember { mutableStateOf(false) }
-    var showResetConfirm by remember { mutableStateOf(false) }
-    var showQuickSettings by remember { mutableStateOf(false) }
-    var homeMenuOpen by remember { mutableStateOf(false) }
+    var editingSourceId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editingSource = editingSourceId?.let { WebNovelSourceRegistry.findById(it) }
+    var showPasteLink by rememberSaveable { mutableStateOf(false) }
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
+    var showQuickSettings by rememberSaveable { mutableStateOf(false) }
+    var homeMenuOpen by rememberSaveable { mutableStateOf(false) }
 
     fun runFederatedSearch(rawQuery: String) {
         val trimmed = rawQuery.trim()
@@ -321,7 +354,7 @@ private fun WebNovelHomeScreen(
         state.searchCompletedCount = 0
         state.searchTargetTotal = candidates.size
 
-        state.searchJob = scope.launch {
+        val launched = stateScope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             try {
                 // Step 1: Translate query once per target language if enabled and needed.
@@ -330,7 +363,14 @@ private fun WebNovelHomeScreen(
                     val distinctLangs = candidates.map { it.language }.distinct()
                     for (lang in distinctLangs) {
                         if (!needsQueryTranslation(trimmed, lang)) continue
-                        when (val res = WebNovelQueryTranslator.translate(context, webNovel, trimmed, lang)) {
+                        val res = try {
+                            WebNovelQueryTranslator.translate(appContext, webNovel, trimmed, lang)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            QueryTranslateResult.Failed(null)
+                        }
+                        when (res) {
                             is QueryTranslateResult.Success -> queriesByLang[lang] = res.translated
                             QueryTranslateResult.NeedsLanguagePack ->
                                 state.translateNoticeRes = R.string.webnovel_translate_needs_pack
@@ -354,12 +394,17 @@ private fun WebNovelHomeScreen(
                                 src.search(webNovel.http, baseUrl, effectiveQuery)
                             }
                             FederatedSourceResult(source = src, items = items)
+                        } catch (_: TimeoutCancellationException) {
+                            FederatedSourceResult(
+                                source = src,
+                                error = appContext.getString(R.string.webnovel_load_failed),
+                            )
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             FederatedSourceResult(
                                 source = src,
-                                error = resources.getString(R.string.webnovel_load_failed),
+                                error = appContext.getString(R.string.webnovel_load_failed),
                             )
                         }
                         accumulated[src.id] = result
@@ -376,6 +421,8 @@ private fun WebNovelHomeScreen(
                 }
             }
         }
+        state.searchJob = launched
+        launched.start()
     }
 
     fun clearSearch() {
@@ -393,7 +440,7 @@ private fun WebNovelHomeScreen(
         EditSourceUrlDialog(
             source = src,
             webNovel = webNovel,
-            onDismiss = { editingSource = null },
+            onDismiss = { editingSourceId = null },
             onSaved = {
                 scope.launch {
                     snackbarHostState.showSnackbar(resources.getString(R.string.webnovel_source_saved))
@@ -771,7 +818,7 @@ private fun WebNovelHomeScreen(
                                 isCustom = isCustom,
                                 enabled = isEnabled,
                                 onToggleEnabled = { webNovel.prefs.setSourceEnabled(source.id, it) },
-                                onEdit = { editingSource = source },
+                                onEdit = { editingSourceId = source.id },
                                 onOpen = { onOpenSource(source) },
                                 onDisabledClick = {
                                     scope.launch {
@@ -989,19 +1036,20 @@ private fun WebNovelBrowseSourceScreen(
     source: WebNovelSource,
     webNovel: WebNovel,
     state: BrowseSourceState,
+    stateScope: CoroutineScope,
     onBack: () -> Unit,
     onOpenTranslationSettings: () -> Unit,
     onOpenBook: (WebNovelSummary) -> Unit,
 ) {
-    val context = LocalContext.current
     val resources = LocalResources.current
+    val appContext = webNovel.appContext
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val snackbarHostState = remember { SnackbarHostState() }
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
     val translateQuery by webNovel.prefs.translateSearchQuery.collectAsState()
-    var editing by remember { mutableStateOf(false) }
-    var showQuickSettings by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var showQuickSettings by rememberSaveable { mutableStateOf(false) }
 
     fun loadBrowse(idx: Int, force: Boolean = false) {
         val section = source.browseSections.getOrNull(idx) ?: return
@@ -1011,7 +1059,7 @@ private fun WebNovelBrowseSourceScreen(
         state.loadJob?.cancel()
         state.loading = true
         state.error = null
-        state.loadJob = scope.launch {
+        val launched = stateScope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             try {
                 state.items = source.browse(webNovel.http, webNovel.effectiveBaseUrl(source), section.id)
@@ -1020,7 +1068,7 @@ private fun WebNovelBrowseSourceScreen(
                 throw e
             } catch (e: Exception) {
                 if (state.loadJob === myJob) {
-                    state.error = resources.getString(R.string.webnovel_load_failed)
+                    state.error = appContext.getString(R.string.webnovel_load_failed)
                 }
             } finally {
                 if (state.loadJob === myJob) {
@@ -1028,6 +1076,8 @@ private fun WebNovelBrowseSourceScreen(
                 }
             }
         }
+        state.loadJob = launched
+        launched.start()
     }
 
     fun runSearch() {
@@ -1036,15 +1086,17 @@ private fun WebNovelBrowseSourceScreen(
         keyboard?.hide()
         state.loadJob?.cancel()
         state.searchMode = true
+        state.loadedSectionIndex = -1
+        state.items = emptyList()
         state.loading = true
         state.error = null
         state.translatedTerm = null
         state.translateNoticeRes = null
-        state.loadJob = scope.launch {
+        val launched = stateScope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             try {
                 val effectiveQuery = if (webNovel.prefs.translateSearchQuery.value && needsQueryTranslation(clean, source.language)) {
-                    when (val res = WebNovelQueryTranslator.translate(context, webNovel, clean, source.language)) {
+                    when (val res = WebNovelQueryTranslator.translate(appContext, webNovel, clean, source.language)) {
                         is QueryTranslateResult.Success -> {
                             state.translatedTerm = res.translated
                             res.translated
@@ -1070,7 +1122,7 @@ private fun WebNovelBrowseSourceScreen(
                 throw e
             } catch (e: Exception) {
                 if (state.loadJob === myJob) {
-                    state.error = resources.getString(R.string.webnovel_load_failed)
+                    state.error = appContext.getString(R.string.webnovel_load_failed)
                 }
             } finally {
                 if (state.loadJob === myJob) {
@@ -1078,6 +1130,8 @@ private fun WebNovelBrowseSourceScreen(
                 }
             }
         }
+        state.loadJob = launched
+        launched.start()
     }
 
     LaunchedEffect(source.id, state.sectionIndex, state.searchMode) {

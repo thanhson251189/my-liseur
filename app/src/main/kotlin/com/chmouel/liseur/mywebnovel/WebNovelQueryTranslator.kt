@@ -12,6 +12,7 @@ import com.chmouel.liseur.translate.TranslationLanguages
 import com.chmouel.liseur.translate.TranslationService
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
@@ -58,8 +59,9 @@ internal fun inferQuerySourceTag(query: String, locale: Locale = Locale.getDefau
     if (query.any { it in VIETNAMESE_ACCENTED_CHARS || it.code in 0x1EA0..0x1EF9 }) {
         return "vi"
     }
-    if (containsHanCharacters(query)) return "zh-Hans"
+    // Kana wins over Han: Japanese text usually mixes kanji with kana.
     if (containsJapaneseCharacters(query)) return "ja"
+    if (containsHanCharacters(query)) return "zh-Hans"
     return locale.language.takeIf { it.isNotBlank() && it != "und" } ?: "en"
 }
 
@@ -136,6 +138,10 @@ internal object WebNovelQueryTranslator {
                     withTimeout(TIMEOUT_MS) {
                         translateViaGoogleWeb(webNovel.http, trimmedQuery, target)
                     }
+                } catch (e: TimeoutCancellationException) {
+                    // A timeout is a failure of this provider, not cancellation of the search.
+                    googleErr = e
+                    null
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -187,13 +193,14 @@ internal object WebNovelQueryTranslator {
 
         val inferredSource = inferQuerySourceTag(trimmedQuery)
         var sawNeedsDownload = false
+        var lastFailure: String? = null
         for (service in ordered) {
             val ready = runCatching { service.configured.first() }.getOrDefault(false)
             if (!ready) continue
             val pairState = resolvePairState(service, inferredSource, target.bcp47)
             when (pairState) {
                 PairState.Ready -> {
-                    return try {
+                    try {
                         val raw = withTimeout(TIMEOUT_MS) {
                             feature.translate(
                                 service = service,
@@ -203,15 +210,17 @@ internal object WebNovelQueryTranslator {
                             )
                         }
                         val cleaned = cleanTranslatedQuery(raw)
-                        if (cleaned.isEmpty()) {
-                            QueryTranslateResult.Failed(null)
-                        } else {
-                            QueryTranslateResult.Success(cleaned, service.label)
+                        if (cleaned.isNotEmpty()) {
+                            return QueryTranslateResult.Success(cleaned, service.label)
                         }
+                        lastFailure = null
+                    } catch (e: TimeoutCancellationException) {
+                        // Try the next fallback service instead of cancelling the whole search.
+                        lastFailure = e.message
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        QueryTranslateResult.Failed(e.message)
+                        lastFailure = e.message
                     }
                 }
                 PairState.NeedsDownload -> sawNeedsDownload = true
@@ -219,10 +228,10 @@ internal object WebNovelQueryTranslator {
             }
         }
 
-        return if (sawNeedsDownload) {
-            QueryTranslateResult.NeedsLanguagePack
-        } else {
-            QueryTranslateResult.Unavailable
+        return when {
+            sawNeedsDownload -> QueryTranslateResult.NeedsLanguagePack
+            lastFailure != null -> QueryTranslateResult.Failed(lastFailure)
+            else -> QueryTranslateResult.Unavailable
         }
     }
 }

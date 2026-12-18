@@ -7,6 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import com.chmouel.liseur.mymoxhimt.PageTranslationSettingsSnapshot
 import com.chmouel.liseur.reader.ResourceAddress
 import com.chmouel.liseur.translate.PageTranslation
@@ -15,6 +18,12 @@ import kotlinx.coroutines.flow.flowOf
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 /**
  * Fork hook (MY_CHANGES.md): the reader wiring for background
@@ -96,10 +105,13 @@ internal fun PreTranslateReaderHooks(
             preTranslateController.stopAheadForBook(bookId)
         }
     }
+    val activity = context.findActivity()
     DisposableEffect(bookUrl) {
         onDispose {
-            preTranslateController.setVisiblePageBusy(false)
-            preTranslateController.stopAheadForBook(bookUrl)
+            if (activity?.isChangingConfigurations != true) {
+                preTranslateController.setVisiblePageBusy(false)
+                preTranslateController.stopAheadForBook(bookUrl)
+            }
         }
     }
 }

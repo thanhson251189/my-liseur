@@ -115,11 +115,11 @@ internal fun WebNovelDetailScreen(
     var chapterFilter by rememberSaveable(bookKey) { mutableStateOf("") }
     var reversedOrder by rememberSaveable(bookKey) { mutableStateOf(false) }
 
-    var showDownloadDialog by remember { mutableStateOf(false) }
-    var showClearCacheDialog by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showQuickSettings by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var showDownloadDialog by rememberSaveable(bookKey) { mutableStateOf(false) }
+    var showClearCacheDialog by rememberSaveable(bookKey) { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable(bookKey) { mutableStateOf(false) }
+    var showQuickSettings by rememberSaveable(bookKey) { mutableStateOf(false) }
+    var menuOpen by rememberSaveable(bookKey) { mutableStateOf(false) }
 
     fun refreshDetail(silent: Boolean = false) {
         if (source == null || loading) return
@@ -289,7 +289,15 @@ internal fun WebNovelDetailScreen(
     }
 
     val displaySnapshot = LocalDisplayTranslateSnapshot.current ?: rememberDisplayTranslateSnapshot(webNovel)
-    val filteredChapters = remember(chapterStatuses, chapterFilter, reversedOrder, translateDisplay, displaySnapshot) {
+    val translationRevision by webNovel.displayTranslator.translationRevision.collectAsState()
+    val filteredChapters = remember(
+        chapterStatuses,
+        chapterFilter,
+        reversedOrder,
+        translateDisplay,
+        displaySnapshot,
+        translationRevision,
+    ) {
         val base = if (chapterFilter.isBlank()) {
             chapterStatuses
         } else {

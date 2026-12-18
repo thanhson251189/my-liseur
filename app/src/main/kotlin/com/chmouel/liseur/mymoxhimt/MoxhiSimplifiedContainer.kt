@@ -3,6 +3,7 @@ package com.chmouel.liseur.mymoxhimt
 import android.content.Context
 import android.util.Log
 import com.chmouel.liseur.mywebnovel.WebNovelContainer
+import java.nio.charset.Charset
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlin.coroutines.EmptyCoroutineContext
@@ -58,7 +59,8 @@ class MoxhiScriptConversion(context: Context) {
             for (link in candidateLinks.take(MAX_SAMPLE_FILES)) {
                 if (text.length >= SAMPLE_CHARS) break
                 container[link.href.resolve()]?.use { resource ->
-                    resource.read().getOrNull()?.decodeToString()?.let { raw ->
+                    resource.read().getOrNull()?.let { rawBytes ->
+                        val (raw, _) = decodeHtmlBytes(rawBytes)
                         text.append(stripHtmlMarkup(raw))
                     }
                 }
@@ -108,7 +110,8 @@ internal class MoxhiSimplifiedContainer(
         val resource = delegate.get(url) ?: return null
         if (!isHtml(url)) return resource
         return resource.map { bytes ->
-            Try.success(converter.convertHtml(bytes.decodeToString()).encodeToByteArray())
+            val (html, charset) = decodeHtmlBytes(bytes)
+            Try.success(converter.convertHtml(html).toByteArray(charset))
         }
     }
 
@@ -118,4 +121,35 @@ internal class MoxhiSimplifiedContainer(
         val path = url.toString().substringBefore('?').substringBefore('#').lowercase()
         return path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm")
     }
+}
+
+private val XML_ENCODING = Regex("""(?i)\bencoding\s*=\s*["']([a-zA-Z0-9._-]+)["']""")
+private val META_CHARSET = Regex("""(?i)\bcharset\s*=\s*["']?\s*([a-zA-Z0-9._-]+)""")
+
+/** Decodes an XHTML resource with the charset it declares, keeping the original byte encoding on the way out. */
+internal fun decodeHtmlBytes(bytes: ByteArray): Pair<String, Charset> {
+    val charset = detectHtmlCharset(bytes)
+    return String(bytes, charset) to charset
+}
+
+private fun detectHtmlCharset(bytes: ByteArray): Charset {
+    if (bytes.size >= 3 &&
+        bytes[0] == 0xEF.toByte() &&
+        bytes[1] == 0xBB.toByte() &&
+        bytes[2] == 0xBF.toByte()
+    ) {
+        return Charsets.UTF_8
+    }
+    if (bytes.size >= 2) {
+        if (bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) return Charsets.UTF_16BE
+        if (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) return Charsets.UTF_16LE
+    }
+    val head = String(bytes, 0, minOf(bytes.size, 2048), Charsets.ISO_8859_1)
+    val declared = XML_ENCODING.find(head)?.groupValues?.get(1)
+        ?: META_CHARSET.find(head)?.groupValues?.get(1)
+    if (declared != null) {
+        val parsed = runCatching { Charset.forName(declared) }.getOrNull()
+        if (parsed != null) return parsed
+    }
+    return Charsets.UTF_8
 }

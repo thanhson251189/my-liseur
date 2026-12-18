@@ -30,7 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +43,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.translate.TranslationLanguages
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Row rendered inside upstream `SettingsScreen` (under Reading & navigation) to
@@ -108,8 +110,7 @@ internal fun WebNovelQuickSettingsDialog(
     val onlineDelay by webNovel.prefs.onlineDelaySeconds.collectAsState()
     val offlineDelay by webNovel.prefs.offlineDelaySeconds.collectAsState()
     val smartThrottle by webNovel.prefs.offlineSmartThrottle.collectAsState()
-    var confirmClearAll by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var confirmClearAll by rememberSaveable { mutableStateOf(false) }
 
     val zhServices = remember(context) { webNovel.displayTranslator.availableZhServices(context) }
     val otherServices = remember(context) { webNovel.displayTranslator.availableOtherServices(context) }
@@ -139,9 +140,11 @@ internal fun WebNovelQuickSettingsDialog(
             onDismiss = { confirmClearAll = false },
             onConfirm = {
                 confirmClearAll = false
-                scope.launch {
+                webNovel.scope.launch {
                     webNovel.clearAllCaches()
-                    onAllCacheCleared()
+                    withContext(Dispatchers.Main) {
+                        onAllCacheCleared()
+                    }
                 }
             },
         )

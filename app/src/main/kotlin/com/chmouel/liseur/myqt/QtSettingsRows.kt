@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,13 +63,15 @@ internal fun QtSettingsRows(service: QtTranslationService) {
     }
 
     val scope = rememberCoroutineScope()
-    var pendingKind by remember { mutableStateOf<QtOverrideKind?>(null) }
+    var pendingKindName by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingClear by remember { mutableStateOf<QtOverrideKind?>(null) }
     var importStatus by remember { mutableStateOf<QtImportStatus?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val kind = pendingKind
-        pendingKind = null
+        val kind = pendingKindName?.let { name ->
+            runCatching { QtOverrideKind.valueOf(name) }.getOrNull()
+        }
+        pendingKindName = null
         if (uri == null || kind == null) return@rememberLauncherForActivityResult
         scope.launch {
             importStatus = try {
@@ -187,12 +190,12 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                 kind = kind,
                 count = count,
                 onImport = {
-                    pendingKind = kind
+                    pendingKindName = kind.name
                     val launched = runCatching {
                         picker.launch(arrayOf("text/plain", "text/*"))
                     }.isSuccess
                     if (!launched) {
-                        pendingKind = null
+                        pendingKindName = null
                         importStatus = QtImportStatus.Failed(QtImportError.READ)
                     }
                 },

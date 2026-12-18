@@ -5,7 +5,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
-import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
@@ -493,20 +492,16 @@ internal fun openOrRepairQtdb(
         return QtBinaryDict(mapped)
     }
 
+    fun repairAndParse(): QtBinaryDict {
+        target.delete()
+        return mapAndParse(ensureFile(forceUnpack = true))
+    }
     return try {
         mapAndParse(ensureFile(forceUnpack = false))
-    } catch (error: RuntimeException) {
-        when (error) {
-            is IllegalArgumentException,
-            is IndexOutOfBoundsException,
-            is NoSuchElementException,
-            is BufferUnderflowException,
-            -> {
-                target.delete()
-                mapAndParse(ensureFile(forceUnpack = true))
-            }
-            else -> throw error
-        }
+    } catch (error: Exception) {
+        repairAndParse()
+    } catch (error: OutOfMemoryError) {
+        repairAndParse()
     }
 }
 

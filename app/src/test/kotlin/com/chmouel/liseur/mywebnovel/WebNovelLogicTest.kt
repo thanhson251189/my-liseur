@@ -255,6 +255,7 @@ class WebNovelLogicTest {
         assertEquals("vi", inferQuerySourceTag("ta là", Locale.ENGLISH))
         assertEquals("vi", inferQuerySourceTag("ngã dục", Locale.ENGLISH))
         assertEquals("zh-Hans", inferQuerySourceTag("凡人修仙传", Locale.ENGLISH))
+        assertEquals("ja", inferQuerySourceTag("進撃の巨人", Locale.ENGLISH))
         assertEquals("en", inferQuerySourceTag("Shadow Slave", Locale.ENGLISH))
         assertEquals("fr", inferQuerySourceTag("Shadow Slave", Locale.FRENCH))
     }

@@ -288,6 +288,48 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
   nguyên tên APK mặc định `app-foss-release.apk` / `app-play-release.apk`
   (tính năng tự cập nhật tìm đúng hai tên này trong release).
 
+## Rà soát và sửa lỗi các module fork (18/12/2026)
+
+Chi tiết từng tính năng vẫn nằm ở `docs/fork/<tên>.md` (đã bổ sung mục
+"Sửa lỗi rà soát 18/12/2026" trong từng file). Bảng dưới đây ghi nguyên nhân
+kỹ thuật và chỗ sửa để tra khi merge repo gốc:
+
+| Module | Lỗi / nguyên nhân kỹ thuật | Cách sửa & file |
+|---|---|---|
+| `mywebnovel` | `withTimeout` ném `TimeoutCancellationException` (là `CancellationException`) bị catch `CancellationException` rethrow: Google Dịch quá 8s bỏ luôn fallback; một nguồn quá 15s làm `awaitAll()` hủy cả lượt tìm gộp; dịch tiêu đề/mô tả quá 12s hủy coroutine hiển thị | Bắt riêng `TimeoutCancellationException` trước `CancellationException`: coi là lỗi của provider, thử service kế tiếp / báo lỗi riêng nguồn / trả `null`. `WebNovelQueryTranslator.kt`, `WebNovelScreen.kt`, `WebNovelDisplayTranslator.kt` |
+| `mywebnovel` | Xóa ô tìm kiếm ở màn Nguồn chỉ set `searchMode = false`; `loadBrowse` thấy `loadedSectionIndex == idx`, `items` còn kết quả tìm kiếm nên return, không tải lại danh sách nguồn | Trong `runSearch` đặt `loadedSectionIndex = -1`, `items = emptyList()` trước khi chạy; `loadBrowse` tải lại đúng section. `WebNovelScreen.kt` |
+| `mywebnovel` | `WebNovelHomeState`, `BrowseSourceState`, `cachedSummary` và job tìm/duyệt nằm trong `remember` + `rememberCoroutineScope` của màn hình: xoay máy mất input/kết quả/tab/nguồn đang duyệt và hủy job | Thêm `WebNovelUiViewModel` (activity-scoped, `ViewModelProvider.Factory` tường minh) giữ state + `CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)`, job tìm/duyệt dùng `CoroutineStart.LAZY` trên scope này; các cờ hộp thoại chuyển `rememberSaveable`. `WebNovelScreen.kt`, `WebNovelDetailScreen.kt`, `WebNovelSettingsSheet.kt` |
+| `mywebnovel` | `inferQuerySourceTag` kiểm tra chữ Hán trước Kana nên tiếng Nhật có Kanji + Kana bị nhận nhầm `zh-Hans` | Ưu tiên kiểm tra Kana (`containsJapaneseCharacters`) trước chữ Hán. `WebNovelQueryTranslator.kt` |
+| `mywebnovel` | Bộ lọc chương theo tên đã dịch chỉ đọc `sessionCache` dạng `ConcurrentHashMap` thường + `remember` không có key đổi khi bản dịch về, nên chương vừa dịch không vào kết quả lọc | Thêm `translationRevision: StateFlow<Int>` tăng mỗi lần ghi `sessionCache`/`resolvedCache`; `WebNovelDetailScreen` collect và đưa vào key `remember`. `WebNovelDisplayTranslator.kt`, `WebNovelDetailScreen.kt` |
+| `mywebnovel` | `WebNovelHttp` gọi `OkHttpClient.newCall(...).execute()` trong `withContext(IO)` nhưng không hủy `Call` khi coroutine bị cancel: rời màn hình vẫn giữ socket tới hết timeout | Thêm `executeWithCancel` gắn `Job.invokeOnCompletion { call.cancel() }`, dùng cho `getHtml`, `postForm`, `getBytes`, `getText`, `ping`; `ensureActive()` trước khi bọc `IOException` để giữ đúng ngữ nghĩa hủy. `WebNovelHttp.kt` |
+| `mywebnovel` | Xóa toàn bộ cache chạy trong `rememberCoroutineScope` của hộp thoại, đóng hộp thoại là hủy giữa chừng | Chạy `clearAllCaches()` trên `webNovel.scope`, gọi callback UI trên `Dispatchers.Main`. `WebNovelSettingsSheet.kt` |
+| `mymoxhimt` | `cancelDownload(clearStaging=true)` phóng `serviceScope.launch { clearStaging() }` không chờ job cũ; tải lại ngay có thể bị lệnh dọn cũ xóa file mới; `deleteModel` xóa thư mục khi job tải chưa dừng hẳn | Thêm `cleanupJob`: dọn `staging` sau `active?.join()`; job tải mới `cleanupJob?.join()` trước khi ghi; `deleteModel` chờ `cleanupJob?.join()` trước `deleteAll`. `MoxhiTranslationService.kt` |
+| `mymoxhimt` | `MoxhiSimplifiedContainer` ép `decodeToString()` UTF-8 rồi encode UTF-8, không dò charset khai báo trong XHTML: sách UTF-16/GBK bị thay `�`, độ dài trang đổi làm lệch vị trí/bookmark | Thêm `decodeHtmlBytes` dò BOM/`<?xml encoding>`/`<meta charset>`; decode theo charset gốc và encode lại đúng charset đó sau khi chuyển phồn→giản; áp dụng cả khi lấy mẫu nhận diện. `MoxhiSimplifiedContainer.kt` |
+| `mymoxhimt` | `repoDrift` không hủy `Call` khi coroutine cancel; gán `updateState` Compose từ `Dispatchers.IO` | Gắn `invokeOnCompletion` hủy call + `ensureActive()`; lấy kết quả bằng `withContext(Dispatchers.IO)` rồi gán state trên main. `MoxhiModelStore.kt`, `MoxhiSettingsRows.kt` |
+| `mymoxhimt` | Swap file mô hình bỏ qua lỗi `renameTo` khi tạo `.bak`, có thể ghi đè mất bản cũ trước khi rollback | Ném `IOException` nếu không tạo được backup để kích hoạt rollback. `MoxhiModelStore.kt` |
+| `mymoxhimt` | `MoxhiRetranslatePageEffect` thiếu key `restoringPageTranslation` | Thêm vào danh sách key `LaunchedEffect`. `MoxhiReaderHooks.kt` |
+| `mytextfix` | `TextFixTransfer.merge` thêm cùng khóa mới 2 lần trong một file JSON: `writes` có 2 entity `id=0`, `upsertAll` chèn 2 dòng | Dùng `LinkedHashMap` theo khóa cho `writes` (và `byKey`), lần trùng cập nhật bản ghi đang chờ thay vì thêm mới. `TextFixTransfer.kt` |
+| `mytextfix` | `update/delete/setEnabled/restore/deleteBook` không khóa chung với `add/importRules` | Bọc toàn bộ trong `writeMutex.withLock`. `TextFixStore.kt` |
+| `mytextfix` | Xem trước chạy async trong `LaunchedEffect` nhưng chưa reset `preview`, hiện kết quả cũ trong lúc xử lý | Lưu `Pair(previewKey, PreviewResult)` và chỉ hiển thị khi khớp key hiện tại. `TextFixRuleDialog.kt` |
+| `mytextfix` | `repairParagraphs` chỉ lặp 8 lần (`MAX_REPAIR_PASSES`) nên `<p>` lồng sâu hơn vẫn lỗi | Lặp `while (true)` tới khi không còn thay đổi (mỗi lần replace ngắn hơn nên chắc chắn dừng). `JunkDetect.kt` |
+| `myimport` | `utf16WithoutBom` chỉ nhìn tỉ lệ byte NUL ≥25%; UTF-16 không BOM toàn chữ Hán có rất ít NUL nên rơi sang GB/Big5 và ra chữ rác | Giữ heuristic NUL trước strict UTF-8; sau khi strict UTF-8 thất bại chấm điểm cặp code unit UTF-16LE/BE theo miền CJK/Kana/punct/ASCII, chọn khi ≥0.92 và hơn chiều kia >0.05. `ImportTextDecoder.kt` |
+| `myimport` | `PreviewMetadata` khóa `rememberSaveable` chỉ theo `preview.uri`, đổi charset xong tiêu đề/tác giả/ngôn ngữ phát hiện cũ vẫn còn | Khóa thêm `preview.charset`. `ImportScreen.kt` |
+| `myimport` | `cancel()` lúc đang `Importing(SHELVING)` hủy coroutine khiến UI báo hủy nhưng `importExternalBook` vẫn thêm sách | Bỏ qua cancel khi step đang `SHELVING` để chờ bước ngắn hoàn tất. `ImportController.kt` |
+| `myqt` | `openOrRepairQtdb` chỉ tự xóa/giải nén lại với 4 loại ngoại lệ; cache `.bin` hỏng kiểu khác làm dịch lỗi mãi | `catch (Exception)` + `catch (OutOfMemoryError)` rồi xóa và giải nén lại một lần (`repairAndParse`). `QtBinaryDict.kt` |
+| `myqt` | Menu chọn file nhập từ điển `pendingKind` dùng `remember` thường, xoay màn hình mất lựa chọn | Lưu tên enum bằng `rememberSaveable`, tra lại khi picker trả về. `QtSettingsRows.kt` |
+| `myupdate` | `onAppStart` băm SHA-256 APK chờ cài trong coroutine nhưng chỉ nhận nếu state còn `Idle`; `ON_RESUME` kiểm tra mạng chen ngang đổi state làm mất `ReadyToInstall`; `pendingSha256 == null` được coi là hợp lệ | Đặt state `Checking` trước khi băm để chặn kiểm tra chen ngang; chỉ chấp nhận khi có `pendingSha256` khớp hash; lỗi thì reset `Idle` rồi auto-check. `MyUpdateController.kt` |
+| `myupdate` | `FileProvider.getUriForFile` nằm ngoài `runCatching` | Bọc cả việc dựng URI/intent trong `runCatching`, lỗi thành `Failed(INSTALL)`. `MyUpdateController.kt` |
+| `mypretranslate` | Nút Stop trong Cài đặt truyền `suppressCurrentBook = false` nên lật chương là effect chạy lại job | Stop Running/Paused dùng `controller.stop()` mặc định (suppress); nút Close ở Completed giữ `stop(suppressCurrentBook = false)`. `PreTranslateUi.kt` |
+| `mypretranslate` | `DisposableEffect(bookUrl)` dừng job ahead khi Activity xoay màn hình | Kiểm tra `Activity.isChangingConfigurations` qua ContextWrapper; chỉ dừng khi thật sự rời màn hình. `PreTranslateReaderHooks.kt` |
+
+Kiểm tra sau khi sửa cho vòng này:
+- `testPlayDebugUnitTest` cho toàn bộ module fork + `PageTranslationTest`, `SentenceTranslationsTest`, `PageSwapsTest`: **BUILD SUCCESSFUL**.
+- `lintPlayDebug`: **BUILD SUCCESSFUL** (chỉ còn cảnh báo deprecation `ListItem` sẵn có).
+- `assemblePlayDev`: **BUILD SUCCESSFUL**.
+- `testFossDebugUnitTest` cho toàn bộ module fork: **BUILD SUCCESSFUL**.
+- Test mới thêm: UTF-16LE/BE không BOM (`ImportTextParserTest`), giữ charset khi chuyển HTML (`MoxhiTextConverterTest`), gộp luật trùng (`TextFixTransferTest`), lồng 20 lớp `<p>` (`JunkDetectTest`), nhận diện tiếng Nhật (`WebNovelLogicTest`).
+- Chưa kiểm tra trên emulator/máy thật.
+
 ## Cách cập nhật từ repo gốc sau này
 
 1. Merge code gốc như bình thường; dò lại từng dòng trong bảng chỗ nối ở trên.

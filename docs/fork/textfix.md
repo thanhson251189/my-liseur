@@ -222,3 +222,11 @@
    (play).
 3. Mở một sách EPUB rác thật trên máy: thử bôi đen → Sửa từ → tắt/bật sách;
    kiểm tra mục lục sạch và lật trang nhảy qua chương copy.
+
+## Sửa lỗi rà soát 18/12/2026
+
+- Nhập JSON có nhiều luật trùng khóa trong cùng file chỉ ghi một bản ghi (`writes` theo khóa) (`TextFixTransfer.kt`).
+- `update` / `delete` / `setEnabled` / `restore` / `deleteBook` dùng chung `writeMutex` với `add`/`importRules` (`TextFixStore.kt`).
+- Xem trước trong hộp thoại sửa từ không hiện kết quả cũ khi đang tính lại (`previewKey`/`previewState`) (`TextFixRuleDialog.kt`).
+- `repairParagraphs` lặp tới khi hết thẻ `<p>` lồng nhau thay vì dừng ở 8 lớp (`JunkDetect.kt`).
+- Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mytextfix.*"` pass (thêm test gộp luật trùng và lồng 20 lớp).

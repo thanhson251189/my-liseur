@@ -117,6 +117,8 @@ class JunkDetectTest {
     fun `deeply nested converter paragraphs flatten all layers`() {
         val html = "<body><p><p><p>Đoạn một.</p></p></p></body>"
         assertEquals("<body><p>Đoạn một.</p></body>", JunkDetect.repairParagraphs(html))
+        val deep = "<body>" + "<p>".repeat(20) + "X" + "</p>".repeat(20) + "</body>"
+        assertEquals("<body><p>X</p></body>", JunkDetect.repairParagraphs(deep))
     }
 
     @Test

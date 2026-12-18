@@ -313,9 +313,9 @@ private fun PreviewHeader(preview: ImportState.Preview, onReparse: (String?, Str
 
 @Composable
 private fun PreviewMetadata(preview: ImportState.Preview, onImport: (String, String, String) -> Unit) {
-    var title by rememberSaveable(preview.uri) { mutableStateOf(preview.detectedTitle) }
-    var author by rememberSaveable(preview.uri) { mutableStateOf(preview.detectedAuthor.orEmpty()) }
-    var language by rememberSaveable(preview.uri) { mutableStateOf(preview.detectedLanguage) }
+    var title by rememberSaveable(preview.uri, preview.charset) { mutableStateOf(preview.detectedTitle) }
+    var author by rememberSaveable(preview.uri, preview.charset) { mutableStateOf(preview.detectedAuthor.orEmpty()) }
+    var language by rememberSaveable(preview.uri, preview.charset) { mutableStateOf(preview.detectedLanguage) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(

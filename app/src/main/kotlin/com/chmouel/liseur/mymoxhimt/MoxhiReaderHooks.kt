@@ -94,6 +94,7 @@ internal fun MoxhiRetranslatePageEffect(
         explicitPageChanges,
         pageTranslated,
         pageTranslation,
+        restoringPageTranslation,
         lifecycleStarted,
     ) {
         if (

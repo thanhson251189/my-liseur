@@ -167,7 +167,8 @@ internal fun PreTranslateSettingsGroup() {
                 state = runState,
                 onPause = controller::pause,
                 onResume = controller::resume,
-                onStop = { controller.stop(suppressCurrentBook = false) },
+                onStop = { controller.stop() },
+                onCloseCompleted = { controller.stop(suppressCurrentBook = false) },
             )
         }
     }
@@ -179,6 +180,7 @@ private fun PreTranslateStatusCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
+    onCloseCompleted: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -261,7 +263,7 @@ private fun PreTranslateStatusCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = onStop) { Text(stringResource(R.string.close)) }
+                TextButton(onClick = onCloseCompleted) { Text(stringResource(R.string.close)) }
             }
             PreTranslateState.Idle -> Unit
         }

@@ -76,3 +76,9 @@
 - **Cập nhật UX (18/12/2026)**: mặc định `PreTranslateMode.OFF` để không tự chạy nền khi người dùng mới cài; khi bật `onDeviceOnly` mà công cụ dịch hiện tại là dịch vụ ngoài máy, controller dừng sang `Paused` kèm lỗi `PreTranslateErrorKind.OnDeviceOnly` thay vì lặng lẽ về `Idle`; thêm chuỗi `pretranslate_error_on_device_only` vào 10 `strings.xml`.
 
 - **Cách gỡ bỏ**: Xóa thư mục `mypretranslate/` (main + test), `docs/fork/mypretranslate.md`, các chuỗi `pretranslate_*`, khối `<service android:name=".mypretranslate.PreTranslateService">` và các khối `Fork hook` liệt kê ở trên.
+
+## Sửa lỗi rà soát 18/12/2026
+
+- Nút Dừng/Close trong Cài đặt: Dừng khi đang chạy/tạm dừng dùng `stop()` mặc định để không tự chạy lại khi lật chương; nút Close ở trạng thái hoàn thành vẫn xóa trạng thái như cũ (`PreTranslateUi.kt`).
+- Xoay màn hình không còn dừng job dịch trước rồi đếm lại từ đầu (`isChangingConfigurations`) (`PreTranslateReaderHooks.kt`).
+- Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mypretranslate.*"` pass.

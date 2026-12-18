@@ -90,12 +90,11 @@ internal object JunkDetect {
      */
     fun repairParagraphs(html: String): String {
         var current = html
-        repeat(MAX_REPAIR_PASSES) {
+        while (true) {
             val next = NESTED_PAIR.replace(current, "$1")
             if (next == current) return current
             current = next
         }
-        return current
     }
 
     /**
@@ -215,7 +214,6 @@ internal object JunkDetect {
 
     private const val MIN_REPEAT_CHARS = 8
     private const val MAX_TITLE_ECHO_BLOCKS = 4
-    private const val MAX_REPAIR_PASSES = 8
     private val BLOCK = Regex(
         "<p(?:\\s+[^<>]*?)?(?<!/)>(.*?)</p>",
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),

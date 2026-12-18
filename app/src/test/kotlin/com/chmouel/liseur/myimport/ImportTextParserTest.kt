@@ -38,6 +38,22 @@ class ImportTextParserTest {
     }
 
     @Test
+    fun `utf-16le chinese without a bom is auto detected`() {
+        val text = "第一章 少年出山，天地变化。".repeat(20)
+        val decoded = ImportTextDecoder.decode(text.toByteArray(Charsets.UTF_16LE))
+        assertEquals(text, decoded.text)
+        assertEquals("UTF-16LE", decoded.charsetName)
+    }
+
+    @Test
+    fun `utf-16be chinese without a bom is auto detected`() {
+        val text = "第一章 少年出山，天地变化。".repeat(20)
+        val decoded = ImportTextDecoder.decode(text.toByteArray(Charsets.UTF_16BE))
+        assertEquals(text, decoded.text)
+        assertEquals("UTF-16BE", decoded.charsetName)
+    }
+
+    @Test
     fun `a bom decides over detection`() {
         val text = "hello world"
         val bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)

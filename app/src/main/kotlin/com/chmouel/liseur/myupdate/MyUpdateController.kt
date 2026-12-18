@@ -128,11 +128,14 @@ internal class MyUpdateController private constructor(context: Context) {
             val pendingVersion = pendingTag?.let(MyForkVersion::parseTag)
             val current = currentVersion
             if (file.isFile && pendingVersion != null && current != null && pendingVersion > current) {
+                // Reserve the state before hashing so an early resume check cannot race us.
+                _state.value = MyUpdateState.Checking
                 scope.launch {
                     val expectedSha = prefs.pendingSha256
-                    val valid = expectedSha == null || runCatching { sha256Of(file).equals(expectedSha, ignoreCase = true) }.getOrDefault(false)
+                    val valid = expectedSha != null &&
+                        runCatching { sha256Of(file).equals(expectedSha, ignoreCase = true) }.getOrDefault(false)
                     if (valid) {
-                        if (_state.value is MyUpdateState.Idle) {
+                        if (_state.value is MyUpdateState.Checking || _state.value is MyUpdateState.Idle) {
                             _state.value = MyUpdateState.ReadyToInstall
                             if (prefs.awaitingInstallPermission && canRequestInstalls()) {
                                 prefs.awaitingInstallPermission = false
@@ -141,6 +144,9 @@ internal class MyUpdateController private constructor(context: Context) {
                         }
                     } else {
                         clearPendingFile()
+                        if (_state.value is MyUpdateState.Checking || _state.value is MyUpdateState.Idle) {
+                            _state.value = MyUpdateState.Idle
+                        }
                         maybeAutoCheck(fromResume = false)
                     }
                 }
@@ -480,12 +486,18 @@ internal class MyUpdateController private constructor(context: Context) {
             return
         }
         prefs.awaitingInstallPermission = false
-        val uri = FileProvider.getUriForFile(
-            appContext, "${appContext.packageName}.myupdate", file,
-        )
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, APK_MIME_TYPE)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val intent = runCatching {
+            val uri = FileProvider.getUriForFile(
+                appContext, "${appContext.packageName}.myupdate", file,
+            )
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, APK_MIME_TYPE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }.getOrElse {
+            Log.w(TAG, "Unable to build package installer intent", it)
+            _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.INSTALL)
+            return
+        }
         runCatching { appContext.startActivity(intent) }
             .onSuccess {
                 _dialogVisible.value = false

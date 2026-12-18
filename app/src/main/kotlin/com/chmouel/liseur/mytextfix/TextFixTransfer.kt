@@ -105,7 +105,7 @@ internal object TextFixTransfer {
     fun merge(existing: List<TextFixRule>, incoming: List<TextFixRule>, now: Long): MergeResult {
         val byKey = LinkedHashMap<String, TextFixRule>()
         for (rule in existing) byKey[keyOf(rule)] = rule
-        val writes = ArrayList<TextFixRule>()
+        val writes = LinkedHashMap<String, TextFixRule>()
         var added = 0
         var updated = 0
         var skipped = 0
@@ -125,7 +125,7 @@ internal object TextFixTransfer {
             if (old == null) {
                 val created = clean.copy(id = 0)
                 byKey[key] = created
-                writes += created
+                writes[key] = created
                 added++
             } else {
                 val changed = old.copy(
@@ -135,11 +135,11 @@ internal object TextFixTransfer {
                     updatedAt = now,
                 )
                 byKey[key] = changed
-                writes += changed
+                writes[key] = changed
                 updated++
             }
         }
-        return MergeResult(added, updated, skipped, writes)
+        return MergeResult(added, updated, skipped, writes.values.toList())
     }
 
     private fun keyOf(rule: TextFixRule): String {

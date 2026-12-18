@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -232,9 +233,12 @@ class WebNovelDisplayTranslator internal constructor(
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
     private val concurrencyGate = Semaphore(permits = 2)
     private val _cacheEpoch = MutableStateFlow(0)
+    private val _translationRevision = MutableStateFlow(0)
     private val dbInsertCounter = AtomicInteger(0)
     private val moxhiPrefs: MoxhiPreferences by lazy { MoxhiPreferences(webNovel.appContext) }
     val cacheEpoch: StateFlow<Int> get() = _cacheEpoch.asStateFlow()
+    /** Bumped when a session translation becomes available so derived UI can refresh. */
+    val translationRevision: StateFlow<Int> get() = _translationRevision.asStateFlow()
 
     private val t2sConverter: MoxhiTextConverter? by lazy {
         runCatching {
@@ -348,7 +352,10 @@ class WebNovelDisplayTranslator internal constructor(
         val cacheKey = translationCacheKey(engineIdentity, sourceLang.bcp47, targetTag, text)
 
         resolvedCache[cacheKey]?.let { hit ->
-            if (sessionKey != null) sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, hit)
+            if (sessionKey != null) {
+                sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, hit)
+                bumpTranslationRevision()
+            }
             return hit
         }
 
@@ -363,6 +370,7 @@ class WebNovelDisplayTranslator internal constructor(
             val res = existingFlight.await()
             if (res != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
                 sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
+                bumpTranslationRevision()
             }
             return res
         }
@@ -394,17 +402,23 @@ class WebNovelDisplayTranslator internal constructor(
                             }
                             outcome.text to outcome.complete
                         } else {
-                            val single = withTimeout(TRANSLATE_TIMEOUT_MS) {
-                                val prepared = withContext(Dispatchers.IO) {
-                                    prepareInput(text.trim(), sourceLang, service)
+                            val single = try {
+                                withTimeout(TRANSLATE_TIMEOUT_MS) {
+                                    val prepared = withContext(Dispatchers.IO) {
+                                        prepareInput(text.trim(), sourceLang, service)
+                                    }
+                                    val raw = feature.translate(
+                                        service = service,
+                                        passage = prepared,
+                                        source = sourceLang.bcp47,
+                                        target = targetTag,
+                                    )
+                                    cleanOutput(prepared, raw).ifBlank { null }
                                 }
-                                val raw = feature.translate(
-                                    service = service,
-                                    passage = prepared,
-                                    source = sourceLang.bcp47,
-                                    target = targetTag,
-                                )
-                                cleanOutput(prepared, raw).ifBlank { null }
+                            } catch (_: TimeoutCancellationException) {
+                                // A single slow line leaves the item untranslated instead of
+                                // cancelling the caller's composition coroutine.
+                                null
                             }
                             single to (single != null)
                         }
@@ -444,6 +458,7 @@ class WebNovelDisplayTranslator internal constructor(
             val res = winner.await()
             if (res != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
                 sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
+                bumpTranslationRevision()
             }
             res
         } else {
@@ -494,7 +509,12 @@ class WebNovelDisplayTranslator internal constructor(
                 sessionCache.clear()
             }
             sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, value)
+            bumpTranslationRevision()
         }
+    }
+
+    private fun bumpTranslationRevision() {
+        _translationRevision.update { it + 1 }
     }
 
     private data class SessionCacheEntry(

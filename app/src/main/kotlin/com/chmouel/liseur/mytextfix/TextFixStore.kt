@@ -143,7 +143,11 @@ class TextFixStore internal constructor(context: Context) {
 
     /** Restores a previously deleted rule (used for Undo in the manager screen). */
     internal fun restore(rule: TextFixRule) {
-        scope.launch { db.rules().upsert(rule.copy(id = 0, updatedAt = System.currentTimeMillis())) }
+        scope.launch {
+            writeMutex.withLock {
+                db.rules().upsert(rule.copy(id = 0, updatedAt = System.currentTimeMillis()))
+            }
+        }
     }
 
     fun update(rule: TextFixRule) {
@@ -153,7 +157,9 @@ class TextFixStore internal constructor(context: Context) {
             updatedAt = System.currentTimeMillis(),
         )
         if (changed.find.isEmpty()) return
-        scope.launch { db.rules().upsert(changed) }
+        scope.launch {
+            writeMutex.withLock { db.rules().upsert(changed) }
+        }
     }
 
     /** Merges rules read from a file into the kept ones; returns what changed. */
@@ -164,15 +170,19 @@ class TextFixStore internal constructor(context: Context) {
     }
 
     fun delete(id: Long) {
-        scope.launch { db.rules().delete(id) }
+        scope.launch { writeMutex.withLock { db.rules().delete(id) } }
     }
 
     fun deleteBook(bookUrl: String) {
-        scope.launch { db.rules().deleteBook(bookUrl) }
+        scope.launch { writeMutex.withLock { db.rules().deleteBook(bookUrl) } }
     }
 
     fun setEnabled(id: Long, enabled: Boolean) {
-        scope.launch { db.rules().setEnabled(id, enabled, System.currentTimeMillis()) }
+        scope.launch {
+            writeMutex.withLock {
+                db.rules().setEnabled(id, enabled, System.currentTimeMillis())
+            }
+        }
     }
 
     fun setFixReading(value: Boolean) {

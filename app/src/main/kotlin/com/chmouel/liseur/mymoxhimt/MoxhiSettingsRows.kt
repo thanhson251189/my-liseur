@@ -190,9 +190,10 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                 TextButton(
                     enabled = updateState != MoxhiUpdateCheckState.Checking,
                     onClick = {
-                        updateState = MoxhiUpdateCheckState.Checking
-                        scope.launch(Dispatchers.IO) {
-                            updateState = when (service.updateAvailable()) {
+                        scope.launch {
+                            updateState = MoxhiUpdateCheckState.Checking
+                            val available = withContext(Dispatchers.IO) { service.updateAvailable() }
+                            updateState = when (available) {
                                 true -> MoxhiUpdateCheckState.Available
                                 false -> MoxhiUpdateCheckState.UpToDate
                                 null -> MoxhiUpdateCheckState.Failed

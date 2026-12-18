@@ -9,6 +9,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
@@ -86,13 +89,14 @@ class WebNovelHttp internal constructor(
                 .header("User-Agent", USER_AGENT)
                 .get()
                 .build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
+            executeWithCancel(req) { resp ->
+                if (!resp.isSuccessful) return@executeWithCancel null
                 readBoundedBytes(resp.body, maxBytes)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             null
         }
     }
@@ -106,7 +110,7 @@ class WebNovelHttp internal constructor(
                 .header("Accept", "application/json, text/plain, */*")
                 .get()
                 .build()
-            client.newCall(req).execute().use { resp ->
+            executeWithCancel(req) { resp ->
                 if (!resp.isSuccessful) {
                     throw WebNovelHttpException(
                         statusCode = resp.code,
@@ -122,6 +126,7 @@ class WebNovelHttp internal constructor(
         } catch (e: WebNovelHttpException) {
             throw e
         } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
             throw WebNovelHttpException(message = e.message ?: "Network error", cause = e)
         }
     }
@@ -134,7 +139,7 @@ class WebNovelHttp internal constructor(
                 .header("User-Agent", USER_AGENT)
                 .get()
                 .build()
-            client.newCall(req).execute().use { resp ->
+            executeWithCancel(req) { resp ->
                 if (resp.isSuccessful) {
                     Result.success(resp.code)
                 } else {
@@ -150,6 +155,7 @@ class WebNovelHttp internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             Result.failure(e)
         }
     }
@@ -157,7 +163,7 @@ class WebNovelHttp internal constructor(
     private suspend fun executeHtml(request: Request, charset: Charset): HttpHtmlResponse =
         withContext(Dispatchers.IO) {
             try {
-                client.newCall(request).execute().use { resp ->
+                executeWithCancel(request) { resp ->
                     val code = resp.code
                     if (!resp.isSuccessful) {
                         throw WebNovelHttpException(
@@ -179,9 +185,30 @@ class WebNovelHttp internal constructor(
             } catch (e: WebNovelHttpException) {
                 throw e
             } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
                 throw WebNovelHttpException(message = e.message ?: "Network error", cause = e)
             }
         }
+
+    /**
+     * Runs [block] on a blocking OkHttp response and cancels the call when the
+     * coroutine is cancelled, so leaving a screen never keeps a socket alive
+     * until the read timeout.
+     */
+    private suspend fun <T> executeWithCancel(
+        request: Request,
+        block: (okhttp3.Response) -> T,
+    ): T = withContext(Dispatchers.IO) {
+        val call = client.newCall(request)
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) call.cancel()
+        }
+        try {
+            call.execute().use(block)
+        } finally {
+            cancelHandle?.dispose()
+        }
+    }
 
     private fun readBoundedBytes(body: ResponseBody, maxBytes: Int): ByteArray {
         val len = body.contentLength()

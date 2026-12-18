@@ -134,3 +134,9 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 - Kiểm tra lại `file.isFile` trước khi cài (phòng Android tự dọn `cacheDir`) và luôn bọc `startActivity` trong `runCatching`.
 - `MyUpdateSettingsRow` tự vẽ `RowDivider()` sau chốt `if (!enabled) return` để bản debug/dev không bị đường kẻ đôi.
 - `MyUpdateController.BASE_APPLICATION_ID` phải khớp `applicationId` của fork (`com.chmouel.liseur.fork`), nếu không `enabled` sẽ thành `false` trên bản release.
+
+## Sửa lỗi rà soát 18/12/2026
+
+- `onAppStart` giữ trạng thái `Checking` trong lúc băm APK chờ cài để kiểm tra mạng lúc resume không chen ngang làm mất trạng thái `ReadyToInstall`; bắt buộc có `pendingSha256` mới chấp nhận file chờ cài (`MyUpdateController.kt`).
+- Bọc việc tạo URI/intent cài đặt trong `runCatching` để lỗi cấu hình không văng app (`MyUpdateController.kt`).
+- Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myupdate.*"` pass.

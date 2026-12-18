@@ -170,7 +170,7 @@ internal class ImportController(private val appContext: Context) {
 
     /** Cancels a running parse or import and returns to the previous screen state. */
     fun cancel() {
-        when (_state.value) {
+        when (val current = _state.value) {
             is ImportState.Working -> {
                 job?.cancel()
                 job = null
@@ -178,6 +178,9 @@ internal class ImportController(private val appContext: Context) {
                 reparseFallback = null
             }
             is ImportState.Importing -> {
+                // Once the archive is already being handed to the library, let that short
+                // step finish instead of reporting a cancel while the book still appears.
+                if (current.step == ImportStep.SHELVING) return
                 job?.cancel()
                 job = null
                 _state.value = importFallback ?: lastPreviewState ?: ImportState.Idle

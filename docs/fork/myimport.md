@@ -91,3 +91,10 @@
     gom vào mục **Tùy chọn nâng cao** thu gọn (tự mở nếu có lỗi mẫu), và hiển thị
     chi tiết lỗi đọc/nhập/không hỗ trợ (`myimport_error_*_detail`).
   - Đã thêm các chuỗi mới vào đủ 10 `strings.xml`.
+
+## Sửa lỗi rà soát 18/12/2026
+
+- Nhận diện UTF-16 không BOM cho văn bản toàn chữ Hán bằng điểm hợp lệ của cặp byte (ưu tiên sau UTF-8/zero-byte heuristic để không nhận nhầm file ASCII/GBK) (`ImportTextDecoder.kt`).
+- Đổi mã hóa xong các ô tiêu đề/tác giả/ngôn ngữ cập nhật lại theo giao diện mới (khóa `rememberSaveable` gồm `uri` + `charset`) (`ImportScreen.kt`).
+- Hủy lúc đang đưa sách lên kệ không còn báo đã hủy trong khi sách vẫn được thêm (`ImportController.kt`).
+- Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myimport.*"` pass (thêm test UTF-16LE/BE không BOM).

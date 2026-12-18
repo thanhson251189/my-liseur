@@ -670,3 +670,12 @@ File mới hoàn toàn của tính năng này (xóa thư mục là gỡ hết):
 `MoxhiPreferences`, `MoxhiDialogueText`, `MoxhiCompare.kt`,
 `MoxhiTextConverter`, `MoxhiSimplifiedContainer`, `PageTranslationRefresh`; thư mục test
 `app/src/test/.../mymoxhimt/`; và `app/src/main/assets/mymoxhimt/trad_simp.txt`.
+
+## Sửa lỗi rà soát 18/12/2026
+
+- Hủy tải rồi tải lại ngay không còn bị lệnh dọn `staging` cũ xóa nhầm: dùng `cleanupJob` chờ job cũ kết thúc trước khi dọn và trước khi job mới ghi file; `deleteModel` chờ dọn xong mới xóa (`MoxhiTranslationService.kt`).
+- Chuyển HTML phồn thể → giản thể giữ đúng mã hóa khai báo (UTF-16/GBK...) và mã hóa lại theo charset gốc thay vì ép UTF-8 làm lỗi chữ/lệch vị trí (`MoxhiSimplifiedContainer.kt`).
+- Kiểm tra cập nhật mô hình hủy OkHttp khi bị hủy; trạng thái UI kiểm tra cập nhật gán trên main thread (`MoxhiModelStore.kt`, `MoxhiSettingsRows.kt`).
+- Swap file mô hình báo lỗi nếu không tạo được bản backup thay vì ghi đè mất bản cũ (`MoxhiModelStore.kt`).
+- `MoxhiRetranslatePageEffect` theo dõi cả `restoringPageTranslation` (`MoxhiReaderHooks.kt`).
+- Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mymoxhimt.*"` pass (thêm test giữ charset khi chuyển HTML).

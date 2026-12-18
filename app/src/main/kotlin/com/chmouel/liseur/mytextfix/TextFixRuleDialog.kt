@@ -62,7 +62,8 @@ fun TextFixRuleDialog(
     var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: "") }
     var regex by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.regex ?: false) }
     var sample by rememberSaveable(existing?.id) { mutableStateOf("") }
-    var preview by remember { mutableStateOf<PreviewResult?>(null) }
+    val previewKey = "$find\u0000$replace\u0000$regex\u0000$sample"
+    var previewState by remember { mutableStateOf<Pair<String, PreviewResult>?>(null) }
     var forThisBook by rememberSaveable(existing?.id, cleanedInitial, bookScopeUrl) {
         mutableStateOf(existing?.let { it.bookUrl != null } ?: (bookScopeUrl != null))
     }
@@ -91,18 +92,19 @@ fun TextFixRuleDialog(
         else -> null
     }
 
-    LaunchedEffect(find, replace, regex, sample) {
+    LaunchedEffect(previewKey) {
         if (sample.isEmpty() || find.isBlank() || regexError != null) {
-            preview = null
+            previewState = null
             return@LaunchedEffect
         }
-        preview = withContext(Dispatchers.Default) {
+        val computed = withContext(Dispatchers.Default) {
             val engine = TextFixEngine.of(
                 listOf(TextFixRule(find = find, replace = replace, regex = regex, updatedAt = 0)),
                 null,
             )
             PreviewResult(engine.findMatches(sample).size, engine.apply(sample))
         }
+        previewState = previewKey to computed
     }
 
     fun save(replacement: String) {
@@ -202,7 +204,7 @@ fun TextFixRuleDialog(
                     minLines = 2,
                     maxLines = 4,
                 )
-                val result = preview
+                val result = previewState?.takeIf { it.first == previewKey }?.second
                 when {
                     sample.isEmpty() -> Text(
                         stringResource(R.string.textfix_preview_hint),

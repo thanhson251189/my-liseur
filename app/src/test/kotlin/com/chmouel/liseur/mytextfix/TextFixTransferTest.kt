@@ -100,6 +100,20 @@ class TextFixTransferTest {
     }
 
     @Test
+    fun `duplicate incoming rules collapse into one write`() {
+        val incoming = listOf(
+            rule("new", "first"),
+            rule("NEW", "second"),
+        )
+        val merged = TextFixTransfer.merge(emptyList(), incoming, now = 1000)
+        assertEquals(1, merged.added)
+        assertEquals(1, merged.updated)
+        assertEquals(1, merged.toWrite.size)
+        assertEquals(0, merged.toWrite.single().id)
+        assertEquals("second", merged.toWrite.single().replace)
+    }
+
+    @Test
     fun `imported rules are capped by the decoder`() {
         val many = (0 until TextFixTransfer.MAX_RULES + 1).joinToString(",") { """{"find":"f$it"}""" }
         val error = assertThrows(TransferException::class.java) {
