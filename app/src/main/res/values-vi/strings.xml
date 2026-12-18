@@ -164,8 +164,13 @@
     <string name="webnovel_clear">Xóa</string>
     <string name="webnovel_clear_filters">Xóa lọc</string>
     <string name="webnovel_tab_sources">Nguồn</string>
+    <string name="webnovel_tab_history">Nhật ký (%1$d)</string>
     <string name="webnovel_tab_saved">Đã lưu (%1$d)</string>
     <string name="webnovel_no_saved_books">Chưa có truyện nào. Mở đọc hoặc tải truyện từ tab Nguồn.</string>
+    <string name="webnovel_no_favorite_books">Chưa lưu truyện nào. Mở chi tiết truyện và bấm biểu tượng đánh dấu để đọc sau.</string>
+    <string name="webnovel_save_book">Lưu truyện</string>
+    <string name="webnovel_remove_from_saved">Bỏ lưu truyện</string>
+    <string name="webnovel_saved_badge">Đã lưu</string>
     <string name="webnovel_searching_progress">Đang tìm %1$d / %2$d nguồn…</string>
     <string name="webnovel_search_errors_summary">Lỗi kết nối: %1$s</string>
     <string name="webnovel_no_matching_sources">Không có nguồn nào đang bật khớp bộ lọc.</string>
@@ -206,8 +211,8 @@
     <string name="webnovel_clear_book_cache_title">Xóa cache của truyện này?</string>
     <string name="webnovel_clear_book_cache_body">Xóa nội dung chương đã tải của “%1$s”. Vị trí đọc vẫn được giữ.</string>
     <string name="webnovel_cache_cleared">Đã xóa cache chương</string>
-    <string name="webnovel_delete_saved">Xóa khỏi Đã lưu</string>
-    <string name="webnovel_delete_saved_title">Xóa khỏi Đã lưu?</string>
+    <string name="webnovel_delete_saved">Xóa khỏi nhật ký</string>
+    <string name="webnovel_delete_saved_title">Xóa khỏi nhật ký?</string>
     <string name="webnovel_delete_saved_body">Xóa “%1$s” và các chương đã cache khỏi Nguồn truyện mạng.</string>
     <string name="webnovel_delete_confirm">Xóa</string>
     <string name="webnovel_filter_chapters_hint">Lọc nhanh chương…</string>

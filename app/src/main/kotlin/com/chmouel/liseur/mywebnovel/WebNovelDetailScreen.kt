@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -319,6 +321,35 @@ internal fun WebNovelDetailScreen(
                     }
                 },
                 actions = {
+                    val isFavorite = savedBook?.favorite == true
+                    IconButton(
+                        enabled = savedBook != null,
+                        onClick = {
+                            scope.launch {
+                                webNovel.setBookFavorite(bookKey, !isFavorite)
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) {
+                                Icons.Filled.Bookmark
+                            } else {
+                                Icons.Outlined.BookmarkBorder
+                            },
+                            contentDescription = stringResource(
+                                if (isFavorite) {
+                                    R.string.webnovel_remove_from_saved
+                                } else {
+                                    R.string.webnovel_save_book
+                                },
+                            ),
+                            tint = if (isFavorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
                     IconButton(onClick = { webNovel.prefs.setTranslateDisplay(!translateDisplay) }) {
                         Icon(
                             Icons.Outlined.Translate,
@@ -482,6 +513,9 @@ internal fun WebNovelDetailScreen(
                                 displayStatus?.let { SmallTagBadge(it) }
                                 if (savedBook?.shelved == true) {
                                     SmallTagBadge(stringResource(R.string.webnovel_on_shelf_badge))
+                                }
+                                if (savedBook?.favorite == true) {
+                                    SmallTagBadge(stringResource(R.string.webnovel_saved_badge))
                                 }
                             }
                             if (totalCount > 0) {

@@ -2660,8 +2660,13 @@
     <string name="webnovel_clear">Effacer</string>
     <string name="webnovel_clear_filters">Effacer les filtres</string>
     <string name="webnovel_tab_sources">Sources</string>
+    <string name="webnovel_tab_history">Historique (%1$d)</string>
     <string name="webnovel_tab_saved">Enregistrés (%1$d)</string>
-    <string name="webnovel_no_saved_books">Aucun roman enregistré. Ouvrez-en un depuis Sources.</string>
+    <string name="webnovel_no_saved_books">Aucun roman pour l’instant. Ouvrez-en un ou téléchargez-en un depuis Sources.</string>
+    <string name="webnovel_no_favorite_books">Aucun roman enregistré. Ouvrez un roman et touchez l’icône marque-page pour le lire plus tard.</string>
+    <string name="webnovel_save_book">Enregistrer le roman</string>
+    <string name="webnovel_remove_from_saved">Retirer des enregistrés</string>
+    <string name="webnovel_saved_badge">Enregistré</string>
     <string name="webnovel_searching_progress">Recherche %1$d / %2$d sources…</string>
     <string name="webnovel_search_errors_summary">Indisponible : %1$s</string>
     <string name="webnovel_no_matching_sources">Aucune source activée ne correspond aux filtres.</string>
@@ -2702,8 +2707,8 @@
     <string name="webnovel_clear_book_cache_title">Vider le cache de ce roman ?</string>
     <string name="webnovel_clear_book_cache_body">Supprime les chapitres en cache de « %1$s ». Votre position est conservée.</string>
     <string name="webnovel_cache_cleared">Cache des chapitres vidé</string>
-    <string name="webnovel_delete_saved">Retirer des enregistrés</string>
-    <string name="webnovel_delete_saved_title">Retirer des enregistrés ?</string>
+    <string name="webnovel_delete_saved">Retirer de l’historique</string>
+    <string name="webnovel_delete_saved_title">Retirer de l’historique ?</string>
     <string name="webnovel_delete_saved_body">Supprime « %1$s » et son cache des Romans en ligne.</string>
     <string name="webnovel_delete_confirm">Retirer</string>
     <string name="webnovel_filter_chapters_hint">Filtrer les chapitres…</string>

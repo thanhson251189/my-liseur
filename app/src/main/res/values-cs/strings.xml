@@ -2860,8 +2860,13 @@
     <string name="webnovel_clear">Vymazat</string>
     <string name="webnovel_clear_filters">Zrušit filtry</string>
     <string name="webnovel_tab_sources">Zdroje</string>
+    <string name="webnovel_tab_history">Historie (%1$d)</string>
     <string name="webnovel_tab_saved">Uložené (%1$d)</string>
-    <string name="webnovel_no_saved_books">Zatím žádné uložené romány.</string>
+    <string name="webnovel_no_saved_books">Zatím žádné romány. Otevřete nebo stáhněte některý ze Zdrojů.</string>
+    <string name="webnovel_no_favorite_books">Zatím žádné uložené romány. Otevřete román a klepnutím na ikonu záložky si jej uložte na později.</string>
+    <string name="webnovel_save_book">Uložit román</string>
+    <string name="webnovel_remove_from_saved">Odebrat z uložených</string>
+    <string name="webnovel_saved_badge">Uloženo</string>
     <string name="webnovel_searching_progress">Hledám %1$d / %2$d zdrojů…</string>
     <string name="webnovel_search_errors_summary">Nedostupné: %1$s</string>
     <string name="webnovel_no_matching_sources">Žádný zapnutý zdroj neodpovídá filtrům.</string>
@@ -2902,8 +2907,8 @@
     <string name="webnovel_clear_book_cache_title">Vymazat mezipaměť knihy?</string>
     <string name="webnovel_clear_book_cache_body">Odstraní stažené kapitoly knihy „%1$s“. Pozice čtení zůstane.</string>
     <string name="webnovel_cache_cleared">Mezipaměť vymazána</string>
-    <string name="webnovel_delete_saved">Odebrat z uložených</string>
-    <string name="webnovel_delete_saved_title">Odebrat z uložených?</string>
+    <string name="webnovel_delete_saved">Odebrat z historie</string>
+    <string name="webnovel_delete_saved_title">Odebrat z historie?</string>
     <string name="webnovel_delete_saved_body">Odebere „%1$s“ a její mezipaměť z Webových románů.</string>
     <string name="webnovel_delete_confirm">Odebrat</string>
     <string name="webnovel_filter_chapters_hint">Filtrovat kapitoly…</string>

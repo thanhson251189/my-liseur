@@ -27,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -259,7 +261,8 @@ private fun WebNovelHomeScreen(
     val translateQuery by webNovel.prefs.translateSearchQuery.collectAsState()
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
     val sourceConfigs by webNovel.prefs.sourceConfigs.collectAsState()
-    val savedBooks by webNovel.observeSavedBooks().collectAsState(initial = emptyList())
+    val historyBooks by webNovel.observeHistoryBooks().collectAsState(initial = emptyList())
+    val favoriteBooks by webNovel.observeFavoriteBooks().collectAsState(initial = emptyList())
     val downloadMap by webNovel.downloader.progress.collectAsState()
 
     val supportedTypes = remember { WebNovelSourceRegistry.sources.map { it.contentType }.toSet() }
@@ -440,7 +443,14 @@ private fun WebNovelHomeScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.webnovel_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.webnovel_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -709,7 +719,16 @@ private fun WebNovelHomeScreen(
                         onClick = { state.selectedTab = 1 },
                         text = {
                             Text(
-                                stringResource(R.string.webnovel_tab_saved, savedBooks.size),
+                                stringResource(R.string.webnovel_tab_history, historyBooks.size),
+                            )
+                        },
+                    )
+                    Tab(
+                        selected = state.selectedTab == 2,
+                        onClick = { state.selectedTab = 2 },
+                        text = {
+                            Text(
+                                stringResource(R.string.webnovel_tab_saved, favoriteBooks.size),
                             )
                         },
                     )
@@ -734,20 +753,27 @@ private fun WebNovelHomeScreen(
                         }
                     }
                 } else {
-                    if (savedBooks.isEmpty()) {
+                    val listedBooks = if (state.selectedTab == 1) historyBooks else favoriteBooks
+                    if (listedBooks.isEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize().padding(24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = stringResource(R.string.webnovel_no_saved_books),
+                                text = stringResource(
+                                    if (state.selectedTab == 1) {
+                                        R.string.webnovel_no_saved_books
+                                    } else {
+                                        R.string.webnovel_no_favorite_books
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     } else {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(savedBooks, key = { it.bookKey }) { book ->
+                            items(listedBooks, key = { it.bookKey }) { book ->
                                 val source = WebNovelSourceRegistry.findById(book.sourceId)
                                 val prog = downloadMap[book.bookKey]
                                 SavedBookRow(
@@ -757,6 +783,11 @@ private fun WebNovelHomeScreen(
                                     progress = prog,
                                     webNovel = webNovel,
                                     translateDisplay = translateDisplay,
+                                    onToggleFavorite = {
+                                        scope.launch {
+                                            webNovel.setBookFavorite(book.bookKey, !book.favorite)
+                                        }
+                                    },
                                     onClick = {
                                         if (source != null) {
                                             onOpenBook(
@@ -1280,6 +1311,7 @@ private fun SavedBookRow(
     progress: BookDownloadProgress?,
     webNovel: WebNovel,
     translateDisplay: Boolean,
+    onToggleFavorite: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val sourceLang = source?.language ?: SourceLanguage.ZH
@@ -1374,6 +1406,29 @@ private fun SavedBookRow(
                 LinearProgressIndicator(
                     progress = { progress.fraction },
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                )
+            }
+        }
+        if (onToggleFavorite != null) {
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (book.favorite) {
+                        Icons.Filled.Bookmark
+                    } else {
+                        Icons.Outlined.BookmarkBorder
+                    },
+                    contentDescription = stringResource(
+                        if (book.favorite) {
+                            R.string.webnovel_remove_from_saved
+                        } else {
+                            R.string.webnovel_save_book
+                        },
+                    ),
+                    tint = if (book.favorite) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }

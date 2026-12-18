@@ -2660,8 +2660,13 @@
     <string name="webnovel_clear">Borrar</string>
     <string name="webnovel_clear_filters">Limpiar filtros</string>
     <string name="webnovel_tab_sources">Fuentes</string>
+    <string name="webnovel_tab_history">Historial (%1$d)</string>
     <string name="webnovel_tab_saved">Guardadas (%1$d)</string>
-    <string name="webnovel_no_saved_books">Sin novelas guardadas aún. Abre una desde Fuentes.</string>
+    <string name="webnovel_no_saved_books">Sin novelas aún. Abre o descarga una desde Fuentes.</string>
+    <string name="webnovel_no_favorite_books">Sin novelas guardadas aún. Abre una novela y toca el icono de marcador para leerla más tarde.</string>
+    <string name="webnovel_save_book">Guardar novela</string>
+    <string name="webnovel_remove_from_saved">Quitar de Guardadas</string>
+    <string name="webnovel_saved_badge">Guardada</string>
     <string name="webnovel_searching_progress">Buscando %1$d / %2$d fuentes…</string>
     <string name="webnovel_search_errors_summary">No disponible: %1$s</string>
     <string name="webnovel_no_matching_sources">Ninguna fuente activa coincide con los filtros.</string>
@@ -2702,8 +2707,8 @@
     <string name="webnovel_clear_book_cache_title">¿Borrar caché de esta novela?</string>
     <string name="webnovel_clear_book_cache_body">Elimina los capítulos en caché de “%1$s”. Tu posición de lectura se mantiene.</string>
     <string name="webnovel_cache_cleared">Caché borrada</string>
-    <string name="webnovel_delete_saved">Quitar de Guardadas</string>
-    <string name="webnovel_delete_saved_title">¿Quitar de Guardadas?</string>
+    <string name="webnovel_delete_saved">Quitar del historial</string>
+    <string name="webnovel_delete_saved_title">¿Quitar del historial?</string>
     <string name="webnovel_delete_saved_body">Elimina “%1$s” y su caché de Novelas web.</string>
     <string name="webnovel_delete_confirm">Quitar</string>
     <string name="webnovel_filter_chapters_hint">Filtrar capítulos…</string>

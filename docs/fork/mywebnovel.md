@@ -14,7 +14,9 @@
          │    ├─ Chỉ hiện nguồn có kết quả (≥ 1) với header thu gọn/mở rộng
          │    ├─ Tab Nguồn: bật/tắt từng nguồn, sửa domain dự phòng (tự đè khi app cập nhật URL mới),
          │    │    kiểm tra kết nối, reset toàn bộ nguồn, dán link trực tiếp, duyệt từng nguồn (có dịch từ khóa)
-         │    └─ Tab Đã lưu: danh sách truyện đã mở/tải trong mywebnovel.db (kèm huy hiệu Tạm dừng/Lỗi tải)
+         │    ├─ Tab Nhật ký: mọi truyện đã mở/tải trong mywebnovel.db (kèm huy hiệu Tạm dừng/Lỗi tải)
+         │    │    + nút đánh dấu (bookmark) trên từng dòng để lưu/bỏ lưu nhanh
+         │    └─ Tab Đã lưu: chỉ truyện có cờ `favorite = 1` (bấm bookmark để bỏ lưu, không xóa chương/cache)
          └─ WebNovelDetailScreen: bìa, tác giả, tóm tắt, mục lục (lọc cả tên gốc & tên đã dịch + đảo thứ tự)
               ├─ Đọc trực tuyến / Đọc → tạo EPUB khung ở files/mywebnovel/<slug>.epub → ReaderActivity
               │    └─ ReaderViewModel wraps mọi sách thuộc files/mywebnovel/ bằng WebNovelContainer:
@@ -37,7 +39,7 @@
   | `Txt520Source.kt` | Adapter `txt520.com` (UTF-8, search POST EmpireCMS) |
   | `WebNovelSourceRegistry.kt` | Danh sách nguồn cài sẵn và khớp URL dán trực tiếp |
   | `WebNovelPreferences.kt` | `SharedPreferences("mywebnovel")` + logic `resolveEffectiveBaseUrl` (tự đè domain tùy chỉnh khi app cập nhật `defaultBaseUrl`) |
-  | `WebNovelData.kt` | Entities `WebBookEntity`/`WebChapterEntity`/`WebTranslationEntity`, DAO và Room DB riêng `mywebnovel.db` (v2, `MIGRATION_1_2`) |
+  | `WebNovelData.kt` | Entities `WebBookEntity`/`WebChapterEntity`/`WebTranslationEntity`, DAO và Room DB riêng `mywebnovel.db` (v3, `MIGRATION_1_2` + `MIGRATION_2_3` thêm cột `favorite`) |
   | `WebNovelEpubBuilder.kt` | Đóng gói EPUB 3 nguyên tử với `href` và `dc:identifier` cố định theo `(sourceId, bookPath, chapterIndex)` |
   | `WebNovelContainer.kt` | `Container<Resource>` cho Readium: chặn mạng lúc `open()`, `length()` trả ước lượng không chặn, tải on-demand + sliding window prefetch |
   | `WebNovelFeature.kt` | Điểm nối gọi từ `ReaderViewModel`, chỉ bọc sách nằm trong `files/mywebnovel/` |
@@ -48,7 +50,7 @@
   | `WebNovelDialogs.kt` | Hộp thoại Sửa nguồn (test kết nối/khôi phục), Dán link, Reset nguồn, Xác nhận xóa cache, Chọn khoảng tải |
   | `WebNovelSettingsSheet.kt` | `WebNovelSettingsRow` (trong Cài đặt) và hộp thoại Cài đặt nhanh (⚙) |
   | `WebNovelDetailScreen.kt` | Trang Chi tiết truyện + tóm tắt 6 dòng kèm nút Xem thêm/Thu gọn + mục lục lọc nhanh/đảo thứ tự + thanh tiến độ tải + mở trình đọc |
-  | `WebNovelScreen.kt` | `WebNovelHost`, Tìm kiếm gộp song song (chỉ hiện nguồn ≥1 kết quả, thu gọn/mở rộng), Duyệt nguồn, Tab Nguồn/Đã lưu |
+  | `WebNovelScreen.kt` | `WebNovelHost`, Tìm kiếm gộp song song (chỉ hiện nguồn ≥1 kết quả, thu gọn/mở rộng), Duyệt nguồn, 3 tab Nguồn/Nhật ký/Đã lưu; tiêu đề TopAppBar 1 dòng (`titleMedium`, `maxLines = 1`, ellipsis) |
 
 - **Bất biến cần giữ**:
   - `WebNovelContainer` tuyệt đối **không** gọi mạng trong `length()` hoặc trước khi `enableNetwork()` được gọi sau `publicationOpener.open(...)`.
@@ -59,6 +61,8 @@
   - Dịch mô tả nhiều đoạn (`translateDescriptionParts`) cấp ngân sách timeout riêng cho từng đoạn, bỏ qua dòng chỉ có dấu câu/ký tự đặc biệt, ghép bằng `\n\n`, và **không** ghi vào cache (`web_translations` / `resolvedCache`) khi có đoạn lỗi hoặc timeout giữa chừng (`complete == false`).
   - `WebNovelDisplayTranslator` và `WebNovelQueryTranslator` giữ cấu hình chọn công cụ độc lập hoàn toàn khỏi `appSettings.translationProvider` (chế độ Tự động của dịch hiển thị chỉ chọn công cụ trên máy, không tự kéo API trả phí từ trình đọc sách; chỉ dùng dịch vụ đám mây khi người dùng chọn tường minh).
   - `WebNovelPreferences.effectiveBaseUrl` phải thuần đọc (không ghi prefs trong lúc Compose render); `WebNovelFeature.wrap` luôn bọc mọi sách nằm trong `files/mywebnovel/` bất kể công tắc nút thư viện.
+  - Phân loại Nhật ký / Đã lưu: `web_books.favorite` (mặc định `0`) là nguồn sự thật duy nhất. Tab **Nhật ký** hiển thị toàn bộ `web_books` (`observeHistoryBooks`), tab **Đã lưu** chỉ hiển thị `favorite = 1` (`observeFavoriteBooks`). `saveBookAndMergeChapters` bắt buộc giữ nguyên `existing.favorite` khi làm mới mục lục (nếu không, refresh chi tiết sẽ tự bỏ lưu). Bỏ lưu chỉ đổi cờ, không xóa chương/cache/EPUB và không xóa khỏi Nhật ký.
+  - Migration DB: `MIGRATION_2_3` chỉ chạy `ALTER TABLE web_books ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0`, dữ liệu cũ giữ nguyên và mặc định chưa đánh dấu; schema `app/schemas/com.chmouel.liseur.mywebnovel.WebNovelDatabase/3.json` phải khớp entity.
 
 ## Kiến trúc & Quy tắc kỹ thuật chi tiết
 
@@ -150,6 +154,7 @@
     - Tìm kiếm gộp song song, đọc trực tuyến `sudugu520`/`piaotia`/`txt520` trên Readium rõ chữ không lỗi font và không ghi nhận crash trong `logcat`.
   - **Đã kiểm tra đợt `v0.38.0-fork.4` (15/12/2026 — sửa dịch mô tả, nút Xem thêm/Thu gọn & tách dịch hiển thị ưu tiên QT)**: `./gradlew testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.mywebnovel.*` pass 100%, `lintPlayDebug` + `lintFossDebug` pass, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner` khớp chữ ký fork; trên máy thật `SM_G991B` (`com.chmouel.liseur.dev`) đã xác nhận nút `Dịch hiển thị` (`Tiếng Việt · QT Translator`) ở tab `Đã lưu` và chi tiết `Mãng hoang kỷ`.
   - **Đã kiểm tra đợt `v0.38.0-fork.5` (15/12/2026)**: `testPlayDebugUnitTest` + `testFossDebugUnitTest` cho `com.chmouel.liseur.mywebnovel.*` (bao gồm test mới cho `getBytes` `contentLength == -1` và `escapeXml` ký tự ngoài BMP) pass 100%, `lintPlayDebug` + `lintFossDebug` 0 lỗi, `assemblePlayRelease` (`232.8 MB`) + `assembleFossRelease` (`171.6 MB`) + `apksigner` khớp chữ ký fork.
+  - **Đã kiểm tra đợt tách tab Nhật ký/Đã lưu (18/12/2026)**: `.\gradlew.bat testPlayDebugUnitTest --tests "com.chmouel.liseur.mywebnovel.*"` pass, `assemblePlayDev` + `lintPlayDebug` thành công (0 lỗi); schema `3.json` được Room sinh đúng cột `favorite INTEGER NOT NULL DEFAULT 0`. **Chưa kiểm tra trên máy thật**: thao tác bấm bookmark ở chi tiết/danh sách, nâng cấp DB v2→v3 từ bản cài cũ và hiển thị tiêu đề 1 dòng trên màn hình hẹp.
   - **Chưa kiểm tra trực tiếp trên máy thật cho `fork.3`**: luồng gọi thật `translate.googleapis.com` trên mạng điện thoại (chỉ mới xác nhận qua `MockWebServer` trong unit test).
 
 - **Bug đã phát hiện và cách sửa (`v0.38.0-fork.2` & `v0.38.0-fork.3`)**:

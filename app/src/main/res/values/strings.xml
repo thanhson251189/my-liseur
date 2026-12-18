@@ -2746,8 +2746,13 @@
     <string name="webnovel_clear">Clear</string>
     <string name="webnovel_clear_filters">Clear filters</string>
     <string name="webnovel_tab_sources">Sources</string>
+    <string name="webnovel_tab_history">History (%1$d)</string>
     <string name="webnovel_tab_saved">Saved (%1$d)</string>
-    <string name="webnovel_no_saved_books">No saved web novels yet. Open or download one from Sources.</string>
+    <string name="webnovel_no_saved_books">No web novels yet. Open or download one from Sources.</string>
+    <string name="webnovel_no_favorite_books">No saved web novels yet. Open a novel and tap the bookmark icon to read it later.</string>
+    <string name="webnovel_save_book">Save novel</string>
+    <string name="webnovel_remove_from_saved">Remove from Saved</string>
+    <string name="webnovel_saved_badge">Saved</string>
     <string name="webnovel_searching_progress">Searching %1$d / %2$d sources…</string>
     <string name="webnovel_search_errors_summary">Unavailable: %1$s</string>
     <string name="webnovel_no_matching_sources">No enabled sources match the current filters.</string>
@@ -2788,8 +2793,8 @@
     <string name="webnovel_clear_book_cache_title">Clear cache for this novel?</string>
     <string name="webnovel_clear_book_cache_body">Removes cached chapter text for “%1$s”. Your reading position is kept.</string>
     <string name="webnovel_cache_cleared">Chapter cache cleared</string>
-    <string name="webnovel_delete_saved">Remove from Saved</string>
-    <string name="webnovel_delete_saved_title">Remove from Saved?</string>
+    <string name="webnovel_delete_saved">Remove from History</string>
+    <string name="webnovel_delete_saved_title">Remove from History?</string>
     <string name="webnovel_delete_saved_body">Removes “%1$s” and its cached chapters from Web novels.</string>
     <string name="webnovel_delete_confirm">Remove</string>
     <string name="webnovel_filter_chapters_hint">Filter chapters…</string>

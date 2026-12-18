@@ -2660,8 +2660,13 @@
     <string name="webnovel_clear">Pulisci</string>
     <string name="webnovel_clear_filters">Rimuovi filtri</string>
     <string name="webnovel_tab_sources">Fonti</string>
+    <string name="webnovel_tab_history">Cronologia (%1$d)</string>
     <string name="webnovel_tab_saved">Salvate (%1$d)</string>
-    <string name="webnovel_no_saved_books">Nessun romanzo salvato. Aprine uno da Fonti.</string>
+    <string name="webnovel_no_saved_books">Nessun romanzo ancora. Aprine uno o scaricalo da Fonti.</string>
+    <string name="webnovel_no_favorite_books">Nessun romanzo salvato. Apri un romanzo e tocca l’icona segnalibro per leggerlo più tardi.</string>
+    <string name="webnovel_save_book">Salva romanzo</string>
+    <string name="webnovel_remove_from_saved">Rimuovi dai salvati</string>
+    <string name="webnovel_saved_badge">Salvato</string>
     <string name="webnovel_searching_progress">Ricerca %1$d / %2$d fonti…</string>
     <string name="webnovel_search_errors_summary">Non disponibili: %1$s</string>
     <string name="webnovel_no_matching_sources">Nessuna fonte attiva corrisponde ai filtri.</string>
@@ -2702,8 +2707,8 @@
     <string name="webnovel_clear_book_cache_title">Svuotare la cache di questo romanzo?</string>
     <string name="webnovel_clear_book_cache_body">Rimuove i capitoli in cache di “%1$s”. La posizione rimane.</string>
     <string name="webnovel_cache_cleared">Cache svuotata</string>
-    <string name="webnovel_delete_saved">Rimuovi dai salvati</string>
-    <string name="webnovel_delete_saved_title">Rimuovere dai salvati?</string>
+    <string name="webnovel_delete_saved">Rimuovi dalla cronologia</string>
+    <string name="webnovel_delete_saved_title">Rimuovere dalla cronologia?</string>
     <string name="webnovel_delete_saved_body">Rimuove “%1$s” e la sua cache dai Romanzi web.</string>
     <string name="webnovel_delete_confirm">Rimuovi</string>
     <string name="webnovel_filter_chapters_hint">Filtra capitoli…</string>

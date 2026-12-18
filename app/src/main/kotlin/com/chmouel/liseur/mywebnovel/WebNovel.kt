@@ -36,7 +36,7 @@ class WebNovel private constructor(context: Context) {
 
     private val db: WebNovelDatabase by lazy {
         Room.databaseBuilder(appContext, WebNovelDatabase::class.java, WebNovelDatabase.NAME)
-            .addMigrations(WebNovelDatabase.MIGRATION_1_2)
+            .addMigrations(WebNovelDatabase.MIGRATION_1_2, WebNovelDatabase.MIGRATION_2_3)
             .build()
     }
 
@@ -85,7 +85,15 @@ class WebNovel private constructor(context: Context) {
     internal val chapterLoadErrorHint: String
         get() = appContext.getString(R.string.webnovel_chapter_error_hint)
 
-    fun observeSavedBooks(): Flow<List<WebBookEntity>> = dao.observeBooks()
+    /** Every book opened or downloaded, shown in the History (Nhật ký) tab. */
+    fun observeHistoryBooks(): Flow<List<WebBookEntity>> = dao.observeBooks()
+
+    /** Only books the user explicitly bookmarked, shown in the Saved (Đã lưu) tab. */
+    fun observeFavoriteBooks(): Flow<List<WebBookEntity>> = dao.observeFavoriteBooks()
+
+    suspend fun setBookFavorite(bookKey: String, favorite: Boolean) = withContext(Dispatchers.IO) {
+        dao.setFavorite(bookKey, favorite, System.currentTimeMillis())
+    }
 
     fun effectiveBaseUrl(source: WebNovelSource): String = prefs.effectiveBaseUrl(source)
 

@@ -2672,8 +2672,13 @@
     <string name="webnovel_clear">Leeren</string>
     <string name="webnovel_clear_filters">Filter löschen</string>
     <string name="webnovel_tab_sources">Quellen</string>
+    <string name="webnovel_tab_history">Verlauf (%1$d)</string>
     <string name="webnovel_tab_saved">Gespeichert (%1$d)</string>
-    <string name="webnovel_no_saved_books">Noch keine Webromane gespeichert.</string>
+    <string name="webnovel_no_saved_books">Noch keine Webromane. Öffne oder lade einen aus Quellen herunter.</string>
+    <string name="webnovel_no_favorite_books">Noch keine gespeicherten Webromane. Öffne einen Roman und tippe auf das Lesezeichen, um ihn später zu lesen.</string>
+    <string name="webnovel_save_book">Roman speichern</string>
+    <string name="webnovel_remove_from_saved">Aus Gespeicherten entfernen</string>
+    <string name="webnovel_saved_badge">Gespeichert</string>
     <string name="webnovel_searching_progress">Suche %1$d / %2$d Quellen…</string>
     <string name="webnovel_search_errors_summary">Nicht erreichbar: %1$s</string>
     <string name="webnovel_no_matching_sources">Keine aktive Quelle passt zu den Filtern.</string>
@@ -2714,8 +2719,8 @@
     <string name="webnovel_clear_book_cache_title">Cache dieses Romans leeren?</string>
     <string name="webnovel_clear_book_cache_body">Entfernt zwischengespeicherte Kapitel von „%1$s“. Leseposition bleibt.</string>
     <string name="webnovel_cache_cleared">Cache geleert</string>
-    <string name="webnovel_delete_saved">Aus Gespeicherten entfernen</string>
-    <string name="webnovel_delete_saved_title">Aus Gespeicherten entfernen?</string>
+    <string name="webnovel_delete_saved">Aus dem Verlauf entfernen</string>
+    <string name="webnovel_delete_saved_title">Aus dem Verlauf entfernen?</string>
     <string name="webnovel_delete_saved_body">Entfernt „%1$s“ und seinen Cache aus Webromane.</string>
     <string name="webnovel_delete_confirm">Entfernen</string>
     <string name="webnovel_filter_chapters_hint">Kapitel filtern…</string>

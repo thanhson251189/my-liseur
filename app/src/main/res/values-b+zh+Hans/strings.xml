@@ -2577,8 +2577,13 @@
     <string name="webnovel_clear">清除</string>
     <string name="webnovel_clear_filters">清除筛选</string>
     <string name="webnovel_tab_sources">书源</string>
+    <string name="webnovel_tab_history">历史记录 (%1$d)</string>
     <string name="webnovel_tab_saved">已保存 (%1$d)</string>
-    <string name="webnovel_no_saved_books">暂无已保存小说。请从书源打开或下载。</string>
+    <string name="webnovel_no_saved_books">暂无小说。请从书源打开或下载。</string>
+    <string name="webnovel_no_favorite_books">暂无已保存小说。请打开小说并点击书签图标以便稍后阅读。</string>
+    <string name="webnovel_save_book">保存小说</string>
+    <string name="webnovel_remove_from_saved">从已保存中移除</string>
+    <string name="webnovel_saved_badge">已保存</string>
     <string name="webnovel_searching_progress">正在搜索 %1$d / %2$d 个书源…</string>
     <string name="webnovel_search_errors_summary">连接异常：%1$s</string>
     <string name="webnovel_no_matching_sources">没有符合当前筛选条件的已启用书源。</string>
@@ -2619,8 +2624,8 @@
     <string name="webnovel_clear_book_cache_title">清除本书缓存？</string>
     <string name="webnovel_clear_book_cache_body">将删除《%1$s》的已缓存章节正文，阅读进度将保留。</string>
     <string name="webnovel_cache_cleared">已清除章节缓存</string>
-    <string name="webnovel_delete_saved">从已保存中移除</string>
-    <string name="webnovel_delete_saved_title">移除已保存小说？</string>
+    <string name="webnovel_delete_saved">从历史记录中移除</string>
+    <string name="webnovel_delete_saved_title">从历史记录中移除？</string>
     <string name="webnovel_delete_saved_body">将从网络书源中移除《%1$s》及其缓存章节。</string>
     <string name="webnovel_delete_confirm">移除</string>
     <string name="webnovel_filter_chapters_hint">筛选章节…</string>

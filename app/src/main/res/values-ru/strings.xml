@@ -2828,8 +2828,13 @@
     <string name="webnovel_clear">Очистить</string>
     <string name="webnovel_clear_filters">Сбросить фильтры</string>
     <string name="webnovel_tab_sources">Источники</string>
+    <string name="webnovel_tab_history">История (%1$d)</string>
     <string name="webnovel_tab_saved">Сохранённые (%1$d)</string>
-    <string name="webnovel_no_saved_books">Пока нет сохранённых книг. Откройте или скачайте книгу в Источниках.</string>
+    <string name="webnovel_no_saved_books">Пока нет книг. Откройте или скачайте книгу в Источниках.</string>
+    <string name="webnovel_no_favorite_books">Пока нет сохранённых книг. Откройте книгу и нажмите значок закладки, чтобы прочитать позже.</string>
+    <string name="webnovel_save_book">Сохранить книгу</string>
+    <string name="webnovel_remove_from_saved">Убрать из сохранённых</string>
+    <string name="webnovel_saved_badge">Сохранено</string>
     <string name="webnovel_searching_progress">Поиск: %1$d / %2$d…</string>
     <string name="webnovel_search_errors_summary">Недоступно: %1$s</string>
     <string name="webnovel_no_matching_sources">Нет включённых источников под выбранные фильтры.</string>
@@ -2870,8 +2875,8 @@
     <string name="webnovel_clear_book_cache_title">Очистить кэш этой книги?</string>
     <string name="webnovel_clear_book_cache_body">Удаляет кэш глав «%1$s». Позиция чтения сохранится.</string>
     <string name="webnovel_cache_cleared">Кэш глав очищен</string>
-    <string name="webnovel_delete_saved">Удалить из сохранённых</string>
-    <string name="webnovel_delete_saved_title">Удалить из сохранённых?</string>
+    <string name="webnovel_delete_saved">Удалить из истории</string>
+    <string name="webnovel_delete_saved_title">Удалить из истории?</string>
     <string name="webnovel_delete_saved_body">Удаляет «%1$s» и её кэш из веб-новелл.</string>
     <string name="webnovel_delete_confirm">Удалить</string>
     <string name="webnovel_filter_chapters_hint">Фильтр глав…</string>

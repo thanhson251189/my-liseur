@@ -41,6 +41,7 @@ data class WebBookEntity(
     @ColumnInfo(name = "downloaded_chapters") val downloadedChapters: Int = 0,
     @ColumnInfo(name = "epub_path") val epubPath: String? = null,
     val shelved: Boolean = false,
+    @ColumnInfo(name = "favorite", defaultValue = "0") val favorite: Boolean = false,
     @ColumnInfo(name = "last_opened_at") val lastOpenedAt: Long = 0L,
     @ColumnInfo(name = "updated_at") val updatedAt: Long = 0L,
 )
@@ -79,6 +80,9 @@ interface WebNovelDao {
     @Query("SELECT * FROM web_books ORDER BY updated_at DESC")
     fun observeBooks(): Flow<List<WebBookEntity>>
 
+    @Query("SELECT * FROM web_books WHERE favorite = 1 ORDER BY updated_at DESC")
+    fun observeFavoriteBooks(): Flow<List<WebBookEntity>>
+
     @Query("SELECT * FROM web_books")
     suspend fun getAllBooks(): List<WebBookEntity>
 
@@ -99,6 +103,9 @@ interface WebNovelDao {
 
     @Query("UPDATE web_books SET shelved = :shelved, updated_at = :at WHERE book_key = :bookKey")
     suspend fun setShelved(bookKey: String, shelved: Boolean, at: Long)
+
+    @Query("UPDATE web_books SET favorite = :favorite, updated_at = :at WHERE book_key = :bookKey")
+    suspend fun setFavorite(bookKey: String, favorite: Boolean, at: Long)
 
     @Query("UPDATE web_books SET epub_path = :epubPath, updated_at = :at WHERE book_key = :bookKey")
     suspend fun setEpubPath(bookKey: String, epubPath: String?, at: Long)
@@ -160,6 +167,7 @@ interface WebNovelDao {
             downloadedChapters = downloadedCount,
             epubPath = existing?.epubPath,
             shelved = existing?.shelved ?: false,
+            favorite = existing?.favorite ?: false,
             lastOpenedAt = existing?.lastOpenedAt ?: 0L,
             updatedAt = now,
         )
@@ -271,7 +279,7 @@ internal fun mergeChaptersList(
 
 @Database(
     entities = [WebBookEntity::class, WebChapterEntity::class, WebTranslationEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class WebNovelDatabase : RoomDatabase() {
@@ -288,6 +296,14 @@ abstract class WebNovelDatabase : RoomDatabase() {
                         "`translated_text` TEXT NOT NULL, " +
                         "`updated_at` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`cache_key`))",
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `web_books` ADD COLUMN `favorite` INTEGER NOT NULL DEFAULT 0",
                 )
             }
         }

@@ -2729,8 +2729,13 @@
     <string name="webnovel_clear">Limpar</string>
     <string name="webnovel_clear_filters">Limpar filtros</string>
     <string name="webnovel_tab_sources">Fontes</string>
+    <string name="webnovel_tab_history">Histórico (%1$d)</string>
     <string name="webnovel_tab_saved">Salvos (%1$d)</string>
-    <string name="webnovel_no_saved_books">Nenhuma novela salva ainda.</string>
+    <string name="webnovel_no_saved_books">Nenhuma novela ainda. Abra ou baixe uma em Fontes.</string>
+    <string name="webnovel_no_favorite_books">Nenhuma novela salva ainda. Abra uma novela e toque no ícone de marcador para ler depois.</string>
+    <string name="webnovel_save_book">Salvar novela</string>
+    <string name="webnovel_remove_from_saved">Remover dos salvos</string>
+    <string name="webnovel_saved_badge">Salvo</string>
     <string name="webnovel_searching_progress">Buscando %1$d / %2$d fontes…</string>
     <string name="webnovel_search_errors_summary">Indisponível: %1$s</string>
     <string name="webnovel_no_matching_sources">Nenhuma fonte ativa corresponde aos filtros.</string>
@@ -2771,8 +2776,8 @@
     <string name="webnovel_clear_book_cache_title">Limpar cache desta novela?</string>
     <string name="webnovel_clear_book_cache_body">Remove capítulos em cache de “%1$s”. Sua posição de leitura é mantida.</string>
     <string name="webnovel_cache_cleared">Cache limpo</string>
-    <string name="webnovel_delete_saved">Remover dos salvos</string>
-    <string name="webnovel_delete_saved_title">Remover dos salvos?</string>
+    <string name="webnovel_delete_saved">Remover do histórico</string>
+    <string name="webnovel_delete_saved_title">Remover do histórico?</string>
     <string name="webnovel_delete_saved_body">Remove “%1$s” e seu cache de Novelas web.</string>
     <string name="webnovel_delete_confirm">Remover</string>
     <string name="webnovel_filter_chapters_hint">Filtrar capítulos…</string>
