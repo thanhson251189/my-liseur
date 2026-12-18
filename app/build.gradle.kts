@@ -61,7 +61,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.chmouel.liseur"
+        // Fork hook (MY_CHANGES.md): separate applicationId so fork builds never
+        // collide with Google Play / F-Droid Liseur. `dev` appends `.dev` -> `com.chmouel.liseur.fork.dev`.
+        applicationId = "com.chmouel.liseur.fork"
         minSdk = 26
         targetSdk = 37
         // Fork hook (MY_CHANGES.md, rule 10): bumped with every fork release.

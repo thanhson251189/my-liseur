@@ -543,7 +543,7 @@ internal class MyUpdateController private constructor(context: Context) {
 
     companion object {
         private const val TAG = "MyUpdate"
-        private const val BASE_APPLICATION_ID = "com.chmouel.liseur"
+        private const val BASE_APPLICATION_ID = "com.chmouel.liseur.fork"
         private const val LATEST_RELEASE_URL =
             "https://api.github.com/repos/thanhson251189/my-liseur/releases/latest"
         private const val DAY_MS = 24L * 60 * 60 * 1000

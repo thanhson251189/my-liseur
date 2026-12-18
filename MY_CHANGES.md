@@ -17,7 +17,7 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
 7. Kiểm tra sau khi sửa (dùng Gradle wrapper):
    - Sửa và test nhanh hàng ngày trên máy thật: chỉ cần chạy unit test phần
      liên quan + build đúng **1 bản `assemblePlayDev`** rồi cài đè
-     (`adb install -r`) lên gói `com.chmouel.liseur.dev` (không cần build đồng
+     (`adb install -r`) lên gói `com.chmouel.liseur.fork.dev` (không cần build đồng
      thời cả 3 bản `playDebug` / `playDev` / `fossDebug`).
    - Chỉ chạy thêm `lintPlayDebug` và bản `foss` (`testFossDebugUnitTest`,
      `assembleFossDebug`) khi chốt tính năng lớn, đụng vào phần dùng chung
@@ -42,6 +42,11 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
     unsigned. Đổi khóa là mọi máy đang cài fork không cập nhật đè được
     nữa. Trước khi đăng release bắt buộc đối chiếu vân tay bằng
     `apksigner verify --print-certs` (xem mục Phát hành fork).
+    - Định danh cố định của fork từ sau `v0.39.0-fork.7`: mọi bản build từ nay
+      giữ `applicationId = "com.chmouel.liseur.fork"` (bản `dev` là
+      `com.chmouel.liseur.fork.dev`), giữ nguyên `namespace = "com.chmouel.liseur"`,
+      và tên hiển thị là `My Liseur` (`dev`: `My Liseur (dev)`) để tách hẳn khỏi
+      Liseur trên Google Play / F-Droid.
 11. Bẫy cần tránh khi viết hoặc sửa tính năng mới:
     - Giữ input và tiến độ qua xoay màn hình (`rememberSaveable` hoặc giữ
       trên controller/service), tách nút hành động nguy hiểm khỏi vị trí
@@ -60,9 +65,9 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
     - DB riêng & Room schema: tách DB riêng cho module lớn (`mytextfix.db`,
       `mywebnovel.db`), bật `exportSchema = true` và giữ file schema JSON
       trong `app/schemas/` để có đường migration.
-    - Kiểm tra máy thật: luôn dùng gói `com.chmouel.liseur.dev` (không đụng
-      `com.chmouel.liseur`), và trên Android 15 thiếu `sqlite3` trong `run-as`
-      thì kéo DB bằng `adb exec-out "run-as com.chmouel.liseur.dev cat databases/<ten>.db"`
+    - Kiểm tra máy thật: luôn dùng gói `com.chmouel.liseur.fork.dev` (không đụng
+      `com.chmouel.liseur.fork`), và trên Android 15 thiếu `sqlite3` trong `run-as`
+      thì kéo DB bằng `adb exec-out "run-as com.chmouel.liseur.fork.dev cat databases/<ten>.db"`
       (+ `-wal`) để đọc trên máy tính.
     - Nguồn truyện mạng (`mywebnovel`): khi thêm nguồn mới, bắt buộc kiểm tra
       trên truyện dài (>1.000 chương) xem **mục lục có phân trang** (như
@@ -140,6 +145,11 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../tts/ReadAloudPlayer.kt` | gọi `MySpeedButton` thay `SpeedButton` của gốc | xóa import + đổi lại tên gọi |
 | `app/src/main/.../tts/ReadAloudService.kt` | nút chu kỳ tốc độ + nhãn MediaSession đi qua `MyReadAloudSpeed` | xóa import + khôi phục 2 dòng gọi hàm gốc |
 | `app/src/main/.../tts/PcmOutput.kt` | ngân sách stall chia theo `MyReadAloudSpeed.minimum()` | xóa import + khôi phục 1 dòng |
+| `app/build.gradle.kts` | (fork id) `applicationId = "com.chmouel.liseur.fork"` (giữ `namespace` gốc; bản `dev` thành `.fork.dev`) | trả `applicationId` về `"com.chmouel.liseur"` |
+| `app/src/main/res/values/strings.xml` | (fork id) đổi `app_name` và `library_title` thành `My Liseur` | đổi lại `Liseur` |
+| `app/src/dev/res/values/strings.xml` | (fork id) đổi `app_name` thành `My Liseur (dev)` | đổi lại `Liseur (dev)` |
+| `app/src/main/res/xml/shortcuts.xml` | (fork id) đổi 3 `android:targetPackage` sang `com.chmouel.liseur.fork` | đổi lại `com.chmouel.liseur` |
+| `app/src/dev/res/xml/shortcuts.xml` | (fork id) đổi 3 `android:targetPackage` sang `com.chmouel.liseur.fork.dev` | đổi lại `com.chmouel.liseur.dev` |
 | `app/build.gradle.kts` | (myupdate) `FORK_BUILD` trong `defaultConfig` (bump cùng `versionCode` mỗi lần phát hành fork) | xóa dòng `buildConfigField` + comment |
 | `app/build.gradle.kts` | (merge v0.39.0) khối `composeCompiler { includeSourceInformation = false; includeTraceMarkers = false }`: `ReaderScreen` vượt giới hạn 64 KB method của JVM; chỉ mất thông tin debug của Compose, không đổi hành vi | xóa khối + comment `Fork hook` |
 | `app/src/main/.../reader/ReaderScreen.kt` | (merge v0.39.0) các khối wiring được tách sang `mypretranslate/PreTranslateReaderHooks.kt` và `mymoxhimt/MoxhiReaderHooks.kt` để `ReaderScreen` nằm dưới giới hạn 64 KB | thay lời gọi bằng code cũ rồi xóa 2 file helper |
@@ -179,6 +189,7 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **Định danh & nâng cấp từ bản cũ (`v0.39.0-fork.7` trở về trước):** từ bản build tiếp theo trở đi, fork dùng `applicationId = "com.chmouel.liseur.fork"` (`dev`: `com.chmouel.liseur.fork.dev`) và tên `My Liseur` (`dev`: `My Liseur (dev)`). Khi cài lần đầu bản mới lên máy đang dùng bản fork cũ (`com.chmouel.liseur`), Android sẽ cài song song 2 app: vào bản cũ bấm **Sao lưu (Backup)** → mở `My Liseur` bấm **Khôi phục (Restore)** → rồi gỡ bản cũ; từ các bản sau trở đi lại cập nhật đè bình thường và không trùng CH Play nữa.
 - **v0.39.0-fork.7** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.7`, `versionCode 130`,
   `FORK_BUILD 7`, release kèm `app-play-release.apk` (233.5 MB) + `app-foss-release.apk` (172.3 MB).

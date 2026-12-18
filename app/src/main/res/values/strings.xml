@@ -1,7 +1,8 @@
 <resources>
     <string name="reader_sync_furthest_known">Furthest read</string>
     <string name="reader_sync_take_furthest">Go to furthest</string>
-    <string name="app_name" translatable="false">Liseur</string>
+    <!-- Fork hook (MY_CHANGES.md): fork app name on launcher and UI. -->
+    <string name="app_name" translatable="false">My Liseur</string>
 
     <string name="sort_recent">Recent</string>
     <string name="sort_title">Title</string>
@@ -9,7 +10,8 @@
     <string name="sort_added">Recently added</string>
     <string name="sort_normal">Reverse the order</string>
     <string name="sort_reversed">Back to the usual order</string>
-    <string name="library_title" translatable="false">Liseur</string>
+    <!-- Fork hook (MY_CHANGES.md): fork app title on Library top bar. -->
+    <string name="library_title" translatable="false">My Liseur</string>
     <plurals name="library_book_count">
         <item quantity="one">%d book</item>
         <item quantity="other">%d books</item>

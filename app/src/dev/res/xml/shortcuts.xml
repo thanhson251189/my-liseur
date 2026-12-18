@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fork hook (MY_CHANGES.md): match fork dev applicationId. -->
     <shortcut
         android:shortcutId="continue_reading"
         android:icon="@drawable/ic_shortcut_continue"
@@ -7,7 +8,7 @@
         android:shortcutLongLabel="@string/continue_reading">
         <intent
             android:action="com.chmouel.liseur.action.CONTINUE_READING"
-            android:targetPackage="com.chmouel.liseur.dev"
+            android:targetPackage="com.chmouel.liseur.fork.dev"
             android:targetClass="com.chmouel.liseur.MainActivity" />
     </shortcut>
     <shortcut
@@ -16,7 +17,7 @@
         android:shortcutShortLabel="@string/shortcut_library">
         <intent
             android:action="com.chmouel.liseur.action.LIBRARY"
-            android:targetPackage="com.chmouel.liseur.dev"
+            android:targetPackage="com.chmouel.liseur.fork.dev"
             android:targetClass="com.chmouel.liseur.MainActivity" />
     </shortcut>
     <shortcut
@@ -26,7 +27,7 @@
         android:shortcutLongLabel="@string/reading_stats">
         <intent
             android:action="com.chmouel.liseur.action.READING_STATISTICS"
-            android:targetPackage="com.chmouel.liseur.dev"
+            android:targetPackage="com.chmouel.liseur.fork.dev"
             android:targetClass="com.chmouel.liseur.MainActivity" />
     </shortcut>
 </shortcuts>

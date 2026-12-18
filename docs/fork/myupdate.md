@@ -11,7 +11,7 @@ thay vì phải tự vào GitHub tải APK bằng tay.
 
 ```
 mở app → MainActivity (Fork hook) → MyUpdateController.onAppStart() / onAppResume()
-  cổng: bản release của fork (đúng applicationId, không phải DEBUG)
+  cổng: bản release của fork (đúng `applicationId` = `com.chmouel.liseur.fork`, không phải DEBUG)
         + chế độ kiểm tra: Khi mở app (mặc định, cooldown 60s khi resume) / Mỗi ngày / Tắt
   → GET api.github.com/repos/thanhson251189/my-liseur/releases/latest
   → phân tích tag (vX.Y.Z-fork.N) và so với (versionName + FORK_BUILD)
@@ -126,3 +126,4 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 - Luôn kiểm tra HTTPS-only (`.followSslRedirects(false)` chặn chuyển hướng xuống HTTP) + SHA-256 đúng 64 hex ký tự cho digest (mọi digest khác định dạng phải fail xác minh, không bỏ qua), và hủy OkHttp `Call` qua `invokeOnCompletion` khi `checkJob` bị hủy.
 - Kiểm tra lại `file.isFile` trước khi cài (phòng Android tự dọn `cacheDir`) và luôn bọc `startActivity` trong `runCatching`.
 - `MyUpdateSettingsRow` tự vẽ `RowDivider()` sau chốt `if (!enabled) return` để bản debug/dev không bị đường kẻ đôi.
+- `MyUpdateController.BASE_APPLICATION_ID` phải khớp `applicationId` của fork (`com.chmouel.liseur.fork`), nếu không `enabled` sẽ thành `false` trên bản release.
