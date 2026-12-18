@@ -56,7 +56,7 @@ internal class PreTranslatePreferences(context: Context) {
             sharedModeState ?: MutableStateFlow(
                 runCatching {
                     PreTranslateMode.valueOf(prefs.getString(KEY_MODE, null) ?: "")
-                }.getOrDefault(PreTranslateMode.AHEAD_CHAPTERS),
+                }.getOrDefault(PreTranslateMode.OFF),
             ).also { sharedModeState = it }
 
         @Synchronized

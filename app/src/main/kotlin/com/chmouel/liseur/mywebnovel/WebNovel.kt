@@ -91,6 +91,36 @@ class WebNovel private constructor(context: Context) {
     /** Only books the user explicitly bookmarked, shown in the Saved (Đã lưu) tab. */
     fun observeFavoriteBooks(): Flow<List<WebBookEntity>> = dao.observeFavoriteBooks()
 
+    /**
+     * Saves a lightweight book row as soon as the detail screen opens so the
+     * bookmark can be toggled before the table of contents finishes loading.
+     */
+    suspend fun ensureBookSaved(
+        sourceId: String,
+        bookPath: String,
+        summary: WebNovelSummary?,
+    ): WebBookEntity = withContext(Dispatchers.IO) {
+        val key = bookKeyOf(sourceId, bookPath)
+        val existing = dao.getBook(key)
+        if (existing != null) return@withContext existing
+        val now = System.currentTimeMillis()
+        val book = WebBookEntity(
+            bookKey = key,
+            sourceId = sourceId,
+            bookPath = bookPath,
+            fileSlug = fileSlugOf(key),
+            title = summary?.title?.trim()?.takeIf { it.isNotEmpty() }
+                ?: appContext.getString(R.string.webnovel_untitled_book),
+            author = summary?.author.orEmpty(),
+            coverPath = summary?.coverPath,
+            status = summary?.status,
+            description = summary?.description.orEmpty(),
+            updatedAt = now,
+        )
+        dao.upsertBook(book)
+        book
+    }
+
     suspend fun setBookFavorite(bookKey: String, favorite: Boolean) = withContext(Dispatchers.IO) {
         dao.setFavorite(bookKey, favorite, System.currentTimeMillis())
     }
@@ -118,6 +148,7 @@ class WebNovel private constructor(context: Context) {
             bookPath = bookPath,
             detail = detail,
             now = System.currentTimeMillis(),
+            fallbackTitle = appContext.getString(R.string.webnovel_untitled_book),
         )
         if (needsRebuild) {
             val latestBook = dao.getBook(key)

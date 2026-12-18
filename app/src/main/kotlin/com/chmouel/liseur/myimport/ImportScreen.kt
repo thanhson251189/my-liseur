@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,7 +144,7 @@ fun ImportScreen(onBack: () -> Unit) {
                     ImportState.Idle -> Unit
 
                     is ImportState.Working -> item(key = "working") {
-                        ProgressCard(current.step)
+                        ProgressCard(current.step, onCancel = controller::cancel)
                     }
 
                     is ImportState.Preview -> {
@@ -160,7 +165,7 @@ fun ImportScreen(onBack: () -> Unit) {
                     }
 
                     is ImportState.Importing -> item(key = "importing") {
-                        ProgressCard(current.step)
+                        ProgressCard(current.step, onCancel = controller::cancel)
                     }
 
                     is ImportState.Done -> item(key = "done") {
@@ -183,7 +188,9 @@ fun ImportScreen(onBack: () -> Unit) {
                             title = stringResource(R.string.myimport_failed),
                             detail = message,
                             action = stringResource(R.string.catalog_retry),
-                            onAction = { controller.reset() },
+                            onAction = { controller.retry() },
+                            secondaryAction = stringResource(R.string.myimport_choose_other_file),
+                            onSecondaryAction = { picker.launch(arrayOf("*/*")) },
                         )
                     }
                 }
@@ -193,11 +200,12 @@ fun ImportScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ProgressCard(step: ImportStep) {
+private fun ProgressCard(step: ImportStep, onCancel: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stepText(step), style = MaterialTheme.typography.bodyMedium)
             LinearProgressIndicator(Modifier.fillMaxWidth())
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
         }
     }
 }
@@ -214,18 +222,36 @@ private fun stepText(step: ImportStep): String = when (step) {
 private fun failureText(error: ImportError, detail: String?): String = when (error) {
     ImportError.EMPTY -> stringResource(R.string.myimport_error_empty)
     ImportError.TOO_LARGE -> stringResource(R.string.myimport_error_too_large)
-    ImportError.UNREADABLE -> stringResource(R.string.myimport_error_unreadable)
+    ImportError.UNREADABLE -> if (detail.isNullOrBlank()) {
+        stringResource(R.string.myimport_error_unreadable)
+    } else {
+        stringResource(R.string.myimport_error_unreadable_detail, detail)
+    }
     ImportError.NO_TEXT -> stringResource(R.string.myimport_error_no_text)
-    ImportError.UNSUPPORTED -> stringResource(R.string.myimport_error_unsupported)
+    ImportError.UNSUPPORTED -> if (detail.isNullOrBlank()) {
+        stringResource(R.string.myimport_error_unsupported)
+    } else {
+        stringResource(R.string.myimport_error_unsupported_named, detail)
+    }
     ImportError.BAD_PATTERN -> stringResource(R.string.myimport_error_bad_pattern, detail.orEmpty())
     ImportError.TOO_MANY_CHAPTERS -> stringResource(R.string.myimport_error_too_many_chapters, detail.orEmpty())
-    ImportError.FAILED -> stringResource(R.string.myimport_failed)
+    ImportError.FAILED -> if (detail.isNullOrBlank()) {
+        stringResource(R.string.myimport_failed)
+    } else {
+        stringResource(R.string.myimport_error_failed_detail, detail)
+    }
 }
 
 @Composable
 private fun PreviewHeader(preview: ImportState.Preview, onReparse: (String?, String) -> Unit) {
     val charset = preview.requestedCharset
     var pattern by rememberSaveable(preview.uri) { mutableStateOf(preview.chapterPattern) }
+    var showAdvanced by rememberSaveable(preview.uri) {
+        mutableStateOf(preview.chapterPattern.isNotBlank() || preview.patternError != null)
+    }
+    LaunchedEffect(preview.patternError) {
+        if (preview.patternError != null) showAdvanced = true
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(preview.fileName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -234,33 +260,14 @@ private fun PreviewHeader(preview: ImportState.Preview, onReparse: (String?, Str
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stringResource(R.string.myimport_encoding), style = MaterialTheme.typography.labelLarge)
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = charset == null,
-                    onClick = { onReparse(null, pattern) },
-                    label = { Text(stringResource(R.string.myimport_charset_auto)) },
+            TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                Icon(
+                    imageVector = if (showAdvanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
                 )
-                for (name in ImportTextDecoder.offered) {
-                    FilterChip(
-                        selected = charset == name,
-                        onClick = { onReparse(name, pattern) },
-                        label = { Text(name) },
-                    )
-                }
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.myimport_advanced))
             }
-            OutlinedTextField(
-                value = pattern,
-                onValueChange = { pattern = it },
-                label = { Text(stringResource(R.string.myimport_chapter_pattern)) },
-                supportingText = { Text(stringResource(R.string.myimport_chapter_pattern_hint)) },
-                minLines = 1,
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
             if (preview.patternError != null) {
                 Text(
                     stringResource(R.string.myimport_error_bad_pattern, preview.patternError),
@@ -268,8 +275,37 @@ private fun PreviewHeader(preview: ImportState.Preview, onReparse: (String?, Str
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            TextButton(onClick = { onReparse(charset, pattern) }) {
-                Text(stringResource(R.string.myimport_reapply))
+            if (showAdvanced) {
+                Text(stringResource(R.string.myimport_encoding), style = MaterialTheme.typography.labelLarge)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = charset == null,
+                        onClick = { onReparse(null, pattern) },
+                        label = { Text(stringResource(R.string.myimport_charset_auto)) },
+                    )
+                    for (name in ImportTextDecoder.offered) {
+                        FilterChip(
+                            selected = charset == name,
+                            onClick = { onReparse(name, pattern) },
+                            label = { Text(name) },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = pattern,
+                    onValueChange = { pattern = it },
+                    label = { Text(stringResource(R.string.myimport_chapter_pattern)) },
+                    supportingText = { Text(stringResource(R.string.myimport_chapter_pattern_hint)) },
+                    minLines = 1,
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = { onReparse(charset, pattern) }) {
+                    Text(stringResource(R.string.myimport_reapply))
+                }
             }
         }
     }
@@ -342,7 +378,15 @@ private fun ChapterList(chapters: List<SplitChapter>) {
 }
 
 @Composable
-private fun ResultCard(success: Boolean, title: String, detail: String?, action: String, onAction: () -> Unit) {
+private fun ResultCard(
+    success: Boolean,
+    title: String,
+    detail: String?,
+    action: String,
+    onAction: () -> Unit,
+    secondaryAction: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -360,7 +404,12 @@ private fun ResultCard(success: Boolean, title: String, detail: String?, action:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = onAction) { Text(action) }
+            Column {
+                TextButton(onClick = onAction) { Text(action) }
+                if (secondaryAction != null && onSecondaryAction != null) {
+                    TextButton(onClick = onSecondaryAction) { Text(secondaryAction) }
+                }
+            }
         }
     }
 }

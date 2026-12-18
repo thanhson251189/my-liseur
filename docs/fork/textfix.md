@@ -51,7 +51,7 @@
   | `JunkDetect.kt` | thuần: chuẩn hóa, chữ ký đoạn lặp (≥3 chương và ≥½ mẫu, dài ≥12 ký tự), ghép đôi chương trùng tên, bỏ `<p>` rác, bỏ dòng tiêu đề lặp ở đầu chương và đoạn lặp liền kề đủ dài (giữ lời thoại ngắn & dấu phân cảnh), sửa tag `<p>` lồng nhiều lớp |
   | `TextFixFeature.kt` | điểm gọi cho 2 chỗ mở sách: `wrap` (lấy mẫu 16 chương rải đều tìm chữ ký rác) + `cleanManifest` (lọc TOC/spine, cache digest = cỡ file + 8KB đầu, chặn nhóm >150) |
   | `TextFixTransfer.kt` | JSON nhập/xuất bộ luật: `encode`, `decode` (giới hạn 2.000 luật, 4.000 ký tự find, 20.000 replace, 5 MiB file đọc ở màn hình), `merge` (khóa theo phạm vi + find, regex phân biệt với literal) |
-  | `TextFixRuleDialog.kt` | hộp thoại từ nút "Sửa từ": ô Thay bằng điền sẵn chữ bôi đen, giữ input qua xoay màn hình, chọn phạm vi, nút "Xóa sạch" tách riêng khỏi nút "Hủy" |
+  | `TextFixRuleDialog.kt` | hộp thoại từ nút "Sửa từ": ô Tìm điền sẵn chữ bôi đen, ô Thay bằng để trống kèm gợi ý "để trống để xóa", giữ input qua xoay màn hình, chọn phạm vi, nút "Xóa từ" tách riêng khỏi nút "Hủy" và gợi ý lý do khóa nút Lưu |
   | `TextFixManagerScreen.kt` | màn Quản lý trong Cài đặt: 4 công tắc + danh sách quy tắc (bật/tắt, sửa, xóa, thêm tay) |
 
   Test: `app/src/test/.../mytextfix/` — `TextFixEngineTest`,
@@ -59,8 +59,10 @@
   `TextFixTransferTest` (55 test).
 
 - **Luồng dùng**: bôi đen trong trang (kể cả trang đã dịch) → nút **"Sửa từ"**
-  trên thanh công cụ chọn văn bản → ô "Thay bằng" đã điền sẵn chữ bôi đen →
-  sửa thành chữ muốn → **Lưu** (hoặc **Xóa sạch** để xóa hẳn). Chọn phạm vi
+  trên thanh công cụ chọn văn bản → ô "Tìm" điền sẵn chữ bôi đen, ô "Thay bằng"
+  để trống (gõ chữ muốn thay hoặc để trống rồi **Lưu**) → **Xóa từ** để xóa hẳn.
+  Nếu nội dung thay thế trùng chữ cần tìm, hộp thoại nói rõ lý do nút Lưu bị
+  khóa. Chọn phạm vi
   "Mọi sách" / "Sách này". Quản lý ở Cài đặt → "Sửa từ & dọn rác".
   Đổi quy tắc/công tắc: bản dịch đang chạy tự làm lại ngay (điểm nối
   revision trong `ReaderScreen`); chữ sách gốc áp dụng từ lần mở sách kế
@@ -202,6 +204,11 @@
   đích), nên không được lọc như luật thường. Luật regex không compile được bị
   engine bỏ qua nhưng vẫn hiện trong Quản lý. Mọi chỗ đọc file luật đều giới
   hạn 5 MiB; số luật ≤2.000.
+- **Cập nhật UX hộp thoại (18/12/2026)**: `TextFixRuleDialog` khởi tạo `replace`
+  rỗng thay vì `cleanedInitial` để nút Lưu bật ngay khi mở từ vùng chọn; thêm
+  gợi ý dưới ô Thay bằng, gợi ý lý do khóa Lưu (`textfix_find_required` /
+  `textfix_same_find_replace`), đổi nhãn `textfix_remove_it` thành "Xóa từ" ở
+  đủ 10 ngôn ngữ; thêm 3 chuỗi `textfix_*` mới vào 10 `strings.xml`.
 - **Cách gỡ phần bổ sung**: xóa `TextFixTransfer.kt`, `TextFixTransferTest.kt`,
   `app/schemas/...TextFixDatabase/2.json`, trả `version = 1` và bỏ migration,
   xóa các chuỗi `textfix_regex*`/`textfix_preview*`/`textfix_import*`/

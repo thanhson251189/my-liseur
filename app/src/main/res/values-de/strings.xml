@@ -1707,7 +1707,7 @@
     <string name="moxhi_switch_body">Das neue Modell übersetzt beim Lesen erneut. Die gespeicherten Seitenübersetzungen werden gelöscht: Der Cache kann nicht erkennen, welches Modell welchen Satz geschrieben hat.</string>
     <string name="moxhi_switch_confirm">Wechseln</string>
     <string name="moxhi_downloading_progress">Wird heruntergeladen… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">Ausblenden</string>
+    <string name="moxhi_hide_download">Ausblenden, weiter herunterladen</string>
     <string name="moxhi_cancel_download">Download abbrechen</string>
     <string name="moxhi_downloading_other">Ein anderes Modell (%1$s) wird gerade heruntergeladen.</string>
     <string name="moxhi_benchmark_failed">Geschwindigkeitstest fehlgeschlagen. Stelle sicher, dass das Modell heruntergeladen ist, und versuche es erneut.</string>
@@ -2569,7 +2569,7 @@
     <string name="textfix_dialog_title">Diese Wörter korrigieren</string>
     <string name="textfix_find">Suchen</string>
     <string name="textfix_replace">Ersetzen durch</string>
-    <string name="textfix_remove_it">Löschen</string>
+    <string name="textfix_remove_it">Wort löschen</string>
     <string name="textfix_scope_global">Alle Bücher</string>
     <string name="textfix_scope_book">Dieses Buch</string>
     <string name="textfix_dialog_note">Übersetzungen ändern sich sofort. Der Buchtext ändert sich beim nächsten Öffnen.</string>
@@ -2590,7 +2590,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">App-Aktualisierungen</string>
     <string name="myupdate_current_version">Aktuelle Version: %1$s</string>
-    <string name="myupdate_subtitle_new">Neue Version %1$s bereit</string>
+    <string name="myupdate_subtitle_new">Neue Version %1$s verfügbar</string>
     <string name="myupdate_checking">GitHub-Versionen werden geprüft…</string>
     <string name="myupdate_up_to_date">Du bist auf dem neuesten Stand (%1$s).</string>
     <string name="myupdate_available_title">Aktualisierung verfügbar</string>
@@ -2627,7 +2627,7 @@
     <string name="webnovel_settings_summary_off">Deaktiviert; zum Anzeigen in der Bibliothek einschalten</string>
     <string name="webnovel_quick_settings_title">Webquellen-Einstellungen</string>
     <string name="webnovel_enable_module">Webromane aktivieren</string>
-    <string name="webnovel_enable_module_desc">Zeigt die Schnellzugriff-Schaltfläche in der Bibliothek</string>
+    <string name="webnovel_enable_module_desc">Zeigt Webromane im Bibliotheksmenü</string>
     <string name="webnovel_hide_adult">18+-Quellen ausblenden</string>
     <string name="webnovel_hide_adult_desc">Blendet 18+-Quellen in Liste und Suche aus</string>
     <string name="webnovel_translate_query_checkbox">Suchbegriff in Quellsprache übersetzen</string>
@@ -2814,7 +2814,7 @@
     <string name="myqt_override_count">%1$d eigene Einträge</string>
     <string name="myqt_override_empty">Nur integriertes Wörterbuch aktiv</string>
     <string name="myqt_override_imported">%2$d Einträge in %1$s importiert.</string>
-    <string name="myqt_override_import_failed">Keine gültigen Schlüssel=Wert-Einträge in dieser Datei gefunden.</string>
+    <string name="myqt_override_import_failed">Die ausgewählte Datei konnte nicht geöffnet oder gelesen werden.</string>
     <string name="myqt_dict_summary">Integriert: %1$d Phrasen · %2$d Namen · %3$d Regeln</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Textbücher importieren</string>
@@ -2860,4 +2860,44 @@
     <string name="textfix_exported">Regeln exportiert</string>
     <string name="textfix_transfer_failed">Die Regeldatei konnte nicht gelesen oder geschrieben werden.</string>
     <string name="textfix_transfer_too_many">Zu viele Regeln in der Datei.</string>
+    <string name="pretranslate_error_on_device_only">Vorübersetzung pausiert: Es sind nur Übersetzer auf dem Gerät erlaubt.</string>
+    <string name="webnovel_untitled_book">Webroman ohne Titel</string>
+    <string name="webnovel_detail_loading_toc">Kapitelliste wird geladen…</string>
+    <string name="webnovel_detail_toc_needed">Die Kapitelliste konnte nicht geladen werden. Aktualisiere die Kapitel zum Lesen oder Herunterladen.</string>
+    <string name="webnovel_download_error_hint">Einige Kapitel konnten nicht heruntergeladen werden. Setze fort, um den Rest erneut zu versuchen.</string>
+    <string name="webnovel_source_desc_custom">Benutzerdefinierte URL</string>
+    <string name="webnovel_source_desc_builtin">Eingebaute Quelle</string>
+    <string name="webnovel_source_disabled_hint">Diese Quelle ist ausgeschaltet. Schalte sie ein, um sie zu öffnen.</string>
+    <string name="webnovel_search_empty_translate_hint">Keine Ergebnisse. Mit aktivierter Suchbegriff-Übersetzung kannst du in den Quellen in deren Sprache suchen.</string>
+    <string name="webnovel_translate_query_enable">Suchbegriff-Übersetzung einschalten</string>
+    <string name="webnovel_download_summary">Insgesamt %1$d Kapitel, %2$d heruntergeladen</string>
+    <string name="webnovel_download_advanced">Erweiterte Optionen</string>
+    <string name="myimport_choose_other_file">Andere Datei auswählen</string>
+    <string name="myimport_advanced">Erweiterte Optionen</string>
+    <string name="myimport_error_unsupported_named">„%1$s“ konnte nicht importiert werden. Wähle eine TXT-, Markdown-, HTML- oder XHTML-Datei.</string>
+    <string name="myimport_error_unreadable_detail">Die Datei konnte nicht gelesen werden: %1$s</string>
+    <string name="myimport_error_failed_detail">Die Datei konnte nicht importiert werden: %1$s</string>
+    <string name="textfix_replace_hint">Leer lassen, um den gefundenen Text zu löschen.</string>
+    <string name="textfix_find_required">Gib das gesuchte Wort ein.</string>
+    <string name="textfix_same_find_replace">Die Ersetzung entspricht dem gesuchten Wort. Ändere sie oder wähle Wort löschen.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) wird von diesem Telefon gelöscht. Zum Übersetzen muss es erneut heruntergeladen werden.</string>
+    <string name="moxhi_delete_confirm">%1$s wird von diesem Telefon gelöscht. Zum Übersetzen muss es erneut heruntergeladen werden.</string>
+    <string name="moxhi_term_delete_title">Diesen Begriff löschen?</string>
+    <string name="moxhi_term_delete_body">„%1$s ← %2$s“ wird entfernt. Übersetzungen verwenden wieder die Standardformulierung des Modells.</string>
+    <string name="moxhi_download_size">Modell herunterladen (%1$d MB)</string>
+    <string name="moxhi_compare_needs_two">Lade in den Übersetzungseinstellungen ein zweites Modell herunter, um diese Passage zwischen Modellen zu vergleichen.</string>
+    <string name="moxhi_benchmark_detail">Testet feste chinesische Sätze mit jedem heruntergeladenen Modell, um die Geschwindigkeit auf diesem Telefon zu messen. Dauert einige Minuten.</string>
+    <string name="moxhi_term_requires_model">Lade das aktuelle Modell herunter, um Begriffe hinzuzufügen.</string>
+    <string name="moxhi_term_add_note">Beim Hinzufügen eines Begriffs fragt das aktuelle Modell einmal, wie es das Wort schreibt; daher muss das Modell heruntergeladen sein.</string>
+    <string name="myqt_override_format_hint">Jede Datei ist UTF-8-Text mit einem Schlüssel=Wert-Paar pro Zeile.</string>
+    <string name="myqt_override_names_desc">Names: chinesischer Name=vietnamesischer Name. Nur die erste Bedeutung wird verwendet.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: chinesische Wendung=vietnamesische Wendung. Nur die erste Bedeutung wird verwendet.</string>
+    <string name="myqt_override_luatnhan_desc">LuatNhan-Regeln: Muster=Ersetzung, wobei {0} für das gefundene Wort steht.</string>
+    <string name="myqt_override_import_empty">In dieser Datei wurden keine gültigen Schlüssel=Wert-Zeilen gefunden.</string>
+    <string name="myqt_override_import_oversize">Diese Datei ist zu groß (Grenze 16 MB).</string>
+    <string name="myqt_override_clear_title">Benutzerdefiniertes %1$s löschen?</string>
+    <string name="myqt_override_clear_body">Entfernt %1$d benutzerdefinierte Einträge und kehrt zum eingebauten Wörterbuch zurück.</string>
+    <string name="myupdate_allow_installs_detail">Tippe auf Installationen erlauben, öffne die Android-Einstellungen, aktiviere „Aus dieser Quelle zulassen“ für Liseur, kehre zurück und tippe auf Installieren.</string>
+    <string name="myupdate_subtitle_ready">Download abgeschlossen — zum Installieren tippen</string>
+    <string name="read_aloud_speed_button">Lesegeschwindigkeit: %1$s</string>
 </resources>

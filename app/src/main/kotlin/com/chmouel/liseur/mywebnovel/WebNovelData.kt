@@ -147,6 +147,7 @@ interface WebNovelDao {
         bookPath: String,
         detail: WebNovelDetail,
         now: Long,
+        fallbackTitle: String,
     ): Pair<WebBookEntity, Boolean> {
         val existing = getBook(bookKey)
         val existingChapters = getChapters(bookKey)
@@ -157,7 +158,7 @@ interface WebNovelDao {
             sourceId = sourceId,
             bookPath = bookPath,
             fileSlug = existing?.fileSlug ?: fileSlugOf(bookKey),
-            title = detail.title.ifBlank { existing?.title ?: bookPath },
+            title = detail.title.trim().ifBlank { existing?.title?.takeIf { it.isNotBlank() } ?: fallbackTitle },
             author = detail.author.ifBlank { existing?.author.orEmpty() },
             coverPath = detail.coverPath ?: existing?.coverPath,
             localCoverPath = existing?.localCoverPath,

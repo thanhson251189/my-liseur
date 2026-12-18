@@ -64,7 +64,7 @@ internal fun MyUpdateSettingsRow() {
             } to false
 
         is MyUpdateState.ReadyToInstall ->
-            stringResource(R.string.myupdate_ready_install) to false
+            stringResource(R.string.myupdate_subtitle_ready) to false
 
         is MyUpdateState.Failed ->
             stringResource(
@@ -90,11 +90,9 @@ internal fun MyUpdateSettingsRow() {
 }
 
 /**
- * The one dialog of the update feature, hosted by MainActivity: shown by
- * the daily check when it finds a release nobody waved away, and by the
- * Settings row any time. The automatic-check switch lives at its foot, so
- * the reader who met the feature through the popup can also refuse it
- * there.
+ * The one dialog of the update feature, hosted by MainActivity: opened when
+ * the reader taps the Settings row. Automatic checks stay silent and only
+ * update the row's state. The automatic-check switch lives at its foot.
  */
 @Composable
 internal fun MyUpdateHost() {
@@ -328,12 +326,18 @@ private fun MyUpdateStateText(
         }
 
         is MyUpdateState.ReadyToInstall -> {
-            Text(
-                stringResource(
-                    if (canInstall) R.string.myupdate_ready_install
-                    else R.string.myupdate_allow_installs_body,
-                ),
-            )
+            if (canInstall) {
+                Text(stringResource(R.string.myupdate_ready_install))
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.myupdate_allow_installs_body))
+                    Text(
+                        stringResource(R.string.myupdate_allow_installs_detail),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
 
         is MyUpdateState.Failed -> {

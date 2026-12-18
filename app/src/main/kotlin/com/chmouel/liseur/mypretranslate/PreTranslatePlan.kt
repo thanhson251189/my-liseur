@@ -25,6 +25,7 @@ internal enum class PreTranslateErrorKind {
     NotDownloaded,
     NotSetUp,
     RateLimited,
+    OnDeviceOnly,
     Other,
 }
 

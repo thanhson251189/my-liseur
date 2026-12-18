@@ -34,9 +34,32 @@ internal class ImportController(private val appContext: Context) {
     val state: StateFlow<ImportState> = _state.asStateFlow()
     private var job: Job? = null
 
+    private enum class LastAction { PREVIEW, IMPORT }
+
+    private data class PreviewRequest(val uri: Uri, val charset: String?, val pattern: String?)
+    private data class ImportRequest(val title: String, val author: String, val language: String)
+
+    @Volatile
+    private var lastPreviewRequest: PreviewRequest? = null
+    @Volatile
+    private var lastImportRequest: ImportRequest? = null
+    @Volatile
+    private var lastPreviewState: ImportState.Preview? = null
+    @Volatile
+    private var reparseFallback: ImportState.Preview? = null
+    @Volatile
+    private var importFallback: ImportState.Preview? = null
+    @Volatile
+    private var lastAction: LastAction? = null
+
     /** Reads [uri], splits it into chapters and shows a preview; [pattern] overrides chapter detection. */
     fun preview(uri: Uri, charset: String? = null, pattern: String? = null) {
-        if (_state.value is ImportState.Importing) return
+        val current = _state.value
+        if (current is ImportState.Importing) return
+        lastPreviewRequest = PreviewRequest(uri, charset, pattern)
+        lastImportRequest = null
+        lastAction = LastAction.PREVIEW
+        reparseFallback = (current as? ImportState.Preview)?.takeIf { it.uri == uri }
         val previous = job
         job = scope.launch {
             previous?.cancelAndJoin()
@@ -45,9 +68,10 @@ internal class ImportController(private val appContext: Context) {
             } catch (e: PatternSyntaxException) {
                 ensureActive()
                 val detail = e.description ?: e.message
-                val current = _state.value
-                _state.value = if (current is ImportState.Preview) {
-                    current.copy(chapterPattern = pattern.orEmpty(), patternError = detail)
+                val stateNow = _state.value
+                reparseFallback = null
+                _state.value = if (stateNow is ImportState.Preview) {
+                    stateNow.copy(chapterPattern = pattern.orEmpty(), patternError = detail)
                 } else {
                     ImportState.Failed(ImportError.BAD_PATTERN, detail)
                 }
@@ -69,7 +93,7 @@ internal class ImportController(private val appContext: Context) {
                     partLabel = { appContext.getString(R.string.myimport_part, it + 1) },
                 )
                 ensureActive()
-                _state.value = ImportState.Preview(
+                val parsed = ImportState.Preview(
                     uri = uri,
                     fileName = displayName(uri),
                     charset = document.charsetName,
@@ -82,6 +106,9 @@ internal class ImportController(private val appContext: Context) {
                     chapterPattern = pattern.orEmpty(),
                     requestedCharset = charset,
                 )
+                lastPreviewState = parsed
+                reparseFallback = null
+                _state.value = parsed
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ImportException) {
@@ -94,7 +121,12 @@ internal class ImportController(private val appContext: Context) {
 
     /** Builds the EPUB for the previewed chapters and files it on the shelf. */
     fun importNow(title: String, author: String, language: String) {
-        val preview = _state.value as? ImportState.Preview ?: return
+        val current = _state.value
+        if (current is ImportState.Importing) return
+        val preview = (current as? ImportState.Preview) ?: lastPreviewState ?: return
+        lastImportRequest = ImportRequest(title, author, language)
+        lastAction = LastAction.IMPORT
+        importFallback = preview
         val previous = job
         job = scope.launch {
             previous?.cancelAndJoin()
@@ -127,8 +159,43 @@ internal class ImportController(private val appContext: Context) {
         }
     }
 
+    /** Retries whichever operation (preview or import) ended in [ImportState.Failed]. */
+    fun retry() {
+        if (_state.value !is ImportState.Failed) return
+        when (lastAction) {
+            LastAction.IMPORT -> lastImportRequest?.let { importNow(it.title, it.author, it.language) }
+            LastAction.PREVIEW, null -> lastPreviewRequest?.let { preview(it.uri, it.charset, it.pattern) }
+        }
+    }
+
+    /** Cancels a running parse or import and returns to the previous screen state. */
+    fun cancel() {
+        when (_state.value) {
+            is ImportState.Working -> {
+                job?.cancel()
+                job = null
+                _state.value = reparseFallback ?: ImportState.Idle
+                reparseFallback = null
+            }
+            is ImportState.Importing -> {
+                job?.cancel()
+                job = null
+                _state.value = importFallback ?: lastPreviewState ?: ImportState.Idle
+                importFallback = null
+            }
+            else -> Unit
+        }
+    }
+
     fun reset() {
         job?.cancel()
+        job = null
+        lastPreviewRequest = null
+        lastImportRequest = null
+        lastPreviewState = null
+        reparseFallback = null
+        importFallback = null
+        lastAction = null
         _state.value = ImportState.Idle
     }
 

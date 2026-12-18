@@ -132,7 +132,7 @@ internal fun WebNovelDetailScreen(
                 throw e
             } catch (e: Exception) {
                 if (!silent) {
-                    loadError = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                    loadError = resources.getString(R.string.webnovel_load_failed)
                 }
             } finally {
                 loading = false
@@ -142,6 +142,7 @@ internal fun WebNovelDetailScreen(
 
     LaunchedEffect(bookKey) {
         if (source != null) {
+            runCatching { webNovel.ensureBookSaved(source.id, bookPath, initialSummary) }
             val hasCached = webNovel.dao.getChapters(bookKey).isNotEmpty()
             refreshDetail(silent = hasCached)
         }
@@ -187,7 +188,7 @@ internal fun WebNovelDetailScreen(
                 throw e
             } catch (e: Exception) {
                 snackbarHostState.showSnackbar(
-                    e.message ?: resources.getString(R.string.webnovel_open_reader_failed),
+                    resources.getString(R.string.webnovel_open_reader_failed),
                 )
             } finally {
                 openingReader = false
@@ -195,7 +196,10 @@ internal fun WebNovelDetailScreen(
         }
     }
 
-    val displayTitle = savedBook?.title ?: initialSummary?.title ?: bookPath
+    val untitledBook = stringResource(R.string.webnovel_untitled_book)
+    val displayTitle = savedBook?.title?.takeIf { it.isNotBlank() }
+        ?: initialSummary?.title?.trim()?.takeIf { it.isNotEmpty() }
+        ?: untitledBook
     val displayAuthor = savedBook?.author?.ifBlank { null } ?: initialSummary?.author.orEmpty()
     val displayStatus = savedBook?.status ?: initialSummary?.status
     val displayDesc = savedBook?.description?.ifBlank { null } ?: initialSummary?.description.orEmpty()
@@ -220,6 +224,7 @@ internal fun WebNovelDetailScreen(
     if (showDownloadDialog) {
         DownloadRangeDialog(
             totalChapters = totalCount,
+            downloadedCount = downloadedCount,
             firstUndownloadedIndex = firstUndownloaded,
             webNovel = webNovel,
             onDismiss = { showDownloadDialog = false },
@@ -381,7 +386,7 @@ internal fun WebNovelDetailScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.webnovel_add_to_shelf)) },
                                 leadingIcon = { Icon(Icons.Outlined.LibraryAdd, contentDescription = null) },
-                                enabled = totalCount > 0,
+                                enabled = savedBook != null,
                                 onClick = {
                                     menuOpen = false
                                     scope.launch {
@@ -618,6 +623,20 @@ internal fun WebNovelDetailScreen(
                         }
                     }
 
+                    if (totalCount == 0) {
+                        Text(
+                            text = stringResource(
+                                if (loading) {
+                                    R.string.webnovel_detail_loading_toc
+                                } else {
+                                    R.string.webnovel_detail_toc_needed
+                                },
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
                     downloadProgress?.let { prog ->
                         if (prog.status == DownloadStatus.RUNNING ||
                             prog.status == DownloadStatus.PAUSED ||
@@ -683,9 +702,9 @@ internal fun WebNovelDetailScreen(
                                         progress = { prog.fraction },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
-                                    prog.errorMessage?.let { err ->
+                                    prog.errorMessage?.let {
                                         Text(
-                                            text = err,
+                                            text = stringResource(R.string.webnovel_download_error_hint),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.error,
                                         )

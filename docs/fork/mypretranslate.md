@@ -3,7 +3,7 @@
 ## Tên tính năng — trạng thái (đã nối, đã pass unit test JVM)
 
 - **Mục đích**: Khi đọc truyện dài hoặc nghe đọc to bằng MoxhiMT trên máy, `PageTranslation` mặc định chỉ dịch trước `12` câu (~1–2 màn hình) nên lật qua chương mới rất dễ khựng chờ dịch. Module `mypretranslate` bổ sung tùy chọn:
-  1. **Dịch trước N chương cuốn chiếu (mặc định bật, `N = 5`, chỉnh `1..20`)**: dịch nốt phần còn lại của chương đang đọc và tự động dịch tiếp `N` chương kế tiếp; tự trượt cửa sổ khi lật sang chương mới và nhường ưu tiên tuyệt đối cho trang đang xem.
+  1. **Dịch trước N chương cuốn chiếu (mặc định tắt từ 18/12/2026, `N = 5`, chỉnh `1..20`)**: dịch nốt phần còn lại của chương đang đọc và tự động dịch tiếp `N` chương kế tiếp; tự trượt cửa sổ khi lật sang chương mới và nhường ưu tiên tuyệt đối cho trang đang xem.
   2. **Dịch toàn bộ sách chạy nền**: chạy qua Foreground Service `PreTranslateService` (`dataSync`), xuất phát từ chương đang đọc trở đi rồi vòng lại các chương đầu để chương sắp đọc xong trước, giữ sống khi chuyển app hoặc tắt màn hình, hỗ trợ Tạm dừng / Tiếp tục / Dừng.
   3. **Bảo vệ dịch vụ tốn phí (mặc định bật)**: chỉ tự chạy nền với công cụ dịch trên máy (`destination == null`, tức MoxhiMT / ML Kit), tránh tự gọi API trả phí trừ khi người dùng chủ động tắt công tắc bảo vệ.
   4. **Lưu cache cho truyện web chưa lên kệ (`mywebnovel`) & sách ngoài thư viện**: giữ bản dịch câu và mode trang cho file EPUB tồn tại trong `files/mywebnovel/` (tự dọn khi xóa truyện web đó), đồng thời bọc `AppContainer.pageTranslations` bằng `SessionFallbackPageTranslationCache` theo `stamp` để cả EPUB mở ngoài không thuộc thư viện cũng không mất bản dịch khi bấm Ngừng rồi bật lại với cùng mô hình.
@@ -29,7 +29,7 @@
   | File | Việc |
   |---|---|
   | `PreTranslatePlan.kt` | Thuần JVM: enum chế độ, tính danh sách chương (`orderedChapterIndices`), `Paused(resumePosition, anchorChapterIndex)`, kiểm tra on-device, lọc file EPUB `mywebnovel`, khóa định danh không phụ thuộc chế độ hiển thị, phân loại lỗi |
-  | `PreTranslatePreferences.kt` | `SharedPreferences` riêng `mypretranslate` dùng chung `StateFlow` (chế độ mặc định `AHEAD_CHAPTERS`, `N = 5`, `onDeviceOnly = true`) |
+  | `PreTranslatePreferences.kt` | `SharedPreferences` riêng `mypretranslate` dùng chung `StateFlow` (chế độ mặc định `OFF`, `N = 5`, `onDeviceOnly = true`) |
   | `PreTranslateEngine.kt` | Coroutine engine `preTranslateChapter` dịch từng câu trong 1 chương, nhường theo `visiblePageBusy`, hủy sạch khi đổi identity mà không cộng dồn sai bộ đếm |
   | `PreTranslateController.kt` | Singleton `PreTranslate.get`: điều phối bằng `stateLock` & `activeJob === ownerJob`, `suppressedBookUrl` tôn trọng Pause/Stop, Pause / Resume giữ bộ đếm & cắt prefix đã xong, `stopForBook` |
   | `PreTranslateService.kt` | Foreground Service `dataSync` giữ tiến trình dịch toàn bộ sách khi tắt màn hình hoặc đổi app (WakeLock 6h, guard `inForeground` khi Pause/Stop), kèm notification Tạm dừng / Dừng |
@@ -72,5 +72,7 @@
   - Giữ `WeakReference` tới publication của reader; không đếm chương web chưa cache vào số chương đã dịch hoặc xem là lỗi mạng.
   - `PreTranslateService` chỉ gọi `promote()` khi thực sự bắt đầu chạy foreground (`inForeground`), không gọi ở nhánh `ACTION_PAUSE`/`ACTION_STOP`.
   - `ReaderScreen.kt` chỉ chốt `appliedTranslationSettings = latest` sau khi `preTranslateIdentity != null`.
+
+- **Cập nhật UX (18/12/2026)**: mặc định `PreTranslateMode.OFF` để không tự chạy nền khi người dùng mới cài; khi bật `onDeviceOnly` mà công cụ dịch hiện tại là dịch vụ ngoài máy, controller dừng sang `Paused` kèm lỗi `PreTranslateErrorKind.OnDeviceOnly` thay vì lặng lẽ về `Idle`; thêm chuỗi `pretranslate_error_on_device_only` vào 10 `strings.xml`.
 
 - **Cách gỡ bỏ**: Xóa thư mục `mypretranslate/` (main + test), `docs/fork/mypretranslate.md`, các chuỗi `pretranslate_*`, khối `<service android:name=".mypretranslate.PreTranslateService">` và các khối `Fork hook` liệt kê ở trên.

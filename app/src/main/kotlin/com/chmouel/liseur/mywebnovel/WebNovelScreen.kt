@@ -34,12 +34,16 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -289,6 +293,7 @@ private fun WebNovelHomeScreen(
     var showPasteLink by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showQuickSettings by remember { mutableStateOf(false) }
+    var homeMenuOpen by remember { mutableStateOf(false) }
 
     fun runFederatedSearch(rawQuery: String) {
         val trimmed = rawQuery.trim()
@@ -321,7 +326,7 @@ private fun WebNovelHomeScreen(
             try {
                 // Step 1: Translate query once per target language if enabled and needed.
                 val queriesByLang = HashMap<SourceLanguage, String>()
-                if (translateQuery) {
+                if (webNovel.prefs.translateSearchQuery.value) {
                     val distinctLangs = candidates.map { it.language }.distinct()
                     for (lang in distinctLangs) {
                         if (!needsQueryTranslation(trimmed, lang)) continue
@@ -354,7 +359,7 @@ private fun WebNovelHomeScreen(
                         } catch (e: Exception) {
                             FederatedSourceResult(
                                 source = src,
-                                error = e.message ?: resources.getString(R.string.webnovel_load_failed),
+                                error = resources.getString(R.string.webnovel_load_failed),
                             )
                         }
                         accumulated[src.id] = result
@@ -460,23 +465,42 @@ private fun WebNovelHomeScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showPasteLink = true }) {
-                        Icon(
-                            Icons.Outlined.Link,
-                            contentDescription = stringResource(R.string.webnovel_paste_link_title),
-                        )
-                    }
-                    IconButton(onClick = { showResetConfirm = true }) {
-                        Icon(
-                            Icons.Outlined.RestartAlt,
-                            contentDescription = stringResource(R.string.webnovel_reset_sources_title),
-                        )
-                    }
-                    IconButton(onClick = { showQuickSettings = true }) {
-                        Icon(
-                            Icons.Outlined.Settings,
-                            contentDescription = stringResource(R.string.webnovel_quick_settings_title),
-                        )
+                    Box {
+                        IconButton(onClick = { homeMenuOpen = true }) {
+                            Icon(
+                                Icons.Outlined.MoreVert,
+                                contentDescription = stringResource(R.string.more_options),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = homeMenuOpen,
+                            onDismissRequest = { homeMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.webnovel_paste_link_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) },
+                                onClick = {
+                                    homeMenuOpen = false
+                                    showPasteLink = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.webnovel_reset_sources_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.RestartAlt, contentDescription = null) },
+                                onClick = {
+                                    homeMenuOpen = false
+                                    showResetConfirm = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.webnovel_quick_settings_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                                onClick = {
+                                    homeMenuOpen = false
+                                    showQuickSettings = true
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -526,9 +550,7 @@ private fun WebNovelHomeScreen(
                 )
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { webNovel.prefs.setTranslateSearchQuery(!translateQuery) },
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
@@ -696,6 +718,7 @@ private fun WebNovelHomeScreen(
                     totalCount = state.searchTargetTotal,
                     results = state.searchResults,
                     translateDisplay = translateDisplay,
+                    translateQuery = translateQuery,
                     collapsedIds = state.collapsedGroupIds,
                     onToggleCollapse = { id ->
                         state.collapsedGroupIds = if (id in state.collapsedGroupIds) {
@@ -703,6 +726,10 @@ private fun WebNovelHomeScreen(
                         } else {
                             state.collapsedGroupIds + id
                         }
+                    },
+                    onEnableTranslateQuery = {
+                        webNovel.prefs.setTranslateSearchQuery(true)
+                        state.activeSearchQuery?.let(::runFederatedSearch)
                     },
                     onRetry = { state.activeSearchQuery?.let(::runFederatedSearch) },
                     onOpenBook = { src, summary -> onOpenBook(src, summary.bookPath, summary) },
@@ -738,16 +765,21 @@ private fun WebNovelHomeScreen(
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(visibleSources, key = { it.id }) { source ->
                             val isEnabled = sourceConfigs[source.id]?.enabled ?: true
-                            val effectiveUrl = webNovel.effectiveBaseUrl(source)
                             val isCustom = webNovel.prefs.isCustomBaseUrl(source)
                             SourceRow(
                                 source = source,
-                                effectiveUrl = effectiveUrl,
                                 isCustom = isCustom,
                                 enabled = isEnabled,
                                 onToggleEnabled = { webNovel.prefs.setSourceEnabled(source.id, it) },
                                 onEdit = { editingSource = source },
                                 onOpen = { onOpenSource(source) },
+                                onDisabledClick = {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            resources.getString(R.string.webnovel_source_disabled_hint),
+                                        )
+                                    }
+                                },
                             )
                             HorizontalDivider(thickness = 0.5.dp)
                         }
@@ -825,8 +857,10 @@ private fun FederatedSearchContent(
     totalCount: Int,
     results: List<FederatedSourceResult>,
     translateDisplay: Boolean,
+    translateQuery: Boolean,
     collapsedIds: Set<String>,
     onToggleCollapse: (String) -> Unit,
+    onEnableTranslateQuery: () -> Unit,
     onRetry: () -> Unit,
     onOpenBook: (WebNovelSource, WebNovelSummary) -> Unit,
 ) {
@@ -871,15 +905,30 @@ private fun FederatedSearchContent(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = if (totalCount == 0) {
-                        stringResource(R.string.webnovel_no_matching_sources)
-                    } else {
-                        stringResource(R.string.webnovel_search_no_results, query)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = if (totalCount == 0) {
+                            stringResource(R.string.webnovel_no_matching_sources)
+                        } else {
+                            stringResource(R.string.webnovel_search_no_results, query)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!translateQuery && totalCount > 0) {
+                        Text(
+                            text = stringResource(R.string.webnovel_search_empty_translate_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(onClick = onEnableTranslateQuery) {
+                            Text(stringResource(R.string.webnovel_translate_query_enable))
+                        }
+                    }
+                }
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -971,7 +1020,7 @@ private fun WebNovelBrowseSourceScreen(
                 throw e
             } catch (e: Exception) {
                 if (state.loadJob === myJob) {
-                    state.error = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                    state.error = resources.getString(R.string.webnovel_load_failed)
                 }
             } finally {
                 if (state.loadJob === myJob) {
@@ -994,7 +1043,7 @@ private fun WebNovelBrowseSourceScreen(
         state.loadJob = scope.launch {
             val myJob = currentCoroutineContext()[Job]
             try {
-                val effectiveQuery = if (translateQuery && needsQueryTranslation(clean, source.language)) {
+                val effectiveQuery = if (webNovel.prefs.translateSearchQuery.value && needsQueryTranslation(clean, source.language)) {
                     when (val res = WebNovelQueryTranslator.translate(context, webNovel, clean, source.language)) {
                         is QueryTranslateResult.Success -> {
                             state.translatedTerm = res.translated
@@ -1021,7 +1070,7 @@ private fun WebNovelBrowseSourceScreen(
                 throw e
             } catch (e: Exception) {
                 if (state.loadJob === myJob) {
-                    state.error = e.message ?: resources.getString(R.string.webnovel_load_failed)
+                    state.error = resources.getString(R.string.webnovel_load_failed)
                 }
             } finally {
                 if (state.loadJob === myJob) {
@@ -1219,11 +1268,33 @@ private fun WebNovelBrowseSourceScreen(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.webnovel_search_no_results, state.query.ifBlank { source.name }),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.webnovel_search_no_results, state.query.ifBlank { source.name }),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (!translateQuery && state.query.isNotBlank() &&
+                            needsQueryTranslation(state.query, source.language)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.webnovel_search_empty_translate_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Button(
+                                onClick = {
+                                    webNovel.prefs.setTranslateSearchQuery(true)
+                                    runSearch()
+                                },
+                            ) {
+                                Text(stringResource(R.string.webnovel_translate_query_enable))
+                            }
+                        }
+                    }
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -1248,18 +1319,18 @@ private fun WebNovelBrowseSourceScreen(
 @Composable
 private fun SourceRow(
     source: WebNovelSource,
-    effectiveUrl: String,
     isCustom: Boolean,
     enabled: Boolean,
     onToggleEnabled: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onOpen: () -> Unit,
+    onDisabledClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onOpen)
-            .alpha(if (enabled) 1f else 0.5f)
+            .clickable { if (enabled) onOpen() else onDisabledClick() }
+            .alpha(if (enabled) 1f else 0.75f)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1270,15 +1341,22 @@ private fun SourceRow(
             Text(text = source.name, style = MaterialTheme.typography.titleSmall)
             Text(
                 text = if (isCustom) {
-                    stringResource(R.string.webnovel_custom_url_label, effectiveUrl)
+                    stringResource(R.string.webnovel_source_desc_custom)
                 } else {
-                    effectiveUrl
+                    stringResource(R.string.webnovel_source_desc_builtin)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (!enabled) {
+                Text(
+                    text = stringResource(R.string.webnovel_source_disabled_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

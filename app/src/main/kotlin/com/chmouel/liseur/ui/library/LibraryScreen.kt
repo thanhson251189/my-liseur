@@ -834,19 +834,6 @@ fun LibraryScreen(
                     // it, a title alone in that much space is just a gap.
                     expandedHeight = if (archived || onboarding) 64.dp else libraryBarHeight(barWidth),
                     actions = {
-                        // Fork hook (MY_CHANGES.md): quick button to open web novel sources.
-                        if (onOpenWebNovel != null) {
-                            val webNovelEnabled by com.chmouel.liseur.mywebnovel.WebNovel
-                                .get(context).prefs.enabled.collectAsStateWithLifecycle()
-                            if (webNovelEnabled) {
-                                IconButton(onClick = onOpenWebNovel) {
-                                    Icon(
-                                        Icons.Outlined.Public,
-                                        contentDescription = stringResource(R.string.webnovel_title),
-                                    )
-                                }
-                            }
-                        }
                         IconButton(onClick = { onSetSearchActive(true) }) {
                             Icon(
                                 Icons.Outlined.Search,
@@ -987,6 +974,26 @@ fun LibraryScreen(
                                         onOpenVocabulary()
                                     },
                                 )
+                                // Fork hook (MY_CHANGES.md): web novel entry with a text label.
+                                if (onOpenWebNovel != null) {
+                                    val webNovelEnabled by com.chmouel.liseur.mywebnovel.WebNovel
+                                        .get(context).prefs.enabled.collectAsStateWithLifecycle()
+                                    if (webNovelEnabled) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.webnovel_title)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    Icons.Outlined.Public,
+                                                    contentDescription = null,
+                                                )
+                                            },
+                                            onClick = {
+                                                moreOpen = false
+                                                onOpenWebNovel()
+                                            },
+                                        )
+                                    }
+                                }
                                 // Until translation works; once on, the
                                 // reader is where it is used.
                                 onSetUpTranslation?.let { setUp ->

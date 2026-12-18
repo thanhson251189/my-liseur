@@ -62,6 +62,10 @@ internal fun moxhiDetailRes(set: MoxhiModelSet): Int = when (set) {
     MoxhiModelSet.HACHIMI60 -> R.string.moxhi_model_hachimi60_detail
 }
 
+/** Approximate download size of [set] in MB, from the pinned file list. */
+internal fun moxhiApproxSizeMb(set: MoxhiModelSet): Int =
+    (MoxhiModelFiles.filesFor(set).sumOf { it.size } / 1_000_000L).toInt().coerceAtLeast(1)
+
 /** Credit line matching the chosen model set. */
 private fun moxhiCreditRes(set: MoxhiModelSet): Int = when (set) {
     MoxhiModelSet.MOXHI60, MoxhiModelSet.MOXHI30 -> R.string.moxhi_credit
@@ -209,6 +213,11 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             TextButton(onClick = { benchmarking = true }) {
                 Text(stringResource(R.string.moxhi_benchmark))
             }
+            Text(
+                text = stringResource(R.string.moxhi_benchmark_detail),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             when (updateState) {
                 MoxhiUpdateCheckState.Checking -> LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -258,10 +267,23 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
             }
         }
         confirmDelete?.let { targetSet ->
+            val targetSize = downloadedSizes[targetSet]
             AlertDialog(
                 onDismissRequest = { confirmDelete = null },
                 title = { Text(stringResource(R.string.moxhi_delete)) },
-                text = { Text(stringResource(moxhiBrandRes(targetSet))) },
+                text = {
+                    Text(
+                        if (targetSize != null) {
+                            stringResource(
+                                R.string.moxhi_delete_confirm_with_size,
+                                stringResource(moxhiBrandRes(targetSet)),
+                                targetSize,
+                            )
+                        } else {
+                            stringResource(R.string.moxhi_delete_confirm, stringResource(moxhiBrandRes(targetSet)))
+                        },
+                    )
+                },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -422,7 +444,7 @@ private fun MoxhiDownloadControls(service: MoxhiTranslationService) {
             onClick = { service.startDownload(set) },
             modifier = Modifier.padding(top = 4.dp),
         ) {
-            Text(stringResource(R.string.moxhi_download))
+            Text(stringResource(R.string.moxhi_download_size, moxhiApproxSizeMb(set)))
         }
     }
     if (failedThisSet != null) {
@@ -456,6 +478,7 @@ private fun MoxhiTermsSection(service: MoxhiTranslationService, downloaded: Bool
     var busy by remember { mutableStateOf(false) }
     var learnFailed by remember { mutableStateOf(false) }
     var learnJob by remember { mutableStateOf<Job?>(null) }
+    var pendingRemove by remember { mutableStateOf<MoxhiTerm?>(null) }
     Text(
         text = stringResource(R.string.moxhi_terms),
         style = MaterialTheme.typography.titleSmall,
@@ -472,11 +495,41 @@ private fun MoxhiTermsSection(service: MoxhiTranslationService, downloaded: Bool
             supportingContent = term.found.takeIf { it.isNotBlank() && it != term.wanted }
                 ?.let { found -> { Text(stringResource(R.string.moxhi_term_found, found)) } },
             trailingContent = {
-                TextButton(onClick = { service.preferences.removeTerm(term) }) {
+                TextButton(onClick = { pendingRemove = term }) {
                     Text(stringResource(R.string.remove))
                 }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+    pendingRemove?.let { term ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text(stringResource(R.string.moxhi_term_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.moxhi_term_delete_body,
+                        term.wanted,
+                        term.source,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        service.preferences.removeTerm(term)
+                        pendingRemove = null
+                    },
+                ) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
         )
     }
     TextButton(
@@ -487,6 +540,13 @@ private fun MoxhiTermsSection(service: MoxhiTranslationService, downloaded: Bool
         enabled = downloaded && !busy,
     ) {
         Text(stringResource(R.string.moxhi_term_add))
+    }
+    if (!downloaded) {
+        Text(
+            text = stringResource(R.string.moxhi_term_requires_model),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     if (adding) {
         val cancelAdding = {
@@ -514,6 +574,12 @@ private fun MoxhiTermsSection(service: MoxhiTranslationService, downloaded: Bool
                         label = { Text(stringResource(R.string.moxhi_term_wanted)) },
                         singleLine = true,
                         modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.moxhi_term_add_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                     if (busy) {
                         LinearProgressIndicator(modifier = Modifier.padding(top = 8.dp).fillMaxWidth())

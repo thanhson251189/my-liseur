@@ -16,7 +16,8 @@ mở app → MainActivity (Fork hook) → MyUpdateController.onAppStart() / onAp
   → GET api.github.com/repos/thanhson251189/my-liseur/releases/latest
   → phân tích tag (vX.Y.Z-fork.N) và so với (versionName + FORK_BUILD)
   → không mới hơn: im lặng
-  → mới hơn và chưa từng bấm "Để sau" cho tag đó: hiện hộp thoại
+  → mới hơn: kiểm tra tự động chỉ cập nhật trạng thái ở hàng "Cập nhật ứng dụng"
+    (không tự mở hộp thoại); người dùng chạm hàng mới mở hộp thoại và kiểm tra tay
 hộp thoại → [Tải và cài đặt] → tải đúng APK theo flavor
   (app-foss-release.apk / app-play-release.apk) vào cache/myupdate/
   → đối chiếu kích thước + SHA-256 (digest của GitHub) → mở trình cài đặt
@@ -40,9 +41,9 @@ Cài đặt → Giới thiệu → "Cập nhật ứng dụng": kiểm tra ngay 
   logic thuần: phân tích tag `v0.37.0-fork.2` / `v0.38.0`, so thứ tự
   phiên bản, chọn APK theo flavor, phân tích JSON của GitHub.
 - `.../myupdate/MyUpdateController.kt` — kiểm tra/tải/xác minh/cài,
-  trạng thái hộp thoại, cổng 24h, tag đã "Để sau".
+  trạng thái hộp thoại, cổng 24h; kiểm tra tự động giữ im lặng, chỉ kiểm tra tay mới mở hộp thoại.
 - `.../myupdate/MyUpdatePreferences.kt` — SharedPreferences riêng
-  `myupdate`: chế độ kiểm tra (`MyUpdateCheckMode`: `OFF`/`DAILY`/`ON_LAUNCH`, migrate từ `auto_check` cũ), mốc kiểm tra cuối, tag đã bỏ qua,
+  `myupdate`: chế độ kiểm tra (`MyUpdateCheckMode`: `OFF`/`DAILY`/`ON_LAUNCH`, migrate từ `auto_check` cũ), mốc kiểm tra cuối,
   `pendingTag` / `pendingSha256` / `awaitingInstallPermission` (giữ APK đã xác minh qua bước xin quyền).
 - `.../myupdate/MyUpdateUi.kt` — hàng trong Cài đặt và hộp thoại.
 - `app/src/main/res/xml/myupdate_paths.xml` — đường cache cho FileProvider.
@@ -118,10 +119,16 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 | Hộp thoại thiếu ghi chú phát hành & nút đóng chưa đúng ngữ cảnh | Chỉ hiện tiêu đề tag, `dismiss()` xóa mất `Available`, Switch chỉ bấm ở nút tròn | Thêm `body` cuộn được, định dạng dung lượng theo `LocalLocale` (`%.1f` khi `< 10 MB`), giữ `Available`/`ReadyToInstall` khi `dismiss()`, toàn hàng `toggleable` cho Auto-check, nhãn `Cancel`/`Close`/`Later` theo trạng thái (`MyForkVersion.kt`, `MyUpdateController.kt`, `MyUpdateUi.kt`) |
 | `dismiss()` khi đang kiểm tra vẫn để HTTP call chạy nền; OkHttp mặc định cho phép redirect HTTPS → HTTP; race gán `checkJob`/`downloadJob` (`v0.38.0-fork.5`) | `fetchLatestRelease()` không gắn `invokeOnCompletion { call.cancel() }`; `OkHttpClient` thiếu `.followSslRedirects(false)`; `launch` chạy `Dispatchers.IO` trước khi gán job | Hủy `Call` qua `invokeOnCompletion`, clear `checkJob = null` trước `cancel()`, đặt `.followSslRedirects(false)`, dùng `@Volatile` + `CoroutineStart.LAZY`, xóa chuỗi chết `myupdate_auto_check_detail` (`MyUpdateController.kt`, 10 `strings.xml`) |
 
+## Cập nhật UX (18/12/2026)
+
+- Bỏ tự động mở hộp thoại từ `runCheck(manual = false)` và bỏ tag "Để sau" không còn dùng (`MyUpdatePreferences`); kết quả kiểm tra tự động nằm ở trạng thái hàng Cài đặt (`myupdate_subtitle_new`, `myupdate_subtitle_ready`), chạm hàng mới mở hộp thoại/kiểm tra tay.
+- Thêm giải thích các bước khi thiếu quyền cài (`myupdate_allow_installs_detail`) cạnh `myupdate_allow_installs_body`.
+- Đã thêm/cập nhật các chuỗi `myupdate_*` ở đủ 10 `strings.xml`; sửa `values-vi` dịch thiếu.
+
 ## Bất biến cần giữ (tránh lặp lỗi)
 
 - Đặt cờ hủy chủ động (`userCancelled`) trước khi hủy OkHttp `Call` để `IOException` do đóng socket không bị báo thành lỗi mạng đỏ.
-- `checkNow()` không ghi đè trạng thái khi đang `Checking`, `Downloading` hoặc `ReadyToInstall`; chỉ mở lại hộp thoại.
+- `checkNow()` không ghi đè trạng thái khi đang `Available`, `Checking`, `Downloading` hoặc `ReadyToInstall`; chỉ mở lại hộp thoại.
 - Chỉ dọn `cache/myupdate/liseur-update.apk` khi không có `pendingTag`/`pendingSha256` khớp bản chờ cài hợp lệ, và khôi phục `ReadyToInstall` khi quay lại từ màn cấp quyền `REQUEST_INSTALL_PACKAGES`.
 - Luôn kiểm tra HTTPS-only (`.followSslRedirects(false)` chặn chuyển hướng xuống HTTP) + SHA-256 đúng 64 hex ký tự cho digest (mọi digest khác định dạng phải fail xác minh, không bỏ qua), và hủy OkHttp `Call` qua `invokeOnCompletion` khi `checkJob` bị hủy.
 - Kiểm tra lại `file.isFile` trước khi cài (phòng Android tự dọn `cacheDir`) và luôn bọc `startActivity` trong `runCatching`.

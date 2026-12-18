@@ -1866,7 +1866,7 @@
     <string name="moxhi_switch_body">Nový model bude překládat znovu, jak čtete. Uložené překlady stránek se vymažou: cache nedokáže poznat, který model kterou větu přeložil.</string>
     <string name="moxhi_switch_confirm">Přepnout</string>
     <string name="moxhi_downloading_progress">Stahování… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">Skrýt</string>
+    <string name="moxhi_hide_download">Skrýt, stahování pokračuje</string>
     <string name="moxhi_cancel_download">Zrušit stahování</string>
     <string name="moxhi_downloading_other">Právě se stahuje jiný model (%1$s).</string>
     <string name="moxhi_benchmark_failed">Test rychlosti selhal. Ujistěte se, že je model stažený, a zkuste to znovu.</string>
@@ -2757,7 +2757,7 @@
     <string name="textfix_dialog_title">Opravit tato slova</string>
     <string name="textfix_find">Hledat</string>
     <string name="textfix_replace">Nahradit za</string>
-    <string name="textfix_remove_it">Odstranit</string>
+    <string name="textfix_remove_it">Smazat slovo</string>
     <string name="textfix_scope_global">Všechny knihy</string>
     <string name="textfix_scope_book">Tato kniha</string>
     <string name="textfix_dialog_note">Překlady se změní hned. Text knihy se změní při dalším otevření.</string>
@@ -2778,7 +2778,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Aktualizace aplikace</string>
     <string name="myupdate_current_version">Aktuální verze: %1$s</string>
-    <string name="myupdate_subtitle_new">Je připravena nová verze %1$s</string>
+    <string name="myupdate_subtitle_new">Nová verze %1$s je k dispozici</string>
     <string name="myupdate_checking">Kontrola verzí na GitHubu…</string>
     <string name="myupdate_up_to_date">Máte nejnovější verzi (%1$s).</string>
     <string name="myupdate_available_title">Je k dispozici aktualizace</string>
@@ -2815,7 +2815,7 @@
     <string name="webnovel_settings_summary_off">Vypnuto; zapnutím zobrazíte tlačítko v knihovně</string>
     <string name="webnovel_quick_settings_title">Nastavení webových zdrojů</string>
     <string name="webnovel_enable_module">Povolit webové romány</string>
-    <string name="webnovel_enable_module_desc">Zobrazí tlačítko rychlého přístupu v liště knihovny</string>
+    <string name="webnovel_enable_module_desc">Zobrazí Webové romány v nabídce knihovny</string>
     <string name="webnovel_hide_adult">Skrýt zdroje 18+</string>
     <string name="webnovel_hide_adult_desc">Skryje zdroje 18+ ze seznamu i vyhledávání</string>
     <string name="webnovel_translate_query_checkbox">Přeložit dotaz do jazyka zdroje</string>
@@ -3002,7 +3002,7 @@
     <string name="myqt_override_count">%1$d vlastních položek</string>
     <string name="myqt_override_empty">Používá se jen vestavěný slovník</string>
     <string name="myqt_override_imported">Importováno %2$d položek do %1$s.</string>
-    <string name="myqt_override_import_failed">Ze souboru se nepodařilo načíst platné položky klíč=hodnota.</string>
+    <string name="myqt_override_import_failed">Vybraný soubor se nepodařilo otevřít nebo přečíst.</string>
     <string name="myqt_dict_summary">Vestavěné: %1$d frází · %2$d jmen · %3$d pravidel</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Import textových knih</string>
@@ -3048,4 +3048,44 @@
     <string name="textfix_exported">Pravidla exportována</string>
     <string name="textfix_transfer_failed">Soubor pravidel se nepodařilo přečíst nebo zapsat.</string>
     <string name="textfix_transfer_too_many">V souboru je příliš mnoho pravidel.</string>
+    <string name="pretranslate_error_on_device_only">Předběžný překlad pozastaven: povoleni jsou jen překladače v zařízení.</string>
+    <string name="webnovel_untitled_book">Webový román bez názvu</string>
+    <string name="webnovel_detail_loading_toc">Načítání seznamu kapitol…</string>
+    <string name="webnovel_detail_toc_needed">Seznam kapitol se nepodařilo načíst. Aktualizujte kapitoly pro čtení nebo stažení.</string>
+    <string name="webnovel_download_error_hint">Některé kapitoly se nepodařilo stáhnout. Obnovte stahování a zkuste zbytek znovu.</string>
+    <string name="webnovel_source_desc_custom">Vlastní URL</string>
+    <string name="webnovel_source_desc_builtin">Vestavěný zdroj</string>
+    <string name="webnovel_source_disabled_hint">Tento zdroj je vypnutý. Zapněte ho, chcete-li ho otevřít.</string>
+    <string name="webnovel_search_empty_translate_hint">Žádné výsledky. Zapnutím překladu dotazu můžete hledat ve zdrojích v jejich jazyce.</string>
+    <string name="webnovel_translate_query_enable">Zapnout překlad dotazu</string>
+    <string name="webnovel_download_summary">Celkem %1$d kapitol, staženo %2$d</string>
+    <string name="webnovel_download_advanced">Pokročilé možnosti</string>
+    <string name="myimport_choose_other_file">Vybrat jiný soubor</string>
+    <string name="myimport_advanced">Pokročilé možnosti</string>
+    <string name="myimport_error_unsupported_named">Soubor „%1$s“ se nepodařilo importovat. Vyberte soubor TXT, Markdown, HTML nebo XHTML.</string>
+    <string name="myimport_error_unreadable_detail">Soubor se nepodařilo přečíst: %1$s</string>
+    <string name="myimport_error_failed_detail">Soubor se nepodařilo importovat: %1$s</string>
+    <string name="textfix_replace_hint">Ponechte prázdné pro smazání nalezeného textu.</string>
+    <string name="textfix_find_required">Zadejte hledané slovo.</string>
+    <string name="textfix_same_find_replace">Náhrada je stejná jako hledané slovo. Změňte ji nebo použijte Smazat slovo.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) bude z tohoto telefonu smazán. Pro překlad ho bude nutné stáhnout znovu.</string>
+    <string name="moxhi_delete_confirm">%1$s bude z tohoto telefonu smazán. Pro překlad ho bude nutné stáhnout znovu.</string>
+    <string name="moxhi_term_delete_title">Smazat tento pojem?</string>
+    <string name="moxhi_term_delete_body">„%1$s ← %2$s“ bude odstraněn. Překlady znovu použijí výchozí znění modelu.</string>
+    <string name="moxhi_download_size">Stáhnout model (%1$d MB)</string>
+    <string name="moxhi_compare_needs_two">V nastavení Překlad stáhněte druhý model, abyste mohli tento úsek porovnat mezi modely.</string>
+    <string name="moxhi_benchmark_detail">Spustí pevné čínské věty všemi staženými modely a změří rychlost na tomto telefonu. Trvá několik minut.</string>
+    <string name="moxhi_term_requires_model">Pro přidání pojmů stáhněte aktuální model.</string>
+    <string name="moxhi_term_add_note">Přidání pojmu se jednou zeptá aktuálního modelu, jak slovo píše, proto musí být model stažený.</string>
+    <string name="myqt_override_format_hint">Každý soubor je text UTF-8 s jedním párem klíč=hodnota na řádku.</string>
+    <string name="myqt_override_names_desc">Names: čínské jméno=vietnamské jméno. Použije se jen první význam.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: čínská fráze=vietnamská fráze. Použije se jen první význam.</string>
+    <string name="myqt_override_luatnhan_desc">Pravidla LuatNhan: vzor=náhrada, kde {0} znamená nalezené slovo.</string>
+    <string name="myqt_override_import_empty">V tomto souboru nebyly nalezeny žádné platné řádky klíč=hodnota.</string>
+    <string name="myqt_override_import_oversize">Tento soubor je příliš velký (limit 16 MB).</string>
+    <string name="myqt_override_clear_title">Smazat vlastní %1$s?</string>
+    <string name="myqt_override_clear_body">Odstraní %1$d vlastních položek a vrátí vestavěný slovník.</string>
+    <string name="myupdate_allow_installs_detail">Klepněte na Povolit instalace pro otevření nastavení Androidu, zapněte „Povolit z tohoto zdroje“ pro Liseur, pak se vraťte a klepněte na Nainstalovat.</string>
+    <string name="myupdate_subtitle_ready">Stahování dokončeno — klepnutím nainstalujte</string>
+    <string name="read_aloud_speed_button">Rychlost čtení: %1$s</string>
 </resources>

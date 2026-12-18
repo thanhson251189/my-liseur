@@ -1695,7 +1695,7 @@
     <string name="moxhi_switch_body">El nuevo modelo volverá a traducir a medida que leas. Se borrarán las traducciones de páginas guardadas: la caché no puede saber qué modelo escribió cada frase.</string>
     <string name="moxhi_switch_confirm">Cambiar</string>
     <string name="moxhi_downloading_progress">Descargando… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">Ocultar</string>
+    <string name="moxhi_hide_download">Ocultar, seguir descargando</string>
     <string name="moxhi_cancel_download">Cancelar descarga</string>
     <string name="moxhi_downloading_other">Se está descargando otro modelo (%1$s).</string>
     <string name="moxhi_benchmark_failed">Error en la prueba de velocidad. Asegúrate de que el modelo esté descargado e inténtalo de nuevo.</string>
@@ -2557,7 +2557,7 @@
     <string name="textfix_dialog_title">Corregir estas palabras</string>
     <string name="textfix_find">Buscar</string>
     <string name="textfix_replace">Reemplazar por</string>
-    <string name="textfix_remove_it">Eliminarla</string>
+    <string name="textfix_remove_it">Eliminar palabra</string>
     <string name="textfix_scope_global">Todos los libros</string>
     <string name="textfix_scope_book">Este libro</string>
     <string name="textfix_dialog_note">Las traducciones cambian al momento. El texto del libro cambia al volver a abrirlo.</string>
@@ -2578,7 +2578,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Actualizaciones de la aplicación</string>
     <string name="myupdate_current_version">Versión actual: %1$s</string>
-    <string name="myupdate_subtitle_new">La nueva versión %1$s está lista</string>
+    <string name="myupdate_subtitle_new">Nueva versión %1$s disponible</string>
     <string name="myupdate_checking">Consultando las versiones en GitHub…</string>
     <string name="myupdate_up_to_date">Estás al día (%1$s).</string>
     <string name="myupdate_available_title">Actualización disponible</string>
@@ -2615,7 +2615,7 @@
     <string name="webnovel_settings_summary_off">Desactivado; activa el interruptor para mostrarlo en la biblioteca</string>
     <string name="webnovel_quick_settings_title">Ajustes de novelas web</string>
     <string name="webnovel_enable_module">Activar novelas web</string>
-    <string name="webnovel_enable_module_desc">Muestra el botón de acceso rápido en la barra de la biblioteca</string>
+    <string name="webnovel_enable_module_desc">Muestra Novelas web en el menú de la biblioteca</string>
     <string name="webnovel_hide_adult">Ocultar fuentes 18+</string>
     <string name="webnovel_hide_adult_desc">Oculta las fuentes 18+ de la lista y la búsqueda</string>
     <string name="webnovel_translate_query_checkbox">Traducir búsqueda al idioma de la fuente</string>
@@ -2802,7 +2802,7 @@
     <string name="myqt_override_count">%1$d entradas personalizadas</string>
     <string name="myqt_override_empty">Solo diccionario integrado</string>
     <string name="myqt_override_imported">Se importaron %2$d entradas en %1$s.</string>
-    <string name="myqt_override_import_failed">No se pudieron leer entradas clave=valor válidas de ese archivo.</string>
+    <string name="myqt_override_import_failed">No se pudo abrir o leer el archivo seleccionado.</string>
     <string name="myqt_dict_summary">Integrado: %1$d frases · %2$d nombres · %3$d reglas</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Importar libros de texto</string>
@@ -2848,4 +2848,44 @@
     <string name="textfix_exported">Reglas exportadas</string>
     <string name="textfix_transfer_failed">No se pudo leer o escribir el archivo de reglas.</string>
     <string name="textfix_transfer_too_many">Demasiadas reglas en el archivo.</string>
+    <string name="pretranslate_error_on_device_only">Pre-traducción en pausa: solo se permiten traductores en el dispositivo.</string>
+    <string name="webnovel_untitled_book">Novela web sin título</string>
+    <string name="webnovel_detail_loading_toc">Cargando la lista de capítulos…</string>
+    <string name="webnovel_detail_toc_needed">No se pudo cargar la lista de capítulos. Actualiza los capítulos para leer o descargar.</string>
+    <string name="webnovel_download_error_hint">Algunos capítulos no se pudieron descargar. Reanuda para reintentar el resto.</string>
+    <string name="webnovel_source_desc_custom">URL personalizada</string>
+    <string name="webnovel_source_desc_builtin">Fuente integrada</string>
+    <string name="webnovel_source_disabled_hint">Esta fuente está desactivada. Actívala para abrirla.</string>
+    <string name="webnovel_search_empty_translate_hint">No hay resultados. Activar la traducción de la consulta permite buscar en el idioma de las fuentes.</string>
+    <string name="webnovel_translate_query_enable">Activar traducción de la consulta</string>
+    <string name="webnovel_download_summary">%1$d capítulos en total, %2$d descargados</string>
+    <string name="webnovel_download_advanced">Opciones avanzadas</string>
+    <string name="myimport_choose_other_file">Elegir otro archivo</string>
+    <string name="myimport_advanced">Opciones avanzadas</string>
+    <string name="myimport_error_unsupported_named">No se pudo importar «%1$s». Elige un archivo TXT, Markdown, HTML o XHTML.</string>
+    <string name="myimport_error_unreadable_detail">No se pudo leer el archivo: %1$s</string>
+    <string name="myimport_error_failed_detail">No se pudo importar el archivo: %1$s</string>
+    <string name="textfix_replace_hint">Déjalo vacío para eliminar el texto encontrado.</string>
+    <string name="textfix_find_required">Escribe la palabra a buscar.</string>
+    <string name="textfix_same_find_replace">El reemplazo es igual a la palabra a buscar. Cámbialo o usa Eliminar palabra.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) se eliminará de este teléfono. Tendrás que descargarlo de nuevo para traducir con él.</string>
+    <string name="moxhi_delete_confirm">%1$s se eliminará de este teléfono. Tendrás que descargarlo de nuevo para traducir con él.</string>
+    <string name="moxhi_term_delete_title">¿Eliminar este término?</string>
+    <string name="moxhi_term_delete_body">Se eliminará «%1$s ← %2$s». Las traducciones volverán a usar la redacción predeterminada del modelo.</string>
+    <string name="moxhi_download_size">Descargar modelo (%1$d MB)</string>
+    <string name="moxhi_compare_needs_two">Descarga un segundo modelo en Ajustes de traducción para comparar este pasaje entre modelos.</string>
+    <string name="moxhi_benchmark_detail">Traduce frases chinas fijas con cada modelo descargado para medir la velocidad en este teléfono. Tarda unos minutos.</string>
+    <string name="moxhi_term_requires_model">Descarga el modelo actual para añadir términos.</string>
+    <string name="moxhi_term_add_note">Añadir un término pregunta una vez al modelo actual cómo escribe la palabra, por lo que el modelo debe estar descargado.</string>
+    <string name="myqt_override_format_hint">Cada archivo es texto UTF-8 con un par clave=valor por línea.</string>
+    <string name="myqt_override_names_desc">Names: nombre chino=nombre vietnamita. Solo se usa el primer significado.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: frase china=frase vietnamita. Solo se usa el primer significado.</string>
+    <string name="myqt_override_luatnhan_desc">Reglas LuatNhan: patrón=reemplazo, con {0} para la palabra encontrada.</string>
+    <string name="myqt_override_import_empty">No se encontraron líneas clave=valor válidas en ese archivo.</string>
+    <string name="myqt_override_import_oversize">Ese archivo es demasiado grande (límite 16 MB).</string>
+    <string name="myqt_override_clear_title">¿Eliminar %1$s personalizado?</string>
+    <string name="myqt_override_clear_body">Elimina %1$d entradas personalizadas y vuelve al diccionario integrado.</string>
+    <string name="myupdate_allow_installs_detail">Toca Permitir instalaciones para abrir los ajustes de Android, activa «Permitir desde esta fuente» para Liseur, luego vuelve y toca Instalar.</string>
+    <string name="myupdate_subtitle_ready">Descarga completa — toca para instalar</string>
+    <string name="read_aloud_speed_button">Velocidad de lectura: %1$s</string>
 </resources>

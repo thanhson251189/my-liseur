@@ -380,7 +380,12 @@ internal class PreTranslateController internal constructor(context: Context) {
                 activeDestination = translator.destination
             }
             if (prefs.onDeviceOnly.value && !isOnDeviceProvider(translator.destination)) {
-                updateStateIfOwner(ownerJob) { PreTranslateState.Idle }
+                updateStateIfOwner(ownerJob) {
+                    counters.toPaused(
+                        spec,
+                        PreTranslatePauseReason.Error(PreTranslateErrorKind.OnDeviceOnly),
+                    )
+                }
                 return
             }
             val cache = appContainer.pageTranslations(spec.bookUrl)

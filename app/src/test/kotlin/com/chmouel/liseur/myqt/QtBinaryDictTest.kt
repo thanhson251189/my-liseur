@@ -92,6 +92,7 @@ class QtBinaryDictTest {
         val oversized = runCatching {
             readBoundedUtf8(ByteArrayInputStream(ByteArray(128) { 'a'.code.toByte() }), maxBytes = 64)
         }.exceptionOrNull()
+        assertTrue(oversized is QtOverrideTooLargeException)
         assertTrue(oversized is IllegalArgumentException)
     }
 

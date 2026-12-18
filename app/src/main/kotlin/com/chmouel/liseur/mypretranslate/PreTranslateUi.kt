@@ -362,5 +362,6 @@ private fun pauseErrorRes(kind: PreTranslateErrorKind): Int = when (kind) {
     PreTranslateErrorKind.NotDownloaded -> R.string.pretranslate_error_not_downloaded
     PreTranslateErrorKind.NotSetUp -> R.string.pretranslate_error_not_set_up
     PreTranslateErrorKind.RateLimited -> R.string.pretranslate_error_rate_limited
+    PreTranslateErrorKind.OnDeviceOnly -> R.string.pretranslate_error_on_device_only
     PreTranslateErrorKind.Other -> R.string.pretranslate_error_other
 }

@@ -12,9 +12,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -279,6 +283,7 @@ internal fun ConfirmClearCacheDialog(
 @Composable
 internal fun DownloadRangeDialog(
     totalChapters: Int,
+    downloadedCount: Int,
     firstUndownloadedIndex: Int,
     webNovel: WebNovel,
     onDismiss: () -> Unit,
@@ -292,6 +297,7 @@ internal fun DownloadRangeDialog(
         mutableStateOf(totalChapters.coerceAtLeast(1).toString())
     }
     var rangeError by remember { mutableStateOf(false) }
+    var showAdvanced by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -301,6 +307,15 @@ internal fun DownloadRangeDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                Text(
+                    text = stringResource(
+                        R.string.webnovel_download_summary,
+                        totalChapters,
+                        downloadedCount,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 val nextEnd = (firstUndownloadedIndex + 50).coerceAtMost(totalChapters)
                 if (firstUndownloadedIndex < totalChapters) {
                     OutlinedButton(
@@ -369,31 +384,45 @@ internal fun DownloadRangeDialog(
                     )
                 }
                 Spacer(Modifier.height(2.dp))
-                StepperSettingRow(
-                    label = stringResource(R.string.webnovel_offline_delay_label, offlineDelay),
-                    value = offlineDelay,
-                    range = 0..WebNovelPreferences.MAX_DELAY_SEC,
-                    onValueChange = webNovel.prefs::setOfflineDelaySeconds,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.webnovel_smart_throttle_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.webnovel_smart_throttle_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                    Icon(
+                        imageVector = if (showAdvanced) {
+                            Icons.Outlined.ExpandLess
+                        } else {
+                            Icons.Outlined.ExpandMore
+                        },
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.webnovel_download_advanced))
+                }
+                if (showAdvanced) {
+                    StepperSettingRow(
+                        label = stringResource(R.string.webnovel_offline_delay_label, offlineDelay),
+                        value = offlineDelay,
+                        range = 0..WebNovelPreferences.MAX_DELAY_SEC,
+                        onValueChange = webNovel.prefs::setOfflineDelaySeconds,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.webnovel_smart_throttle_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                text = stringResource(R.string.webnovel_smart_throttle_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = smartThrottle,
+                            onCheckedChange = webNovel.prefs::setOfflineSmartThrottle,
                         )
                     }
-                    Switch(
-                        checked = smartThrottle,
-                        onCheckedChange = webNovel.prefs::setOfflineSmartThrottle,
-                    )
                 }
             }
         },

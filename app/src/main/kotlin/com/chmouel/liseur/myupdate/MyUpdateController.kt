@@ -85,7 +85,7 @@ internal class MyUpdateController private constructor(context: Context) {
     private val _canInstall = MutableStateFlow(canRequestInstalls())
     val canInstall: StateFlow<Boolean> = _canInstall.asStateFlow()
 
-    /** The fuss-free view settings code reads: switches and the dismissed tag. */
+    /** The fuss-free view settings code reads: the check mode and its timestamps. */
     val preferences: MyUpdatePreferences get() = prefs
 
     /** This build as a fork version (`0.37.0-fork.2`), for display and comparing. */
@@ -186,13 +186,15 @@ internal class MyUpdateController private constructor(context: Context) {
         launched.start()
     }
 
-    /** The Settings row: show the dialog and check right away. */
+    /** The Settings row: show the dialog; check right away unless an update is already known. */
     fun checkNow() {
         if (!enabled) return
         _dialogVisible.value = true
-        if (_state.value is MyUpdateState.Checking ||
-            _state.value is MyUpdateState.Downloading ||
-            (_state.value is MyUpdateState.ReadyToInstall && updateFile().isFile)
+        val current = _state.value
+        if (current is MyUpdateState.Available ||
+            current is MyUpdateState.Checking ||
+            current is MyUpdateState.Downloading ||
+            (current is MyUpdateState.ReadyToInstall && updateFile().isFile)
         ) {
             return
         }
@@ -231,9 +233,8 @@ internal class MyUpdateController private constructor(context: Context) {
             } else {
                 _state.value = MyUpdateState.Available(release, asset)
             }
-            if (manual || prefs.dismissedTag != release.tag) {
-                _dialogVisible.value = true
-            }
+            // Automatic checks stay silent: the Settings row shows the result and
+            // opens the dialog when the reader taps it. Only manual checks show it.
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -515,23 +516,20 @@ internal class MyUpdateController private constructor(context: Context) {
     }
 
     /**
-     * Closes the dialog. Waving away a found update remembers its tag, so
-     * the silent daily check does not reopen the dialog for the same
-     * release; the Settings row can still check by hand any time. A
-     * running download or verified ready APK stays intact in the background.
+     * Closes the dialog. An available update stays in the state so the
+     * Settings row keeps showing it; a running download or verified ready
+     * APK stays intact in the background.
      */
     fun dismiss() {
         _dialogVisible.value = false
-        when (val state = _state.value) {
+        when (_state.value) {
             is MyUpdateState.Checking -> {
                 val active = checkJob
                 checkJob = null
                 active?.cancel()
                 _state.value = MyUpdateState.Idle
             }
-            is MyUpdateState.Available -> {
-                prefs.dismissedTag = state.release.tag
-            }
+            is MyUpdateState.Available,
             is MyUpdateState.Downloading,
             is MyUpdateState.ReadyToInstall,
             -> Unit

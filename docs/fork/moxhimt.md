@@ -632,6 +632,14 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 | UX Cài đặt & So sánh còn thiếu: So sánh mất kết quả khi xoay, thiếu nút Dùng & trạng thái Đang chờ; thiếu 42 chuỗi tiếng Việt `values-vi` | Kết quả So sánh giữ ở local state; Dialog tải không tách Ẩn/Hủy và nhấp nháy khi `initial = null`; bỏ sót chuỗi MoxhiMT ở `values-vi` | Thêm `compareCacheFor` kèm nút `"Dùng"` và `"Đang chờ…"`; tách `"Ẩn"` vs `"Hủy tải"`, dropdown hiện MB đã tải + nút xóa trực tiếp, bỏ qua dialog xóa cache khi chưa tải mô hình nào, credit riêng cho HachimiMT-30/60, `keepScreenOn` & `dismissOnClickOutside = !isRunning` ở Benchmark, `SwitchRow` đồng nhất, `rememberSaveable` & Main-thread state cho Thêm thuật ngữ, dịch đủ 42 chuỗi `moxhi_*` + 11 chuỗi mới cho `values-vi` và 10 ngôn ngữ (`MoxhiCompare.kt`, `MoxhiBenchmark.kt`, `MoxhiSettingsRows.kt`, `MoxhiSimplifiedContainer.kt`, `values*/strings.xml`) |
 | Rác `.bak` mồ côi khi chết giữa swap; wake lock tải 30 phút quá ngắn trên mạng chậm; race gán `downloadJob` (`v0.38.0-fork.5`) | `downloadMissing` không dọn `.bak` cũ và không backup `.meta`; `acquire(30m)` ngắn hơn tải 87–234 MB; `startDownload` gán `downloadJob` sau khi launch trên `Dispatchers.IO` | Dọn `*.bak`/`*.meta.part` đầu `downloadMissing`, backup/rollback cả `.meta` + ghi qua `.meta.part`; nâng `WAKE_LOCK_TIMEOUT_MS = 6h`; dùng `@Volatile` + `CoroutineStart.LAZY` trước `start()` (`MoxhiModelStore.kt`, `MoxhiDownloadService.kt`, `MoxhiTranslationService.kt`, `MoxhiModelStoreTest.kt`) |
 
+### Cập nhật UX (18/12/2026)
+
+- Xóa mô hình nay hỏi xác nhận kèm tên + dung lượng MB và nói rõ phải tải lại mới dịch tiếp được (`moxhi_delete_confirm_with_size`).
+- Xóa thuật ngữ hỏi xác nhận trước khi xóa (`moxhi_term_delete_title`/`moxhi_term_delete_body`); khi chưa tải mô hình có gợi ý lý do không thêm được thuật ngữ; hộp thoại thêm thuật ngữ chú thích rõ mô hình sẽ được hỏi một lần cách viết từ.
+- Nút tải mô hình ghi rõ dung lượng ước tính (`moxhi_download_size`, lấy từ tổng byte các file đã pin); nút ẩn khi đang tải đổi thành "Ẩn, vẫn tải tiếp" ở 10 ngôn ngữ.
+- `MoxhiCompareAction`: khi chưa có 2 mô hình tải sẵn, nút So sánh hiện mờ kèm gợi ý tải thêm mô hình thứ hai (`moxhi_compare_needs_two`) và theo dõi `diskRevision` để tự cập nhật; `MoxhiSettingsRows` thêm chú thích dưới nút Đo tốc độ (`moxhi_benchmark_detail`).
+- Đã thêm các chuỗi mới vào đủ 10 `strings.xml`.
+
 ### Bất biến cần giữ (tránh lặp lỗi)
 
 - `PageSwaps.kt`: không đóng băng (`frozen`) node đang nhận swap theo từng câu — phải mở bọc trước `apply` rồi bọc lại, không áp `textIndent = "2em"` lên `H1..H6`/đoạn căn giữa, áp lại `mark()` cho `activeSpoken` sau `italiciseDialogue()`, và giữ guard `typeof` để `PageSwapsTest` không lỗi.
@@ -641,7 +649,7 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - `MoxhiGlossary`: luôn kiểm tra ranh giới từ cho chữ Latin/Việt; không cho thêm thuật ngữ khi mô hình chưa tải, `learnTerm` bỏ qua bước áp glossary để đọc đúng bản dịch thô của mô hình.
 - `MoxhiOnnxTranslator`: mọi `OnnxTensor` (kể cả `decoder_attention_mask`) và `OrtSession` phải đóng trong `finally`/`catch`; chọn `MoxhiBeamSearch.best(finished.ifEmpty { live })`, kiểm tra `isCancelled()` ở mỗi bước giải mã, và luôn bọc `Debug.getPss()` trong `BuildConfig.DEBUG`.
 - `WholeBookPublication.kt` & `MoxhiSimplifiedContainer`: giữ `scriptConversion.wrapIfTraditional` (nhận `webNovelContainer`) trước `textFix.wrap`, lọc sạch `<head>`/`<script>`/`<style>` trước khi dò Phồn/Giản và bọc ngay sách `WebNovelContainer` tiếng Trung chưa cache.
-- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: không làm I/O trong `init` của `MoxhiModelStore`, dọn `.bak`/`.meta.part` mồ côi đầu `downloadMissing` và backup cả `.meta` khi swap, giữ `WAKE_LOCK_TIMEOUT_MS = 6h`, dùng `CoroutineStart.LAZY` với `@Volatile downloadJob`, kiểm tra `inForeground` trước `promote()` trong `MoxhiDownloadService`, tách `Hide` vs `Cancel download`, xóa độc lập từng mô hình không chạm cache khi không phải mô hình đang dùng, và hỏi xác nhận đổi mô hình chỉ khi đã có mô hình tải sẵn.
+- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: không làm I/O trong `init` của `MoxhiModelStore`, dọn `.bak`/`.meta.part` mồ côi đầu `downloadMissing` và backup cả `.meta` khi swap, giữ `WAKE_LOCK_TIMEOUT_MS = 6h`, dùng `CoroutineStart.LAZY` với `@Volatile downloadJob`, kiểm tra `inForeground` trước `promote()` trong `MoxhiDownloadService`, tách `Ẩn, vẫn tải tiếp` vs `Cancel download`, xóa độc lập từng mô hình không chạm cache khi không phải mô hình đang dùng, và hỏi xác nhận đổi/xóa mô hình & xóa thuật ngữ.
 
 ## 10. Kiểm tra sau khi kéo code gốc
 

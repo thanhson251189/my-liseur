@@ -1695,7 +1695,7 @@
     <string name="moxhi_switch_body">Le nouveau modèle retradira au fil de la lecture. Les traductions de pages enregistrées sont effacées : le cache ne peut pas savoir quel modèle a écrit chaque phrase.</string>
     <string name="moxhi_switch_confirm">Changer</string>
     <string name="moxhi_downloading_progress">Téléchargement… %1$d / %2$d Mo (%3$d%%)</string>
-    <string name="moxhi_hide_download">Masquer</string>
+    <string name="moxhi_hide_download">Masquer, continuer le téléchargement</string>
     <string name="moxhi_cancel_download">Annuler le téléchargement</string>
     <string name="moxhi_downloading_other">Un autre modèle (%1$s) est en cours de téléchargement.</string>
     <string name="moxhi_benchmark_failed">Échec du test de vitesse. Assurez-vous que le modèle est téléchargé et réessayez.</string>
@@ -2557,7 +2557,7 @@
     <string name="textfix_dialog_title">Corriger ces mots</string>
     <string name="textfix_find">Chercher</string>
     <string name="textfix_replace">Remplacer par</string>
-    <string name="textfix_remove_it">Supprimer</string>
+    <string name="textfix_remove_it">Supprimer le mot</string>
     <string name="textfix_scope_global">Tous les livres</string>
     <string name="textfix_scope_book">Ce livre</string>
     <string name="textfix_dialog_note">Les traductions changent aussitôt. Le texte du livre change à sa prochaine ouverture.</string>
@@ -2615,7 +2615,7 @@
     <string name="webnovel_settings_summary_off">Désactivé ; activez l\'interrupteur pour l\'afficher dans la bibliothèque</string>
     <string name="webnovel_quick_settings_title">Paramètres des sources web</string>
     <string name="webnovel_enable_module">Activer les romans en ligne</string>
-    <string name="webnovel_enable_module_desc">Affiche le bouton d\'accès rapide dans la barre de la bibliothèque</string>
+    <string name="webnovel_enable_module_desc">Affiche Romans web dans le menu de la bibliothèque</string>
     <string name="webnovel_hide_adult">Masquer les sources 18+</string>
     <string name="webnovel_hide_adult_desc">Masque les sources 18+ de la liste et de la recherche</string>
     <string name="webnovel_translate_query_checkbox">Traduire la recherche vers la langue de la source</string>
@@ -2802,7 +2802,7 @@
     <string name="myqt_override_count">%1$d entrées personnalisées</string>
     <string name="myqt_override_empty">Dictionnaire intégré uniquement</string>
     <string name="myqt_override_imported">%2$d entrées importées dans %1$s.</string>
-    <string name="myqt_override_import_failed">Impossible de lire des entrées clé=valeur valides depuis ce fichier.</string>
+    <string name="myqt_override_import_failed">Impossible d’ouvrir ou de lire le fichier sélectionné.</string>
     <string name="myqt_dict_summary">Intégré : %1$d expressions · %2$d noms · %3$d règles</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Importer des livres texte</string>
@@ -2848,4 +2848,44 @@
     <string name="textfix_exported">Règles exportées</string>
     <string name="textfix_transfer_failed">Impossible de lire ou d’écrire le fichier de règles.</string>
     <string name="textfix_transfer_too_many">Trop de règles dans le fichier.</string>
+    <string name="pretranslate_error_on_device_only">Pré-traduction en pause : seuls les traducteurs sur l’appareil sont autorisés.</string>
+    <string name="webnovel_untitled_book">Roman web sans titre</string>
+    <string name="webnovel_detail_loading_toc">Chargement de la liste des chapitres…</string>
+    <string name="webnovel_detail_toc_needed">Impossible de charger la liste des chapitres. Mettez les chapitres à jour pour lire ou télécharger.</string>
+    <string name="webnovel_download_error_hint">Certains chapitres n’ont pas pu être téléchargés. Reprenez pour réessayer les autres.</string>
+    <string name="webnovel_source_desc_custom">URL personnalisée</string>
+    <string name="webnovel_source_desc_builtin">Source intégrée</string>
+    <string name="webnovel_source_disabled_hint">Cette source est désactivée. Activez-la pour l’ouvrir.</string>
+    <string name="webnovel_search_empty_translate_hint">Aucun résultat. Activer la traduction de la requête permet de chercher dans la langue des sources.</string>
+    <string name="webnovel_translate_query_enable">Activer la traduction de la requête</string>
+    <string name="webnovel_download_summary">%1$d chapitres au total, %2$d téléchargés</string>
+    <string name="webnovel_download_advanced">Options avancées</string>
+    <string name="myimport_choose_other_file">Choisir un autre fichier</string>
+    <string name="myimport_advanced">Options avancées</string>
+    <string name="myimport_error_unsupported_named">Impossible d’importer « %1$s ». Choisissez un fichier TXT, Markdown, HTML ou XHTML.</string>
+    <string name="myimport_error_unreadable_detail">Impossible de lire le fichier : %1$s</string>
+    <string name="myimport_error_failed_detail">Impossible d’importer le fichier : %1$s</string>
+    <string name="textfix_replace_hint">Laissez vide pour supprimer le texte correspondant.</string>
+    <string name="textfix_find_required">Saisissez le mot à rechercher.</string>
+    <string name="textfix_same_find_replace">Le remplacement est identique au mot recherché. Modifiez-le ou utilisez Supprimer le mot.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d Mo) sera supprimé de ce téléphone. Il faudra le retélécharger pour traduire avec.</string>
+    <string name="moxhi_delete_confirm">%1$s sera supprimé de ce téléphone. Il faudra le retélécharger pour traduire avec.</string>
+    <string name="moxhi_term_delete_title">Supprimer ce terme ?</string>
+    <string name="moxhi_term_delete_body">« %1$s ← %2$s » sera supprimé. Les traductions reprendront la formulation par défaut du modèle.</string>
+    <string name="moxhi_download_size">Télécharger le modèle (%1$d Mo)</string>
+    <string name="moxhi_compare_needs_two">Téléchargez un deuxième modèle dans les réglages Traduction pour comparer ce passage entre modèles.</string>
+    <string name="moxhi_benchmark_detail">Traduit des phrases chinoises fixes avec chaque modèle téléchargé pour mesurer la vitesse sur ce téléphone. Prend quelques minutes.</string>
+    <string name="moxhi_term_requires_model">Téléchargez le modèle actuel pour ajouter des termes.</string>
+    <string name="moxhi_term_add_note">Ajouter un terme demande au modèle actuel comment il écrit ce mot ; le modèle doit donc être téléchargé.</string>
+    <string name="myqt_override_format_hint">Chaque fichier est du texte UTF-8 avec une paire clé=valeur par ligne.</string>
+    <string name="myqt_override_names_desc">Names : nom chinois=nom vietnamien. Seule la première signification est utilisée.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase : expression chinoise=expression vietnamienne. Seule la première signification est utilisée.</string>
+    <string name="myqt_override_luatnhan_desc">Règles LuatNhan : motif=remplacement, avec {0} pour le mot trouvé.</string>
+    <string name="myqt_override_import_empty">Aucune ligne clé=valeur valide n’a été trouvée dans ce fichier.</string>
+    <string name="myqt_override_import_oversize">Ce fichier est trop volumineux (limite 16 Mo).</string>
+    <string name="myqt_override_clear_title">Supprimer %1$s personnalisé ?</string>
+    <string name="myqt_override_clear_body">Supprime %1$d entrées personnalisées et revient au dictionnaire intégré.</string>
+    <string name="myupdate_allow_installs_detail">Appuyez sur Autoriser l’installation pour ouvrir les réglages Android, activez « Autoriser depuis cette source » pour Liseur, puis revenez ici et appuyez sur Installer.</string>
+    <string name="myupdate_subtitle_ready">Téléchargement terminé — touchez pour installer</string>
+    <string name="read_aloud_speed_button">Vitesse de lecture : %1$s</string>
 </resources>

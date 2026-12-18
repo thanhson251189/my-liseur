@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -95,21 +97,33 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
     var open by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf<Float?>(null) }
     val shown = dragging ?: speed
+    val speedLabel = stringResource(
+        R.string.read_aloud_speed_value,
+        MyReadAloudSpeed.number(speed, locale),
+    )
+    val controlDescription = stringResource(R.string.read_aloud_speed_button, speedLabel)
     val shownLabel = stringResource(
         R.string.read_aloud_speed_value,
         MyReadAloudSpeed.number(shown, locale),
     )
     Box {
-        MyTextControlButton(description, { open = true }) {
-            Text(
-                stringResource(
-                    R.string.read_aloud_speed_value,
-                    MyReadAloudSpeed.number(speed, locale),
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        MyTextControlButton(controlDescription, { open = true }) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Speed,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    speedLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         DropdownMenu(
             expanded = open,
@@ -128,6 +142,11 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

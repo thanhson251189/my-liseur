@@ -1629,7 +1629,7 @@
     <string name="moxhi_switch_body">新模型会在您阅读时重新翻译。已保存的页面翻译将被清除：缓存无法分辨每句话是哪个模型翻译的。</string>
     <string name="moxhi_switch_confirm">切换</string>
     <string name="moxhi_downloading_progress">正在下载… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">隐藏</string>
+    <string name="moxhi_hide_download">隐藏并继续下载</string>
     <string name="moxhi_cancel_download">取消下载</string>
     <string name="moxhi_downloading_other">正在下载另一个模型（%1$s）。</string>
     <string name="moxhi_benchmark_failed">测速失败。请确认模型已下载后重试。</string>
@@ -2474,7 +2474,7 @@
     <string name="textfix_dialog_title">修改这些字词</string>
     <string name="textfix_find">查找</string>
     <string name="textfix_replace">替换为</string>
-    <string name="textfix_remove_it">直接删除</string>
+    <string name="textfix_remove_it">删除该词</string>
     <string name="textfix_scope_global">所有书籍</string>
     <string name="textfix_scope_book">仅本书</string>
     <string name="textfix_dialog_note">译文立即生效；原文在下次打开书时生效。</string>
@@ -2495,7 +2495,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">应用更新</string>
     <string name="myupdate_current_version">当前版本：%1$s</string>
-    <string name="myupdate_subtitle_new">新版本 %1$s 已发布</string>
+    <string name="myupdate_subtitle_new">新版本 %1$s 可用</string>
     <string name="myupdate_checking">正在检查 GitHub 版本…</string>
     <string name="myupdate_up_to_date">已是最新版本（%1$s）。</string>
     <string name="myupdate_available_title">有可用更新</string>
@@ -2532,7 +2532,7 @@
     <string name="webnovel_settings_summary_off">已关闭；打开开关后将在书架顶部显示入口</string>
     <string name="webnovel_quick_settings_title">网络书源设置</string>
     <string name="webnovel_enable_module">启用网络书源</string>
-    <string name="webnovel_enable_module_desc">在书架顶栏显示快捷入口按钮</string>
+    <string name="webnovel_enable_module_desc">在书库菜单中显示网络小说</string>
     <string name="webnovel_hide_adult">隐藏 18+ 书源</string>
     <string name="webnovel_hide_adult_desc">在书源列表与聚合搜索中隐藏 18+ 书源</string>
     <string name="webnovel_translate_query_checkbox">将搜索词翻译为书源语言</string>
@@ -2719,7 +2719,7 @@
     <string name="myqt_override_count">%1$d 条自定义词条</string>
     <string name="myqt_override_empty">仅使用内置词典</string>
     <string name="myqt_override_imported">已向 %1$s 导入 %2$d 条词条。</string>
-    <string name="myqt_override_import_failed">无法从所选文件读取有效的 词条=译文 条目。</string>
+    <string name="myqt_override_import_failed">无法打开或读取所选文件。</string>
     <string name="myqt_dict_summary">内置：%1$d 短语 · %2$d 专名 · %3$d 规则</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">导入文本书籍</string>
@@ -2765,4 +2765,44 @@
     <string name="textfix_exported">规则已导出</string>
     <string name="textfix_transfer_failed">无法读写规则文件。</string>
     <string name="textfix_transfer_too_many">文件中的规则过多。</string>
+    <string name="pretranslate_error_on_device_only">预翻译已暂停：目前只允许使用设备端翻译服务。</string>
+    <string name="webnovel_untitled_book">未命名网络小说</string>
+    <string name="webnovel_detail_loading_toc">正在加载章节列表…</string>
+    <string name="webnovel_detail_toc_needed">无法加载章节列表。请更新章节后再阅读或下载。</string>
+    <string name="webnovel_download_error_hint">部分章节下载失败。继续下载可重试其余章节。</string>
+    <string name="webnovel_source_desc_custom">自定义网址</string>
+    <string name="webnovel_source_desc_builtin">内置书源</string>
+    <string name="webnovel_source_disabled_hint">此书源已关闭，请开启后再打开。</string>
+    <string name="webnovel_search_empty_translate_hint">没有结果。开启关键词翻译后可按书源语言搜索。</string>
+    <string name="webnovel_translate_query_enable">开启关键词翻译</string>
+    <string name="webnovel_download_summary">共 %1$d 章，已下载 %2$d 章</string>
+    <string name="webnovel_download_advanced">高级选项</string>
+    <string name="myimport_choose_other_file">选择其他文件</string>
+    <string name="myimport_advanced">高级选项</string>
+    <string name="myimport_error_unsupported_named">无法导入“%1$s”。请选择 TXT、Markdown、HTML 或 XHTML 文件。</string>
+    <string name="myimport_error_unreadable_detail">无法读取文件：%1$s</string>
+    <string name="myimport_error_failed_detail">无法导入文件：%1$s</string>
+    <string name="textfix_replace_hint">留空将删除匹配的文字。</string>
+    <string name="textfix_find_required">请输入要查找的词。</string>
+    <string name="textfix_same_find_replace">替换内容与查找内容相同。请修改替换内容，或使用“删除该词”。</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s（%2$d MB）将从本机删除。若要继续用它翻译，需要重新下载。</string>
+    <string name="moxhi_delete_confirm">%1$s 将从本机删除。若要继续用它翻译，需要重新下载。</string>
+    <string name="moxhi_term_delete_title">删除这个术语？</string>
+    <string name="moxhi_term_delete_body">将移除“%1$s ← %2$s”。翻译会恢复使用模型的默认写法。</string>
+    <string name="moxhi_download_size">下载模型（%1$d MB）</string>
+    <string name="moxhi_compare_needs_two">请在“翻译设置”中再下载一个模型，以对比不同模型对这段文字的效果。</string>
+    <string name="moxhi_benchmark_detail">用每个已下载的模型翻译固定的中文句子，以测量在本机上的速度。大约需要几分钟。</string>
+    <string name="moxhi_term_requires_model">请先下载当前模型，再添加术语。</string>
+    <string name="moxhi_term_add_note">添加术语时会让当前模型先学习该词的写法，因此需要已下载模型。</string>
+    <string name="myqt_override_format_hint">每个文件都是 UTF-8 文本，每行一个“键=值”对。</string>
+    <string name="myqt_override_names_desc">Names：中文名=越南语名。只使用第一个释义。</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase：中文词组=越南语词组。只使用第一个释义。</string>
+    <string name="myqt_override_luatnhan_desc">LuatNhan 规则：模式=替换内容，{0} 表示匹配到的词。</string>
+    <string name="myqt_override_import_empty">该文件中没有找到有效的“键=值”行。</string>
+    <string name="myqt_override_import_oversize">该文件过大（上限 16 MB）。</string>
+    <string name="myqt_override_clear_title">删除自定义的 %1$s？</string>
+    <string name="myqt_override_clear_body">将移除 %1$d 条自定义词条，并恢复使用内置词典。</string>
+    <string name="myupdate_allow_installs_detail">点击“允许安装”打开 Android 设置，为 Liseur 开启“允许来自此来源的应用”，然后返回这里并点击“安装”。</string>
+    <string name="myupdate_subtitle_ready">下载完成 — 点击安装</string>
+    <string name="read_aloud_speed_button">朗读速度：%1$s</string>
 </resources>

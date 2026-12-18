@@ -61,12 +61,31 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MoxhiCompareAction(service: MoxhiTranslationService, passage: String) {
     // isDownloaded asks the filesystem, so it is asked off the recomposition thread.
-    val sets by produceState<List<MoxhiModelSet>?>(null, service) {
+    val diskRevision by service.diskRevision.collectAsState()
+    val sets by produceState<List<MoxhiModelSet>?>(null, service, diskRevision) {
         value = withContext(Dispatchers.IO) { service.downloadedSets() }
     }
     var open by rememberSaveable { mutableStateOf(false) }
-    val whole = sets.orEmpty()
-    if (whole.size < 2) return
+    val loaded = sets ?: return
+    val whole = loaded
+    if (whole.size < 2) {
+        Column(
+            modifier = Modifier.padding(top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            OutlinedButton(onClick = {}, enabled = false) {
+                Icon(Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.moxhi_compare))
+            }
+            Text(
+                stringResource(R.string.moxhi_compare_needs_two),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     OutlinedButton(onClick = { open = true }, modifier = Modifier.padding(top = 16.dp)) {
         Icon(Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))

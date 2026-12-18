@@ -19,8 +19,9 @@ Toàn bộ logic nằm trong `app/src/main/kotlin/com/chmouel/liseur/mytts/`:
     `next()` cho nút chu kỳ tốc độ trên tai nghe xoay qua các mức chuẩn
     (`0.8×, 1×, 1.2×, 1.5×, 1.8×, 2×, 2.5×`), `number()`/`commandLabel()`
     in theo locale (`0,5` ở tiếng Pháp…), `minimum()` cho ngân sách stall.
-  - `MySpeedButton` — giữ nguyên khuôn nút "1×" mở DropdownMenu của app,
-    nhưng bên trong là **thanh trượt** 0,5→3 bước 0,1 đủ rộng kèm nút `-`/`+`
+  - `MySpeedButton` — nút tốc độ có **icon Speed + số `1×`**, mở DropdownMenu
+    của app; contentDescription đọc "Reading speed: 1×" và tiêu đề menu là "Reading speed".
+    Bên trong là **thanh trượt** 0,5→3 bước 0,1 đủ rộng kèm nút `-`/`+`
     (chỉ ghi `setSpeed` khi nhả tay ở `onValueChangeFinished` hoặc khi đóng menu
     để kéo mượt không giật) và 4 nút nhanh 0,8× / 1× / 1,5× / 2×. Nhảy 26 dòng
     danh sách sẽ tràn màn hình nên đổi sang trượt.
@@ -75,6 +76,8 @@ vốn không bị sửa nên không cần làm gì.
 | Kéo nhanh thanh trượt tốc độ đọc bị khựng hoặc giật lùi | Gọi `scope.launch { feature.setSpeed(...) }` ghi DataStore liên tục ở mỗi nấc `onValueChange` | Giữ state tạm `dragging` khi đang kéo và chỉ gọi `feature.setSpeed(...)` ở `onValueChangeFinished` (và khi bấm nút nhanh `1×`/`1.5×`/`2×`) (`MyReadAloudSpeed.kt`) |
 | Kéo dở thanh trượt rồi bấm ra ngoài làm mất tốc độ vừa chọn; giá trị `NaN`/vô cực làm sai `of()` | Menu đóng không commit `dragging`; `of()` không kiểm tra `isFinite()` | Commit giá trị `dragging` còn dở khi `onDismissRequest`; trả `DEFAULT` nếu `!stored.isFinite()` (`MyReadAloudSpeed.kt`) |
 | Bấm nút chu kỳ tai nghe phải đi qua tới 26 mức; UI thiếu bước tinh chỉnh nhanh và TalkBack chưa đọc trạng thái | `next()` xoay toàn bộ `STEPS`; chỉ có Slider; dùng `Locale.getDefault()` trong Compose | Dùng `CYCLE_STEPS` 7 mức (`0.8×..2.5×`) cho `next()`; thêm nút `-`/`+` `0.1×`, tô nổi preset đang chọn (`0.8×, 1×, 1.5×, 2×`), thêm `stateDescription` TalkBack và dùng `LocalLocale.current.platformLocale` (`MyReadAloudSpeed.kt`, `MyReadAloudSpeedTest.kt`) |
+
+- **Cập nhật UX (18/12/2026)**: thêm icon `Speed` trước số tốc độ trên nút, nhãn trợ năng `read_aloud_speed_button` ("Reading speed: %1$s") và tiêu đề "Reading speed" trong menu; đã thêm chuỗi mới vào đủ 10 `strings.xml`.
 
 ## Bất biến cần giữ (tránh lặp lỗi)
 

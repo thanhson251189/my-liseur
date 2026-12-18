@@ -7,7 +7,7 @@
 - **Cách chạy**:
 
   ```
-  Library TopAppBar (hoặc Cài đặt → Nguồn truyện mạng)
+  Library → menu ⋮ → "Truyện mạng" (hoặc Cài đặt → Nguồn truyện mạng)
     └─ WebNovelHost (Route.WebNovel, giữ trạng thái tìm kiếm/duyệt & DisplayTranslateSnapshot)
          ├─ WebNovelHomeScreen: Tìm kiếm gộp song song (+ dịch từ khóa độc lập sang ngôn ngữ nguồn)
          │    ├─ Lọc động theo ContentType / SourceLanguage / SourceTag đang có + nút Ẩn nguồn 18+ (ẩn ở tab Đã lưu)
@@ -167,6 +167,14 @@
   | Tìm kiếm bằng tiếng Việt bị gãy ở bản dùng `inferQuerySourceTag` và phụ thuộc mô hình đọc sách (như MoxhiMT) | Bộ nhận diện thiếu nguyên âm có dấu Latin-1 (`à, á, è, é, ù, ú…`) và dùng `appSettings.translationProvider` | Tách `queryTranslateProvider` độc lập (mặc định `google_web` qua Google Dịch `sl=auto`, tự fallback sang app), mở rộng nhận diện toàn bộ nguyên âm tiếng Việt và thêm dropdown chọn ở Cài đặt (`WebNovelQueryTranslator.kt`, `WebNovelPreferences.kt`, `WebNovelHttp.kt`, `WebNovelSettingsSheet.kt`, `WebNovelScreen.kt`, `docs/PRIVACY.md`) |
   | Mô tả truyện dài hoặc có dòng dấu câu `……` không dịch được; mặc định cắt 3 dòng không có nút mở rộng | `multiline` gửi cả dòng `……` cho MoxhiMT gây `TranslationError.Empty` và gộp toàn bộ đoạn vào 1 timeout `12s`; `Text` giới hạn 3 dòng không có gợi ý bấm | Thêm `translateDescriptionParts` bỏ qua dòng không có chữ cái, timeout `12s` + cô lập lỗi từng đoạn, ghép `\n\n`, không cache kết quả dở; nâng lên 6 dòng kèm nhãn `Xem thêm`/`Thu gọn` (`WebNovelDisplayTranslator.kt`, `WebNovelDetailScreen.kt`, `WebNovelLogicTest.kt`, 10 `strings.xml`) |
 | Tải ảnh bìa chunked có nguy cơ OOM; mất emoji/chữ Hán ngoài BMP; `!!` khi bấm Thử lại tìm kiếm; trùng lặp nhỏ nội bộ | `getBytes` kiểm tra `contentLength() > MAX` rồi gọi `body.bytes()` không giới hạn khi `-1`; `escapeXml` lọc từng `Char` làm rụng cặp surrogate; `onRetry` dùng `state.activeSearchQuery!!`; trùng `matchBookPath`/`pairStateFor` & 2 hàm chết | Dùng `readBoundedBytes` trong `getBytes`; sửa `escapeXml` duyệt theo Unicode `codePointAt`; đổi `onRetry` sang `?.let`; gom `matchedRelativePath` & `resolvePairState` (có fallback mã vùng); xóa `isSourceEnabled`/`resetSourceUrl` (`WebNovelHttp.kt`, `WebNovelEpubBuilder.kt`, `WebNovelScreen.kt`, `WebNovelModels.kt`, `*Source.kt`, `WebNovelDisplayTranslator.kt`, `WebNovelQueryTranslator.kt`, `WebNovelPreferences.kt`) |
+
+- **Cập nhật UX (18/12/2026)**:
+  - **Thư viện**: bỏ icon quả địa cầu trên TopAppBar, thêm mục "Truyện mạng" có nhãn trong menu ⋮ (và sửa mô tả `webnovel_enable_module_desc`).
+  - **Chi tiết truyện**: `ensureBookSaved()` lưu sớm dòng sách khi mở màn nên bookmark/"Thêm vào kệ sách" dùng `savedBook != null` (không còn bị khóa khi mục lục chưa tải); tiêu đề rỗng dùng `webnovel_untitled_book`; mục lục rỗng hiện gợi ý đang tải/cần cập nhật; lỗi tải hiện câu thân thiện `webnovel_load_failed`/`webnovel_open_reader_failed`; lỗi tiến độ tải thay `errorMessage` thô bằng `webnovel_download_error_hint`.
+  - **Tìm kiếm**: đọc trực tiếp `prefs.translateSearchQuery.value` trong coroutine (tránh trạng thái cũ), khi rỗng có gợi ý + nút bật dịch từ khóa (`webnovel_search_empty_translate_hint`/`webnovel_translate_query_enable`), giữ nút Thử lại.
+  - **Danh sách nguồn**: `SourceRow` không hiện URL thô mà hiện mô tả nguồn tích hợp/tùy chỉnh; nguồn đang tắt có dòng gợi ý + snackbar khi chạm.
+  - **Hộp thoại tải**: tóm tắt tổng số chương/đã tải, gom độ trễ + smart throttle vào "Tùy chọn nâng cao" thu gọn.
+  - Đã thêm các chuỗi mới vào đủ 10 `strings.xml`.
 
 - **Cách gỡ bỏ**: Xóa thư mục `app/src/main/kotlin/com/chmouel/liseur/mywebnovel/`, `app/src/test/kotlin/com/chmouel/liseur/mywebnovel/`, `app/schemas/com.chmouel.liseur.mywebnovel.WebNovelDatabase/`, các chuỗi `webnovel_*` trong `strings.xml`, và gỡ các khối `Fork hook` ở 5 file gốc trên.
 

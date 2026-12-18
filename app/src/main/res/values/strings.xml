@@ -1776,7 +1776,7 @@
     <string name="moxhi_switch_body">The new model translates again as you read. Saved page translations are cleared: the cache cannot tell which model wrote each sentence.</string>
     <string name="moxhi_switch_confirm">Switch</string>
     <string name="moxhi_downloading_progress">Downloading… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">Hide</string>
+    <string name="moxhi_hide_download">Hide, keep downloading</string>
     <string name="moxhi_cancel_download">Cancel download</string>
     <string name="moxhi_downloading_other">Another model (%1$s) is currently downloading.</string>
     <string name="moxhi_benchmark_failed">Speed test failed. Make sure the model is downloaded and try again.</string>
@@ -2643,7 +2643,7 @@
     <string name="textfix_dialog_title">Fix these words</string>
     <string name="textfix_find">Find</string>
     <string name="textfix_replace">Replace with</string>
-    <string name="textfix_remove_it">Remove it</string>
+    <string name="textfix_remove_it">Delete word</string>
     <string name="textfix_scope_global">All books</string>
     <string name="textfix_scope_book">This book</string>
     <string name="textfix_dialog_note">Translations update at once. The book\'s own text updates the next time it opens.</string>
@@ -2664,7 +2664,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">App updates</string>
     <string name="myupdate_current_version">Current version: %1$s</string>
-    <string name="myupdate_subtitle_new">New version %1$s is ready</string>
+    <string name="myupdate_subtitle_new">New version %1$s available</string>
     <string name="myupdate_checking">Checking GitHub releases…</string>
     <string name="myupdate_up_to_date">You\'re up to date (%1$s).</string>
     <string name="myupdate_available_title">Update available</string>
@@ -2701,7 +2701,7 @@
     <string name="webnovel_settings_summary_off">Disabled; tap the switch to show in Library</string>
     <string name="webnovel_quick_settings_title">Web novel settings</string>
     <string name="webnovel_enable_module">Enable Web novels</string>
-    <string name="webnovel_enable_module_desc">Shows the shortcut button on the Library bar</string>
+    <string name="webnovel_enable_module_desc">Shows Web novels in the Library menu</string>
     <string name="webnovel_hide_adult">Hide 18+ sources</string>
     <string name="webnovel_hide_adult_desc">Hides 18+ sources from the source list and federated search</string>
     <string name="webnovel_translate_query_checkbox">Translate search query to source language</string>
@@ -2890,7 +2890,7 @@
     <string name="myqt_override_count">%1$d custom entries</string>
     <string name="myqt_override_empty">Using built-in dictionary only</string>
     <string name="myqt_override_imported">Imported %2$d entries into %1$s.</string>
-    <string name="myqt_override_import_failed">Could not read valid key=value entries from that file.</string>
+    <string name="myqt_override_import_failed">Could not open or read the selected file.</string>
     <string name="myqt_dict_summary">Built-in: %1$d phrases · %2$d names · %3$d rules</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Import text books</string>
@@ -2936,4 +2936,44 @@
     <string name="textfix_exported">Rules exported</string>
     <string name="textfix_transfer_failed">Could not read or write the rules file.</string>
     <string name="textfix_transfer_too_many">Too many rules in the file.</string>
+    <string name="pretranslate_error_on_device_only">Pre-translation paused: only on-device translators are allowed.</string>
+    <string name="webnovel_untitled_book">Untitled web novel</string>
+    <string name="webnovel_detail_loading_toc">Loading the chapter list…</string>
+    <string name="webnovel_detail_toc_needed">Could not load the chapter list. Update chapters to read or download.</string>
+    <string name="webnovel_download_error_hint">Some chapters could not be downloaded. Resume to retry the rest.</string>
+    <string name="webnovel_source_desc_custom">Custom URL</string>
+    <string name="webnovel_source_desc_builtin">Built-in source</string>
+    <string name="webnovel_source_disabled_hint">This source is off. Turn it on to open it.</string>
+    <string name="webnovel_search_empty_translate_hint">No results. Turning on query translation can search sources in their own language.</string>
+    <string name="webnovel_translate_query_enable">Turn on query translation</string>
+    <string name="webnovel_download_summary">%1$d chapters in total, %2$d downloaded</string>
+    <string name="webnovel_download_advanced">Advanced options</string>
+    <string name="myimport_choose_other_file">Choose another file</string>
+    <string name="myimport_advanced">Advanced options</string>
+    <string name="myimport_error_unsupported_named">Could not import “%1$s”. Pick a TXT, Markdown, HTML or XHTML file.</string>
+    <string name="myimport_error_unreadable_detail">The file could not be read: %1$s</string>
+    <string name="myimport_error_failed_detail">Could not import the file: %1$s</string>
+    <string name="textfix_replace_hint">Leave empty to delete the matched text.</string>
+    <string name="textfix_find_required">Enter the word to find.</string>
+    <string name="textfix_same_find_replace">The replacement is the same as the word to find. Change it or use Delete word.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) will be deleted from this phone. It must be downloaded again to translate with it.</string>
+    <string name="moxhi_delete_confirm">%1$s will be deleted from this phone. It must be downloaded again to translate with it.</string>
+    <string name="moxhi_term_delete_title">Delete this term?</string>
+    <string name="moxhi_term_delete_body">“%1$s ← %2$s” will be removed. Translations will use the model’s default wording again.</string>
+    <string name="moxhi_download_size">Download model (%1$d MB)</string>
+    <string name="moxhi_compare_needs_two">Download a second model in Translation settings to compare this passage across models.</string>
+    <string name="moxhi_benchmark_detail">Runs fixed Chinese sentences through every downloaded model to measure speed on this phone. Takes a few minutes.</string>
+    <string name="moxhi_term_requires_model">Download the current model to add terms.</string>
+    <string name="moxhi_term_add_note">Adding a term asks the current model once how it writes the word, so the model must be downloaded.</string>
+    <string name="myqt_override_format_hint">Each file is UTF-8 text with one key=value pair per line.</string>
+    <string name="myqt_override_names_desc">Names: Chinese name=Vietnamese name. Only the first meaning is used.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: Chinese phrase=Vietnamese phrase. Only the first meaning is used.</string>
+    <string name="myqt_override_luatnhan_desc">LuatNhan rules: pattern=replacement, with {0} for the matched word.</string>
+    <string name="myqt_override_import_empty">No valid key=value lines were found in that file.</string>
+    <string name="myqt_override_import_oversize">That file is too large (limit 16 MB).</string>
+    <string name="myqt_override_clear_title">Delete custom %1$s?</string>
+    <string name="myqt_override_clear_body">Removes %1$d custom entries and returns to the built-in dictionary.</string>
+    <string name="myupdate_allow_installs_detail">Tap Allow installs to open Android settings, turn on “Allow from this source” for Liseur, then return here and tap Install.</string>
+    <string name="myupdate_subtitle_ready">Download complete — tap to install</string>
+    <string name="read_aloud_speed_button">Reading speed: %1$s</string>
 </resources>

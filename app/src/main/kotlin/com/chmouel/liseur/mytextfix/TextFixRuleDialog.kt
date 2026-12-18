@@ -59,7 +59,7 @@ fun TextFixRuleDialog(
     val bookScopeUrl = bookUrl ?: existing?.bookUrl
     val bookScopeTitle = existing?.bookTitle ?: bookTitle
     var find by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.find ?: cleanedInitial) }
-    var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: cleanedInitial) }
+    var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: "") }
     var regex by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.regex ?: false) }
     var sample by rememberSaveable(existing?.id) { mutableStateOf("") }
     var preview by remember { mutableStateOf<PreviewResult?>(null) }
@@ -82,6 +82,13 @@ fun TextFixRuleDialog(
         find.isNotBlank() && regexError == null
     } else {
         cleanFind.isNotEmpty() && cleanFind != cleanReplace
+    }
+    val disabledHint = when {
+        find.isBlank() -> R.string.textfix_find_required
+        regex -> null
+        cleanFind.isEmpty() -> R.string.textfix_find_required
+        cleanFind == cleanReplace -> R.string.textfix_same_find_replace
+        else -> null
     }
 
     LaunchedEffect(find, replace, regex, sample) {
@@ -137,6 +144,11 @@ fun TextFixRuleDialog(
                     value = replace,
                     onValueChange = { replace = it },
                     label = { Text(stringResource(R.string.textfix_replace)) },
+                    supportingText = if (replace.isEmpty()) {
+                        { Text(stringResource(R.string.textfix_replace_hint)) }
+                    } else {
+                        null
+                    },
                     minLines = 1,
                     maxLines = 3,
                     trailingIcon = if (replace.isNotEmpty()) {
@@ -211,6 +223,13 @@ fun TextFixRuleDialog(
                             )
                         }
                     }
+                }
+                if (disabledHint != null) {
+                    Text(
+                        stringResource(disabledHint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 TextButton(onClick = { save("") }, enabled = find.isNotBlank()) {
                     Text(

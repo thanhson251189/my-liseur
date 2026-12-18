@@ -6,7 +6,7 @@
     <string name="textfix_dialog_title">Sửa những chữ này</string>
     <string name="textfix_find">Tìm</string>
     <string name="textfix_replace">Thay bằng</string>
-    <string name="textfix_remove_it">Xóa sạch</string>
+    <string name="textfix_remove_it">Xóa từ</string>
     <string name="textfix_scope_global">Mọi sách</string>
     <string name="textfix_scope_book">Sách này</string>
     <string name="textfix_dialog_note">Bản dịch đổi ngay. Chữ trong sách gốc đổi từ lần mở sách kế tiếp.</string>
@@ -31,7 +31,7 @@
     <string name="moxhi_download">Tải mô hình</string>
     <string name="moxhi_downloading">Đang tải… %1$d MB</string>
     <string name="moxhi_downloading_progress">Đang tải… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">Ẩn</string>
+    <string name="moxhi_hide_download">Ẩn, vẫn tải tiếp</string>
     <string name="moxhi_cancel_download">Hủy tải</string>
     <string name="moxhi_downloading_other">Đang tải mô hình khác (%1$s).</string>
     <string name="moxhi_failed">Tải thất bại. Kiểm tra kết nối rồi thử lại.</string>
@@ -82,7 +82,7 @@
     <!-- Fork (MY_CHANGES.md): tự cập nhật từ GitHub Release của fork. -->
     <string name="myupdate_title">Cập nhật ứng dụng</string>
     <string name="myupdate_current_version">Phiên bản hiện tại: %1$s</string>
-    <string name="myupdate_subtitle_new">Bản mới %1$s đã sẵn sàng</string>
+    <string name="myupdate_subtitle_new">Đã có bản %1$s</string>
     <string name="myupdate_checking">Đang kiểm tra các bản phát hành trên GitHub…</string>
     <string name="myupdate_up_to_date">Bạn đang dùng bản mới nhất (%1$s).</string>
     <string name="myupdate_available_title">Có bản cập nhật mới</string>
@@ -119,7 +119,7 @@
     <string name="webnovel_settings_summary_off">Đang tắt; bật để hiện nút mở nhanh trên kệ sách</string>
     <string name="webnovel_quick_settings_title">Cài đặt nguồn truyện</string>
     <string name="webnovel_enable_module">Bật Nguồn truyện mạng</string>
-    <string name="webnovel_enable_module_desc">Hiện nút mở nhanh trên thanh trên cùng của kệ sách</string>
+    <string name="webnovel_enable_module_desc">Hiện Truyện mạng trong menu Thư viện</string>
     <string name="webnovel_hide_adult">Ẩn nguồn 18+</string>
     <string name="webnovel_hide_adult_desc">Ẩn hoàn toàn các nguồn 18+ khỏi danh sách và tìm kiếm gộp</string>
     <string name="webnovel_translate_query_checkbox">Dịch từ khóa theo ngôn ngữ nguồn</string>
@@ -307,7 +307,7 @@
     <string name="myqt_override_count">%1$d mục tùy chỉnh</string>
     <string name="myqt_override_empty">Đang dùng từ điển tích hợp sẵn</string>
     <string name="myqt_override_imported">Đã nhập %2$d mục vào %1$s.</string>
-    <string name="myqt_override_import_failed">Không đọc được mục khóa=nghĩa hợp lệ từ file đã chọn.</string>
+    <string name="myqt_override_import_failed">Không mở hoặc đọc được file đã chọn.</string>
     <string name="myqt_dict_summary">Tích hợp sẵn: %1$d cụm từ · %2$d Name · %3$d luật</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Nhập sách văn bản</string>
@@ -353,4 +353,44 @@
     <string name="textfix_exported">Đã xuất quy tắc</string>
     <string name="textfix_transfer_failed">Không đọc hoặc ghi được file quy tắc.</string>
     <string name="textfix_transfer_too_many">File có quá nhiều quy tắc.</string>
+    <string name="pretranslate_error_on_device_only">Dịch trước đã tạm dừng: chỉ cho phép trình dịch chạy trên máy.</string>
+    <string name="webnovel_untitled_book">Truyện mạng chưa có tên</string>
+    <string name="webnovel_detail_loading_toc">Đang tải danh sách chương…</string>
+    <string name="webnovel_detail_toc_needed">Không tải được danh sách chương. Hãy cập nhật chương để đọc hoặc tải.</string>
+    <string name="webnovel_download_error_hint">Một số chương không tải được. Tiếp tục để thử lại các chương còn lại.</string>
+    <string name="webnovel_source_desc_custom">Địa chỉ tùy chỉnh</string>
+    <string name="webnovel_source_desc_builtin">Nguồn tích hợp</string>
+    <string name="webnovel_source_disabled_hint">Nguồn này đang tắt. Bật lên để mở.</string>
+    <string name="webnovel_search_empty_translate_hint">Không có kết quả. Bật dịch từ khóa để tìm bằng ngôn ngữ của từng nguồn.</string>
+    <string name="webnovel_translate_query_enable">Bật dịch từ khóa</string>
+    <string name="webnovel_download_summary">Tổng %1$d chương, đã tải %2$d chương</string>
+    <string name="webnovel_download_advanced">Tùy chọn nâng cao</string>
+    <string name="myimport_choose_other_file">Chọn file khác</string>
+    <string name="myimport_advanced">Tùy chọn nâng cao</string>
+    <string name="myimport_error_unsupported_named">Không nhập được “%1$s”. Hãy chọn file TXT, Markdown, HTML hoặc XHTML.</string>
+    <string name="myimport_error_unreadable_detail">Không đọc được file: %1$s</string>
+    <string name="myimport_error_failed_detail">Không nhập được file: %1$s</string>
+    <string name="textfix_replace_hint">Để trống nếu muốn xóa chữ khớp.</string>
+    <string name="textfix_find_required">Nhập từ cần tìm.</string>
+    <string name="textfix_same_find_replace">Phần thay thế giống hệt từ cần tìm. Hãy sửa lại hoặc dùng Xóa từ.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) sẽ bị xóa khỏi máy này. Cần tải lại để dùng nó dịch tiếp.</string>
+    <string name="moxhi_delete_confirm">%1$s sẽ bị xóa khỏi máy này. Cần tải lại để dùng nó dịch tiếp.</string>
+    <string name="moxhi_term_delete_title">Xóa thuật ngữ này?</string>
+    <string name="moxhi_term_delete_body">“%1$s ← %2$s” sẽ bị xóa. Bản dịch sẽ dùng lại cách viết mặc định của mô hình.</string>
+    <string name="moxhi_download_size">Tải mô hình (%1$d MB)</string>
+    <string name="moxhi_compare_needs_two">Hãy tải thêm mô hình thứ hai trong Cài đặt dịch để so sánh đoạn này giữa các mô hình.</string>
+    <string name="moxhi_benchmark_detail">Chạy các câu tiếng Trung cố định qua mọi mô hình đã tải để đo tốc độ trên máy này. Mất vài phút.</string>
+    <string name="moxhi_term_requires_model">Hãy tải mô hình hiện tại để thêm thuật ngữ.</string>
+    <string name="moxhi_term_add_note">Khi thêm thuật ngữ, mô hình hiện tại sẽ được hỏi một lần cách viết từ đó, nên cần tải mô hình trước.</string>
+    <string name="myqt_override_format_hint">Mỗi file là văn bản UTF-8, mỗi dòng một cặp khóa=giá trị.</string>
+    <string name="myqt_override_names_desc">Names: tên tiếng Trung=tên tiếng Việt. Chỉ dùng nghĩa đầu tiên.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: cụm tiếng Trung=cụm tiếng Việt. Chỉ dùng nghĩa đầu tiên.</string>
+    <string name="myqt_override_luatnhan_desc">Quy tắc LuatNhan: mẫu=thay thế, với {0} là từ khớp.</string>
+    <string name="myqt_override_import_empty">Không tìm thấy dòng khóa=giá trị hợp lệ nào trong file đó.</string>
+    <string name="myqt_override_import_oversize">File quá lớn (giới hạn 16 MB).</string>
+    <string name="myqt_override_clear_title">Xóa %1$s tùy chỉnh?</string>
+    <string name="myqt_override_clear_body">Xóa %1$d mục tùy chỉnh và quay lại từ điển tích hợp.</string>
+    <string name="myupdate_allow_installs_detail">Chạm Cho phép cài để mở cài đặt Android, bật “Cho phép từ nguồn này” cho Liseur, rồi quay lại và chạm Cài đặt.</string>
+    <string name="myupdate_subtitle_ready">Đã tải xong — chạm để cài đặt</string>
+    <string name="read_aloud_speed_button">Tốc độ đọc to: %1$s</string>
 </resources>

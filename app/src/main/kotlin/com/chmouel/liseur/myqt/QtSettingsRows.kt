@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,9 +38,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private enum class QtImportError { READ, EMPTY, TOO_LARGE }
+
 private sealed interface QtImportStatus {
     data class Imported(val kind: QtOverrideKind, val count: Int) : QtImportStatus
-    data object Failed : QtImportStatus
+    data class Failed(val error: QtImportError) : QtImportStatus
 }
 
 @Composable
@@ -59,6 +63,7 @@ internal fun QtSettingsRows(service: QtTranslationService) {
 
     val scope = rememberCoroutineScope()
     var pendingKind by remember { mutableStateOf<QtOverrideKind?>(null) }
+    var pendingClear by remember { mutableStateOf<QtOverrideKind?>(null) }
     var importStatus by remember { mutableStateOf<QtImportStatus?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -71,8 +76,12 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                 QtImportStatus.Imported(kind, count)
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: QtOverrideTooLargeException) {
+                QtImportStatus.Failed(QtImportError.TOO_LARGE)
+            } catch (_: QtOverrideEmptyException) {
+                QtImportStatus.Failed(QtImportError.EMPTY)
             } catch (_: Throwable) {
-                QtImportStatus.Failed
+                QtImportStatus.Failed(QtImportError.READ)
             }
         }
     }
@@ -163,6 +172,12 @@ internal fun QtSettingsRows(service: QtTranslationService) {
             text = stringResource(R.string.myqt_overrides_detail),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        Text(
+            text = stringResource(R.string.myqt_override_format_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp),
         )
 
@@ -178,17 +193,46 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                     }.isSuccess
                     if (!launched) {
                         pendingKind = null
-                        importStatus = QtImportStatus.Failed
+                        importStatus = QtImportStatus.Failed(QtImportError.READ)
                     }
                 },
-                onClear = {
-                    scope.launch {
-                        service.clearOverride(kind)
-                        if (importStatus is QtImportStatus.Imported &&
-                            (importStatus as QtImportStatus.Imported).kind == kind
-                        ) {
-                            importStatus = null
-                        }
+                onClear = { pendingClear = kind },
+            )
+        }
+
+        pendingClear?.let { kind ->
+            val count = overrideCounts[kind] ?: 0
+            AlertDialog(
+                onDismissRequest = { pendingClear = null },
+                title = {
+                    Text(
+                        stringResource(
+                            R.string.myqt_override_clear_title,
+                            stringResource(overrideKindLabelRes(kind)),
+                        ),
+                    )
+                },
+                text = { Text(stringResource(R.string.myqt_override_clear_body, count)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingClear = null
+                            scope.launch {
+                                service.clearOverride(kind)
+                                if (importStatus is QtImportStatus.Imported &&
+                                    (importStatus as QtImportStatus.Imported).kind == kind
+                                ) {
+                                    importStatus = null
+                                }
+                            }
+                        },
+                    ) {
+                        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingClear = null }) {
+                        Text(stringResource(R.string.cancel))
                     }
                 },
             )
@@ -205,8 +249,14 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 6.dp),
             )
-            QtImportStatus.Failed -> Text(
-                text = stringResource(R.string.myqt_override_import_failed),
+            is QtImportStatus.Failed -> Text(
+                text = stringResource(
+                    when (status.error) {
+                        QtImportError.READ -> R.string.myqt_override_import_failed
+                        QtImportError.EMPTY -> R.string.myqt_override_import_empty
+                        QtImportError.TOO_LARGE -> R.string.myqt_override_import_oversize
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 6.dp),
@@ -251,13 +301,18 @@ private fun QtOverrideRow(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
+                text = stringResource(overrideKindDescRes(kind)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
                 text = if (count > 0) {
                     stringResource(R.string.myqt_override_count, count)
                 } else {
                     stringResource(R.string.myqt_override_empty)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (count > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         OutlinedButton(onClick = onImport) {
@@ -283,4 +338,10 @@ private fun overrideKindLabelRes(kind: QtOverrideKind): Int = when (kind) {
     QtOverrideKind.NAMES -> R.string.myqt_override_names
     QtOverrideKind.VIETPHRASE -> R.string.myqt_override_vietphrase
     QtOverrideKind.LUAT_NHAN -> R.string.myqt_override_luatnhan
+}
+
+private fun overrideKindDescRes(kind: QtOverrideKind): Int = when (kind) {
+    QtOverrideKind.NAMES -> R.string.myqt_override_names_desc
+    QtOverrideKind.VIETPHRASE -> R.string.myqt_override_vietphrase_desc
+    QtOverrideKind.LUAT_NHAN -> R.string.myqt_override_luatnhan_desc
 }

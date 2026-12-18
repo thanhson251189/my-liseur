@@ -440,6 +440,10 @@ private fun normalizeNfc(text: String): String =
 
 internal const val MAX_QT_OVERRIDE_BYTES = 16 * 1024 * 1024
 
+internal class QtOverrideTooLargeException(message: String) : IllegalArgumentException(message)
+
+internal class QtOverrideEmptyException(message: String) : IllegalArgumentException(message)
+
 internal fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_QT_OVERRIDE_BYTES): String {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
@@ -448,7 +452,7 @@ internal fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_QT_OVERRIDE
         val read = input.read(buffer)
         if (read < 0) break
         total += read
-        require(total <= maxBytes) { "Override dictionary exceeds size limit" }
+        if (total > maxBytes) throw QtOverrideTooLargeException("Override dictionary exceeds size limit")
         out.write(buffer, 0, read)
     }
     return out.toByteArray().toString(Charsets.UTF_8)
@@ -565,7 +569,7 @@ internal class QtDictStore(context: Context) {
     fun importOverride(kind: QtOverrideKind, input: InputStream): Int {
         val raw = readBoundedUtf8(input, MAX_QT_OVERRIDE_BYTES)
         val entries = parseUserOverrideEntries(raw, firstMeaningOnly = kind.firstMeaningOnly)
-        require(entries.isNotEmpty()) { "No valid key=value entries found" }
+        if (entries.isEmpty()) throw QtOverrideEmptyException("No valid key=value entries found")
         overridesDir.mkdirs()
         val target = File(overridesDir, kind.fileName)
         val part = File(overridesDir, "${kind.fileName}.part")

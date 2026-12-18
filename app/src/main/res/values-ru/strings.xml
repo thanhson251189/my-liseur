@@ -1829,7 +1829,7 @@
     <string name="moxhi_switch_body">Новая модель будет переводить заново по мере чтения. Сохранённые переводы страниц будут удалены: кэш не может определить, какая модель перевела каждое предложение.</string>
     <string name="moxhi_switch_confirm">Сменить</string>
     <string name="moxhi_downloading_progress">Загрузка… %1$d / %2$d МБ (%3$d%%)</string>
-    <string name="moxhi_hide_download">Скрыть</string>
+    <string name="moxhi_hide_download">Скрыть, скачивание продолжается</string>
     <string name="moxhi_cancel_download">Отменить загрузку</string>
     <string name="moxhi_downloading_other">Сейчас загружается другая модель (%1$s).</string>
     <string name="moxhi_benchmark_failed">Тест скорости не удался. Убедитесь, что модель загружена, и повторите попытку.</string>
@@ -2725,7 +2725,7 @@
     <string name="textfix_dialog_title">Исправить эти слова</string>
     <string name="textfix_find">Найти</string>
     <string name="textfix_replace">Заменить на</string>
-    <string name="textfix_remove_it">Удалить</string>
+    <string name="textfix_remove_it">Удалить слово</string>
     <string name="textfix_scope_global">Все книги</string>
     <string name="textfix_scope_book">Эта книга</string>
     <string name="textfix_dialog_note">Переводы меняются сразу. Текст книги — при следующем открытии.</string>
@@ -2746,7 +2746,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Обновления приложения</string>
     <string name="myupdate_current_version">Текущая версия: %1$s</string>
-    <string name="myupdate_subtitle_new">Готова новая версия %1$s</string>
+    <string name="myupdate_subtitle_new">Доступна новая версия %1$s</string>
     <string name="myupdate_checking">Проверка версий на GitHub…</string>
     <string name="myupdate_up_to_date">У вас последняя версия (%1$s).</string>
     <string name="myupdate_available_title">Доступно обновление</string>
@@ -2783,7 +2783,7 @@
     <string name="webnovel_settings_summary_off">Выключено; включите, чтобы показать кнопку в библиотеке</string>
     <string name="webnovel_quick_settings_title">Настройки веб-источников</string>
     <string name="webnovel_enable_module">Включить веб-новеллы</string>
-    <string name="webnovel_enable_module_desc">Показывать кнопку быстрого доступа на панели библиотеки</string>
+    <string name="webnovel_enable_module_desc">Показывает Веб-романы в меню библиотеки</string>
     <string name="webnovel_hide_adult">Скрыть источники 18+</string>
     <string name="webnovel_hide_adult_desc">Скрывает источники 18+ из списка и общего поиска</string>
     <string name="webnovel_translate_query_checkbox">Переводить запрос на язык источника</string>
@@ -2970,7 +2970,7 @@
     <string name="myqt_override_count">%1$d своих записей</string>
     <string name="myqt_override_empty">Только встроенный словарь</string>
     <string name="myqt_override_imported">Импортировано записей в %1$s: %2$d.</string>
-    <string name="myqt_override_import_failed">Не удалось прочитать корректные записи ключ=значение из файла.</string>
+    <string name="myqt_override_import_failed">Не удалось открыть или прочитать выбранный файл.</string>
     <string name="myqt_dict_summary">Встроено: %1$d фраз · %2$d имён · %3$d правил</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Импорт текстовых книг</string>
@@ -3016,4 +3016,44 @@
     <string name="textfix_exported">Правила экспортированы</string>
     <string name="textfix_transfer_failed">Не удалось прочитать или записать файл правил.</string>
     <string name="textfix_transfer_too_many">В файле слишком много правил.</string>
+    <string name="pretranslate_error_on_device_only">Предзагрузочный перевод приостановлен: разрешены только переводчики на устройстве.</string>
+    <string name="webnovel_untitled_book">Веб-роман без названия</string>
+    <string name="webnovel_detail_loading_toc">Загрузка списка глав…</string>
+    <string name="webnovel_detail_toc_needed">Не удалось загрузить список глав. Обновите главы, чтобы читать или скачать.</string>
+    <string name="webnovel_download_error_hint">Некоторые главы не удалось скачать. Возобновите, чтобы повторить для остальных.</string>
+    <string name="webnovel_source_desc_custom">Пользовательский URL</string>
+    <string name="webnovel_source_desc_builtin">Встроенный источник</string>
+    <string name="webnovel_source_disabled_hint">Этот источник отключён. Включите его, чтобы открыть.</string>
+    <string name="webnovel_search_empty_translate_hint">Ничего не найдено. Включив перевод запроса, можно искать по источникам на их языке.</string>
+    <string name="webnovel_translate_query_enable">Включить перевод запроса</string>
+    <string name="webnovel_download_summary">Всего глав: %1$d, скачано: %2$d</string>
+    <string name="webnovel_download_advanced">Дополнительные параметры</string>
+    <string name="myimport_choose_other_file">Выбрать другой файл</string>
+    <string name="myimport_advanced">Дополнительные параметры</string>
+    <string name="myimport_error_unsupported_named">Не удалось импортировать «%1$s». Выберите файл TXT, Markdown, HTML или XHTML.</string>
+    <string name="myimport_error_unreadable_detail">Не удалось прочитать файл: %1$s</string>
+    <string name="myimport_error_failed_detail">Не удалось импортировать файл: %1$s</string>
+    <string name="textfix_replace_hint">Оставьте пустым, чтобы удалить найденный текст.</string>
+    <string name="textfix_find_required">Введите слово для поиска.</string>
+    <string name="textfix_same_find_replace">Замена совпадает с искомым словом. Измените её или выберите Удалить слово.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d МБ) будет удалён с этого телефона. Чтобы переводить с ним, его нужно будет скачать снова.</string>
+    <string name="moxhi_delete_confirm">%1$s будет удалён с этого телефона. Чтобы переводить с ним, его нужно будет скачать снова.</string>
+    <string name="moxhi_term_delete_title">Удалить термин?</string>
+    <string name="moxhi_term_delete_body">«%1$s ← %2$s» будет удалён. Переводы снова будут использовать формулировку модели по умолчанию.</string>
+    <string name="moxhi_download_size">Скачать модель (%1$d МБ)</string>
+    <string name="moxhi_compare_needs_two">Скачайте вторую модель в настройках Перевода, чтобы сравнить этот отрывок на разных моделях.</string>
+    <string name="moxhi_benchmark_detail">Прогоняет фиксированные китайские предложения через каждую скачанную модель и измеряет скорость на этом телефоне. Занимает несколько минут.</string>
+    <string name="moxhi_term_requires_model">Скачайте текущую модель, чтобы добавлять термины.</string>
+    <string name="moxhi_term_add_note">При добавлении термина текущая модель один раз определит, как она пишет это слово, поэтому модель должна быть скачана.</string>
+    <string name="myqt_override_format_hint">Каждый файл — текст UTF-8, по одной паре ключ=значение в строке.</string>
+    <string name="myqt_override_names_desc">Names: китайское имя=вьетнамское имя. Используется только первое значение.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: китайская фраза=вьетнамская фраза. Используется только первое значение.</string>
+    <string name="myqt_override_luatnhan_desc">Правила LuatNhan: шаблон=замена, где {0} — найденное слово.</string>
+    <string name="myqt_override_import_empty">В этом файле не найдено корректных строк ключ=значение.</string>
+    <string name="myqt_override_import_oversize">Этот файл слишком большой (ограничение 16 МБ).</string>
+    <string name="myqt_override_clear_title">Удалить пользовательский %1$s?</string>
+    <string name="myqt_override_clear_body">Удалит пользовательские записи (%1$d) и вернёт встроенный словарь.</string>
+    <string name="myupdate_allow_installs_detail">Нажмите Разрешить установку, чтобы открыть настройки Android, включите «Разрешить из этого источника» для Liseur, затем вернитесь и нажмите Установить.</string>
+    <string name="myupdate_subtitle_ready">Загрузка завершена — нажмите, чтобы установить</string>
+    <string name="read_aloud_speed_button">Скорость чтения: %1$s</string>
 </resources>

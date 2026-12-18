@@ -1695,7 +1695,7 @@
     <string name="moxhi_switch_body">Il nuovo modello tradurrà di nuovo durante la lettura. Le traduzioni delle pagine salvate vengono cancellate: la cache non può sapere quale modello ha scritto ogni frase.</string>
     <string name="moxhi_switch_confirm">Cambia</string>
     <string name="moxhi_downloading_progress">Download… %1$d / %2$d MB (%3$d%%)</string>
-    <string name="moxhi_hide_download">Nascondi</string>
+    <string name="moxhi_hide_download">Nascondi, continua il download</string>
     <string name="moxhi_cancel_download">Annulla download</string>
     <string name="moxhi_downloading_other">È in corso il download di un altro modello (%1$s).</string>
     <string name="moxhi_benchmark_failed">Test di velocità non riuscito. Assicurati che il modello sia scaricato e riprova.</string>
@@ -2557,7 +2557,7 @@
     <string name="textfix_dialog_title">Correggi queste parole</string>
     <string name="textfix_find">Trova</string>
     <string name="textfix_replace">Sostituisci con</string>
-    <string name="textfix_remove_it">Eliminala</string>
+    <string name="textfix_remove_it">Elimina parola</string>
     <string name="textfix_scope_global">Tutti i libri</string>
     <string name="textfix_scope_book">Questo libro</string>
     <string name="textfix_dialog_note">Le traduzioni si aggiornano subito. Il testo del libro si aggiorna alla prossima apertura.</string>
@@ -2578,7 +2578,7 @@
     <!-- Fork (MY_CHANGES.md): self-update from this fork's GitHub releases. -->
     <string name="myupdate_title">Aggiornamenti dell\'app</string>
     <string name="myupdate_current_version">Versione attuale: %1$s</string>
-    <string name="myupdate_subtitle_new">La nuova versione %1$s è pronta</string>
+    <string name="myupdate_subtitle_new">Nuova versione %1$s disponibile</string>
     <string name="myupdate_checking">Controllo delle versioni su GitHub…</string>
     <string name="myupdate_up_to_date">Sei aggiornato (%1$s).</string>
     <string name="myupdate_available_title">Aggiornamento disponibile</string>
@@ -2615,7 +2615,7 @@
     <string name="webnovel_settings_summary_off">Disattivato; attiva per mostrarlo nella libreria</string>
     <string name="webnovel_quick_settings_title">Impostazioni fonti web</string>
     <string name="webnovel_enable_module">Attiva romanzi web</string>
-    <string name="webnovel_enable_module_desc">Mostra il pulsante rapido nella barra della libreria</string>
+    <string name="webnovel_enable_module_desc">Mostra Romanzi web nel menu della libreria</string>
     <string name="webnovel_hide_adult">Nascondi fonti 18+</string>
     <string name="webnovel_hide_adult_desc">Nasconde le fonti 18+ dalla lista e dalla ricerca</string>
     <string name="webnovel_translate_query_checkbox">Traduci ricerca nella lingua della fonte</string>
@@ -2802,7 +2802,7 @@
     <string name="myqt_override_count">%1$d voci personalizzate</string>
     <string name="myqt_override_empty">Solo dizionario integrato</string>
     <string name="myqt_override_imported">Importate %2$d voci in %1$s.</string>
-    <string name="myqt_override_import_failed">Impossibile leggere voci chiave=valore valide dal file.</string>
+    <string name="myqt_override_import_failed">Impossibile aprire o leggere il file selezionato.</string>
     <string name="myqt_dict_summary">Integrato: %1$d frasi · %2$d nomi · %3$d regole</string>
     <!-- Fork (MY_CHANGES.md): importing TXT/Markdown/HTML as books. -->
     <string name="myimport_title">Importa libri di testo</string>
@@ -2848,4 +2848,44 @@
     <string name="textfix_exported">Regole esportate</string>
     <string name="textfix_transfer_failed">Impossibile leggere o scrivere il file delle regole.</string>
     <string name="textfix_transfer_too_many">Troppe regole nel file.</string>
+    <string name="pretranslate_error_on_device_only">Pre-traduzione in pausa: sono consentiti solo i traduttori sul dispositivo.</string>
+    <string name="webnovel_untitled_book">Romanzo web senza titolo</string>
+    <string name="webnovel_detail_loading_toc">Caricamento dell’elenco capitoli…</string>
+    <string name="webnovel_detail_toc_needed">Impossibile caricare l’elenco dei capitoli. Aggiorna i capitoli per leggere o scaricare.</string>
+    <string name="webnovel_download_error_hint">Alcuni capitoli non sono stati scaricati. Riprendi per riprovare gli altri.</string>
+    <string name="webnovel_source_desc_custom">URL personalizzato</string>
+    <string name="webnovel_source_desc_builtin">Fonte integrata</string>
+    <string name="webnovel_source_disabled_hint">Questa fonte è disattivata. Attivala per aprirla.</string>
+    <string name="webnovel_search_empty_translate_hint">Nessun risultato. Attivando la traduzione della ricerca puoi cercare nelle fonti nella loro lingua.</string>
+    <string name="webnovel_translate_query_enable">Attiva traduzione della ricerca</string>
+    <string name="webnovel_download_summary">%1$d capitoli in totale, %2$d scaricati</string>
+    <string name="webnovel_download_advanced">Opzioni avanzate</string>
+    <string name="myimport_choose_other_file">Scegli un altro file</string>
+    <string name="myimport_advanced">Opzioni avanzate</string>
+    <string name="myimport_error_unsupported_named">Impossibile importare «%1$s». Scegli un file TXT, Markdown, HTML o XHTML.</string>
+    <string name="myimport_error_unreadable_detail">Impossibile leggere il file: %1$s</string>
+    <string name="myimport_error_failed_detail">Impossibile importare il file: %1$s</string>
+    <string name="textfix_replace_hint">Lascia vuoto per eliminare il testo trovato.</string>
+    <string name="textfix_find_required">Inserisci la parola da cercare.</string>
+    <string name="textfix_same_find_replace">La sostituzione coincide con la parola da cercare. Modificala o usa Elimina parola.</string>
+    <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) verrà eliminato da questo telefono. Andrà scaricato di nuovo per tradurre con esso.</string>
+    <string name="moxhi_delete_confirm">%1$s verrà eliminato da questo telefono. Andrà scaricato di nuovo per tradurre con esso.</string>
+    <string name="moxhi_term_delete_title">Eliminare questo termine?</string>
+    <string name="moxhi_term_delete_body">«%1$s ← %2$s» verrà rimosso. Le traduzioni torneranno a usare la dicitura predefinita del modello.</string>
+    <string name="moxhi_download_size">Scarica modello (%1$d MB)</string>
+    <string name="moxhi_compare_needs_two">Scarica un secondo modello nelle impostazioni Traduzione per confrontare questo passaggio tra i modelli.</string>
+    <string name="moxhi_benchmark_detail">Esegue frasi cinesi fisse con ogni modello scaricato per misurare la velocità su questo telefono. Richiede qualche minuto.</string>
+    <string name="moxhi_term_requires_model">Scarica il modello attuale per aggiungere termini.</string>
+    <string name="moxhi_term_add_note">Aggiungere un termine chiede una volta al modello attuale come scrive la parola, quindi il modello deve essere scaricato.</string>
+    <string name="myqt_override_format_hint">Ogni file è testo UTF-8 con una coppia chiave=valore per riga.</string>
+    <string name="myqt_override_names_desc">Names: nome cinese=nome vietnamita. Si usa solo il primo significato.</string>
+    <string name="myqt_override_vietphrase_desc">VietPhrase: frase cinese=frase vietnamita. Si usa solo il primo significato.</string>
+    <string name="myqt_override_luatnhan_desc">Regole LuatNhan: modello=sostituzione, con {0} per la parola trovata.</string>
+    <string name="myqt_override_import_empty">Nessuna riga chiave=valore valida trovata in quel file.</string>
+    <string name="myqt_override_import_oversize">Quel file è troppo grande (limite 16 MB).</string>
+    <string name="myqt_override_clear_title">Eliminare %1$s personalizzato?</string>
+    <string name="myqt_override_clear_body">Rimuove %1$d voci personalizzate e torna al dizionario integrato.</string>
+    <string name="myupdate_allow_installs_detail">Tocca Consenti installazioni per aprire le impostazioni Android, attiva «Consenti da questa origine» per Liseur, poi torna qui e tocca Installa.</string>
+    <string name="myupdate_subtitle_ready">Download completato — tocca per installare</string>
+    <string name="read_aloud_speed_button">Velocità di lettura: %1$s</string>
 </resources>

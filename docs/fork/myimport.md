@@ -80,3 +80,14 @@
     sai bị từ chối; regex backtracking nặng là do người dùng tự nhập.
   - HTML dùng Jsoup: chỉ h1–h3 là mốc chương; nội dung là text thuần (mất
     ảnh/định dạng gốc) — đúng ý "nhập văn bản", muốn giữ định dạng thì đọc EPUB.
+
+- **Cập nhật UX (18/12/2026)**:
+  - `ImportController` nhớ request gần nhất (`lastPreviewRequest`/`lastImportRequest`)
+    và trạng thái xem trước gần nhất: `retry()` chạy lại đúng file + mã hóa + mẫu
+    chia chương hoặc đúng thao tác nhập; `cancel()` hủy giữa chừng và quay về
+    trạng thái trước (xem trước cũ hoặc Idle), không biến hủy chủ động thành lỗi.
+  - `ImportScreen`: thêm nút **Hủy** khi đang đọc/chia chương/dựng EPUB, nút
+    **Thử lại** + **Chọn file khác** ở trạng thái lỗi, mã hóa/mẫu chia chương
+    gom vào mục **Tùy chọn nâng cao** thu gọn (tự mở nếu có lỗi mẫu), và hiển thị
+    chi tiết lỗi đọc/nhập/không hỗ trợ (`myimport_error_*_detail`).
+  - Đã thêm các chuỗi mới vào đủ 10 `strings.xml`.
