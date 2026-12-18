@@ -2,6 +2,7 @@ package com.chmouel.liseur.reader
 
 import com.chmouel.liseur.data.settings.TapLayout
 import com.chmouel.liseur.reader.chrome.ReaderTapZones
+import com.chmouel.liseur.reader.chrome.fitFocusFontSizeSp
 import com.chmouel.liseur.reader.chrome.focusSentenceFontSizeSp
 import com.chmouel.liseur.reader.focus.formatFocusReadingHeader
 import com.chmouel.liseur.reader.progress.ExactLocatorAnchor
@@ -54,6 +55,14 @@ class FocusReadingUiTest {
         val hugeReader = focusSentenceFontSizeSp(readerFontSize = 3.0, charCount = 20)
         assertTrue(tinyReader >= 16f)
         assertTrue(hugeReader <= 36f)
+    }
+
+    @Test
+    fun `fitFocusFontSizeSp picks the largest fitting size or the minimum`() {
+        assertEquals(24f, fitFocusFontSizeSp(24f, 12f) { true })
+        assertEquals(16f, fitFocusFontSizeSp(24f, 12f) { it <= 16f })
+        assertEquals(17f, fitFocusFontSizeSp(24f, 12f) { it <= 17.2f })
+        assertEquals(12f, fitFocusFontSizeSp(24f, 12f) { false })
     }
 
     @Test

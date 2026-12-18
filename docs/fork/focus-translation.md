@@ -116,6 +116,29 @@
 - **Lưu ý**: khi Focus đang follow, state `autoAdvance` luôn false; nếu muốn
   đổi tốc độ/giọng đọc phải thoát Focus (hoặc dùng nút pause/skip trên HUD).
 
+## Sửa hiển thị chữ dài bị cắt trong Focus Reading (18/12/2026)
+
+- **Lỗi**: câu dài (nhất là song ngữ Trung + Việt) vượt chiều cao màn hình nên
+  bị cắt ở đáy, trong khi trên/dưới còn nhiều khoảng trống.
+- **Nguyên nhân**: `FocusReadingOverlay` cố định padding dọc `96.dp` mỗi bên,
+  cỡ chữ chỉ giảm nhẹ theo số ký tự (`>220` còn 0.90, `>360` còn 0.82) nên
+  không đo được chiều cao thật của chữ; phần dư phải cuộn trong `verticalScroll`
+  nhưng không rõ.
+- **Sửa** (`reader/chrome/FocusReadingOverlay.kt`):
+  - Đo chữ bằng `TextMeasurer` trên đúng khung `BoxWithConstraints` (rộng tối đa
+    `min(màn hình, 640.dp)`, cao còn lại); hàm thuần
+    `fitFocusFontSizeSp(baseSp, 12f)` tìm cỡ lớn nhất từ cỡ cơ sở giảm dần từng
+    `0.5sp` xuống tối thiểu `MIN_FIT_SP = 12f` sao cho đo vừa chiều cao. Nếu vẫn
+    quá dài thì mới giữ `12sp` và cho cuộn như cũ.
+  - Giảm khoảng trống: padding dọc còn `40.dp` khi HUD ẩn (`96.dp` khi HUD hiện
+    để không đè nút đóng/iêu đề), ngang còn `24.dp`; vẫn giữ `safeDrawingPadding`.
+- **Test mới**: `FocusReadingUiTest.fitFocusFontSizeSp picks the largest fitting
+  size or the minimum` (vừa cỡ lớn nhất, giảm 0.5sp, chạm sàn 12sp).
+- **Đã kiểm tra**: test focus Play + FOSS pass (thêm
+  `fitFocusFontSizeSp picks...`), `lintPlayDebug` thành công,
+  `assemblePlayRelease` + `assembleFossRelease` thành công (hash ở
+  `MY_CHANGES.md`). **Chưa kiểm tra trên máy thật**.
+
 - **Cách gỡ bỏ**: xóa `reader/focus/FocusTranslatedReading.kt` + test tương ứng;
   khôi phục `FocusReadingController.cursor` kiểu `FocusReadingCursor` và bỏ
   tham số `translator`; bỏ `startTranslated` ở `ReaderScreen`/`ReaderActivity`,

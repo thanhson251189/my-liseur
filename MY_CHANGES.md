@@ -205,12 +205,20 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../translate/PageTranslation.kt` | (focus-translation) `forkPaused` + `setForkPaused` và nhánh chờ trong `walk` | xóa field, method và nhánh Fork hook |
 | `app/src/main/.../reader/focus/FocusReadingHud.kt` | (focus-translation) nhánh `state.followingReadAloud` trong `FocusBottomPill` (chỉ còn trước/play-pause/sau) | xóa nhánh `if (state.followingReadAloud)` |
 | `app/src/main/.../reader/focus/FocusReadingController.kt` | (focus-translation) field `followReadAloud`, `followingReadAloud` ở state, `startFollowingReadAloud`/`updateFollowingReadAloud`, chặn `play/pause/step/setAutoAdvance` khi follow | xóa field/method và các cờ `followingReadAloud` |
+| `app/src/main/.../reader/chrome/FocusReadingOverlay.kt` | (focus-translation) đo chữ bằng `TextMeasurer` + `fitFocusFontSizeSp` để tự thu cỡ chữ vừa màn hình, `MIN_FIT_SP`, padding dọc 40/96dp theo HUD và ngang 24dp | khôi phục padding 28/96dp và bỏ `fitFocusFontSizeSp`, trả `fontSizeSp = focusSentenceFontSizeSp(...)` |
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
 
 ## Phát hành fork
 
+- **v0.39.0-fork.14** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.14`, `versionCode 137`,
+  `FORK_BUILD 14`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
+  `320b05688dd2af006bf49c8117267b0fa091d0d0f97945107c45d120f4851f9e`) + `app-foss-release.apk`
+  (172.4 MiB, SHA-256 `0648a62946b66cadd83e29084004804d3a0fa6e221430d1bb2426ec266401e44`).
+  Nội dung: sửa Focus Reading bị cắt chữ khi câu dài/song ngữ (tự thu cỡ chữ
+  bằng `TextMeasurer` vừa khung màn hình, giảm padding dọc khi HUD ẩn).
 - **v0.39.0-fork.13** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.13`, `versionCode 136`,
   `FORK_BUILD 13`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256

@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -28,8 +29,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chmouel.liseur.R
@@ -138,7 +141,7 @@ internal fun FocusReadingOverlay(
                 )
             }
             .safeDrawingPadding()
-            .padding(horizontal = 28.dp, vertical = 96.dp),
+            .padding(horizontal = 24.dp, vertical = if (chromeVisible) 96.dp else 40.dp),
         contentAlignment = Alignment.Center,
     ) {
         Crossfade(
@@ -148,13 +151,49 @@ internal fun FocusReadingOverlay(
         ) { text ->
             val scrollState = rememberScrollState()
             LaunchedEffect(text) { scrollState.scrollTo(0) }
-            val fontSizeSp = focusSentenceFontSizeSp(prefs.fontSize, text.length)
             val lineHeightMultiplier = (prefs.lineHeight ?: DEFAULT_LINE_HEIGHT).toFloat().coerceIn(1.25f, 2.2f)
             val letterSpacingEm = previewLetterSpacing(prefs.letterSpacing)
+            val fontWeight = previewFontWeight(prefs.fontWeight)
+            val baseFontSizeSp = focusSentenceFontSizeSp(prefs.fontSize, text.length)
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
+                val textMeasurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                val measureWidth = if (maxWidth < MAX_MEASURE) maxWidth else MAX_MEASURE
+                val widthPx = with(density) { measureWidth.roundToPx() }
+                val heightPx = with(density) { maxHeight.roundToPx() }
+                val fontSizeSp = remember(
+                    text,
+                    baseFontSizeSp,
+                    widthPx,
+                    heightPx,
+                    lineHeightMultiplier,
+                    letterSpacingEm,
+                    fontWeight,
+                    fontFamily,
+                ) {
+                    if (widthPx <= 0 || heightPx <= 0) {
+                        baseFontSizeSp
+                    } else {
+                        fitFocusFontSizeSp(baseFontSizeSp, MIN_FIT_SP) { candidate ->
+                            textMeasurer.measure(
+                                text = text,
+                                style = TextStyle(
+                                    fontFamily = fontFamily ?: FontFamily.Serif,
+                                    fontWeight = fontWeight,
+                                    fontSize = candidate.sp,
+                                    lineHeight = (candidate * lineHeightMultiplier).sp,
+                                    letterSpacing = letterSpacingEm,
+                                    textAlign = TextAlign.Center,
+                                    textDirection = TextDirection.Content,
+                                ),
+                                constraints = Constraints(maxWidth = widthPx),
+                            ).size.height <= heightPx
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .widthIn(max = MAX_MEASURE)
@@ -167,7 +206,7 @@ internal fun FocusReadingOverlay(
                         style = TextStyle(
                             color = theme.foreground,
                             fontFamily = fontFamily ?: FontFamily.Serif,
-                            fontWeight = previewFontWeight(prefs.fontWeight),
+                            fontWeight = fontWeight,
                             fontSize = fontSizeSp.sp,
                             lineHeight = (fontSizeSp * lineHeightMultiplier).sp,
                             letterSpacing = letterSpacingEm,
@@ -179,6 +218,20 @@ internal fun FocusReadingOverlay(
             }
         }
     }
+}
+
+/**
+ * Largest size from [baseSp] down to [minSp] whose measurement [fits];
+ * if even [minSp] does not fit, the text falls back to scrolling at [minSp].
+ */
+internal fun fitFocusFontSizeSp(baseSp: Float, minSp: Float, fits: (Float) -> Boolean): Float {
+    if (fits(baseSp)) return baseSp
+    var candidate = baseSp
+    while (candidate > minSp) {
+        candidate = (candidate - 0.5f).coerceAtLeast(minSp)
+        if (fits(candidate)) return candidate
+    }
+    return minSp
 }
 
 /**
@@ -201,6 +254,7 @@ private const val DEFAULT_LINE_HEIGHT = 1.5
 private const val FOCUS_SCALE = 1.15
 private const val MIN_SP = 16f
 private const val MAX_SP = 36f
+private const val MIN_FIT_SP = 12f
 private const val LCD_SCRIM_ALPHA = 0.62f
 private const val SCROLL_SCRIM_ALPHA = 0.82f
 private const val EINK_SCRIM_ALPHA = 0.94f
