@@ -25,6 +25,8 @@ data class FocusReadingState(
     val playing: Boolean,
     val wpm: Int,
     val atEnd: Boolean = false,
+    // Fork hook (MY_CHANGES.md, focus-translation): Focus Reading mirrors Read aloud instead of its own timer.
+    val followingReadAloud: Boolean = false,
 )
 
 /**
@@ -53,6 +55,7 @@ class FocusReadingController(
     val state: StateFlow<FocusReadingState?> = mutableState.asStateFlow()
 
     private var cursor: FocusSentenceSource? = null
+    private var followReadAloud = false
     private var timerJob: Job? = null
     private var stepJob: Job? = null
     private var sessionGeneration = 0L
@@ -116,6 +119,7 @@ class FocusReadingController(
         translator: FocusSentenceTranslator? = null,
     ): Boolean {
         val generation = ++sessionGeneration
+        followReadAloud = false
         playRequested = false
         timerJob?.cancel()
         timerJob = null
@@ -150,6 +154,7 @@ class FocusReadingController(
 
     fun startWithCursor(opened: FocusReadingCursor): Boolean {
         ++sessionGeneration
+        followReadAloud = false
         playRequested = false
         timerJob?.cancel()
         timerJob = null
@@ -174,8 +179,43 @@ class FocusReadingController(
         return true
     }
 
+    // Fork hook (MY_CHANGES.md, focus-translation): follow Read aloud's current sentence.
+    fun startFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean) {
+        ++sessionGeneration
+        playRequested = false
+        timerJob?.cancel()
+        timerJob = null
+        stepJob?.cancel()
+        stepJob = null
+        cursor = null
+        followReadAloud = true
+        mutableState.value = FocusReadingState(
+            sentence = sentence,
+            locator = locator,
+            autoAdvance = false,
+            playing = playing,
+            wpm = wpm.value,
+            atEnd = false,
+            followingReadAloud = true,
+        )
+    }
+
+    // Fork hook (MY_CHANGES.md, focus-translation): Read aloud moved to another sentence or paused.
+    fun updateFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean) {
+        if (!followReadAloud) return
+        val current = mutableState.value ?: return
+        if (current.sentence == sentence && current.locator == locator && current.playing == playing) return
+        mutableState.value = current.copy(
+            sentence = sentence,
+            locator = locator,
+            playing = playing,
+            atEnd = false,
+        )
+    }
+
     fun stop(): Locator? {
         ++sessionGeneration
+        followReadAloud = false
         playRequested = false
         timerJob?.cancel()
         timerJob = null
@@ -188,6 +228,7 @@ class FocusReadingController(
     }
 
     fun play() {
+        if (followReadAloud) return
         val current = mutableState.value ?: return
         if (!current.autoAdvance) return
         if (current.playing && timerJob?.isActive == true) return
@@ -200,6 +241,7 @@ class FocusReadingController(
     }
 
     fun pause() {
+        if (followReadAloud) return
         playRequested = false
         timerJob?.cancel()
         timerJob = null
@@ -212,6 +254,7 @@ class FocusReadingController(
     fun pauseForBackground() = pause()
 
     fun setAutoAdvance(enabled: Boolean) {
+        if (followReadAloud) return
         playRequested = false
         timerJob?.cancel()
         timerJob = null
@@ -268,6 +311,7 @@ class FocusReadingController(
     }
 
     fun step(forward: Boolean) {
+        if (followReadAloud) return
         val activeCursor = cursor ?: return
         mutableState.value ?: return
         val generation = sessionGeneration

@@ -282,55 +282,8 @@ private fun FocusBottomPill(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
-            ModeSegmentedToggle(
-                autoAdvance = state.autoAdvance,
-                theme = theme,
-                eInk = eInk,
-                onAutoAdvanceChanged = onAutoAdvanceChanged,
-            )
-
-            if (state.autoAdvance) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    FocusControlButton(
-                        onClick = onSlower,
-                        enabled = state.wpm > FocusReadingSpeed.MIN_WPM,
-                    ) {
-                        Icon(
-                            Icons.Filled.Remove,
-                            contentDescription = stringResource(R.string.focus_reading_slower),
-                        )
-                    }
-                    val speedText = stringResource(R.string.focus_reading_wpm_value, state.wpm)
-                    val speedSpoken = "$speedText, ${stringResource(R.string.focus_reading_speed)}"
-                    Text(
-                        text = speedText,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .semantics { contentDescription = speedSpoken },
-                    )
-                    FocusControlButton(
-                        onClick = onFaster,
-                        enabled = state.wpm < FocusReadingSpeed.MAX_WPM,
-                    ) {
-                        Icon(
-                            Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.focus_reading_faster),
-                        )
-                    }
-                }
-                FocusPlayPauseButton(
-                    playing = state.playing,
-                    theme = theme,
-                    eInk = eInk,
-                    onPlay = onPlay,
-                    onPause = onPause,
-                )
-            } else {
+            if (state.followingReadAloud) {
+                // Fork hook (MY_CHANGES.md, focus-translation): voice controls while Focus follows Read aloud.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -341,14 +294,89 @@ private fun FocusBottomPill(
                             contentDescription = stringResource(R.string.read_aloud_previous_sentence),
                         )
                     }
-                    FocusControlButton(
-                        onClick = onNext,
-                        enabled = !state.atEnd,
-                    ) {
+                    FocusPlayPauseButton(
+                        playing = state.playing,
+                        theme = theme,
+                        eInk = eInk,
+                        onPlay = onPlay,
+                        onPause = onPause,
+                    )
+                    FocusControlButton(onClick = onNext) {
                         Icon(
                             Icons.Filled.SkipNext,
                             contentDescription = stringResource(R.string.read_aloud_next_sentence),
                         )
+                    }
+                }
+            } else {
+                ModeSegmentedToggle(
+                    autoAdvance = state.autoAdvance,
+                    theme = theme,
+                    eInk = eInk,
+                    onAutoAdvanceChanged = onAutoAdvanceChanged,
+                )
+
+                if (state.autoAdvance) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        FocusControlButton(
+                            onClick = onSlower,
+                            enabled = state.wpm > FocusReadingSpeed.MIN_WPM,
+                        ) {
+                            Icon(
+                                Icons.Filled.Remove,
+                                contentDescription = stringResource(R.string.focus_reading_slower),
+                            )
+                        }
+                        val speedText = stringResource(R.string.focus_reading_wpm_value, state.wpm)
+                        val speedSpoken = "$speedText, ${stringResource(R.string.focus_reading_speed)}"
+                        Text(
+                            text = speedText,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .semantics { contentDescription = speedSpoken },
+                        )
+                        FocusControlButton(
+                            onClick = onFaster,
+                            enabled = state.wpm < FocusReadingSpeed.MAX_WPM,
+                        ) {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = stringResource(R.string.focus_reading_faster),
+                            )
+                        }
+                    }
+                    FocusPlayPauseButton(
+                        playing = state.playing,
+                        theme = theme,
+                        eInk = eInk,
+                        onPlay = onPlay,
+                        onPause = onPause,
+                    )
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        FocusControlButton(onClick = onPrevious) {
+                            Icon(
+                                Icons.Filled.SkipPrevious,
+                                contentDescription = stringResource(R.string.read_aloud_previous_sentence),
+                            )
+                        }
+                        FocusControlButton(
+                            onClick = onNext,
+                            enabled = !state.atEnd,
+                        ) {
+                            Icon(
+                                Icons.Filled.SkipNext,
+                                contentDescription = stringResource(R.string.read_aloud_next_sentence),
+                            )
+                        }
                     }
                 }
             }

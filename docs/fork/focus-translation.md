@@ -73,6 +73,49 @@
     lật từng câu/xuống trang, bật/tắt song ngữ, thoát Focus Reading về trang
     đã dịch, đổi dịch vụ đang dịch khi Focus đang chạy.
 
+## Focus Reading đi theo Đọc to (18/12/2026)
+
+- **Mục đích**: khi đang bật **Đọc to** (Read aloud, kể cả đọc bản dịch trên
+  trang đã dịch), bật Focus Reading không được làm mất giọng đọc; câu hiện
+  trong Focus Reading phải nhảy theo đúng câu đang được đọc.
+- **Cách chạy**:
+  - Bấm Focus Reading khi đang có phiên Read aloud của sách này
+    (`listening != null`): `ReaderScreen.focusReadingFromHere` không gọi
+    `readAloudFeature.stop()`, tính chữ hiển thị bằng `focusReadAloudText`
+    (`ReadAloudUi.utteranceText`; song ngữ thì ghép `nguyên văn\nbản dịch`),
+    gọi action `startFollowing` → `ViewModel.startFollowingFocusReading` →
+    `FocusReadingController.startFollowingReadAloud`.
+  - `ReaderScreen` có `LaunchedEffect(focusReadingActive, followingFocusReading,
+    listening, pageTranslated, pageTranslation)` cập nhật state Focus mỗi khi
+    Read aloud đổi câu/playing/preparing; nếu phiên Read aloud kết thúc thì tự
+    thoát Focus (`exitFocusReading()`).
+  - Trong lúc follow, Focus không dùng cursor/timer/WPM của nó; HUD chỉ còn
+    nút trước/tiếp + play/pause, các nút này gọi thẳng `readAloudFeature`:
+    `skipBackward()/skipForward()/pause()/resume()`; chạm trái/phải trên overlay
+    cũng gọi skip của Read aloud. Thoát Focus không dừng giọng đọc.
+  - Hiệu ứng đồng bộ trang của Focus được bỏ qua khi follow (phiên Read aloud
+    tự đưa trang theo giọng); `followingReadAloud` nằm trong `FocusReadingState`.
+- **File mới**: `reader/focus/FocusReadAloud.kt` (`focusReadAloudText`).
+- **Chỗ nối**: `FocusReadingController` (`startFollowingReadAloud`,
+  `updateFollowingReadAloud`, cờ `followReadAloud` chặn play/pause/step/
+  setAutoAdvance); `FocusReadingHud` (nhánh `state.followingReadAloud` chỉ còn
+  3 nút điều khiển giọng); `ReaderScreen` (nhánh follow trong
+  `focusReadingFromHere`, `LaunchedEffect` đồng bộ, callback overlay/HUD,
+  bỏ qua effect đồng bộ trang khi follow, thêm field `startFollowing`/
+  `updateFollowing` vào `ReaderFocusReadingActions`); `ReaderActivity`
+  (wire 2 action); `ReaderViewModel` (2 method mới, không gọi
+  `readAloud.stop()`).
+- **Đã kiểm tra**: unit test mới trong `FocusTranslatedReadingTest.kt` (follow
+  câu đọc, giữ playing, không tự step/pause, thoát trả locator; `focusReadAloudText`
+  thường/song ngữ) + toàn bộ test focus (Play + FOSS) pass; `lintPlayDebug` +
+  `assemblePlayRelease` + `assembleFossRelease` thành công (hash ở
+  `MY_CHANGES.md`). **Chưa kiểm tra trên máy thật**.
+- **Cách gỡ**: bỏ `FocusReadAloud.kt`, xóa field `followingReadAloud` và các
+  method follow trong `FocusReadingController`, bỏ nhánh HUD, bỏ nhánh follow
+  + effect + field action ở `ReaderScreen`/`ReaderActivity`/`ReaderViewModel`.
+- **Lưu ý**: khi Focus đang follow, state `autoAdvance` luôn false; nếu muốn
+  đổi tốc độ/giọng đọc phải thoát Focus (hoặc dùng nút pause/skip trên HUD).
+
 - **Cách gỡ bỏ**: xóa `reader/focus/FocusTranslatedReading.kt` + test tương ứng;
   khôi phục `FocusReadingController.cursor` kiểu `FocusReadingCursor` và bỏ
   tham số `translator`; bỏ `startTranslated` ở `ReaderScreen`/`ReaderActivity`,

@@ -2,6 +2,7 @@ package com.chmouel.liseur.reader.focus
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.chmouel.liseur.readaloud.ReadAloudUi
 import com.chmouel.liseur.translate.BookFacts
 import com.chmouel.liseur.translate.MemoryPageTranslationCache
 import com.chmouel.liseur.translate.SentenceTranslations
@@ -18,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -141,6 +143,48 @@ class FocusTranslatedReadingTest {
             SentenceTranslations(FakeTranslator(fail = true) { it }, MemoryPageTranslationCache()),
         )
         assertEquals(SENTENCE_1, failing.display(SENTENCE_1, locator))
+    }
+
+    @Test
+    fun `focus reading follows read aloud sentences and keeps the voice state`() = runBlocking {
+        val start = publication.locatorFromLink(publication.readingOrder.first())!!
+        val controller = controller()
+        withContext(main) {
+            controller.startFollowingReadAloud("Câu một.", start, playing = true)
+        }
+        val first = controller.state.value!!
+        assertEquals("Câu một.", first.sentence)
+        assertTrue(first.followingReadAloud)
+        assertTrue(first.playing)
+
+        withContext(main) {
+            controller.updateFollowingReadAloud("Câu hai.", start, playing = false)
+            controller.step(forward = true)
+            controller.pause()
+        }
+        val second = controller.state.value!!
+        assertEquals("Câu hai.", second.sentence)
+        assertFalse(second.playing)
+
+        val exit = withContext(main) { controller.stop() }
+        assertEquals(start, exit)
+        assertEquals(null, controller.state.value)
+    }
+
+    @Test
+    fun `focus read aloud text translates or shows bilingual lines`() {
+        val start = publication.locatorFromLink(publication.readingOrder.first())!!
+        val ui = ReadAloudUi(
+            bookId = "book",
+            playing = true,
+            utterance = start.copy(text = Locator.Text(highlight = "你好。")),
+            utteranceText = "Xin chào.",
+            translated = true,
+        )
+        assertEquals("Xin chào.", focusReadAloudText(ui, bilingual = false))
+        assertEquals("你好。\nXin chào.", focusReadAloudText(ui, bilingual = true))
+        val original = ui.copy(translated = false, utteranceText = "你好。")
+        assertEquals("你好。", focusReadAloudText(original, bilingual = true))
     }
 
     private class FakeFocusTranslator(

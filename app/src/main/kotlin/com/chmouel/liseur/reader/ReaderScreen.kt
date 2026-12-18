@@ -233,6 +233,7 @@ import com.chmouel.liseur.reader.focus.FocusReadingHud
 import com.chmouel.liseur.reader.focus.FocusReadingState
 import com.chmouel.liseur.reader.focus.FocusSentenceTranslator
 import com.chmouel.liseur.reader.focus.PageFocusTranslator
+import com.chmouel.liseur.reader.focus.focusReadAloudText
 import com.chmouel.liseur.ui.reading.readingFamily
 import com.chmouel.liseur.reader.chrome.ExtendSelectionPill
 import com.chmouel.liseur.reader.chrome.JumpBackPill
@@ -2854,6 +2855,8 @@ internal fun ReaderScreen(
         val nav = navigator ?: return@LaunchedEffect
         val utterance = currentFocusLocator ?: return@LaunchedEffect
         if (!focusReadingActive || followBlocked) return@LaunchedEffect
+        // Following Read aloud: its own follow effect already moves the page.
+        if (focusReadingStateFlow.value?.followingReadAloud == true) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (gate.isGated || reflow.active) {
                 delay(READ_ALOUD_CAPTURE_WAIT_MS)
@@ -3166,11 +3169,13 @@ internal fun ReaderScreen(
     // Starts standalone Focus Reading from the current page.
     // Fork hook (MY_CHANGES.md, focus-translation): also works on a translated
     // page, showing the page translation's sentence (original + translation in
-    // bilingual mode) while keeping the book's own sentence locator.
+    // bilingual mode) while keeping the book's own sentence locator. When Read
+    // aloud is active, Focus Reading follows its sentence and keeps the voice.
     val focusReadingFromHere: (() -> Unit)? = if (reflowableText) {
         {
             autoScrollArmed = false
-            readAloudFeature.stop()
+            val followingVoice = listening
+            if (followingVoice == null) readAloudFeature.stop()
             returnRequested = false
             focusHudVisible = false
             chromeVisible = false
@@ -3197,6 +3202,18 @@ internal fun ReaderScreen(
                 ) {
                     return@launch
                 }
+                if (followingVoice != null && onFocusReadingAction.startFollowing != null) {
+                    val text = focusReadAloudText(
+                        followingVoice,
+                        bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
+                    )
+                    onFocusReadingAction.startFollowing.invoke(
+                        text,
+                        followingVoice.utterance ?: startLocator,
+                        followingVoice.playing,
+                    )
+                    return@launch
+                }
                 val translationRun = if (pageTranslated) pageTranslation else null
                 val startedTranslated = translationRun != null &&
                     onFocusReadingAction.startTranslated?.invoke(
@@ -3220,6 +3237,31 @@ internal fun ReaderScreen(
         focusExitCaptured = true
         focusHudVisible = false
         onFocusReadingAction.stop()
+    }
+
+    // Fork hook (MY_CHANGES.md, focus-translation): while Focus Reading follows
+    // Read aloud, mirror every spoken sentence, its translation and play state.
+    val followingFocusReading = focusReadingState?.followingReadAloud == true
+    LaunchedEffect(
+        focusReadingActive,
+        followingFocusReading,
+        listening,
+        pageTranslated,
+        pageTranslation,
+    ) {
+        if (!focusReadingActive || !followingFocusReading) return@LaunchedEffect
+        val voice = listening
+        if (voice == null) {
+            exitFocusReading()
+            return@LaunchedEffect
+        }
+        val text = focusReadAloudText(
+            voice,
+            bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
+        )
+        if (text.isBlank()) return@LaunchedEffect
+        val locator = voice.utterance ?: focusReadingState?.locator ?: return@LaunchedEffect
+        onFocusReadingAction.updateFollowing?.invoke(text, locator, voice.playing)
     }
 
     /**
@@ -4890,12 +4932,18 @@ internal fun ReaderScreen(
                     tapLayout = tapLayout,
                     chromeVisible = focusHudVisible,
                     onShowChrome = {
-                        onFocusReadingAction.pause()
+                        if (!activeFocusState.followingReadAloud) onFocusReadingAction.pause()
                         focusHudVisible = true
                     },
                     onHideChrome = { focusHudVisible = false },
-                    onPrevious = { onFocusReadingAction.step(false) },
-                    onNext = { onFocusReadingAction.step(true) },
+                    onPrevious = {
+                        if (activeFocusState.followingReadAloud) readAloudFeature.skipBackward()
+                        else onFocusReadingAction.step(false)
+                    },
+                    onNext = {
+                        if (activeFocusState.followingReadAloud) readAloudFeature.skipForward()
+                        else onFocusReadingAction.step(true)
+                    },
                 )
             }
             FocusReadingHud(
@@ -4908,7 +4956,7 @@ internal fun ReaderScreen(
                 theme = readingTheme,
                 onExitFocus = ::exitFocusReading,
                 onOpenTypography = {
-                    onFocusReadingAction.pause()
+                    if (!activeFocusState.followingReadAloud) onFocusReadingAction.pause()
                     advancedOpenedFromMore = false
                     sheet = ReaderSheet.TYPOGRAPHY
                 },
@@ -4917,13 +4965,23 @@ internal fun ReaderScreen(
                 },
                 onPlay = {
                     focusHudVisible = false
-                    onFocusReadingAction.play()
+                    if (activeFocusState.followingReadAloud) readAloudFeature.resume()
+                    else onFocusReadingAction.play()
                 },
-                onPause = onFocusReadingAction.pause,
+                onPause = {
+                    if (activeFocusState.followingReadAloud) readAloudFeature.pause()
+                    else onFocusReadingAction.pause()
+                },
                 onSlower = { onFocusReadingAction.stepWpm(-1) },
                 onFaster = { onFocusReadingAction.stepWpm(1) },
-                onPrevious = { onFocusReadingAction.step(false) },
-                onNext = { onFocusReadingAction.step(true) },
+                onPrevious = {
+                    if (activeFocusState.followingReadAloud) readAloudFeature.skipBackward()
+                    else onFocusReadingAction.step(false)
+                },
+                onNext = {
+                    if (activeFocusState.followingReadAloud) readAloudFeature.skipForward()
+                    else onFocusReadingAction.step(true)
+                },
                 modifier = behindViewer,
             )
         }
@@ -7417,6 +7475,9 @@ class ReaderFocusReadingActions(
     val start: (Locator) -> Unit = {},
     // Fork hook (MY_CHANGES.md, focus-translation): start on the translated page's text.
     val startTranslated: ((Locator, FocusSentenceTranslator) -> Unit)? = null,
+    // Fork hook (MY_CHANGES.md, focus-translation): follow Read aloud's sentence without stopping it.
+    val startFollowing: ((String, Locator, Boolean) -> Unit)? = null,
+    val updateFollowing: ((String, Locator, Boolean) -> Unit)? = null,
     val stop: () -> Locator? = { null },
     val step: (Boolean) -> Unit = {},
     val play: () -> Unit = {},

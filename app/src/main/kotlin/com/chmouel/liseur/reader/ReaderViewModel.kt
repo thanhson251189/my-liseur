@@ -1914,6 +1914,15 @@ class ReaderViewModel(
         }
     }
 
+    // Fork hook (MY_CHANGES.md, focus-translation): Focus Reading follows Read aloud without stopping it.
+    fun startFollowingFocusReading(sentence: String, locator: Locator, playing: Boolean) {
+        focusReadingController.startFollowingReadAloud(sentence, locator, playing)
+    }
+
+    fun updateFollowingFocusReading(sentence: String, locator: Locator, playing: Boolean) {
+        focusReadingController.updateFollowingReadAloud(sentence, locator, playing)
+    }
+
     fun stopFocusReading(): Locator? = focusReadingController.stop()
 
     fun stepFocusReading(forward: Boolean) {

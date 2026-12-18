@@ -694,6 +694,13 @@ class ReaderActivity : FragmentActivity() {
                                             startTranslated = { selection, translator ->
                                                 viewModel.startFocusReading(selection, translator)
                                             },
+                                            // Fork hook (MY_CHANGES.md, focus-translation): follow Read aloud.
+                                            startFollowing = { sentence, locator, playing ->
+                                                viewModel.startFollowingFocusReading(sentence, locator, playing)
+                                            },
+                                            updateFollowing = { sentence, locator, playing ->
+                                                viewModel.updateFollowingFocusReading(sentence, locator, playing)
+                                            },
                                             stop = viewModel::stopFocusReading,
                                             step = viewModel::stepFocusReading,
                                             play = viewModel::playFocusReading,
