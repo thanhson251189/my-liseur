@@ -233,6 +233,15 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
+- **v0.39.0-fork.16** (19/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.16`, `versionCode 139`,
+  `FORK_BUILD 16`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
+  `f99ede29ff7ebf5d45e286602c9b5454d32b0138de6eaad3a8211852b2c01f6b`) + `app-foss-release.apk`
+  (172.4 MiB, SHA-256 `e8d5d015ed78a530b261be8461c14c640aee41c9e1f79dbdf7c4374fb1df0cf5`).
+  Nội dung: **dọn gọn chỗ nối vào code gốc** (không thêm tính năng; hành vi giữ nguyên)
+  — tách pill Focus-đi-theo-Đọc-to sang `reader/focus/FocusReadAloudHud.kt`, gộp `present`
+  ở `AppContainer.kt` sang `mywebnovel/TranslationPresence.kt`, gắn mốc `Fork hook` từng
+  khối ở `FocusReadingOverlay.kt`/`ChapterMap.kt`, thêm 5 test Rhino `PageSwapsForkTest.kt`.
 - **v0.39.0-fork.15** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.15`, `versionCode 138`,
   `FORK_BUILD 15`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
@@ -432,8 +441,12 @@ mặc định cho **mọi** trang: tự thu cỡ chữ chỉ thu không phóng, 
 | Ghi bảng | thêm 3 file test gốc đã sửa; quy tắc 11 thêm giới hạn `ReaderScreen.kt` 1 lời gọi/tính năng (trần 64 KB method) |
 
 Kiểm tra: `testPlayDebugUnitTest` cho `PageSwapsForkTest`, `PageSwapsTest`,
-`FocusReadingUiTest`, `ChapterMapTest`, `SentenceTranslationsTest`: pass;
-`assemblePlayDev`: build OK.
+`FocusReadingUiTest`, `ChapterMapTest`, `SentenceTranslationsTest`: 69 test pass;
+`testFossDebugUnitTest` lọc module fork + 5 lớp trên: 326 test pass;
+`lintPlayDebug`: **BUILD SUCCESSFUL**; `assemblePlayRelease` + `assembleFossRelease`:
+**BUILD SUCCESSFUL**. Test toàn bộ suite trên Windows có lỗi sẵn từ trước, không liên
+quan đợt này (`MigrationTest` lệch đường dẫn vì `applicationId` có `.fork`; DataStore
+không rename được file `.tmp` trên Windows).
 
 ## Cách cập nhật từ repo gốc sau này
 
