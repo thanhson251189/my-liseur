@@ -87,6 +87,11 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
         `7C:F5:48:26:C8:66:D3:AF:16:75:E8:00:77:23:B6:75:CF:36:0A:CD`.
         Phải tạo thêm Android OAuth client cho đúng gói này + SHA-1 này,
         nếu không sẽ báo "Could not authorize/reach Google Drive".
+    - `ReaderScreen.kt` **chỉ được nhận thêm 1 lời gọi hàm cho mỗi tính năng**
+      (logic và `remember`/state gom vào file hook riêng như
+      `mypretranslate/PreTranslateReaderHooks.kt`, `mymoxhimt/MoxhiReaderHooks.kt`):
+      file này đã sát giới hạn 64 KB method của JVM, thêm vài dòng inline là
+      build gãy (`MethodTooLargeException`).
     - Chi tiết bất biến của từng module ghi ở mục "Bất biến cần giữ"
       trong `docs/fork/<tên>.md`.
 
@@ -143,7 +148,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../translate/TranslationSettingsScreen.kt` | báo cho `TranslationSettingsTracker` lúc mở/đóng màn hình cài đặt dịch (trì hoãn dịch lại trang tới khi đóng) và lúc bấm xóa bản dịch đã lưu | xóa `DisposableEffect` + lời gọi `notifyCacheCleared()` |
 | `app/src/main/.../reader/PageSwaps.kt` | gửi cờ `bilingual`/`italic` xuống JS; `pre-wrap` cho đoạn song ngữ; không thụt đầu dòng lên `H1..H6`/căn giữa; tạm mở bọc/bọc lại span nghiêng, áp lại tô sáng đọc to `activeSpoken` và neo vị trí `scrollY` khi lấp câu phía trên | xóa các khối Fork hook trong JS + dòng JSON |
 | `app/src/main/.../reader/ReaderScreen.kt` | quan sát công tắc song ngữ, nghiêng thoại, **bộ mô hình chọn**, **cửa sổ ngữ cảnh**, **bảng thuật ngữ**, **cài đặt dịch của app gốc** (`translationProvider`/model/ngôn ngữ đích/ngữ cảnh) và sự kiện xóa cache; trì hoãn tới khi đóng cài đặt dịch, ưu tiên cặp ngôn ngữ của lượt đang chạy (kể cả truyện web chưa lên kệ) rồi chạy lại `changeTranslation` | xóa các khối Fork hook `moxhiSwitches`/`PageTranslationSettingsSnapshot` |
-| `app/src/main/.../companion/ChapterMap.kt` | (lỗi gốc, không phải tính năng) `of()` tra vị trí file bằng map thay vì quét lại cả reading order cho từng mục mục lục — hết ANR khi mở truyện vài nghìn chương | khôi phục vòng quét `readingOrder.indices.filter` |
+| `app/src/main/.../companion/ChapterMap.kt` | (lỗi gốc, không phải tính năng; comment `Fork fix`) `of()` tra vị trí file bằng map thay vì quét lại cả reading order cho từng mục mục lục — hết ANR khi mở truyện vài nghìn chương | khôi phục vòng quét `readingOrder.indices.filter` |
 | `app/src/main/.../reader/ReaderViewModel.kt` | tham số `scriptConversion` (mặc định null), gắn trong `factory`, 1 dòng `wrapIfTraditional` trong `onCreatePublication` (nhận `webNovelContainer`) | xóa tham số, lần gắn, dòng gọi, import |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (textfix) tham số `textFix` (mặc định null), 1 dòng gắn trong `factory`, 2 dòng trong `onCreatePublication` (`wrap` nhận `webNovelContainer` + `cleanManifest` nhận `rawForManifest`) | xóa các khối Fork hook textfix |
 | `app/src/main/.../translate/WholeBookPublication.kt` | (mymoxhimt) 1 `private val scriptConversion`, 1 dòng `wrapIfTraditional` (nhận `webNovelContainer`); (textfix) 1 `private val textFix`, 1 dòng `wrap` (dùng `bookUrl` + `webNovelContainer`) + `cleanManifest` nhận `rawForManifest` | xóa các dòng Fork hook |
@@ -181,7 +186,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/kotlin/.../reader/ReaderViewModel.kt` | (mywebnovel) tham số `webNovel`, wrap `container` trong `onCreatePublication`, gọi `enableNetwork()` sau `open()` | xóa tham số, lần gắn trong `factory` và các khối `Fork hook` |
 | 10 file `res/values*/strings.xml` | (mywebnovel) chuỗi `webnovel_*` | xóa các dòng `webnovel_` |
 | `app/src/main/AndroidManifest.xml` | (mypretranslate) khai báo `<service>` `PreTranslateService` (`foregroundServiceType="dataSync"`) | xóa khối `<service>` + comment |
-| `app/src/main/kotlin/.../AppContainer.kt` | (mytextfix) dọn rule theo sách trong `BookRemoval.onBooksForgotten`; (mypretranslate) mở rộng `present` trong `savedTranslationsOpening` cho `files/mywebnovel/`, chia sẻ `sessionFallbackCaches`, và gọi `TranslationSettingsTracker.notifyCacheCleared()` trong `clearBookTranslations` | khôi phục `present` 1 dòng, `onBooksForgotten`, `clearBookTranslations` và bỏ `SessionFallbackPageTranslationCache` |
+| `app/src/main/kotlin/.../AppContainer.kt` | (mytextfix) dọn rule theo sách trong `BookRemoval.onBooksForgotten`; (mypretranslate) `present = mywebnovel.translationPresentUrls(context, database.bookDao())` (1 dòng, 2 chỗ) — logic giữ cache EPUB truyện web nằm ở file fork `mywebnovel/TranslationPresence.kt`; chia sẻ `sessionFallbackCaches`, và gọi `TranslationSettingsTracker.notifyCacheCleared()` trong `clearBookTranslations` | khôi phục `present` 1 dòng, `onBooksForgotten`, `clearBookTranslations` và bỏ `SessionFallbackPageTranslationCache` |
 | `app/src/main/kotlin/.../translate/WholeBookPublication.kt` | (mypretranslate) overlay `WebNovelFeature.wrap` trong `onCreatePublication` | xóa field + lời gọi `wrap` |
 | `app/src/main/kotlin/.../translate/TranslationSettingsScreen.kt` | (mypretranslate) chèn `PreTranslateSettingsGroup()` trước `WholeBookTranslationsGroup()` | xóa lời gọi `PreTranslateSettingsGroup()` |
 | `app/src/main/kotlin/.../reader/ReaderScreen.kt` | (mypretranslate) chờ `preTranslateIdentity` sẵn sàng, theo dõi chương hiện tại & trạng thái trang bận để chạy `PreTranslateController`, `stopForBook` khi tắt/đổi công cụ, vẽ `PreTranslateReaderStrip`; truyền `backfillSkipped = true` vào `PageTranslation` | xóa khối `Fork hook` `preTranslate*` và tham số `backfillSkipped` |
@@ -204,9 +209,9 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../reader/ReaderActivity.kt` | (focus-translation) truyền `startTranslated` vào `ReaderFocusReadingActions` | xóa khối + import `FocusSentenceTranslator` |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (focus-translation) overload `startFocusReading(selection, translator)` | xóa overload + import |
 | `app/src/main/.../translate/PageTranslation.kt` | (focus-translation) `forkPaused` + `setForkPaused` và nhánh chờ trong `walk` | xóa field, method và nhánh Fork hook |
-| `app/src/main/.../reader/focus/FocusReadingHud.kt` | (focus-translation) nhánh `state.followingReadAloud` trong `FocusBottomPill` (chỉ còn trước/play-pause/sau) | xóa nhánh `if (state.followingReadAloud)` |
+| `app/src/main/.../reader/focus/FocusReadingHud.kt` | (focus-translation) đầu `FocusBottomPill`: `if (state.followingReadAloud) { FocusReadAloudPill(...); return }` (thân UI gốc bên dưới giữ nguyên từng byte); đổi 2 hàm `FocusPlayPauseButton`/`FocusControlButton` từ `private` sang `internal`. Pill mới `FocusReadAloudPill` nằm ở file fork `reader/focus/FocusReadAloudHud.kt` | xóa nhánh `if (state.followingReadAloud)`, xóa `FocusReadAloudHud.kt`, trả 2 hàm về `private` |
 | `app/src/main/.../reader/focus/FocusReadingController.kt` | (focus-translation) field `followReadAloud`, `followingReadAloud` ở state, `startFollowingReadAloud`/`updateFollowingReadAloud`, chặn `play/pause/step/setAutoAdvance` khi follow | xóa field/method và các cờ `followingReadAloud` |
-| `app/src/main/.../reader/chrome/FocusReadingOverlay.kt` | (focus-translation) đo chữ bằng `TextMeasurer` + `fitFocusFontSizeSp` để tự thu cỡ chữ vừa màn hình, `MIN_FIT_SP`, padding dọc 40/96dp theo HUD và ngang 24dp; (bilingual-colors) đọc `BilingualColorPreferences`, tham số `originalLength`, `focusDisplayText` tô màu 2 dòng | khôi phục padding 28/96dp, bỏ `fitFocusFontSizeSp`, trả `fontSizeSp = focusSentenceFontSizeSp(...)`; trả `text = text` màu `theme.foreground` |
+| `app/src/main/.../reader/chrome/FocusReadingOverlay.kt` | (focus-translation, 6 khối `// Fork hook` theo vùng) đo chữ bằng `TextMeasurer` + `fitFocusFontSizeSp` để tự thu cỡ chữ vừa màn hình (`MIN_FIT_SP`, chỉ thu chứ không phóng — chạy cho **mọi** trang, kể cả trang không dịch), padding dọc 40/96dp theo HUD và ngang 24dp (gốc 28/96dp); (bilingual-colors) đọc `BilingualColorPreferences`, tham số `originalLength`, `focusDisplayText` tô màu 2 dòng | khôi phục padding 28/96dp, bỏ `fitFocusFontSizeSp`, trả `fontSizeSp = focusSentenceFontSizeSp(...)`; trả `text = text` màu `theme.foreground` |
 | `app/src/main/.../mymoxhimt/MoxhiSettingsRows.kt` & `myqt/QtSettingsRows.kt` | (bilingual-colors) import + `if (bilingual) BilingualColorRows()` sau hàng Song ngữ | xóa import + 2 dòng `if (bilingual)` |
 | `app/src/main/.../reader/PageSwaps.kt` | (bilingual-colors) `setColors`/`colorLiteral`, `textColors`, JS `unwrapStyled`/`styleSwaps` thay `unwrapDialogue`/`italiciseDialogue`, API `setColors` | xóa các khối Fork hook, khôi phục `unwrapDialogue`/`italiciseDialogue` |
 | `app/src/main/.../reader/TranslatedPages.kt` | (bilingual-colors) tham số `colors`, `sentColors`, merge `colors.map {}`, gọi `PageSwaps.setColors` | xóa tham số/khối Fork hook |
@@ -214,6 +219,14 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../reader/ReaderViewModel.kt` & `ReaderActivity.kt` | (bilingual-colors) thêm tham số `originalLength` cho follow action | bỏ tham số `originalLength` |
 | `app/src/main/.../reader/focus/FocusTranslatedReading.kt`, `FocusReadAloud.kt`, `FocusReadingCursor.kt`, `FocusReadingController.kt` | (bilingual-colors) `FocusDisplayText`, `originalLength` trong `FocusSentence`/state, truyền qua `display`/`focusReadAloudText`/start-update follow | xóa `FocusDisplayText`/`originalLength` và trả kiểu String như cũ |
 | 10 file `res/values*/strings.xml` | (bilingual-colors) 6 chuỗi `bilingual_color_*` | xóa các dòng `bilingual_color_` |
+| `app/src/test/.../companion/ChapterMapTest.kt` | (lỗi gốc) 1 test mới `a serial-sized book maps without walking the order per entry` (12 001 chương) khóa bản sửa ANR `ChapterMap.of()` | xóa test đó |
+| `app/src/test/.../reader/FocusReadingUiTest.kt` | (bilingual-colors) 1 test mới `focusDisplayText colors the original and translation lines separately` | xóa test đó |
+| `app/src/test/.../translate/SentenceTranslationsTest.kt` | (textfix) 1 test mới `dynamic word rules re-apply over shared accepted translations without re-asking translator` | xóa test đó |
+
+Test riêng của fork nằm ở file thêm mới `app/src/test/.../reader/PageSwapsForkTest.kt`
+(5 test Rhino cho phần span màu/nghiêng của `PageSwaps`: tách màu 2 dòng song ngữ,
+nghiêng chỉ phần lời thoại, đọc lại câu sau khi bọc span, gỡ màu trả lại text node,
+phông nghiêng yếu dùng Inter) — xóa file là gỡ, không đụng `PageSwapsTest.kt` gốc.
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
@@ -403,6 +416,24 @@ Kiểm tra sau khi sửa cho vòng này:
 - `testFossDebugUnitTest` cho toàn bộ module fork: **BUILD SUCCESSFUL**.
 - Test mới thêm: UTF-16LE/BE không BOM (`ImportTextParserTest`), giữ charset khi chuyển HTML (`MoxhiTextConverterTest`), gộp luật trùng (`TextFixTransferTest`), lồng 20 lớp `<p>` (`JunkDetectTest`), nhận diện tiếng Nhật (`WebNovelLogicTest`).
 - Chưa kiểm tra trên emulator/máy thật.
+
+## Dọn gọn chỗ nối sang code gốc (19/12/2026)
+
+Không thêm tính năng, chỉ làm phần nối vào code gốc dễ merge hơn khi kéo
+bản gốc mới (không sửa hành vi; `FocusReadingOverlay` ghi rõ 2 chỗ cố ý đổi
+mặc định cho **mọi** trang: tự thu cỡ chữ chỉ thu không phóng, padding 24dp/40dp):
+
+| Việc | Kết quả |
+|---|---|
+| Tách pill Focus-đi-theo-Đọc-to | `FocusReadingHud.kt` từ +77/−49 còn +19/−2 (thân UI gốc giống từng byte); pill mới ở file fork `reader/focus/FocusReadAloudHud.kt`; 2 hàm dùng chung đổi `private`→`internal` |
+| Gộp `present` trong `AppContainer.kt` | 2 khối 19 dòng còn 2 dòng gọi file fork `mywebnovel/TranslationPresence.kt` (+4/−38) |
+| Gắn `// Fork hook` từng khối | `FocusReadingOverlay.kt` 6 khối, `ChapterMap.kt` 1 khối `Fork fix` — dò bằng grep là thấy hết |
+| Test Rhino cho JS của fork | file mới `PageSwapsForkTest.kt` (5 test); không sửa `PageSwapsTest.kt` gốc |
+| Ghi bảng | thêm 3 file test gốc đã sửa; quy tắc 11 thêm giới hạn `ReaderScreen.kt` 1 lời gọi/tính năng (trần 64 KB method) |
+
+Kiểm tra: `testPlayDebugUnitTest` cho `PageSwapsForkTest`, `PageSwapsTest`,
+`FocusReadingUiTest`, `ChapterMapTest`, `SentenceTranslationsTest`: pass;
+`assemblePlayDev`: build OK.
 
 ## Cách cập nhật từ repo gốc sau này
 

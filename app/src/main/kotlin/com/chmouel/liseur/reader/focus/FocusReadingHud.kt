@@ -270,6 +270,21 @@ private fun FocusBottomPill(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
+    // Fork hook (MY_CHANGES.md, docs/fork/focus-translation.md): while Focus follows
+    // Read aloud the pill is voice-only. The early return keeps the original UI below
+    // byte-identical to upstream, so a later merge cannot drop the fork branch by accident.
+    if (state.followingReadAloud) {
+        FocusReadAloudPill(
+            state = state,
+            theme = theme,
+            eInk = eInk,
+            onPlay = onPlay,
+            onPause = onPause,
+            onPrevious = onPrevious,
+            onNext = onNext,
+        )
+        return
+    }
     ChromeCard(
         theme = theme,
         modifier = Modifier.widthIn(max = 420.dp),
@@ -282,8 +297,55 @@ private fun FocusBottomPill(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
-            if (state.followingReadAloud) {
-                // Fork hook (MY_CHANGES.md, focus-translation): voice controls while Focus follows Read aloud.
+            ModeSegmentedToggle(
+                autoAdvance = state.autoAdvance,
+                theme = theme,
+                eInk = eInk,
+                onAutoAdvanceChanged = onAutoAdvanceChanged,
+            )
+
+            if (state.autoAdvance) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    FocusControlButton(
+                        onClick = onSlower,
+                        enabled = state.wpm > FocusReadingSpeed.MIN_WPM,
+                    ) {
+                        Icon(
+                            Icons.Filled.Remove,
+                            contentDescription = stringResource(R.string.focus_reading_slower),
+                        )
+                    }
+                    val speedText = stringResource(R.string.focus_reading_wpm_value, state.wpm)
+                    val speedSpoken = "$speedText, ${stringResource(R.string.focus_reading_speed)}"
+                    Text(
+                        text = speedText,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .semantics { contentDescription = speedSpoken },
+                    )
+                    FocusControlButton(
+                        onClick = onFaster,
+                        enabled = state.wpm < FocusReadingSpeed.MAX_WPM,
+                    ) {
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.focus_reading_faster),
+                        )
+                    }
+                }
+                FocusPlayPauseButton(
+                    playing = state.playing,
+                    theme = theme,
+                    eInk = eInk,
+                    onPlay = onPlay,
+                    onPause = onPause,
+                )
+            } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -294,89 +356,14 @@ private fun FocusBottomPill(
                             contentDescription = stringResource(R.string.read_aloud_previous_sentence),
                         )
                     }
-                    FocusPlayPauseButton(
-                        playing = state.playing,
-                        theme = theme,
-                        eInk = eInk,
-                        onPlay = onPlay,
-                        onPause = onPause,
-                    )
-                    FocusControlButton(onClick = onNext) {
+                    FocusControlButton(
+                        onClick = onNext,
+                        enabled = !state.atEnd,
+                    ) {
                         Icon(
                             Icons.Filled.SkipNext,
                             contentDescription = stringResource(R.string.read_aloud_next_sentence),
                         )
-                    }
-                }
-            } else {
-                ModeSegmentedToggle(
-                    autoAdvance = state.autoAdvance,
-                    theme = theme,
-                    eInk = eInk,
-                    onAutoAdvanceChanged = onAutoAdvanceChanged,
-                )
-
-                if (state.autoAdvance) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        FocusControlButton(
-                            onClick = onSlower,
-                            enabled = state.wpm > FocusReadingSpeed.MIN_WPM,
-                        ) {
-                            Icon(
-                                Icons.Filled.Remove,
-                                contentDescription = stringResource(R.string.focus_reading_slower),
-                            )
-                        }
-                        val speedText = stringResource(R.string.focus_reading_wpm_value, state.wpm)
-                        val speedSpoken = "$speedText, ${stringResource(R.string.focus_reading_speed)}"
-                        Text(
-                            text = speedText,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .semantics { contentDescription = speedSpoken },
-                        )
-                        FocusControlButton(
-                            onClick = onFaster,
-                            enabled = state.wpm < FocusReadingSpeed.MAX_WPM,
-                        ) {
-                            Icon(
-                                Icons.Filled.Add,
-                                contentDescription = stringResource(R.string.focus_reading_faster),
-                            )
-                        }
-                    }
-                    FocusPlayPauseButton(
-                        playing = state.playing,
-                        theme = theme,
-                        eInk = eInk,
-                        onPlay = onPlay,
-                        onPause = onPause,
-                    )
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        FocusControlButton(onClick = onPrevious) {
-                            Icon(
-                                Icons.Filled.SkipPrevious,
-                                contentDescription = stringResource(R.string.read_aloud_previous_sentence),
-                            )
-                        }
-                        FocusControlButton(
-                            onClick = onNext,
-                            enabled = !state.atEnd,
-                        ) {
-                            Icon(
-                                Icons.Filled.SkipNext,
-                                contentDescription = stringResource(R.string.read_aloud_next_sentence),
-                            )
-                        }
                     }
                 }
             }
@@ -437,8 +424,9 @@ private fun ModeSegmentedToggle(
     }
 }
 
+// Fork hook (MY_CHANGES.md, docs/fork/focus-translation.md): shared with FocusReadAloudHud.
 @Composable
-private fun FocusPlayPauseButton(
+internal fun FocusPlayPauseButton(
     playing: Boolean,
     theme: ReaderTheme,
     eInk: Boolean,
@@ -469,8 +457,9 @@ private fun FocusPlayPauseButton(
     }
 }
 
+// Fork hook (MY_CHANGES.md, docs/fork/focus-translation.md): shared with FocusReadAloudHud.
 @Composable
-private fun FocusControlButton(
+internal fun FocusControlButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     content: @Composable () -> Unit,

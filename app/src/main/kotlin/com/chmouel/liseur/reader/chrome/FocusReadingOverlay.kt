@@ -72,8 +72,10 @@ internal fun FocusReadingOverlay(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
+    // Fork hook (MY_CHANGES.md, bilingual-colors): length of the original line in a bilingual sentence.
     originalLength: Int? = null,
 ) {
+    // Fork hook (MY_CHANGES.md, bilingual-colors): the two text colors, unset means the page theme's own.
     val context = LocalContext.current
     val colorPrefs = remember(context) { BilingualColorPreferences(context) }
     val bilingualColors by colorPrefs.colors.collectAsState()
@@ -156,6 +158,8 @@ internal fun FocusReadingOverlay(
                 )
             }
             .safeDrawingPadding()
+            // Fork hook (MY_CHANGES.md, focus-translation): bilingual sentences are taller,
+            // so the sides give 28dp for 24dp and the bottom opens to 40dp once the chrome hides.
             .padding(horizontal = 24.dp, vertical = if (chromeVisible) 96.dp else 40.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -174,6 +178,9 @@ internal fun FocusReadingOverlay(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
+                // Fork hook (MY_CHANGES.md, focus-translation): measure the sentence and shrink
+                // it until it fits the frame. Deliberate for every page, translated or not: a
+                // sentence already fitting keeps its size, so this only ever changes an overflow.
                 val textMeasurer = rememberTextMeasurer()
                 val density = LocalDensity.current
                 val measureWidth = if (maxWidth < MAX_MEASURE) maxWidth else MAX_MEASURE
@@ -209,6 +216,8 @@ internal fun FocusReadingOverlay(
                         }
                     }
                 }
+                // Fork hook (MY_CHANGES.md, bilingual-colors): paint the two lines of a bilingual
+                // sentence in their own colors; any other sentence comes back untouched.
                 val styled = remember(text, originalLength, originalColor, translationColor) {
                     focusDisplayText(text, originalLength, originalColor, translationColor)
                 }
@@ -239,8 +248,9 @@ internal fun FocusReadingOverlay(
 }
 
 /**
- * Colors the original line and the translated line of a bilingual Focus
- * Reading sentence separately; a one-language sentence stays as it is.
+ * Fork feature (MY_CHANGES.md, bilingual-colors): colors the original line and
+ * the translated line of a bilingual Focus Reading sentence separately; a
+ * one-language sentence stays as it is.
  */
 internal fun focusDisplayText(
     text: String,
@@ -260,8 +270,9 @@ internal fun focusDisplayText(
 }
 
 /**
- * Largest size from [baseSp] down to [minSp] whose measurement [fits];
- * if even [minSp] does not fit, the text falls back to scrolling at [minSp].
+ * Fork feature (MY_CHANGES.md, focus-translation): the largest size from [baseSp]
+ * down to [minSp] whose measurement [fits]; if even [minSp] does not fit, the text
+ * falls back to scrolling at [minSp].
  */
 internal fun fitFocusFontSizeSp(baseSp: Float, minSp: Float, fits: (Float) -> Boolean): Float {
     if (fits(baseSp)) return baseSp

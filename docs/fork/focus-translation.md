@@ -98,8 +98,9 @@
 - **File mới**: `reader/focus/FocusReadAloud.kt` (`focusReadAloudText`).
 - **Chỗ nối**: `FocusReadingController` (`startFollowingReadAloud`,
   `updateFollowingReadAloud`, cờ `followReadAloud` chặn play/pause/step/
-  setAutoAdvance); `FocusReadingHud` (nhánh `state.followingReadAloud` chỉ còn
-  3 nút điều khiển giọng); `ReaderScreen` (nhánh follow trong
+  setAutoAdvance); `FocusReadingHud` (nhánh `state.followingReadAloud` đầu
+  `FocusBottomPill` trả sớm sang pill `FocusReadAloudPill` ở file fork
+  `reader/focus/FocusReadAloudHud.kt`: chỉ còn 3 nút điều khiển giọng); `ReaderScreen` (nhánh follow trong
   `focusReadingFromHere`, `LaunchedEffect` đồng bộ, callback overlay/HUD,
   bỏ qua effect đồng bộ trang khi follow, thêm field `startFollowing`/
   `updateFollowing` vào `ReaderFocusReadingActions`); `ReaderActivity`

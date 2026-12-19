@@ -245,25 +245,8 @@ class AppContainer(
                         .databaseBuilder(context, TranslationCacheDatabase::class.java, name)
                         .addMigrations(*TranslationCacheDatabase.MIGRATIONS)
                         .build(),
-                present = { urls ->
-                    val library = database.bookDao().presentUrls(urls)
-                    // Fork hook (MY_CHANGES.md): keep cached translations for existing unshelved mywebnovel EPUBs.
-                    val missing = urls.filterNot { it in library }
-                    if (missing.isEmpty()) {
-                        library
-                    } else {
-                        val webDir = java.io.File(context.filesDir, com.chmouel.liseur.mywebnovel.WebNovel.EPUB_DIR)
-                        val web = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            missing.filter { u ->
-                                com.chmouel.liseur.mypretranslate.isWebNovelEpubPath(
-                                    android.net.Uri.parse(u).takeIf { it.scheme == "file" }?.path,
-                                    webDir,
-                                )
-                            }
-                        }
-                        library + web
-                    }
-                },
+                // Fork hook (MY_CHANGES.md): unshelved web-novel EPUBs keep their cached translations.
+                present = com.chmouel.liseur.mywebnovel.translationPresentUrls(context, database.bookDao()),
                 files = { listOf(path, File("$path-wal"), File("$path-shm")) },
                 scope = applicationScope,
             ).also { saved ->
@@ -381,25 +364,8 @@ class AppContainer(
                         .databaseBuilder(context, CompanionDatabase::class.java, CompanionDatabase.NAME)
                         .addMigrations(*CompanionDatabase.MIGRATIONS)
                         .build(),
-                present = { urls ->
-                    val library = database.bookDao().presentUrls(urls)
-                    // Fork hook (MY_CHANGES.md): keep cached translations for existing unshelved mywebnovel EPUBs.
-                    val missing = urls.filterNot { it in library }
-                    if (missing.isEmpty()) {
-                        library
-                    } else {
-                        val webDir = java.io.File(context.filesDir, com.chmouel.liseur.mywebnovel.WebNovel.EPUB_DIR)
-                        val web = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            missing.filter { u ->
-                                com.chmouel.liseur.mypretranslate.isWebNovelEpubPath(
-                                    android.net.Uri.parse(u).takeIf { it.scheme == "file" }?.path,
-                                    webDir,
-                                )
-                            }
-                        }
-                        library + web
-                    }
-                },
+                // Fork hook (MY_CHANGES.md): unshelved web-novel EPUBs keep their cached translations.
+                present = com.chmouel.liseur.mywebnovel.translationPresentUrls(context, database.bookDao()),
             ).also { store -> applicationScope.launch { store.tidy() } }
         }
 

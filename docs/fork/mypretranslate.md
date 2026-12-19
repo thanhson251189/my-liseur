@@ -44,7 +44,7 @@
   | File | Chỗ nối |
   |---|---|
   | `AndroidManifest.xml` | Khai báo `<service>` `PreTranslateService` (`foregroundServiceType="dataSync"`) |
-  | `AppContainer.kt` | Mở rộng `present` trong `savedTranslationsOpening` cho các file EPUB hiện có trong `files/mywebnovel/`, chia sẻ `sessionFallbackCaches` theo `bookUrl`, và gọi `TranslationSettingsTracker.notifyCacheCleared()` trong `clearBookTranslations` |
+  | `AppContainer.kt` | `present = mywebnovel.translationPresentUrls(context, database.bookDao())` (1 dòng, 2 chỗ) — logic giữ cache cho file EPUB trong `files/mywebnovel/` ở file fork `mywebnovel/TranslationPresence.kt`; chia sẻ `sessionFallbackCaches` theo `bookUrl`, và gọi `TranslationSettingsTracker.notifyCacheCleared()` trong `clearBookTranslations` |
   | `translate/WholeBookPublication.kt` | Gọi `WebNovelFeature.wrap` trong `onCreatePublication` để dịch nền đọc được các chương web đã tải offline |
   | `translate/TranslationSettingsScreen.kt` | Chèn `PreTranslateSettingsGroup()` trước `WholeBookTranslationsGroup()` |
   | `reader/ReaderScreen.kt` | Gọi `PreTranslateReaderHooks(...)` (khối wiring nằm trong `mypretranslate/PreTranslateReaderHooks.kt`), vẽ `PreTranslateReaderStrip` phía trên `PageBar`, và bật `backfillSkipped = true` cho `PageTranslation` |

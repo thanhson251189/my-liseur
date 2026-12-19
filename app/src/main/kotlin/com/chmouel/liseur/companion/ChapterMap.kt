@@ -207,10 +207,10 @@ class ChapterMap private constructor(
         fun of(readingOrder: List<String>, toc: List<TocNode>): ChapterMap {
             var level = toc
             while (level.size == 1 && level.single().children.isNotEmpty()) level = level.single().children
-            // Where each file is listed, found in one pass. Scanning the whole
-            // reading order for every contents entry froze the main thread for
-            // over ten seconds opening a book with thousands of chapters, and
-            // Android finished the reader for it (an input ANR, 12/2026).
+            // Fork fix (MY_CHANGES.md, not a feature): an upstream ANR. Scanning the
+            // whole reading order for every contents entry froze the main thread for
+            // over ten seconds opening a book with thousands of chapters, and Android
+            // finished the reader for it (input ANR, 12/2026). One pass indexes them.
             val listedAt = HashMap<String, MutableList<Int>>(readingOrder.size * 2)
             readingOrder.forEachIndexed { at, path -> listedAt.getOrPut(path) { mutableListOf() }.add(at) }
             val entries = level.flatMap { entry ->
