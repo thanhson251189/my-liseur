@@ -11,6 +11,23 @@ protocols, sync invariants, reader behavior, testing, releases, F-Droid);
 `docs/adr/` has the reasoning behind decisions. Read the relevant
 DEVELOPER.md section before touching that area.
 
+## Fork rules
+
+This repository is a fork of upstream Liseur. The fork stays mergeable, so the
+boundary matters more than tidiness.
+
+- Read [MY_CHANGES.md](MY_CHANGES.md) before changing fork-owned code. It is
+  the index of what this fork adds, its status and the hook points into
+  original code; per-feature technical detail sits in `docs/fork/`.
+- Write a new feature in its own module behind an on/off toggle. Keep edits to
+  original code to the smallest hook that enables it, so that with the toggle
+  off the app behaves exactly like upstream.
+- Do not refactor or reformat existing code. Touch only the lines the change
+  needs, and leave surrounding style alone.
+- After a change, update `MY_CHANGES.md` in the same commit: add or refresh
+  the row and its hook points, and write the technical notes in `docs/fork/`
+  for anything non-obvious.
+
 ## Build and validation
 
 Use the Gradle wrapper (JDK 17), never a system Gradle:
