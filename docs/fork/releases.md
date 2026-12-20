@@ -19,8 +19,8 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 - **v0.39.0-fork.17** (20/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.17`, `versionCode 140`,
   `FORK_BUILD 17`, release kèm `app-play-release.apk` (233.9 MiB, SHA-256
-  `fa8fed45250ed10a9870e5447921558140d32287a9a999bc1c51f1a218d65699`) + `app-foss-release.apk`
-  (172.7 MiB, SHA-256 `1f20a5632887be379e6d44ee13251bc17ef1cb7d981e6bd4639a04611244f8ba`).
+  `56c4d8d8deea8c639c33364a56da376ae5423f1a08f2cf7e542ece1da5ab02cf`) + `app-foss-release.apk`
+  (172.7 MiB, SHA-256 `dc5426e78d3ccd448b198fbf1c786003b907d7a7bd1837de694895596ebc3247`).
   Nội dung: **gộp 39 commit upstream** (trình nghe hợp nhất Đọc to + audiobook, thanh
   trượt tốc độ 0,75×–3× bước 0,05 thay `mytts` — mất dải 0,5×–0,7×), **tiếng Việt đủ
   toàn bộ 2673 chuỗi + chọn ngôn ngữ trong Cài đặt** (rà lại 98 chuỗi thuật ngữ), tách
