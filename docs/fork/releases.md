@@ -16,6 +16,17 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.39.0-fork.17** (20/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.17`, `versionCode 140`,
+  `FORK_BUILD 17`, release kèm `app-play-release.apk` (233.9 MiB, SHA-256
+  `fa8fed45250ed10a9870e5447921558140d32287a9a999bc1c51f1a218d65699`) + `app-foss-release.apk`
+  (172.7 MiB, SHA-256 `1f20a5632887be379e6d44ee13251bc17ef1cb7d981e6bd4639a04611244f8ba`).
+  Nội dung: **gộp 39 commit upstream** (trình nghe hợp nhất Đọc to + audiobook, thanh
+  trượt tốc độ 0,75×–3× bước 0,05 thay `mytts` — mất dải 0,5×–0,7×), **tiếng Việt đủ
+  toàn bộ 2673 chuỗi + chọn ngôn ngữ trong Cài đặt** (rà lại 98 chuỗi thuật ngữ), tách
+  engine thuần (myqt, myimport, mywebnovel, mytextfix, myupdate, mymoxhimt) sang
+  module `:fork-core` (186 test), bù 14 test logic, tách helper Focus khỏi
+  `ReaderScreen`, gate CI cho nhánh `my-app` + hook pre-push (test, lint, build 2 release).
 - **v0.39.0-fork.16** (19/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.16`, `versionCode 139`,
   `FORK_BUILD 16`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
