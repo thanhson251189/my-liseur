@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: ui_common/widget
+title: Android App Widgets (Glance) — Cover & Library Widgets
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/widget/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: ea1fe294-487f-467e-94a7-c8aba0ce5136
+kk_ordinal: 5
+kk_cards:
+    architecture_design:
+        id: 6b1f67f5-ba01-4734-ac4a-68b54e731099
+        title: Android App Widgets (Glance) — Cover & Library Widgets
+    coding_conventions:
+        id: c8ecd308-433b-4b51-923a-5b79c4347ffd
+        title: Android App Widgets (Glance) — Cover & Library Widgets
+    overview:
+        id: 6e9818f1-8077-496b-b463-e1fa1a56ea62
+        title: Android App Widgets (Glance) — Cover & Library Widgets
+    tech_stack:
+        id: 50a2aefd-5d2b-41da-b61f-800e960675d9
+        title: Android App Widgets (Glance) — Cover & Library Widgets
+    unique_setup_and_commands:
+        id: 3af32702-8aac-480d-bf81-810328bf137d
+        title: Android App Widgets (Glance) — Cover & Library Widgets

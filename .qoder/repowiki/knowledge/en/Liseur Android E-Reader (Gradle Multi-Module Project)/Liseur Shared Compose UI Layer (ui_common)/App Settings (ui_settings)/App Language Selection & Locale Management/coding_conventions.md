@@ -1,0 +1,4 @@
+- Platform capability gates use `@get:ChecksSdkIntAtLeast(Build.VERSION_CODES.TIRAMISU)` combined with a `platformOwnsIt` property rather than manual SDK checks scattered through callers.
+- String resources are resolved through `stringResource(R.string.xxx)` inside Composables instead of hard-coded literals, with a `label()` extension on `AppLanguage` supplying a human-readable display name.
+- Cross-API calls requiring API 26+ are isolated behind `@RequiresApi(Build.VERSION_CODES.TIRAMISU)` on private functions so public surfaces stay API-agnostic.
+- The selected language is surfaced back up the tree through a lambda parameter (`onSelected: (AppLanguage) -> Unit`) rather than by mutating shared state directly.

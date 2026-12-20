@@ -1,0 +1,30 @@
+schema_version: 1
+module_path: pre_translate
+title: Chapter & Whole-Book Pre-Translation Service
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/mypretranslate/
+source_files: []
+depends_on: []
+related_to:
+    - path: qt_translation
+      reason: QTDB-based quick translator is wired into the DeviceTranslationService/ServerTranslationService path and exposes its own per-book overrides to the reader.
+    - path: translation/sentence_cache
+      reason: PreTranslate foreground service coordinates chapter/job pipeline whose state is persisted by translation sentence cache and WholeBookTranslations DB.
+kk_module_id: 05d0db1b-c4a9-4e6a-97d2-51c4dad82858
+kk_ordinal: 7
+kk_cards:
+    architecture_design:
+        id: 9b19e853-bbba-4dee-9801-cb9628c9bbca
+        title: Chapter & Whole-Book Pre-Translation Service
+    coding_conventions:
+        id: 02b1d66f-5e4d-45d2-9179-4d76946a6b2d
+        title: Chapter & Whole-Book Pre-Translation Service
+    overview:
+        id: 9334345d-0597-4047-87b5-1d8cbd52d0b1
+        title: Chapter & Whole-Book Pre-Translation Service
+    tech_stack:
+        id: ac9f4e97-9d98-4d5d-a12e-6d8bdef3e7e8
+        title: Chapter & Whole-Book Pre-Translation Service
+    unique_setup_and_commands:
+        id: 2664c26a-2e56-46fa-8583-aed01a4baefa
+        title: Chapter & Whole-Book Pre-Translation Service

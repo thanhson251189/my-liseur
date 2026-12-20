@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: app_schemas
+title: Room Database Migration Schemas
+scope:
+    - app/schemas/
+source_files: []
+depends_on: []
+related_to:
+    - path: data/db
+      reason: app_schemas snapshots Room @Database classes (e.g. LiseurDatabase) declared under data/db; schema JSON is generated from those definitions.
+kk_module_id: a8dedee7-4684-4414-a6f0-678e3519f633
+kk_ordinal: 20
+kk_cards:
+    architecture_design:
+        id: 6bf1315e-09ac-4a99-beda-36ba0e1ad2e9
+        title: Room Database Migration Schemas
+    coding_conventions:
+        id: f4efb6ca-5380-4140-b44a-bef8e69c32ef
+        title: Room Database Migration Schemas
+    overview:
+        id: 606b3bd0-6ac1-47af-84e1-a9d53e28ae66
+        title: Room Database Migration Schemas
+    tech_stack:
+        id: 135d0aa3-14b9-489a-8bb3-44384ee5121f
+        title: Room Database Migration Schemas
+    unique_setup_and_commands:
+        id: a70f060d-22af-429a-b3d3-54c7d9a7ef0c
+        title: Room Database Migration Schemas

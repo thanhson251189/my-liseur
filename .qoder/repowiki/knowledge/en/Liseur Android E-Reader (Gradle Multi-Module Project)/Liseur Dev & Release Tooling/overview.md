@@ -1,0 +1,1 @@
+Bash/PowerShell helper scripts that build, sign, install, screenshot, seed demo data, run E2E/UI tests, manage releases, and exercise reader fixtures for the Liseur Android app.

@@ -1,0 +1,1 @@
+The token lifecycle has one non-obvious invariant: Basic credentials are exchanged exactly once at connect time, used solely to mint a device-scoped bearer token with `SCOPES_FULL`; neither the temporary auth_token nor the password is retained afterward, and scopes are re-learned from `/v1/token` rather than trusted from the mint response.

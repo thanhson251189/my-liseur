@@ -1,0 +1,1 @@
+Compose + Material3 + ViewModels with `StateFlow` for reactive state; Coil 3 for images; WorkManager for audiobook downloads; integrated Spotify sync endpoints under the library package.

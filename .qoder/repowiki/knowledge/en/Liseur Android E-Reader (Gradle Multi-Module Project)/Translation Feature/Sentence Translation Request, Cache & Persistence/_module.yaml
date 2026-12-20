@@ -1,0 +1,27 @@
+schema_version: 1
+module_path: translation/sentence_cache
+title: Sentence Translation Request, Cache & Persistence
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/translate/SentenceRequest.kt
+    - app/src/main/kotlin/com/chmouel/liseur/translate/SentenceTranslations.kt
+    - app/src/main/kotlin/com/chmouel/liseur/translate/SavedTranslations.kt
+source_files: []
+depends_on: []
+related_to:
+    - path: translation/whole_book_translation
+      reason: WholeBookTranslationService orchestrates page batches that each go through SentenceRequest/SentenceTranslations dedup + SavedTranslations persistence.
+kk_module_id: a21bc1bb-ed68-4508-9e96-9e29c6d4afeb
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: 0e417db3-8b8c-44ae-b842-30cdf94048d4
+        title: Sentence Translation Request, Cache & Persistence
+    coding_conventions:
+        id: b002a8b2-9e8e-49ee-adee-cd877571158a
+        title: Sentence Translation Request, Cache & Persistence
+    overview:
+        id: 86c94aae-267c-4730-ab7f-e721b162ae27
+        title: Sentence Translation Request, Cache & Persistence
+    tech_stack:
+        id: f2a836a8-f9cd-42d6-834f-5c98d9568b55
+        title: Sentence Translation Request, Cache & Persistence

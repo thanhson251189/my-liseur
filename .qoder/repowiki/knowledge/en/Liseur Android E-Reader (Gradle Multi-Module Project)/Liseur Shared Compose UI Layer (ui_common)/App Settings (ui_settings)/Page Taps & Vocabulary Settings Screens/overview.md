@@ -1,0 +1,1 @@
+Compose settings screens for configuring page tap zones and side width, plus the vocabulary management screen with reminders, auto-save, and new/review limits.

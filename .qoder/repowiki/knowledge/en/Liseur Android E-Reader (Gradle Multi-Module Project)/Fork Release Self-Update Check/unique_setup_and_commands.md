@@ -1,0 +1,1 @@
+The feature gates itself on `BuildConfig.APPLICATION_ID == BASE_APPLICATION_ID && !BuildConfig.DEBUG`, so only the real signed fork build performs checks; Play Store or F-Droid copies stay quiet. A previously downloaded APK survives across restarts by persisting `pendingTag` + `pendingSha256` in SharedPreferences and re-hashing on resume.

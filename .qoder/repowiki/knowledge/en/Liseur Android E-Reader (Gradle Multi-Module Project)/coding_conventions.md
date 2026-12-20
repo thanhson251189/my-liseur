@@ -1,0 +1,5 @@
+- Modules depend upward on shared contracts in `domain`, `data`, `app_schemas`, and `readaloud` rather than on concrete implementations.
+- Feature implementations are selected per-flavor via separate Kotlin source sets compiled by `app_manifests_and_assets`, keeping main/shared code flavor-agnostic.
+- Inter-module services (translation, TTS, sync) expose sealed/class interfaces implemented by separate child modules and resolved at runtime by the composition root.
+- Room database versions are declared as snapshots under `app_schemas` and migrated at runtime by consumers in `data`.
+- Within the `reader` module, UI chrome sub-components delegate to peer components in sibling packages rather than duplicating surfaces — e.g. the focus HUD delegates read-aloud pill rendering to `FocusReadAloudPill` in the same package.

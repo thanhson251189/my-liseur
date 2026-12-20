@@ -1,0 +1,1 @@
+Kotlin coroutines (`StateFlow`, `MutableStateFlow`, `SupervisorJob`) + OkHttp3 network client; Compose Material3 for the dialog and settings row; Android `FileProvider` cache folder exposes the verified APK to the OS installer.

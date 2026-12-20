@@ -1,0 +1,1 @@
+Top-level reader module that composes Readium navigation, UI chrome, dictionary, focus-reading, footnotes, progress, and search subsystems around a single Compose screen hosting one book.

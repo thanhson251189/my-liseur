@@ -1,0 +1,6 @@
+- Locator comparisons prefer exact anchors when present (`ExactLocatorAnchor.anchorIn`), falling back to `locations.position` equality, then to `locations.progression` within `LOCATOR_EPSILON = 0.000001` — implemented as a single `samePage` comparator rather than ad-hoc checks.
+- All user-facing progress values flowing out of the navigator are validated and bounded via `coerceIn(0.0, 1.0)` or equivalent before use, and any non-finite input is rejected instead of clamped (see `ScrollProgression.parse`, `ResourceAnchor.fraction`).
+- Sanitising or matching locators against the current edition is done by canonical path matching through `spineMatches` / `ResourceAddress.canonicalPath`, never by raw href string equality.
+- Fallback chains are ordered by specificity: exact anchor → approximate target (resource + progression) → whole-book totalProgression, centralised in `ResourceAnchor.resumeTarget`/`approximateTarget` so sync and opening behave identically.
+- UI helpers are split per visual slot (`FooterFigure` / `FooterMiddle` / `FooterPages` / `SectionScreenProgress`) with each owning one rendering concern rather than one large footer model.
+- Suspending navigation functions wrap JS or native calls in try/catch that swallows all `Exception` but rethrows `CancellationException` so coroutine cancellation propagates.

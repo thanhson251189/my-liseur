@@ -1,0 +1,1 @@
+Jekyll with the `jekyll-theme-minimal` GitHub Pages theme; no static-site generator scripts — pages are raw Markdown rendered by GitHub Pages.

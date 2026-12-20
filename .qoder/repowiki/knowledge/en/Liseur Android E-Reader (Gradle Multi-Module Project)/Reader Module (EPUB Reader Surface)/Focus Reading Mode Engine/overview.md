@@ -1,0 +1,1 @@
+Provides Focus Reading mode — a sentence-by-sentence reading experience with auto-advance timing, Read-aloud following, and optional translation overlay.

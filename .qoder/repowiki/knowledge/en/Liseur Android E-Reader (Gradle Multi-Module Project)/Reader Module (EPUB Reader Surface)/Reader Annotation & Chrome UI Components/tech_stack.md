@@ -1,0 +1,1 @@
+Jetpack Compose Material3 with Readium's R2 navigator Decoration API for passage highlighting; JSON parsing for locator round-trips via kotlinx.json (JSONObject); Material icons throughout.

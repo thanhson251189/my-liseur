@@ -1,0 +1,6 @@
+The `data` package is split into peer modules — one per remote backend (`bookorbit`, `calibre`, `komga`, `liseursync`, `opds`), plus cross-cutting domains `db` (Room schema), `library` (local indexing/backup), `settings` (preference persistence), `kosync` (KOReader protocol), `quotes`, `remote` (multi-server abstractions) and shared primitives at the root (`CanonicalJson.kt`, `NetworkAvailability.kt`).
+
+- Every catalog source under `*CatalogClient.kt` / `*FileSource.kt` implements the shared abstractions in `remote` (e.g. `RemoteCatalogRepository`, `RemoteUrl`, `ServerKind`) so that `library` and UI layers consume one uniform interface regardless of underlying server.
+- BookOrbit-specific id scoping in `BookOrbitScope` pins a `remote_uuid` back onto both the Room `Book` row and the stored `books.url` via `CompanionBackupRepository`, coupling persistence and transport.
+- `db/LiseurDatabase.kt` is the single Room entry point; `library`, `kosync`, and `liseconds` all read/write through it (reading progress, sessions, annotations, kosync peers, vocabulary) while `settings` persists non-database state to Android DataStore + content-addressed files.
+- Canonical deterministic serialization lives only in `CanonicalJson` and is reused wherever wire payloads must be byte-identical across devices (sync/delta logic in `librarse` clients).

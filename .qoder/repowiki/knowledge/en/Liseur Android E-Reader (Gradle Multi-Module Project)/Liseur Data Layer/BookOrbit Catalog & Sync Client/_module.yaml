@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: data/bookorbit_catalog_client
+title: BookOrbit Catalog & Sync Client
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/data/bookorbit/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 19ae19bc-becd-41a6-b01b-3a8d169e9b19
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: fd0d7b22-63f7-42ff-adc9-f1ec2ad57209
+        title: BookOrbit Catalog & Sync Client
+    coding_conventions:
+        id: e8c3fa72-39e0-4bcd-9566-417eb511915a
+        title: BookOrbit Catalog & Sync Client
+    overview:
+        id: 3432d010-e216-43ac-8d57-b81409c01403
+        title: BookOrbit Catalog & Sync Client
+    tech_stack:
+        id: c68e0f70-f4bb-4ff9-a962-7426d81107c2
+        title: BookOrbit Catalog & Sync Client

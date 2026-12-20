@@ -1,0 +1,5 @@
+- Concurrent state is guarded by a dedicated `kotlinx.coroutines.sync.Mutex` and accessed through `state.withLock { ... }` blocks that never hold the lock across I/O.
+- Backpressure and ordering are expressed via unbuffered or limited `Channel<Event>` consumers that drain one event at a time, rather than relying on flow collectors alone.
+- Background execution uses `WorkManager.enqueueUniqueWork` with string-based unique names parameterized by book URL (e.g. `"$FULL_SYNC:$bookUrl"`) to avoid replacing in-flight runs of the same book.
+- External providers are exposed as a sealed-style interface (`LibrarySyncBackend`) with default no-op overrides and an embedded `object None` implementation for non-flavored builds.
+- Retry/backoff for network streams goes through the `LiveRetry` helper combined with per-failure-type handling on `SyncFailure`/`LiveStreamFailure` instead of ad-hoc delay loops.

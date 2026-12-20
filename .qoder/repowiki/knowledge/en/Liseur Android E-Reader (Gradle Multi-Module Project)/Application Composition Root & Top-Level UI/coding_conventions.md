@@ -1,0 +1,4 @@
+- Long-lived background work is launched through `AppContainer.launchAppWide(...)` so it survives screen destruction rather than being cancelled by the caller's coroutine scope.
+- The global `AppContainer` is instantiated once in `Application.onCreate()` and accessed from anywhere via the package-level `container` reference.
+- Foreground/background lifecycle events are handled via a `DefaultLifecycleObserver` attached to `ProcessLifecycleOwner` instead of per-screen observers.
+- Async operations that must outlive the current dispatch run are wrapped in `appScope.launch { ... }` or `applicationScope.launchAppWide { ... }` rather than blocking.

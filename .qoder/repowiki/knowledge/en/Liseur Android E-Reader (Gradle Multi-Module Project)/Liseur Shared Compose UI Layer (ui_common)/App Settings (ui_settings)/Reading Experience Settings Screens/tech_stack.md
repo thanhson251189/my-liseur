@@ -1,0 +1,1 @@
+Jetpack Compose Material3; reads domain data classes `ReaderPrefs`, `AppSettings`, `ReadingFont`, `BrightnessSlot`, `SelectionActionLayout` from `data.settings` and `reader.annotations`; integrates with the global settings search index via `ui.settings.search.SettingsEntries`.

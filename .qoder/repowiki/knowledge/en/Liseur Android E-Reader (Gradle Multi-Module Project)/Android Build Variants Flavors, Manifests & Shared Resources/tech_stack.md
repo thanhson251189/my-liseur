@@ -1,0 +1,1 @@
+Android resource manager / flavor source sets (Gradle); manifests use `tools:node="remove"` to strip inherited `<provider>` entries; Play variant integrates PostHog analytics, Google Drive API, Hardcover.com API, Gemini Translation/TTS APIs, and ML Kit.

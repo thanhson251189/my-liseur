@@ -1,0 +1,1 @@
+Kotlin coroutines + OkHttp for REST, org.json for parsing, java.time offsets for Komga's inconsistent timestamp spellings; authenticates each request with `X-API-Key` supplied by `RemoteCredentials`.

@@ -1,0 +1,1 @@
+Defines the flavor-neutral interface and shared state model for reading books aloud, plus per-session pause persistence and checkpoint/sync support.

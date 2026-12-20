@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: ui_common/theme
+title: App Theme, Palettes & Typography
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/theme/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: fe0ec3e1-8d29-4edb-891f-fef23e30462e
+kk_ordinal: 6
+kk_cards:
+    architecture_design:
+        id: 4d51f392-b8f8-4b80-bb3c-c178395450ae
+        title: App Theme, Palettes & Typography
+    coding_conventions:
+        id: f7a88d5e-1f55-4fb2-8224-6c95de2677d4
+        title: App Theme, Palettes & Typography
+    overview:
+        id: 7e423134-3f97-41ca-a08f-d284f54ce1b6
+        title: App Theme, Palettes & Typography
+    tech_stack:
+        id: 7cdf9148-83c3-476b-bc27-3aaa7432ea0b
+        title: App Theme, Palettes & Typography

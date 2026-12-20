@@ -1,0 +1,6 @@
+- Each entity is a `data class` in its own `<Name>.kt` file alongside a co-located `<Name>Dao` interface rather than a single shared DAO class.
+- Database column names differ from property names and are expressed explicitly with `@ColumnInfo(name = ...)`, while the Kotlin identifier keeps the camelCase form.
+- Computed values derived from persistent fields are exposed via `@get:Ignore` properties that convert raw columns into domain types (e.g. `NarrativeCoverage`, `FinishedOverride`, `ReadingPace`, `KosyncCredentials`).
+- Sync-related entities carry parallel revision / acked / baseline / pending columns (localRevision, ackedRevision, agreed*, pending*) to represent conflict-free local-remote reconciliation rather than relying on timestamps.
+- Hard migration blocks guard idempotency by checking `connection.columnsOf(tableName)` before issuing `ALTER TABLE ADD COLUMN`, so repeated runs do not fail on already-present columns.
+- Sensitive credential material (passwords, auth keys) is never persisted in plaintext — only the ciphertext produced by `CredentialCipher.encrypt(...)` / `seal(key)` is stored as a `String` column.

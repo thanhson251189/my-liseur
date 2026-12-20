@@ -1,0 +1,5 @@
+- Each scenario script carries a leading shell comment block whose first line documents the precondition; `--help` extracts lines 2..blank from that block so documentation stays synchronized with code.
+- Every scenario begins by sourcing `lib/device.sh`, calling `parse_common_args "$@"`, then `require_device`, and ends with `trap restore EXIT` to restore any changed state (airplane mode, server URL, app data).
+- All SQL built from device-taken values goes through `sql_quote` / `shell_quote` rather than string interpolation, preventing an apostrophe in user-supplied text from becoming shell injection.
+- Result reporting uses `ok`/`bad`/`skip` counters and finishes with `report`, which exits non-zero if any `bad` was called and `SKIP_EXIT` (3) if anything skipped.
+- Unreachable-server diversions target the reserved `192.0.2.1` range (RFC 5737 TEST-NET-1) and verify darkness from the device before writing any URL into the app database.

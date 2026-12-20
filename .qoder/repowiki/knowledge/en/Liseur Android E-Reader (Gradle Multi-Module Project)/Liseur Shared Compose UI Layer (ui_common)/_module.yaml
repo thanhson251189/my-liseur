@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: ui_common
+title: Liseur Shared Compose UI Layer (ui_common)
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: d08b46d2-f035-4a86-9a1c-8110f1e40baa
+kk_ordinal: 18
+kk_cards:
+    architecture_design:
+        id: 170e90f2-0dd0-4acd-9ffb-7a22678bc8e4
+        title: Liseur Shared Compose UI Layer (ui_common)
+    coding_conventions:
+        id: e3b7731c-b483-4816-a053-2e59198f9309
+        title: Liseur Shared Compose UI Layer (ui_common)
+    overview:
+        id: 99b643e9-1a56-4485-8474-69e2181f78d9
+        title: Liseur Shared Compose UI Layer (ui_common)
+    tech_stack:
+        id: a6cda879-039b-44cd-a294-0ae880af0704
+        title: Liseur Shared Compose UI Layer (ui_common)

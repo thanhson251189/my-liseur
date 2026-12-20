@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: data/liseur_sync
+title: Liseur Sync Server Integration Client
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/data/liseursync/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 2ec94241-fd9c-40ec-a25d-b2e8de8fe354
+kk_ordinal: 9
+kk_cards:
+    architecture_design:
+        id: d708cfce-cc6e-4f78-be2c-bc60993be935
+        title: Liseur Sync Server Integration Client
+    coding_conventions:
+        id: 0cb3d234-c811-4f6d-939d-cfe506685de1
+        title: Liseur Sync Server Integration Client
+    overview:
+        id: 306dac75-19b8-4a24-b819-4c20108c2301
+        title: Liseur Sync Server Integration Client
+    tech_stack:
+        id: 80163f25-4f49-4bf1-ac6c-17fa52dce16a
+        title: Liseur Sync Server Integration Client
+    unique_setup_and_commands:
+        id: 8fdb6a8a-f7b0-4b2f-8686-4b0fcba19434
+        title: Liseur Sync Server Integration Client

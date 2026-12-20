@@ -1,0 +1,4 @@
+- Feature extensions are exposed via matching package paths across flavors (e.g. `com.chmouel.lirez.providers.FlavorSettingsEntries`, `...companion.CompanionFeatureFactory`, `...translate.TranslateFeatureFactory`) so consumers bind to stable names regardless of build variant.
+- Locale-specific text is provided by placing parallel `values-<lang>/` directories containing `strings.xml` (and for Play, also `reporting.xml`) under each resource root rather than using qualifiers within a single file.
+- Flavor-specific manifest tweaks are isolated in a per-flavor `AndroidManifest.xml` that uses `xmlns:tools` attributes such as `tools:node="remove"` instead of editing `main/AndroidManifest.xml`.
+- Development-only visual tokens live in `dev/res/values/colors.xml` and `strings.xml` alongside a matching `values-anydpi/icons.xml` alias, keeping `main/` untouched.

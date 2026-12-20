@@ -1,0 +1,1 @@
+Builds per-sentence translation requests, deduplicates in-flight lookups across readers, caches accepted answers, and persists them to a Room database for sync and trimming.

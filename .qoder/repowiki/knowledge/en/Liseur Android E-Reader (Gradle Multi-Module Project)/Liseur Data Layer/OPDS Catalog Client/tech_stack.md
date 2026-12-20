@@ -1,0 +1,1 @@
+Kotlin coroutines + kotlinx-coroutines IO dispatcher for async work; OkHttp3 as the HTTP client (redirects explicitly disabled so scope checks are hand-implemented); JAXP DOM (`DocumentBuilderFactory`) for XML parsing rather than Readium's OPDS parser, enabling standalone JVM unit tests.

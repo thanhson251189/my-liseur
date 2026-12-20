@@ -1,0 +1,29 @@
+schema_version: 1
+module_path: app_manifests_and_assets
+title: "Android Build Variants: Flavors, Manifests & Shared Resources"
+scope:
+    - app/src/main/res/
+    - app/src/play/
+    - app/src/dev/
+    - app/src/foss/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 98b12ee0-7783-41f0-8f97-a8128ea8ce83
+kk_ordinal: 22
+kk_cards:
+    architecture_design:
+        id: 5cfd21cd-09d2-4a73-acd0-c906d18a9f3d
+        title: "Android Build Variants: Flavors, Manifests & Shared Resources"
+    coding_conventions:
+        id: aab90279-8ffc-4754-9227-7f473c3212a8
+        title: "Android Build Variants: Flavors, Manifests & Shared Resources"
+    overview:
+        id: ccfe23f0-985e-438c-a3ef-b743a5fc08ba
+        title: "Android Build Variants: Flavors, Manifests & Shared Resources"
+    tech_stack:
+        id: 1fc809ea-928c-4ce7-b000-ee962e4abfad
+        title: "Android Build Variants: Flavors, Manifests & Shared Resources"
+    unique_setup_and_commands:
+        id: 13adecfe-4cdf-4c13-bd80-7271289d3e74
+        title: "Android Build Variants: Flavors, Manifests & Shared Resources"

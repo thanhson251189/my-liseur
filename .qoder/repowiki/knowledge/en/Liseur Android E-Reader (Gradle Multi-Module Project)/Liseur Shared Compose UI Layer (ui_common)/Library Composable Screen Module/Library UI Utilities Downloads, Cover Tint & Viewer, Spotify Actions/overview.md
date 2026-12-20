@@ -1,0 +1,1 @@
+Compose utilities under the library screen covering audiobook download rows with WorkManager progress, cover-art dominant-color tinting, a full-screen zoomable cover viewer, and Spotify sync actions against LLS servers.

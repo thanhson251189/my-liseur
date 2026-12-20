@@ -1,0 +1,5 @@
+- Each Kotlin entry point is exposed as an `internal object` (or top-level `internal fun`) returning a typed `Result` enum that distinguishes success, no-op, blocked-by-CSP, and failure cases.
+- Note/vocabulary constants are centralised in `NoteVocabulary` and duplicated only as inline literal arrays in the injected scripts so the two sides can be verified against each other.
+- JS injection follows a per-session token scheme stored on `window` (`__liseurNotes`, `__liseurLinks`, `__liseurLinks.beginClick`) so re-evaluating on reused views is idempotent and attributes use unique names rather than overwriting publisher markup.
+- All HTML content passed out to readers goes through `Jsoup.clean(..., Safelist...)` before reaching any UI, keeping the sanitiser behaviour identical between the Jsoup and WebView paths.
+- Script strings are treated as plain verbatim text: no Kotlin string interpolation, so build-time harnesses can lift them out for standalone execution.

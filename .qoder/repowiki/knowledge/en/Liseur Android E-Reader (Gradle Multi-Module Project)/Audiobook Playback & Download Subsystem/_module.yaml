@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: audiobook
+title: Audiobook Playback & Download Subsystem
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/audiobook/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 9af1022e-7350-4e94-a439-bfe03412dadf
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: e44bb199-3a11-4794-bf5d-8503fd59e475
+        title: Audiobook Playback & Download Subsystem
+    coding_conventions:
+        id: 412f78e6-ae6c-4bbb-a960-6dc1ec8a2c98
+        title: Audiobook Playback & Download Subsystem
+    overview:
+        id: 4dd8bcac-1564-47c4-8930-b3d47351e4bc
+        title: Audiobook Playback & Download Subsystem
+    tech_stack:
+        id: 779ac87a-b0d2-4d4a-8156-5796cd6f045b
+        title: Audiobook Playback & Download Subsystem

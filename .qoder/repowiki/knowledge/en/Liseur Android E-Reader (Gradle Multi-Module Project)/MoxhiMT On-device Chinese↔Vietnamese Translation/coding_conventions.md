@@ -1,0 +1,4 @@
+- Internal implementation classes and top-level functions are marked `internal`, exposing the `TranslationService` contract as the public boundary.
+- Downloadable assets (ONNX graphs, tokenizer, config, trim metadata) are described as data objects with repo/path/sha256/size and fetched through `filesFor(set)` lookup-by-role helpers rather than literal file names.
+- UI state is exposed to Compose via `MutableStateFlow`/`StateFlow` from `MoxhiTranslationService`, with `collectAsState` driving the settings rows instead of manual recomposition hooks.
+- Cancellation of long-running inference is propagated with `AtomicBoolean` flags checked inside `translate`/`run` and rethrown as `CancellationException` to let coroutine scope cancellation flow down to `ensureActive()` points.

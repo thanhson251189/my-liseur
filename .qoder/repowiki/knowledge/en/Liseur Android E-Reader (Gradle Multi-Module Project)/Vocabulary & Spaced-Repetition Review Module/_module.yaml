@@ -1,0 +1,30 @@
+schema_version: 1
+module_path: vocabulary
+title: Vocabulary & Spaced-Repetition Review Module
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/vocabulary/
+source_files: []
+depends_on: []
+related_to:
+    - path: data/settings
+      reason: VocabularySettingsScreen writes vocabulary collection prefs that VocabularyRepository reads; settings layer backs the UI control.
+    - path: ui_common/stats
+      reason: Vocabulary collection hooks into reader selection; vocabulary screen exposes reminders and statistics that mirror Stats dashboard aggregation.
+kk_module_id: 0db3187e-ee1a-411e-8de2-171519c1f2f0
+kk_ordinal: 19
+kk_cards:
+    architecture_design:
+        id: 2bc2fbb9-15e9-47f1-9e3d-544e5a8e68dd
+        title: Vocabulary & Spaced-Repetition Review Module
+    coding_conventions:
+        id: 546658ef-ebae-4b41-902b-c89e42a0dea2
+        title: Vocabulary & Spaced-Repetition Review Module
+    overview:
+        id: f1353327-0a48-4e63-a4a6-c2b3764ebdaf
+        title: Vocabulary & Spaced-Repetition Review Module
+    tech_stack:
+        id: 14a29d2b-6c39-4ef4-b789-d7c3db3a3cfd
+        title: Vocabulary & Spaced-Repetition Review Module
+    unique_setup_and_commands:
+        id: 7c5d4e1d-8ef8-43d1-b371-b3f989b15e39
+        title: Vocabulary & Spaced-Repetition Review Module

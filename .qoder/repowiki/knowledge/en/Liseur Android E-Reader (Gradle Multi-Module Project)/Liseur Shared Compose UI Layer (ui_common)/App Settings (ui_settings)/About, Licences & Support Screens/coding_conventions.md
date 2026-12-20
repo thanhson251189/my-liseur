@@ -1,0 +1,5 @@
+- Each screen is exposed as a top-level `@Composable fun XxxScreen(onBack, ...)` that returns a `Scaffold` and receives all navigation via lambda parameters rather than using navigation APIs directly.
+- Static configuration lists (literary quotes, `Component` entries) are defined as file-scoped `private val` collections of small immutable data classes at the top of the file.
+- All user-facing text goes through `stringResource(R.string.*)` instead of hard-coded strings, with localized strings kept in the project resource bundle.
+- E Ink display optimisations are gated behind `LocalEInk.current` checks, switching animation specs (e.g. `EnterTransition.None`) and color palettes accordingly.
+- Internal utility functions such as `buildSupportLedger` are placed outside composables and take their inputs as parameters so they are independently testable without Compose runtime.

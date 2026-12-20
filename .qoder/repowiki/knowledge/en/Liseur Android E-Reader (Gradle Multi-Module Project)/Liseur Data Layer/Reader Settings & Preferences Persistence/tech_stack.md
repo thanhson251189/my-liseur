@@ -1,0 +1,1 @@
+AndroidX DataStore Preferences for typed key-value storage; kotlinx.coroutines Flow for reactive snapshots; plain Java `java.io.File` / `AtomicFile` for content-addressed font files; a hand-written OpenType/SFNT parser instead of Android's Typeface for import validation.

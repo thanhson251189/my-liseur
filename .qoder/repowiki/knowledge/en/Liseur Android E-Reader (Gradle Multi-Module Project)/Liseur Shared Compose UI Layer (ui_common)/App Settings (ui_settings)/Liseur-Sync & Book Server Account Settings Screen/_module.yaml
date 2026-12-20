@@ -1,0 +1,30 @@
+schema_version: 1
+module_path: ui_common/settings/server_account
+title: Liseur-Sync & Book Server Account Settings Screen
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/ServerAccountScreen.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/ServerAccountViewModel.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/ServerKindPicker.kt
+source_files: []
+depends_on: []
+related_to:
+    - path: data/liseur_sync
+      reason: ServerAccountScreen's ServerKindPicker and credentials are consumed by data/liseur_sync (LiseurApiClient) and bookorbit/calibre/komga OPDS clients.
+kk_module_id: 0b1a7799-2c95-44c3-adbc-772310619a58
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 8e3c84f8-19c1-45e3-9059-4f232441f858
+        title: Liseur-Sync & Book Server Account Settings Screen
+    coding_conventions:
+        id: d0d0dc03-84a9-4a5b-b1c8-eb4685823210
+        title: Liseur-Sync & Book Server Account Settings Screen
+    overview:
+        id: 52f1b699-fe02-436c-a3f8-7656b40f6a87
+        title: Liseur-Sync & Book Server Account Settings Screen
+    tech_stack:
+        id: 115e4933-5c19-43a4-9a84-ce32c67dede8
+        title: Liseur-Sync & Book Server Account Settings Screen
+    unique_setup_and_commands:
+        id: 02bec0c1-61f0-4ce2-974a-c8924c9b3d4a
+        title: Liseur-Sync & Book Server Account Settings Screen

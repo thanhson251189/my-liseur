@@ -1,0 +1,1 @@
+Kotlin coroutines over OkHttp v4 (`okhttp3`), JSON via `org.json` (`JSONObject`/`JSONArray`); protocol uses bearer tokens scoped per ADR (sync, read-insights, library-read/manage/upload/delete) and long-lived operation feeds backed by `seq` cursors.

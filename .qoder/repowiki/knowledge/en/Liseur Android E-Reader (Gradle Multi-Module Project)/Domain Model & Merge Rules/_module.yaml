@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: domain
+title: Domain Model & Merge Rules
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/domain/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: c9c70b5f-47d1-42eb-91cd-a2f8f9735ffe
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: 8cc67e9d-7e6c-4915-921e-0f4d1abb56ad
+        title: Domain Model & Merge Rules
+    coding_conventions:
+        id: 6c72efab-2617-441d-b586-82a134f906a8
+        title: Domain Model & Merge Rules
+    overview:
+        id: 1396ee0b-7bc1-4a00-b9de-2d2f4749b5d9
+        title: Domain Model & Merge Rules
+    tech_stack:
+        id: 22e962c3-980c-4d9c-bf8f-b12f9804f284
+        title: Domain Model & Merge Rules

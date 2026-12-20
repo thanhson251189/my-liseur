@@ -1,0 +1,5 @@
+- UI state is centralized in a single `ServerAccountUiState` data class composed of immutable nested data types (`StorageUse`, `BulkBatch`, `SyncIdentity`, etc.) rather than scattered `State<T>` variables.
+- Errors are modeled as an explicit `AccountError` enum (with a `SetupFailure.toUiError()` adapter mapping data-layer `SetupFailure` variants) instead of throwing exceptions across the boundary.
+- Long-lived screen selection is made configuration-change safe with an explicit `Saver<T, String>` that serializes `ServerProviderChoice` using prefixed string keys (`flavor:...`, `remote:...`).
+- Async side effects use `viewModelScope.launch` combined with `update { ... }` / `flowOf(...).flatMapLatest(...)` rather than ad-hoc callbacks, keeping state mutations inside the ViewModel.
+- The provider picker order is deterministic: flavor providers are prepended before `ServerKind.entries`, and resolution functions encode the priority chain requested → connected remote → connected flavor → first item.

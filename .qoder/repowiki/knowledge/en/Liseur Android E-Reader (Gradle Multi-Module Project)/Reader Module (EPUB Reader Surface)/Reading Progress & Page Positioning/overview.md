@@ -1,0 +1,1 @@
+Computes page-like positions, scroll fractions, and locator-based anchors for reading place recovery, bookmark/sync fallbacks, and UI position indicators in a Readium-powered EPUB reader.

@@ -1,0 +1,1 @@
+Defines the Compose Material3 theme palettes, reading-color overrides, system-bar icon handling and Literata typography that Liseur's UI layers build on.

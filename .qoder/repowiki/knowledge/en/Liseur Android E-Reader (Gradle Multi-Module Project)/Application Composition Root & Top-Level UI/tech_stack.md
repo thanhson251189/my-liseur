@@ -1,0 +1,1 @@
+Kotlin Android with Jetpack Compose, androidx.navigation3.runtime, androidx.activity, kotlinx.coroutines, Room persistence, Readium R2 streaming/parser, Coil3 image loading with OkHttp networking, and a custom manual DI root.

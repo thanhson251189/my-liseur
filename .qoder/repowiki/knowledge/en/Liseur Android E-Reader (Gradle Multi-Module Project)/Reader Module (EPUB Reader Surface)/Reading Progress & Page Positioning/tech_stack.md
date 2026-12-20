@@ -1,0 +1,1 @@
+Kotlin against Readium R2/KMP (`org.readium.r2.shared.publication.Locator`, `org.readium.r2.navigator.epub.EpubNavigatorFragment`); uses Readium's experimental JS evaluation API via `evaluateJavascript` to obtain layout-independent scroll fractions.

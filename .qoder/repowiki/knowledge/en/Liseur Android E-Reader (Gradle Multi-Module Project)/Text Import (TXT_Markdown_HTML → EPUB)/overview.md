@@ -1,0 +1,1 @@
+Compose screen and coroutine-driven pipeline that picks TXT/Markdown/HTML files, decodes and splits them into chapters, previews the result, and builds an EPUB filed on the library shelf.

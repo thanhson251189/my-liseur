@@ -1,0 +1,4 @@
+- Screen destinations are represented as sealed `Route` subtypes with string tags, registered via the `tag` property and looked up through `objectRoutes` in `navigation/Routes.kt`.
+- Navigation between features uses the shared `push`/`pop`/`openDetail` mutation helpers on `MutableList<Route>` instead of direct stack manipulation.
+- Device-adapting UI (window size, E-Ink display mode, scaffold insets) is accessed through the package-root `WindowSize`, `EInk`, and `ScaffoldInsets` utilities rather than per-feature implementations.
+- Theming goes through `com.chmouel.liseur.ui.theme` (Material3 palette, reading color scheme, system-bar icon handling) so library, settings, stats and widgets stay visually consistent.

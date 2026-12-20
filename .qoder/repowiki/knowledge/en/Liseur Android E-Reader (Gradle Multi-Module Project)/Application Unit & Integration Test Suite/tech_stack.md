@@ -1,0 +1,1 @@
+JUnit 4 + Robolectric SDK 35; Room in-memory databases; kotlinx-coroutines-test (`runTest`, `TestScope`).

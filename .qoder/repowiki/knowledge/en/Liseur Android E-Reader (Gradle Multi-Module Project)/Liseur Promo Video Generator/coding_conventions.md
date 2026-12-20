@@ -1,0 +1,5 @@
+- Each promo segment is implemented as a standalone default-exported scene file under `src/scenes/` and registered in `src/project.ts`'s `makeProject({ scenes: [...] })` array.
+- Scenes synchronize motion to the licensed soundtrack using the `BEATS` timing table from `src/theme.ts` together with the `holdUntilCut(beat)` generator from `src/cut.ts`.
+- All color tokens flow through the `palette` object in `src/theme.ts`; scenes never hard-code hex literals but reference `palette.*`.
+- Runtime scripts set `DISABLE_TELEMETRY=true` and invoke Node's `fs/promises` + `child_process` directly rather than shelling out to Make/Shell.
+- Static assets (screenshots, fonts, emblem) are staged at prepare-time into `public/` so scenes import them via stable relative paths like `/screenshots/...`.

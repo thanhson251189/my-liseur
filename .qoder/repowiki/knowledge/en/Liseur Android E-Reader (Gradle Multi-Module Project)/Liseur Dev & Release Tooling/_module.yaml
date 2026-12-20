@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: hack_devtools
+title: Liseur Dev & Release Tooling
+scope:
+    - hack/
+source_files: []
+depends_on: []
+related_to:
+    - path: update_checker
+      reason: Devtools scripts build and sign APKs whose version numbers drive the self-upgrade check against GitHub releases.
+kk_module_id: 342b4cea-ef1d-425e-96fc-9b1b0cf98fd4
+kk_ordinal: 25
+kk_cards:
+    architecture_design:
+        id: a887d2eb-7ceb-4ef9-8293-e86d3048379e
+        title: Liseur Dev & Release Tooling
+    coding_conventions:
+        id: 5b8ee3aa-09c4-46d9-8b60-59c18dd864bb
+        title: Liseur Dev & Release Tooling
+    overview:
+        id: 32d42c4c-d78a-49ca-8385-349ad04ff126
+        title: Liseur Dev & Release Tooling
+    tech_stack:
+        id: 0a8a5b1e-b1e3-47da-b425-e37fb4fe161f
+        title: Liseur Dev & Release Tooling
+    unique_setup_and_commands:
+        id: 797865fc-3c77-49bf-b167-26997843b752
+        title: Liseur Dev & Release Tooling

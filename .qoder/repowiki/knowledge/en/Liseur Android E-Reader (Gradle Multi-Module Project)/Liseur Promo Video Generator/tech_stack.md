@@ -1,0 +1,1 @@
+Revideo 0.11 (`@revideo/core`, `@revideo/2d`, `@revideo/renderer`, `@revideo/ui`), Vite 8, TypeScript 5.9 run through tsx, Puppeteer 25 for screenshot rendering, ffmpeg/ffprobe via `@ffmpeg-installer` and `@ffprobe-installer` for audio mixing and frame extraction.

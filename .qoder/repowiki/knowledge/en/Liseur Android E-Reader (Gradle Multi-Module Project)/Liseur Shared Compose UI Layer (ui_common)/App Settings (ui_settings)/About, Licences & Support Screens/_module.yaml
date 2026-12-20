@@ -1,0 +1,27 @@
+schema_version: 1
+module_path: ui_common/settings/about_support
+title: About, Licences & Support Screens
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/AboutScreen.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/LicencesScreen.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/SupportScreen.kt
+source_files: []
+depends_on: []
+related_to:
+    - path: update_checker
+      reason: About screen reports version compared against Update Checker's latest release for fork self-upgrade prompt.
+kk_module_id: cc85a9bc-d418-449a-8438-45482cd806c3
+kk_ordinal: 7
+kk_cards:
+    architecture_design:
+        id: b64d5107-2fd8-4bc6-a331-7c63fee22cb0
+        title: About, Licences & Support Screens
+    coding_conventions:
+        id: 23aa422d-42dc-46f5-bec9-0cbf3ff164dc
+        title: About, Licences & Support Screens
+    overview:
+        id: 7225dee3-d4fd-4c98-bac6-c51502c37ba2
+        title: About, Licences & Support Screens
+    tech_stack:
+        id: cef44b60-4873-4c8e-83d8-982f3c7bcb5a
+        title: About, Licences & Support Screens

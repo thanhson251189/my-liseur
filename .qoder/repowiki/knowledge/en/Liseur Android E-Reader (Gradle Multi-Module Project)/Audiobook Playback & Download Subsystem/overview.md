@@ -1,0 +1,1 @@
+Kotlin module providing audiobook audio file caching, timeline parsing, download work scheduling, playback state types, and resume position persistence for the Liseur reader.

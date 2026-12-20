@@ -1,0 +1,1 @@
+Background pre-translation layer that translates ahead chapters and whole EPUB books, exposing a foreground service, reader hooks, Compose UI, and session cache fallback to the translation pipeline.

@@ -1,0 +1,1 @@
+Core Kotlin domain models and cross-source merge strategies for books, series, reading state, quotes, notebooks, vocabulary, and library preferences consumed by the UI layer.

@@ -1,0 +1,62 @@
+schema_version: 1
+module_path: root
+title: Liseur Android E-Reader (Gradle Multi-Module Project)
+scope:
+    - README.md
+    - DEVELOPER.md
+    - AGENTS.md
+    - MY_CHANGES.md
+    - Makefile
+    - build.gradle.kts
+    - settings.gradle.kts
+    - gradle.properties
+    - gradlew.bat
+    - .gitignore
+    - .pre-commit-config.yaml
+    - gradle/
+    - .github/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 1e004779-742e-4c7d-816d-30ba7ec5720d
+kk_cards:
+    architecture_design:
+        id: 6c377c85-794e-450d-ac9c-ca47a0feb7bd
+        title: Liseur Android E-Reader (Gradle Multi-Module Project)
+    coding_conventions:
+        id: 0b7017e5-6a7a-4475-922c-28eb56e15fc4
+        title: Liseur Android E-Reader (Gradle Multi-Module Project)
+    overview:
+        id: d11abe6e-9690-47a8-a504-1859c2f0a24c
+        title: Liseur Android E-Reader (Gradle Multi-Module Project)
+    tech_stack:
+        id: 72783aa2-24fa-4ffd-b473-17f89df60348
+        title: Liseur Android E-Reader (Gradle Multi-Module Project)
+    unique_setup_and_commands:
+        id: e1b5a578-cffa-460c-8ff6-1543dd0eb5ac
+        title: Liseur Android E-Reader (Gradle Multi-Module Project)
+    build_system:
+        id: bf387660-047d-459d-9ace-54933816bb98
+        title: Gradle Multi-Module Android Build & Release System
+    configuration_system:
+        id: fea2a32a-92e2-4d19-9c18-942d72ae1aa9
+        title: "Configuration System: DataStore Preferences, Room-backed Settings & Gradle BuildConfig via AppContainer"
+    dependency_management:
+        id: f599508e-fd40-4058-adae-8c9813e4664f
+        title: Gradle Version Catalog + Centralized Dependency Resolution (AGP/Kotlin/Compose BOM)
+    error_handling:
+        id: 1742e9a6-b8f3-4451-bd79-8ebd87d7848f
+        title: Sealed Failure Types and Result-Style Propagation for Domain Errors
+    frontend_style:
+        id: 647d433c-0182-40f1-8791-d3a85638b43a
+        title: Jetpack Compose Material3 Theme System and Reader Page Color Scheme
+    logging_system:
+        id: a354ea6c-b461-4638-87e1-8cabfcb421f5
+        title: Logging via Android `android.util.Log` with per-class TAG constants
+kk_repo_cards:
+    - build_system
+    - configuration_system
+    - dependency_management
+    - error_handling
+    - frontend_style
+    - logging_system

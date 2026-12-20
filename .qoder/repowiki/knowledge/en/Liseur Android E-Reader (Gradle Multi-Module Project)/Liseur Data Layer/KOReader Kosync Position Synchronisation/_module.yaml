@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: data/kosync
+title: KOReader Kosync Position Synchronisation
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/data/kosync/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 139636d1-cfe7-4f42-8cb8-d237a48eaa97
+kk_ordinal: 8
+kk_cards:
+    architecture_design:
+        id: 4709082b-0285-415b-9587-503856c01991
+        title: KOReader Kosync Position Synchronisation
+    coding_conventions:
+        id: f67eefb1-d90f-48ad-b46d-ca1ba415b04c
+        title: KOReader Kosync Position Synchronisation
+    overview:
+        id: c65af22f-4067-49c2-8b8b-3953137ed529
+        title: KOReader Kosync Position Synchronisation
+    tech_stack:
+        id: b33e6110-32df-4f7c-bbb5-f1a5da893780
+        title: KOReader Kosync Position Synchronisation
+    unique_setup_and_commands:
+        id: dca85735-b4a0-408d-bbe5-5788a7890919
+        title: KOReader Kosync Position Synchronisation

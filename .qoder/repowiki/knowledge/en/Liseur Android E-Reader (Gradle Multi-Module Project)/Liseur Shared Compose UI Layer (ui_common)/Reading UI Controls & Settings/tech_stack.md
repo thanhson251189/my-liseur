@@ -1,0 +1,1 @@
+Jetpack Compose + Material3, Android `ActivityResultContracts.OpenDocument` for font import, `sh.calvin.reorderable` reorderable lists for the selection toolbar editor, Kotlin coroutines for font import sequencing.

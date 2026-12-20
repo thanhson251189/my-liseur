@@ -1,0 +1,1 @@
+Kotlin on Android: Room for `db`, OkHttp-based REST clients under every `*CatalogClient` package, Android DataStore for `settings`, and `org.json` for `CanonicalJson`. Each server client wraps its own HTTP stack (`BookOrbitHttp`, `CalibreWebSession`, `KomgaHttp`, `OpdsHttp`, `LiseurSyncHttp`, `KosyncClient`) but exposes the same `remote` interfaces.

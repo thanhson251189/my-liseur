@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: webnovel
+title: MyWebnovel Web Novel Reader Extension
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/mywebnovel/
+source_files: []
+depends_on: []
+related_to:
+    - path: ui_common/library
+      reason: MyWebnovel creates readium CatalogSource entries for Web Novel sources and renders them in the Library Browse view; both surface EPUB skeletons as books.
+kk_module_id: 55d3fd2e-d4fe-413f-b2ae-0c40d55a11f5
+kk_ordinal: 11
+kk_cards:
+    architecture_design:
+        id: fd9d66eb-28f8-49f8-9ea8-a09ed20a5d1e
+        title: MyWebnovel Web Novel Reader Extension
+    coding_conventions:
+        id: 61037fd7-fa91-45ce-904b-67b369ffebb4
+        title: MyWebnovel Web Novel Reader Extension
+    overview:
+        id: 2dac72b2-4252-4121-8f48-12a5df4a398e
+        title: MyWebnovel Web Novel Reader Extension
+    tech_stack:
+        id: 23f77320-fe98-40cf-bb77-2b86e0fb8a5b
+        title: MyWebnovel Web Novel Reader Extension
+    unique_setup_and_commands:
+        id: f7590eda-d01c-4aa8-aba3-318c6f526994
+        title: MyWebnovel Web Novel Reader Extension

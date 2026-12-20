@@ -1,0 +1,1 @@
+OkHttp for HTTP, org.json.JSONObject/JSONArray for body construction, kotlinx-coroutines (flow, mutex, timeout) for async control, and the Android `android.view.translation` API (Android 12+) for on-device translation.

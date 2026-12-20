@@ -1,0 +1,9 @@
+The module is organized by layer rather than feature:
+- `Color.kt` declares the single source of brand colour tokens (paper, ink, leather, teal and their night/e-ink variants) consumed everywhere else.
+- `Theme.kt` assembles those tokens into three paired `ColorScheme` families — light/dark (`LightColors`/`DarkColors`), e-ink greyscale (`MonoLightColors`/`MonoDarkColors`) — exposes them through an `EInkPalette` policy enum plus a `PalettePair`, and computes the resolved scheme for a reader page in `readingColorScheme()`.
+- `ReadingColorScheme.kt` provides `readingColorScheme()`, which copies a base light or dark scheme and replaces only surface roles with lerps against the reader's chosen paper, while preserving accents and enforcing WCAG contrast for custom pages.
+- `HomePalette.kt` defines a separate palette family for the Home tab shelf tiles, kept out of `MaterialTheme` so shelves keep their hues regardless of wallpaper; `homePalette()` picks the light or dark cut by checking `MaterialTheme.colorScheme.surface.luminance()` and returns null for e-ink.
+- `SystemBarIcons.kt` is a thin bridge to Android's `WindowCompat.getInsetsController`, keyed on a `dark` flag so status/navigation bar icon color follows the surface beneath it through reader/theme changes and is restored on dispose (including from dialog/sheet windows via `hostWindow()`).
+- `Type.kt` builds a `FontFamily` from bundled Literata assets and returns a `Typography` overwriting M3 styles with the serif face, plus a platform-serif fallback for previews/tests.
+
+Dependency direction: `Theme.kt` depends on `Color.kt`; `ReadingColorScheme.kt` and `HomePalette.kt` consume colors from both; `SystemBarIcons.kt` and `Type.kt` are self-contained leaf utilities. The only external contract is `ReaderTheme` from `data.settings`, used for the reader's paper/background/foreground selection.

@@ -1,0 +1,3 @@
+- Each database class gets its own subdirectory under `app/schemas/` using the class's fully qualified name as the directory name.
+- Schema revisions are stored as single-file JSONs named by their integer `database.version` (e.g. `1.json`, `91.json`).
+- Every schema JSON includes `formatVersion`, `database.version`, and `database.identityHash` alongside the `entities` array, ensuring Room can match compiled models to persisted storage.

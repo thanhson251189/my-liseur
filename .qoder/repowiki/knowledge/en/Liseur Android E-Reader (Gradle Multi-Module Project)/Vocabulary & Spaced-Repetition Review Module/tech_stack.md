@@ -1,0 +1,1 @@
+Kotlin on Android using Jetpack Compose UI, Room (DAO + @Entity models), androidx.work CoroutinesWorker for periodic reminders, kotlinx.coroutines Flow for reactive queues, and time4k `java.time` types for review-day aggregation.

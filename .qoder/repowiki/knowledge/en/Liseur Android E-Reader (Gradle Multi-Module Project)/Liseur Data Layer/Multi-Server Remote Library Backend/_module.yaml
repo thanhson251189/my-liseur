@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: data/remote
+title: Multi-Server Remote Library Backend
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/data/remote/
+source_files: []
+depends_on: []
+related_to:
+    - path: sync
+      reason: Sync module drives background readsync using RemoteLibrary/RemoteFile/PositionRepo provided by data/remote; kosync is a separate protocol client inside data/.
+kk_module_id: 2dee8f95-6adb-496d-8b93-4fbd891e80c5
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 6c3d88af-fd8a-47ba-97d3-7c46e14eb5a0
+        title: Multi-Server Remote Library Backend
+    coding_conventions:
+        id: f7830a36-9d89-4146-bdb5-fea0dfdb1438
+        title: Multi-Server Remote Library Backend
+    overview:
+        id: 3358f7ac-ed9d-4746-a898-2bdb7534aa9f
+        title: Multi-Server Remote Library Backend
+    tech_stack:
+        id: 76b96bd3-6b82-4121-849a-36dd9a87ab03
+        title: Multi-Server Remote Library Backend

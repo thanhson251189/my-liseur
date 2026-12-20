@@ -1,0 +1,1 @@
+Integrates device Text-to-Speech and OpenAI-compatible servers into a unified speech-service abstraction that reads EPUB books aloud, plays audio, and manages voices, prefetched utterances, and navigation.

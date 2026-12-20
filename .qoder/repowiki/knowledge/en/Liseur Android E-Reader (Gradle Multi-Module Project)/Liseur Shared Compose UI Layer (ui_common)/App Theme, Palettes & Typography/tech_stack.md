@@ -1,0 +1,1 @@
+Jetpack Compose + Material3 (`lightColorScheme`/`darkColorScheme`/`dynamic*ColorScheme`), Compose runtime (`LocalView`, `DisposableEffect`, `remember`), Android `WindowCompat` / `Window` for system bars, and a bundled Literata TTF font loaded from `assets/fonts`.

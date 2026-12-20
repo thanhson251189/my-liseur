@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: fastlane_metadata
+title: Google Play Fastlane Release & Listing Metadata
+scope:
+    - fastlane/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: b8f18ef3-d88a-420f-880e-039b4c89fd82
+kk_ordinal: 24
+kk_cards:
+    architecture_design:
+        id: 8f7266d4-176c-4625-b68f-cc54e3b4801f
+        title: Google Play Fastlane Release & Listing Metadata
+    coding_conventions:
+        id: 77b089d4-a7ef-4ac1-bdea-51241a929752
+        title: Google Play Fastlane Release & Listing Metadata
+    overview:
+        id: 32a34ebf-1b06-45b2-87f7-32797dbaa9d1
+        title: Google Play Fastlane Release & Listing Metadata
+    tech_stack:
+        id: 747a9bbb-4a30-41f9-a7df-e5be88bef159
+        title: Google Play Fastlane Release & Listing Metadata
+    unique_setup_and_commands:
+        id: 9f87c03c-69de-4c18-8a19-514a4d36dddb
+        title: Google Play Fastlane Release & Listing Metadata

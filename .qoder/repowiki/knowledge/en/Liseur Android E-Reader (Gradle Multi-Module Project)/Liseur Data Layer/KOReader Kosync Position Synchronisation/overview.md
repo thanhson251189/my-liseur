@@ -1,0 +1,1 @@
+Implements the KOReader kosync protocol for synchronising reading positions across devices, including credential pairing, progress upload/download, and CRe XPath derivation from stored exact anchors.

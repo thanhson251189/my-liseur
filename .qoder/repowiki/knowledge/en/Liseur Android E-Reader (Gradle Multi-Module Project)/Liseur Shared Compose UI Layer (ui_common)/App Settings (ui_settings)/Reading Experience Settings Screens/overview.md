@@ -1,0 +1,1 @@
+Composable settings screens for reader appearance, navigation/dictionary behavior, and selection toolbar layout in the reading experience.

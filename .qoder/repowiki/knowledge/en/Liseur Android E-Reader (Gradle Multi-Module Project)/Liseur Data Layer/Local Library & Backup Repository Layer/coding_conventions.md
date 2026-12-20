@@ -1,0 +1,5 @@
+- Suspend functions touching files or content URIs are wrapped in `withContext(Dispatchers.IO) { ... }` instead of relying on callers to schedule them off the main thread.
+- Long-running iteration loops over books or rows call `currentCoroutineContext().ensureActive()` before each write so a cancelled coroutine aborts promptly.
+- Backup writers build payloads from a fixed `header`/`middle`/`footer` byte template and track `written` against a configurable `max*Bytes` limit, returning early once the budget is exceeded.
+- Cancellation exceptions (`CancellationException`) are rethrown separately from generic `Exception`s in try/catch blocks that otherwise swallow provider query failures and return null.
+- File-name-based comparison is replaced by `sameDocument` / `documentIdentity` comparisons that decode percent-encoded document ids before matching.

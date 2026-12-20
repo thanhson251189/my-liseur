@@ -1,0 +1,1 @@
+Composes the settings search screen, indexes all searchable settings entries, and provides locale-aware fuzzy matching to locate a setting on its target page.

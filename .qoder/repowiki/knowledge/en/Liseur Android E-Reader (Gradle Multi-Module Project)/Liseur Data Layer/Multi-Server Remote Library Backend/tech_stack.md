@@ -1,0 +1,1 @@
+Kotlin + OkHttp3 over HTTP/HTTPS, with sealed interfaces (`RemoteCredentials`, `PositionSyncStatus`, `SyncOutcome`, `SyncAbility`, `ServerKind`) as the multi-server dispatch contract.

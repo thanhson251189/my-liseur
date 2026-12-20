@@ -1,0 +1,6 @@
+Two distinct test shapes live under `tests/`:
+
+- Shell-driven e2e scenarios: each executable bash script is one scenario (see `README.md` example) and sources `lib/device.sh`. It uses `parse_common_args`, `require_device`, then asserts through the app's own SQLite database (`query`, `sql_quote`) and adb helpers. Every scenario exits `0` on success, `1` when any check failed, and `3` when it self-skip'd — letting an agent branch on exit code alone. A shared `trap restore EXIT` pattern restores airplane mode / server address / app state.
+- Java parser smoke test: `bookorbit/ParserSmoke.java` loads production Kotlin classes (`BookOrbitEpubPackage`, `BookOrbitCfi` via their `Companion` field) with reflection inside an APK running under `app_process`, feeds synthetic OPF/XHTML payloads, and asserts both accepted parses and rejections (internal entities, external DTDs, wrong namespace, bad XML).
+
+Dependency direction is one-way: scenarios depend only on `adb`, sqlite3, and the installed debug build; they never import unit-test harnesses. The JVM smoke test depends on the compiled reader APK classes but no instrumentation framework.

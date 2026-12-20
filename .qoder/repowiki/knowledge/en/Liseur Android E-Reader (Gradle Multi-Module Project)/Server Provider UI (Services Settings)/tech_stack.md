@@ -1,0 +1,1 @@
+Jetpack Compose + Material3 (`Scaffold`, `ExposedDropdownMenu`, `AlertDialog`) with coroutines `Flow`/`StateFlow`/`Mutex` for reactive state bridging into Android's `CoroutineScope(Dispatchers.Main.immediate)`.

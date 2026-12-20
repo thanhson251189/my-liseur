@@ -1,0 +1,6 @@
+- Each widget class extends `GlanceAppWidget`, declares `stateDefinition = PreferencesGlanceStateDefinition`, and performs its layout inside a `provideContent { GlanceTheme(colors = LiseurGlanceColorScheme.colors) { ... } }` block.
+- Cross-widget redraw signals go through the singleton `WidgetUpdater.generation` flow (or via `WidgetUpdater.requestRedraw` / `schedule`) rather than per-widget broadcasts.
+- Heavy I/O in repositories runs on `Dispatchers.IO` (`withContext(Dispatchers.IO)`), keeping Glance composable code free of blocking calls.
+- Covers are decoded via `decodeCoverBitmap` (with a `maxEdge` constant) instead of network fetches, and scaled down to respect the RemoteViews binder budget.
+- Broadcast receivers extend `LiseurWidgetReceiver` and forward long-running work into it using `holdingBroadcast { ... }`, ensuring the receiver process survives until WorkManager takes over.
+- User-facing action buttons drive widget state through `updateAppWidgetState` paired with a manual `update(context, glanceId)` call (see `LibraryPageAction`).

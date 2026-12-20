@@ -1,0 +1,1 @@
+Documentation and design records for the Liseur Android ebook reader project, including ADRs, release notes, roadmaps, and usage guides.

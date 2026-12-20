@@ -1,0 +1,1 @@
+Compose UI for the app-wide settings page, including the main scaffold/screen, reusable row components (groups, chips, switches, expandable sections), and a wide-window placeholder.

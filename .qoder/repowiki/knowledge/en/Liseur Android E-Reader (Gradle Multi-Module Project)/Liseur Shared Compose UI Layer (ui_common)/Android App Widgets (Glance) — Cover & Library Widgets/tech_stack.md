@@ -1,0 +1,1 @@
+Jetpack Glance with Compose for AndroidX widgets, stored state via `PreferencesGlanceStateDefinition`, background refreshes via `androidx.work.WorkManager` (unique `ExistingWorkPolicy.REPLACE`), and Material3 color providers consumed from the app's theme layer.

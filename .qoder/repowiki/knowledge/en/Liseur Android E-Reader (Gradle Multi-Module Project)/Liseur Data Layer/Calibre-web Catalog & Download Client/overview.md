@@ -1,0 +1,1 @@
+Kotlin client for a calibre-web library that walks OPDS catalogs, authenticates via web session cookies, downloads books with resume support, syncs Kobo reading positions, and orchestrates bulk batched downloads.

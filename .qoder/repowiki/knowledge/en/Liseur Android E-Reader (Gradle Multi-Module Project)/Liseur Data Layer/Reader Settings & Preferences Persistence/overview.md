@@ -1,0 +1,1 @@
+Persists reader preferences, app-wide settings, server configuration, reading pace, session state, synced backup payloads, and user-imported fonts via Android DataStore and content-addressed files.

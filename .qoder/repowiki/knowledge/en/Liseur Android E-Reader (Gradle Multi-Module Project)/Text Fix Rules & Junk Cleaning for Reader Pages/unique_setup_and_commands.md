@@ -1,0 +1,1 @@
+The room schema is exported via `exportSchema = true` on `TextFixDatabase`; upgrading the entity requires bumping `version` and extending the `MIGRATION_1_2` migration companion object rather than dropping the database, since it lives in its own `mytextfix.db` file isolated from the main app database.

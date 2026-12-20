@@ -1,0 +1,10 @@
+The package is organised as an internal focus-mode engine under `com.chmouel.liseur.reader.focus`:
+
+- `FocusReadingCursor` is the core bidirectional iterator over a `Publication`, using two `Content.Iterator`s (forward / backward) with an in-memory `ArrayDeque` history buffer, sentence tokenisation via `BoundedSentenceTokenizer`, and alignment to a starting `Locator` through `SelectionTarget`.
+- `FocusSentenceSource` abstracts the cursor behind `current/next/previous`; `PlainFocusSource` wraps the original sentences, while `TranslatedFocusSource` decorates it by calling `FocusSentenceTranslator.display(...)` so translated text can be shown without changing the underlying `Locator`.
+- `FocusReadingController` orchestrates everything: owns `MutableStateFlow` state (`FocusReadingState`), a WPM/`autoAdvance` pipeline, a coroutine timer loop driving auto-advance (using `FocusReadingSpeed.durationMs`), and the `cursor` lifecycle. It supports three entry modes — `start(...)`, `startWithCursor(...)`, and `startFollowingReadAloud(...)` — with generation-token cancellation to avoid interleaved sessions.
+- `FocusReadAloud.kt` converts `ReadAloudUi` utterance text into `FocusDisplayText`, enabling Focus Reading to mirror the current Read aloud sentence (bilingual mode prefixes original + newline + translation).
+- `FocusReadingHud.kt` exposes Compose UI helpers (`formatFocusReadingHeader`, HUD composable) for rendering the Focus Reading surface; depends on reader chrome types but nothing higher than that.
+- `FocusReadingSpeed.kt` is a self-contained `object` holding WPM steps, word-count logic (space-delimited vs CJK weighting, combining marks, contractions), clause/terminal punctuation pauses, and `durationMs`.
+
+Dependency direction inside the package: HUD → Controller (reads StateFlow); Controller → Cursor / Speed / (optional) Translated Source → Translator; Translated Source → Translation service interface only. The module does not depend on any reader navigation layer beyond types declared above the tree.

@@ -1,0 +1,1 @@
+Bash (shellcheck-annotated) and PowerShell (System.IO.Compression); external toolchain includes adb/uiautomator, Pillow + numpy (brand/shelf-texture generation), fastlane, GitHub REST API, Google Play Developer Reporting API, OpenAI-compatible HTTP server (ai-stub).

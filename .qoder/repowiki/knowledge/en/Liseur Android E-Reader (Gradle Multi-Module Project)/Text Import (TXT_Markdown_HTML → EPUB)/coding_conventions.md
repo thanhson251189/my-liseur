@@ -1,0 +1,4 @@
+- All background work is launched inside a single `CoroutineScope(SupervisorJob() + Dispatchers.IO)` owned by `ImportController`, with `ensureActive()` checks between expensive steps and `previous?.cancelAndJoin()` to replace in-flight jobs.
+- UI state is exposed only through a sealed `ImportState` hierarchy consumed as a `StateFlow<ImportState>`; individual composable branches on the concrete state subclasses rather than on raw booleans.
+- Failures are surfaced by throwing `ImportException(error, detail, cause)` from worker code, and the controller converts it into `ImportState.Failed` rather than letting exceptions bubble to the caller.
+- Each sub-tool (`ImportDocumentParser`, `ImportChapterSplitter`, `ImportCleaner`, `ImportEpubBuilder`) is exposed as a Kotlin `object` with static `fun` methods operating on the shared data classes defined in `ImportModels.kt`.

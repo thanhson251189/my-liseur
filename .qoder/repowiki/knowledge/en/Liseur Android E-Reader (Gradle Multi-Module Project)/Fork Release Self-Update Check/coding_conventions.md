@@ -1,0 +1,4 @@
+- Public-facing state is exposed as `StateFlow<T>` derived from `MutableStateFlow` via `.asStateFlow()`, so consumers subscribe reactively without mutating it.
+- Long-running background work is launched into a shared `CoroutineScope(SupervisorJob() + Dispatchers.IO)` rather than spawning ad-hoc coroutines, giving unified cancellation control.
+- External data (GitHub latest release JSON, installed version name) is parsed by small pure functions returning `null` on any failure instead of throwing, keeping every network branch resilient.
+- User-visible strings are looked up via `stringResource(R.string.…)` at the Compose layer, while controllers and parsers deal only in typed data (e.g. `MyForkVersion`, `MyRelease`).

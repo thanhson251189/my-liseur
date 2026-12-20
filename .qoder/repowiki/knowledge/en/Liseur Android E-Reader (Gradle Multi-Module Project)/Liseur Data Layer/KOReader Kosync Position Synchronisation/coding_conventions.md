@@ -1,0 +1,4 @@
+- Suspensive network work wraps blocking calls in `withContext(Dispatchers.IO)` so every suspend call in `KosyncClient` guarantees a safe thread without burdening callers.
+- All upstream failures are translated into `RemoteResult.Ok` / `RemoteResult.Failed(SyncFailure|SetupFailure)` via the shared `remoteCall { }` helper instead of throwing raw exceptions.
+- Credentials are never stored in the clear: passwords are converted to a hex-MD5 key on input (`KosyncCredentials.keyFor`) and only the derived key reaches `KosyncPeerDao` via `KosyncPeer.seal(key)`.
+- Mutable external state (database writes, timestamps, transactions) is handed in through constructor parameters (`now`, `inTransaction`, `reporting`, `bookDao`, `client`) rather than captured globals, enabling deterministic testing and dependency swapping.

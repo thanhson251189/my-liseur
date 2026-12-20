@@ -1,0 +1,1 @@
+Glance-based Android app widgets that show a single recent book cover or a paged cover shelf from the local library, coordinated by coalesced redraws and WorkManager.

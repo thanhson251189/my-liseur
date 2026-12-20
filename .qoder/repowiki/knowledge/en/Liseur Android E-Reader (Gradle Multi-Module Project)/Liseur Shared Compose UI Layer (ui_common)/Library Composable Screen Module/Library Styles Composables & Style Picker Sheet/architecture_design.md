@@ -1,0 +1,9 @@
+Single Kotlin package under `ui/library/styles` grouping all Composition units for the reader's library view.
+
+- `LibraryStyleSheet.kt` defines the top-level entry: the `LibraryStyleSheet` modal sheet that lets the user pick `LibraryStyle`, `LibraryLayout`, `ShelfGrouping`, `ShelfBackdrop`, `ShelfTone`, tabs/home-start options; it holds extension properties (`label`, `detail`) mapping domain enums to `R.string` keys and drives `StylePreview` thumbnails.
+- Per-style renderers are split by file: `HomeCardMenus.kt` (Home quote/book context menus), `ShelvesLibrary.kt` (shelf tab rendering), `ListLibrary.kt` (grid/list rendering), `HomeLibrary.kt` (home page composition).
+- `StyleParts.kt` provides shared primitives reused across styles: `CoverTile` (cover + badges + progress overlay with combined semantics/haptic/aria labels), `SectionHeader` (section strip title with optional chevron click).
+- `ShelfDecor.kt` provides Canvas-based backdrop decorations (wood, plaster, bricks, etc.) consumed by shelves via `ShelfBackdrop` / `ShelfTone`.
+- `StylePreview.kt` renders one thumbnail cell of what a chosen style looks like using `coil3.compose.AsyncImage` and the local theme.
+
+Dependency direction is outward-only: these composables import from `domain` (e.g. `LibraryLayout`, `LibraryStyle`, `ShelfBackdrop`, `ShelfGrouping`, `ShelfTone`), `data.db.Book`, `reader.annotations.*`, and `ui.library.*`; they depend on nothing else inside the same package except cross-file usage of primitives in `StyleParts`. Each composable is declared `internal`, exposing them only to callers in the surrounding `ui.library` package.

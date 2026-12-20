@@ -1,0 +1,1 @@
+Kotlin coroutines `StateFlow`/`SharedFlow` for reactive state, AndroidX DataStore `preferences` (`read_aloud_paused`) for crash-resilient pause records, Compose `@Composable` feature hooks, and Readium `Locator` for sentence-level positions.

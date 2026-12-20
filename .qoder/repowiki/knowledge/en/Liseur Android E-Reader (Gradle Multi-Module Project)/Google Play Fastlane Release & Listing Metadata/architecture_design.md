@@ -1,0 +1,8 @@
+Two-file Fastlane configuration plus F-Droid-compatible supply layout:
+
+- `fastlane/Fastfile` defines one `platform :android` block with five lanes — `internal`, `production`, `screenshots`, `feature_graphic`, `promote` — plus three top-level helpers (`liseur_version_code`, `liseur_promote`, `liseur_listing_languages`). Version codes are read from `../app/build.gradle.kts`, so the Fastfile stays source-of-truth free by delegating version resolution outward.
+- Track identities are frozen at the top of the file (`INTERNAL_TRACK = 'internal'`, `CLOSED_TRACK = 'Testing'`, `PRODUCTION_TRACK = 'production'`) and reused by every lane; promotion is implemented via a single `upload_to_play_store(track: INTERNAL_TRACK, track_promote_to:, …)` helper rather than duplicated per lane.
+- `fastlane/Appfile` supplies only `json_key_file(ENV['SUPPLY_JSON_KEY'])` and `package_name('com.chmouel.liseur')`; authentication is injected through the environment so no secrets live in the repo.
+- `fastlane/metadata/android/<locale>/` mirrors Google Play / Supply's native tree: per-language directories contain `short_description.txt`, `full_description.txt`, `images/phoneScreenshots`, `images/tenInchScreenshots`, plus `en-US/changelogs/<version>.txt`. This allows the same tree to satisfy both F-Droid and Play.
+- Image operations never write to the working tree directly; `screenshots` and `feature_graphic` stage copies into `Dir.mktmpdir` before uploading, and run `../hack/store-images --check` first so that a failed format check aborts before any API call.
+- A `PLAY_VALIDATE_ONLY=true` flag flips `validate_only:` on every upload, giving CI a dry-run mode that reports what Play would accept without mutating the store.

@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: translation
+title: Translation Feature
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/translate/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 34fe7a2b-d628-450b-9f30-5630651d082a
+kk_ordinal: 16
+kk_cards:
+    architecture_design:
+        id: 34dc2b4c-a346-46eb-abd6-e795b39ec5f1
+        title: Translation Feature
+    coding_conventions:
+        id: 1cc7f4a4-54dc-4107-bf3e-e5678ae31684
+        title: Translation Feature
+    overview:
+        id: 20889761-8c24-4e9d-9d1f-933aec6cbacf
+        title: Translation Feature
+    tech_stack:
+        id: de72ffd9-6bbb-4766-9ccf-1ff266066143
+        title: Translation Feature

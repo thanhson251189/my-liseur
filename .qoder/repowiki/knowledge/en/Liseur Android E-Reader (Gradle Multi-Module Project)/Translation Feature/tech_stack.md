@@ -1,0 +1,1 @@
+Kotlin coroutines + Flow for reactive configuration, Compose for all screens/sheets, Room for persisted translations/preferences, HTTP layer reused between page and whole-book runs via `TranslationHttp`.

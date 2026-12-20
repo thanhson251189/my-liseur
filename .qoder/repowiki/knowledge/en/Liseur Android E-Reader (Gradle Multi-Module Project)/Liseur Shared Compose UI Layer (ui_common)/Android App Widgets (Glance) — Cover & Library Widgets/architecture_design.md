@@ -1,0 +1,10 @@
+The module is organized around three Glance `GlanceAppWidget` implementations (`CoverOnlyWidget`, `LibraryWidget`) plus shared infrastructure.
+
+- Rendering layer: `CoverOnlyWidget.kt` renders one cover via `LiveSnapshot`; `LibraryWidget.kt` renders a paged shelf with arrows driven by a per-widget preference (`LibraryAnchor`). Both compose through `WidgetComponents.kt` (cover/arrow scaffolding) and use `LiseurGlanceColorScheme.kt` for Material3 color providers tuned for the Paper/Leather brand scheme.
+- Data layer: `WidgetRepository.kt` maps Room `Book` rows to `WidgetSnapshot` / `LibrarySnapshot` / `WidgetBook` data classes on `Dispatchers.IO`, pre-decoding covers at two sizes (shelf vs featured) to stay under the RemoteViews binder budget.
+- Session lifecycle: `WidgetSession.kt` defines `LiveSnapshot`, which fans out a `WidgetUpdater.generation` flow so any live Glance session recomposes without being re-provided; the shared factory `widgetRepository(context)` resolves `BookDao` from `context.container.database`.
+- Redraw coordinator: `WidgetUpdater.kt` exposes a single `generation: StateFlow<Long>` bumped before every global redraw. It builds a `RefreshCoalescer` (quiet 3 s, ceiling 15 s) keyed per widget and calls `updateAll`. A `CoroutineWorker` (`WidgetRefreshWorker`) bridges broadcast-side redraw requests into WorkManager as a unique replaceable work entry.
+- Broadcast boundary: `LiseurWidgetReceiver.kt` is an abstract base extending `GlanceAppWidgetReceiver`; `CoverOnlyWidgetReceiver` overrides `glanceAppWidget`. Its `onReceive` handles `MY_PACKAGE_REPLACED`, time/zone/locale changes and enqueues redraw work while holding the broadcast open via `goAsync()`.
+- Navigation: taps on widgets either start `LibraryPageAction` (page change, updates preference + triggers update) or launch `WidgetLaunchActivity`, which forwards to `LaunchRequests.shared.widget(...)` and opens `MainActivity`.
+
+Dependency direction flows inward: receivers → WidgetUpdater → RefreshCoalescer → LiveSnapshot / WidgetRepository → Room DB; widgets depend outward on theme and reader launch intents only.

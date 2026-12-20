@@ -1,0 +1,1 @@
+Building each variant compiles its `src/{dev,foss,play}/kotlin` sourceset with its own manifest overlay (Play) or resource overlay (Dev/Foss); changing `applicationId` or adding a new flavor requires mirroring the `com.chmouel.liseur.*` package tree (especially `providers`, `insights`, `readaloud`, `translate`, `ui/settings`) across variants where a corresponding factory exists.

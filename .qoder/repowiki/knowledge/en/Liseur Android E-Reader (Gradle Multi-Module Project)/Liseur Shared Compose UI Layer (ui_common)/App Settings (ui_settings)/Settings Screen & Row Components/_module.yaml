@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: ui_common/settings/settings_shell
+title: Settings Screen & Row Components
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsScreen.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsRows.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsPagePlaceholder.kt
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: ef94c8ea-44a4-4c04-93e8-63f23fd11a4b
+kk_ordinal: 8
+kk_cards:
+    architecture_design:
+        id: c3279ee9-5b99-47d0-8d9b-4a2104a3600a
+        title: Settings Screen & Row Components
+    coding_conventions:
+        id: da13590c-e37e-4b45-ad2d-7d5305bdc130
+        title: Settings Screen & Row Components
+    overview:
+        id: 66e9a093-855d-43a5-a1ac-58237805bdb6
+        title: Settings Screen & Row Components
+    tech_stack:
+        id: cb9549da-c3a2-4b76-ab50-c0b36b3f6541
+        title: Settings Screen & Row Components

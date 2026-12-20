@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: ui_common/shared
+title: Shared Liseur UI Composables & App Shell
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 8e99790f-ef6a-494d-83f0-22572513ca8b
+kk_ordinal: 7
+kk_cards:
+    architecture_design:
+        id: fad9ed40-2107-4592-b8ae-5872120bba46
+        title: Shared Liseur UI Composables & App Shell
+    coding_conventions:
+        id: 6706dfaf-9da2-4209-9b55-d52e5b3953b1
+        title: Shared Liseur UI Composables & App Shell
+    overview:
+        id: 2f7d4397-ac61-4ca1-8a05-34f776b8476e
+        title: Shared Liseur UI Composables & App Shell
+    tech_stack:
+        id: bb58087b-bb11-4a99-9624-162ec5cdde8f
+        title: Shared Liseur UI Composables & App Shell
+    unique_setup_and_commands:
+        id: 021803ee-d043-4b45-9da7-f08695a20c04
+        title: Shared Liseur UI Composables & App Shell

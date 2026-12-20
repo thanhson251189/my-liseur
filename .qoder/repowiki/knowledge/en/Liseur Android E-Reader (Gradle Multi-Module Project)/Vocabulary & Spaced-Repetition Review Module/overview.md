@@ -1,0 +1,1 @@
+Spans the full-vocabulary feature: per-word collection from books, definition editing, SM-2-style review scheduling, statistics, and periodic Android notification reminders.

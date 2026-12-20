@@ -1,0 +1,1 @@
+Compose-based reader appearance, typography, font library, highlight palette, and text-selection toolbar controls that the reading screen exposes to callers.

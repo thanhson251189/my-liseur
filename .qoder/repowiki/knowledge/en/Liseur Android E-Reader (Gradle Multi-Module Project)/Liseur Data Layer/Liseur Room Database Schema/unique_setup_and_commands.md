@@ -1,0 +1,1 @@
+Database schema version is advanced by editing `version = 91` in `LiseurDatabase` and either adding an `AutoMigration` entry or a new `MIGRATION_*` block in the companion object; `exportSchema = true` writes JSON under the generated schemas directory and must be updated when changing column names or indices.

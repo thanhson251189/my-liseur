@@ -1,0 +1,5 @@
+- Screens are declared as data objects/classes inside the `Route` sealed interface and obtain their persistence string through the `tag` extension function rather than ad-hoc literals.
+- Back-stack state is manipulated through `push`, `pop`, and `openDetail` extensions on `MutableList<Route>` instead of direct add/remove calls at call sites.
+- Serialization/deserialization pairs are always provided together via `encodeRoutes`/`decodeRoutes`, and decoding returns `[Route.Library]` on any partial or unknown input.
+- Per-tab or per-settings-page flags are exposed as `val Route.isXxx: Boolean` predicates defined in a single `when` block in Routes.kt.
+- Persistent composable state uses a `Saver` companion object inside the state class plus a `rememberSaveable(saver = …)` factory function (pattern seen in `MainTabsState`).

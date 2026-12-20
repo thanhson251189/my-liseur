@@ -1,0 +1,1 @@
+OkHttp-based Kotlin client that walks, searches, binds, downloads, and syncs positions/annotations/status with a BookOrbit server for Liseur's EPUB library.

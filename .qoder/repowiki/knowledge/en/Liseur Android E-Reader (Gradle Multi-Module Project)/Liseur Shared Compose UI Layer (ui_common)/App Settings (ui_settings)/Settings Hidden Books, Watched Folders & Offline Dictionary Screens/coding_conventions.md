@@ -1,0 +1,6 @@
+- Each screen composable receives mutation callbacks as function parameters (`onUnhide`, `onRemoveFolder`, `onAddFolder`, `onToggle`) rather than holding its own domain state.
+- Page chrome is uniform: `Scaffold` + `LargeTopAppBar(title = stringResource(...), navigationIcon = PaneBackButton(onBack))` plus `TopAppBarDefaults.exitUntilCollapsedScrollBehavior()`.
+- List containers use a full-width `Card` containing either an empty-state `Text` or a sequence of `ListItem` rows separated by `RowDivider()`, with transparent `ListItemDefaults.colors(containerColor)` for visual integration.
+- Deletion/unsaved changes are confirmed via a locally remembered `AlertDialog` whose open/close state is held in a `mutableStateOf<T?>(null)` variable scoped inside the composable.
+- Content width is capped for large windows using `widthIn(max = contentWidthCap(windowWidth()))` before applying horizontal padding and vertical scrolling.
+- User-facing strings go through `stringResource(R.string.*resId)` rather than hard-coded text literals throughout the screens.

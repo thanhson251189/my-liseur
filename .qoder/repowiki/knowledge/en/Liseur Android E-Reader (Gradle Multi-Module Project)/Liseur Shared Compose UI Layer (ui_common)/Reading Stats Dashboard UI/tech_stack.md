@@ -1,0 +1,1 @@
+Jetpack Compose Material3 with `Scaffold`/`TopAppBar`; Coil 3 for cover images (`coil3.compose.SubcomposeAsyncImage`); kotlinx `StateFlow`/`Flow` composition; `java.time` for all date/time math.

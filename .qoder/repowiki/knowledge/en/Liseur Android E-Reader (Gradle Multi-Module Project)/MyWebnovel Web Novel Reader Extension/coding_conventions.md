@@ -1,0 +1,6 @@
+- Every built-in site is declared as an `object` implementing `WebNovelSource` and registered together in `WebNovelSourceRegistry.sources`.
+- URL matching against sites goes through the registry: `WebNovelSource.matchBookPath(url, effectiveBaseUrl)` returns the normalized `bookPath` rather than parsing full URLs in callers.
+- All long-running or blocking work inside the orchestrator runs on a single `SupervisorJob() + Dispatchers.IO` `CoroutineScope`, with per-book `Mutex` guarding EPUB rebuild state.
+- HTTP requests go exclusively through `WebNovelHttp.getHtml/postForm`; characterset is passed explicitly per-site (GBK vs UTF-8) instead of defaulting.
+- Domain data is expressed as small immutable `data class` DTOs (`WebNovelSummary`, `WebNovelDetail`, `WebNovelChapterRef`, `SourceFilter`) rather than domain classes with behavior.
+- Room accessors are exposed via `dao.*` methods; suspending side effects use `withContext(Dispatchers.IO)` around the DAO call at the public API surface.

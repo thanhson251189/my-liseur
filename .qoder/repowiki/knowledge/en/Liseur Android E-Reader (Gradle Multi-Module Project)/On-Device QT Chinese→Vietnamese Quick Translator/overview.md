@@ -1,0 +1,1 @@
+An offline Quick Translator engine that maps Simplified/Traditional Chinese text to Vietnamese using a memory-mapped QTDB binary dictionary, with user overrides and grammar rules.

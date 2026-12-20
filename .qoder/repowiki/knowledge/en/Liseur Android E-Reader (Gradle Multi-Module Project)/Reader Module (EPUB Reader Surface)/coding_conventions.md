@@ -1,0 +1,2 @@
+- Shared per-book concepts (resource addressing, publication sentence/chapter facts, reflow scoping) live as top-level `internal object`s or classes at the package root so sub-packages can import them instead of redefining them.
+- Cross-subpackage communication flows downward through `@Composable` parameters from `ReaderScreen` rather than through cross-import calls between sibling packages.

@@ -1,0 +1,9 @@
+Two top-level composable routes share a common UI layer and a single ViewModel:
+- `ReadingStatsScreen.kt` renders the account-wide dashboard (headline total, consistency/heatmap, weekly goal). It owns `ReadingStatsUiState` variants (`Loading`, `Unavailable` for an unanswered server span per ADR-0060, `Ready`).
+- `BookReadingStatsScreen.kt` renders one book's breakdown with its own `BookReadingStatsUiState`. Both call into shared card components.
+- `ReadingStatsViewModel.kt` is the state source: it combines `AppSettingsRepository`, `ReadingSessionDao`, `ReadingProgressDao`, `LiseurSyncSnapshots`, and `RemoteStatsRefresh` via `StateFlow`s and exposes live aggregates. It merges dashboard totals in `mergeDashboard` so snapshot + captured-local overlap is subtracted only once, and produces `StatsHeadline` plus `StatsProvenance.THIS_DEVICE` / `ALL_DEVICES` (ADR-0021) so users can tell whether figures are local or full-sync.
+- `StatsSnapshotUnion.kt` provides `uniteSnapshot` which converts a `SnapshotTotals` into a `UnitedStats` by computing the residual via `snapshotResidual` and reusing the ViewModel's merge logic — this keeps the union algorithm in one place consumed from both screen flows.
+- `ReadingHeatmap.kt` is a self-contained calendar-grid visualization (weeks x days, scrollable horizontally, weekday labels on the left, month headers on top) fed by `List<ReadingDay>`.
+- `StatsComponents.kt` hosts the cross-screen building blocks: `StatsHero`, `StatsSectionHeader`, `StatsCard`, `Tabular` font feature constant, and `StatsRange.label` / `chipLabel` extensions that map spans to string resources.
+
+Dependency direction is strictly downward: Screens → Components; ViewModel depends on domain + data layers but no UI; `StatsSnapshotUnion` sits between ViewModel and domain as the single snapshot→dashboard converter.

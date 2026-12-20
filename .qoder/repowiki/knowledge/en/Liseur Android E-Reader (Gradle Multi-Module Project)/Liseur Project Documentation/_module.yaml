@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: docs
+title: Liseur Project Documentation
+scope:
+    - docs/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 2043a1b9-8e9b-4752-8e14-0ebba4c3ea37
+kk_ordinal: 23
+kk_cards:
+    architecture_design:
+        id: 690d1aca-133f-4717-90c5-b449009fb9e2
+        title: Liseur Project Documentation
+    coding_conventions:
+        id: 863ba85d-2f72-4dc2-8a79-dc7b6761cdb3
+        title: Liseur Project Documentation
+    overview:
+        id: 3a66ab7d-ca6a-483f-bb6c-f22430a7eaf5
+        title: Liseur Project Documentation
+    tech_stack:
+        id: 92f7b792-0e9b-4946-9385-0e74cc3249c4
+        title: Liseur Project Documentation
+    unique_setup_and_commands:
+        id: 58d3ed32-8295-4d7c-a3f7-77fb48d1279e
+        title: Liseur Project Documentation

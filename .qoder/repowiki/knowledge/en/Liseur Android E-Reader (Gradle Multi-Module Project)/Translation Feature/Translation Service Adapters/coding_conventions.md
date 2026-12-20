@@ -1,0 +1,5 @@
+- Each service class implements the `TranslationService` contract by providing the four metadata properties (`id`, `label`, `summary`, `icon`) plus `detectsLanguage` and `supportsPinned` flags.
+- Per-session translation is exposed as a `TranslationRun` object created by `open` / `openPinned`, holding its own `translate(sentence)` method and a `close()` that releases native resources or disables use.
+- Optional tuning parameters (temperature, maxTokens, keepAlive, instructions, context, book) are threaded through every public `translate` overload as named nullable arguments so callers can opt in.
+- TranslateGemma models are detected via `TranslationPrompt.isTranslateGemma(model)` and short-circuit special casing (single-message format, no batching, no book context).
+- Errors propagate as `TranslationError` variants (`Unsupported`, `NotDownloaded`, `DeviceFailed`, `NotSetUp`, `Malformed`, ...) rather than raw exceptions.

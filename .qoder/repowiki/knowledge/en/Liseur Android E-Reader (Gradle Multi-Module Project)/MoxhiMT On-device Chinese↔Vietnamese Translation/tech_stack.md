@@ -1,0 +1,1 @@
+Kotlin on Android using ONNX Runtime Java (`ai.onnxruntime`) for encoder/decoder inference, SentencePiece-based tokenizer, Hugging Face Hub API for repo tree listing and download links, pinned LFS file SHAs for integrity verification.

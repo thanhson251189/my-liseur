@@ -1,0 +1,1 @@
+Compose UI with Material3 Scaffold/ListItem, Kotlin coroutines for pulse animation, and Java `java.text.Normalizer` NFD decomposition for accent-insensitive matching.

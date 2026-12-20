@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: ui_common/stats
+title: Reading Stats Dashboard UI
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/stats/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 9120fd5a-d9ae-4302-8167-4ae235341386
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: d2a3f8c0-dd49-4edd-a3a0-832b92f20665
+        title: Reading Stats Dashboard UI
+    coding_conventions:
+        id: e01bf085-5361-4531-97a5-40eb7ba3a35d
+        title: Reading Stats Dashboard UI
+    overview:
+        id: 06fa48a7-5f05-4b0c-ab90-00f346e31945
+        title: Reading Stats Dashboard UI
+    tech_stack:
+        id: 58463944-519d-4f27-bcac-dc26cbdcdb87
+        title: Reading Stats Dashboard UI

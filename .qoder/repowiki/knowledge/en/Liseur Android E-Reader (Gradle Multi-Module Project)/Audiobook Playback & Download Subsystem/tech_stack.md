@@ -1,0 +1,1 @@
+Android Jetpack WorkManager + Foreground Service for background downloads; AndroidX Media3 (`StandaloneDatabaseProvider`, `SimpleCache`, `CacheDataSource`) with a 256 MiB LRU stream cache; Kotlin coroutines `StateFlow` for playback state streams; SHA-256 hashing via `java.security.MessageDigest` for deterministic book/account keys.

@@ -1,0 +1,6 @@
+- Control composables return either a void unit function (trigger), a two-argument lambda `(newValue) -> Unit`, or a small data class of lambdas (e.g. `FineTypographyActions`, `FontLibraryState`) so callers own all business and persistence logic.
+- Font and user-font interactions go through the `repository` obtained from `LocalContext.container` (e.g. `context.container.userFonts`), never instantiated directly.
+- Composable state is created with `remember` / `rememberSaveable` and side effects use `LaunchedEffect` combined with `rememberCoroutineScope` / `launch` for async operations like font import.
+- Text displayed in controls is pulled via `stringResource(R.string.*)` rather than hard-coded literals, including labels for enum-like values such as `ReaderFontWeight.labelRes()`.
+- Accessibility for custom drawn controls (HSV picker, color swatches, toolbar buttons) is implemented with `semantics { contentDescription / role / stateDescription / customActions }` blocks.
+- Interoperability with reader core uses annotation markers (`HighlightPalette`, `HighlightTint`, `*` from `reader.annotations`) as the typed surface between UI and reader modules.

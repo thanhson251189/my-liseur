@@ -1,0 +1,6 @@
+- Disk paths for books and accounts are computed through the `audioKey(...)` helper rather than raw URL strings, ensuring stable canonical identifiers under both `downloads/<account>/<book>` and `streams/cache` layouts.
+- Mutable UI state is exposed as `StateFlow`/`MutableStateFlow` (position, passage, word, changes) so callers observe updates reactively instead of receiving callbacks.
+- Long-running operations (download worker, `removeAccount`, `map`) run off the main thread via `withContext(Dispatchers.IO)` or by being invoked from WorkManager.
+- File-based downloads and parsed timelines use atomic write semantics: write to a `<name>.part` / `loading.tmp` sibling file, then `renameTo` on success with the temp file deleted in `finally`.
+- Cache evictors and size limits are centralized constants in constructors (Media3 LRU 256 MiB, `AudioStorage.map` pruning recordings > 128 MiB) rather than inline literals.
+- Data-class invariants are enforced in class `init` blocks using `require { ... }` (passage ordering, `AudioTracks` monotonic starts, passage index bounds).

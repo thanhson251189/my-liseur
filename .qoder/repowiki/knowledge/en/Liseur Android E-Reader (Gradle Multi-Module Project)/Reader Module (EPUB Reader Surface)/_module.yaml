@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: reader
+title: Reader Module (EPUB Reader Surface)
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/reader/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: bf021811-413c-49d2-a34b-45b4d0358a92
+kk_ordinal: 14
+kk_cards:
+    architecture_design:
+        id: 6f0f8837-0ef3-4951-b87a-b551820acec2
+        title: Reader Module (EPUB Reader Surface)
+    coding_conventions:
+        id: aea64219-d2b3-4d4a-9ae9-1724f556eb2e
+        title: Reader Module (EPUB Reader Surface)
+    overview:
+        id: 3e287a7f-8e66-4e1e-9873-8115e063ad07
+        title: Reader Module (EPUB Reader Surface)
+    tech_stack:
+        id: d062846c-c910-4cd3-a9eb-16f2fe79d43f
+        title: Reader Module (EPUB Reader Surface)

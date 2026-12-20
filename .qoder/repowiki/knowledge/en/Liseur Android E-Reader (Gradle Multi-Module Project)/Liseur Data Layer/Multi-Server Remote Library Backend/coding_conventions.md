@@ -1,0 +1,5 @@
+- Multi-server behaviour is dispatched through `Map<ServerKind, X>` fields on `RemoteRouter` plus a `kind(): ServerKind?` lookup, so new backends are added by registration rather than by branching callsites.
+- Capability results that may be unsupported use sealed types with explicit no-op values (`SyncOutcome.NotApplicable`, `PreviewOutcome.NotSynced`, `ResolveOutcome.Done`) instead of null or exceptions.
+- Request authentication is decoupled into `RemoteCredentials` subclasses that implement `signInto(Request.Builder)`, so transport code never inspects credential shape.
+- `ServerKind` is the stable schema-bound discriminator whose string spellings (e.g. `"calibre"`, `"liseur-sync"`) are persisted in database rows and cannot be renamed without a migration.
+- OkHttp clients are built as named companion-factory functions on `RemoteHttp` (`default`, `forDownloads`, `forAuthentication`) rather than ad-hoc `OkHttpClient.Builder` calls at each call site.

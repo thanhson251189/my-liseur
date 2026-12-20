@@ -1,0 +1,1 @@
+Kotlin + Android WebView/JavascriptInterface interacting with Readium's `EpubNavigatorFragment`; Jsoup (`Safelist.relaxed()` / `Safelist.none()`) for off-main-thread HTML parsing; regex-based EPUB `epub:type` and ARIA role matching.

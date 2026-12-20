@@ -1,0 +1,1 @@
+No build steps required beyond the project defaults; the parser is written to parse plain XML strings so its cases can be tested directly without network or Android runtime, while the walk logic runs on `Dispatchers.IO` via `withContext(Dispatchers.IO)` in each entry point.

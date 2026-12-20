@@ -1,0 +1,1 @@
+Compose UI building blocks that render each library style (Home, Shelves, List) plus a bottom-sheet style picker with live preview thumbnails.

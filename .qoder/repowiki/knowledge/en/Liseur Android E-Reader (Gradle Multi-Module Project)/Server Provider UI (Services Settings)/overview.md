@@ -1,0 +1,1 @@
+Compose settings screens that let users browse, add, edit, and pick TTS/translation servers per provider, plus a shared service picker dialog.

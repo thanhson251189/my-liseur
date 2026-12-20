@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: integration_tests
+title: End-to-End & Device Integration Tests
+scope:
+    - tests/
+source_files: []
+depends_on: []
+related_to:
+    - path: audiobook
+      reason: Integration tests exercise audiobook playback scenarios using the same media session / download WorkManager entry points as production code.
+kk_module_id: 23d088aa-3fb4-4334-b785-9ee12eab1dd8
+kk_ordinal: 27
+kk_cards:
+    architecture_design:
+        id: 3fb56542-0f46-42f6-bb2c-e65ed1335275
+        title: End-to-End & Device Integration Tests
+    coding_conventions:
+        id: c56fe71c-4fa0-4dcc-83eb-4041165272be
+        title: End-to-End & Device Integration Tests
+    overview:
+        id: 0a3fa4ec-be6b-4893-8991-ef3aa1ba2a18
+        title: End-to-End & Device Integration Tests
+    tech_stack:
+        id: 86f46c05-8cd0-4ec5-b5ff-3db6441807d6
+        title: End-to-End & Device Integration Tests
+    unique_setup_and_commands:
+        id: 525f91e4-102e-4f51-a7b9-2b3e16b51c9b
+        title: End-to-End & Device Integration Tests

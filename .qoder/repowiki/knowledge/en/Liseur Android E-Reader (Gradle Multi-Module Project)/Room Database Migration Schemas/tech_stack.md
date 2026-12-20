@@ -1,0 +1,1 @@
+Android Room persistence library generated schema format (`formatVersion: 1`); JSON artifacts consumed by `Room.databaseBuilder(...).fallbackToDestructiveMigration()` or explicit `Migration` objects.

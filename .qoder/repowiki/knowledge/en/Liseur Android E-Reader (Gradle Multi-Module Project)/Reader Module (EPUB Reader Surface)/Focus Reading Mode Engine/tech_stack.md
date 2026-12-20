@@ -1,0 +1,1 @@
+Kotlin coroutines (`CoroutineScope`, `MutableStateFlow`, `select`) for the timer/state machine; Readium v2 content APIs (`org.readium.r2.shared.publication`, `TextContentTokenizer`, `Content.Iterator`) for tokenisation and bidirectional navigation; Jetpack Compose + Material3 for the HUD layer.

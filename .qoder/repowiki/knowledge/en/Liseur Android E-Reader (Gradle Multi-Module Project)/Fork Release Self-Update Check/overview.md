@@ -1,0 +1,1 @@
+Checks this fork's GitHub releases for a newer signed APK, downloads and verifies it, and prompts the user to install via the system installer.

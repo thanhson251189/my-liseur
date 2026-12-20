@@ -1,0 +1,1 @@
+Bash with `set -euo pipefail`; adb + `run-as`/`sqlite3` against the reader app database as oracle; Java 8+ invoked via `app_process` for reflection-based smoke testing of Kotlin BookOrbit parsers.

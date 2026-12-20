@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: data
+title: Liseur Data Layer
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/data/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 00c00e92-9655-4bcc-8cb6-c6e185e02de8
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: 61535807-e0fb-4e28-b63e-68dc2e10ac32
+        title: Liseur Data Layer
+    coding_conventions:
+        id: 9abfe69c-a8ed-483e-8d62-c1599bcdbb9d
+        title: Liseur Data Layer
+    overview:
+        id: 8ff050c7-f894-4d67-b2d9-59000621b4f9
+        title: Liseur Data Layer
+    tech_stack:
+        id: c7a942e9-da8d-4bb4-9af1-55c735e2fa20
+        title: Liseur Data Layer

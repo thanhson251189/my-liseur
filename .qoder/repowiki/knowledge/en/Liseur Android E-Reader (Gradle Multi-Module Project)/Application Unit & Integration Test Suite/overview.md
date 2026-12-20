@@ -1,0 +1,1 @@
+Robolectric-based unit and integration tests for the Liseur Android application, covering audiobook playback, companion books, translation/TTS, reader UI, library sync, and Google Drive integration across standard, Play, and FOSS source sets.

@@ -1,0 +1,1 @@
+Widgets are only scheduled on devices reporting `PackageManager.FEATURE_APP_WIDGETS`; `WidgetUpdater.retireLegacyWork` cancels legacy periodic/stats work left by older versions during app upgrade.

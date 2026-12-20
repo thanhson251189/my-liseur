@@ -1,0 +1,4 @@
+- All internal helpers and data classes in this package are declared `internal`, exposing only `QtTranslationService` and its companion constants to the outside.
+- Mutable configuration state is surfaced as immutable `StateFlow<T>` getters, while private backing flows are exposed through `.asStateFlow()`.
+- Caching of long-lived objects (the `QtEngine`) is keyed by a monotonically bumped integer (`preferences.overrideRevision`) rather than by value comparison, so importing overrides automatically invalidates the cache.
+- Background work in the service is offloaded to `Dispatchers.IO` via `withContext` and cancellation is propagated by re-throwing `CancellationException` before other `Throwable`s.

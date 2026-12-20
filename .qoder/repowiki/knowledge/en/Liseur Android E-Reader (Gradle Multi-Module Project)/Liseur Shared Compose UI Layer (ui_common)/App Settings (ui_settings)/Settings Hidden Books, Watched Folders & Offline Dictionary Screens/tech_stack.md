@@ -1,0 +1,1 @@
+Jetpack Compose Material3 (`Scaffold`, `LargeTopAppBar`, `ListItem`, `Card`, `Dialog`), Android `ActivityResultContracts` for file picker access (used through the module's `launchPicker` helper referenced from these files), and Jetpack Navigation-style composables such as `PaneBackButton` defined elsewhere in `ui.settings`.

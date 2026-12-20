@@ -1,0 +1,5 @@
+- Every public coroutine entry point is wrapped in `withContext(Dispatchers.IO)` and short-circuits early when no valid `OpdsScope` can be derived from the given URL.
+- Security decisions go through `OpdsScope` gates (`mayFetch`, `signs`, `fingerprint`, `remoteId`) rather than ad-hoc string comparisons, and the same scope instance is passed along every request including redirects.
+- Redirect hops are walked manually inside `OpdsHttp.get` and the `ScopedRedirects` OkHttp interceptor (never delegated to OkHttp), checking `scope.mayFetch` on every resolved `Location` before following.
+- Network failures and malformed/non-feed responses are converted into typed `RemoteHttpFailure` / `SyncFailure` / `SetupFailure` values so callers distinguish 'wrong server', 'malformed', 'insecure transport' etc.
+- Budget-limited traversal keeps a `seen` set plus request/page-count limits and returns `complete = false` (rather than throwing) when truncated, so incomplete catalogs are not reported as fully refreshed.

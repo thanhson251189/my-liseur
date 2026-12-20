@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: moxhi_translation
+title: MoxhiMT On-device Chinese↔Vietnamese Translation
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: cb7e4853-7702-430c-b4f8-3f52ac6b52c7
+kk_ordinal: 6
+kk_cards:
+    architecture_design:
+        id: ab6b6755-8f62-497d-8cc3-17cd4543d303
+        title: MoxhiMT On-device Chinese↔Vietnamese Translation
+    coding_conventions:
+        id: 367a0273-60d9-41c7-bb1e-ddf6155592d7
+        title: MoxhiMT On-device Chinese↔Vietnamese Translation
+    overview:
+        id: 35ad47eb-3143-48b9-8d83-79e4c247fde4
+        title: MoxhiMT On-device Chinese↔Vietnamese Translation
+    tech_stack:
+        id: f638086c-a22b-42a6-9baf-df4c9ca7df78
+        title: MoxhiMT On-device Chinese↔Vietnamese Translation
+    unique_setup_and_commands:
+        id: 2469915b-ad18-409c-ae9b-7ba4fd2181d3
+        title: MoxhiMT On-device Chinese↔Vietnamese Translation

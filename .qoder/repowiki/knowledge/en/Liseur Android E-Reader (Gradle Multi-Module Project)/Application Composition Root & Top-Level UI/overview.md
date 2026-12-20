@@ -1,0 +1,1 @@
+Defines the Android app's composition root — AppContainer wiring shared services, LiseurApplication lifecycle hooks, and the top-level MainActivity Compose shell.

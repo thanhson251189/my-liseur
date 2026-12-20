@@ -1,0 +1,5 @@
+- Each test class is annotated with `@RunWith(RobolectricTestRunner::class)` and `@Config(sdk = [35], application = Application::class)`.
+- Tests exercise Kotlin classes directly with pure inputs/outputs and assert results using `org.junit.Assert.assertEquals/assertNotNull/assertNull/assertTrue/assertFalse`.
+- Coroutines are executed through `runBlocking` for simple blocking calls and `kotlinx.coroutines.test.runTest` for testable suspend helpers.
+- Package layout of the test trees mirrors the `com.chmouel.lisez.*` production packages, grouping one class per tested behavior (e.g. `reader/selections/`, `translate/wholeBook*`, `drive/Drive*`).
+- Shared fixtures are placed under `app/src/test/resources/` (e.g. bookorbit JSONs, liseur-sync-insights JSONs, quotes/*.txt) and loaded via `java.io.File` or relative paths.

@@ -1,0 +1,1 @@
+Detects, hides, and resolves EPUB/Aria notes and same-document anchors inside a reader page so footnotes pop up in place rather than navigating away.

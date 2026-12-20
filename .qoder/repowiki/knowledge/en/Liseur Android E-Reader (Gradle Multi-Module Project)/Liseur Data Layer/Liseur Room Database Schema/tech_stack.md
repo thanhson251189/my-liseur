@@ -1,0 +1,1 @@
+Android Room + Kotlin with explicit `@Database.exportSchema = true` and a mix of auto-migrations (80→81, 88→91) and hand-written `Migration` objects executed via `androidx.sqlite.SQLiteDatabase.execSQL`. Credentials are stored sealed through `CredentialCipher` backed by Android Keystore.

@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: ui_common/settings/misc_settings
+title: "Settings: Hidden Books, Watched Folders & Offline Dictionary Screens"
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/HiddenBooksScreen.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/WatchedFoldersScreen.kt
+    - app/src/main/kotlin/com/chmouel/liseur/ui/settings/OfflineDictionarySettings.kt
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: b25e10ed-8922-4532-b9c5-481d9ecc33bf
+kk_ordinal: 6
+kk_cards:
+    architecture_design:
+        id: c76d1962-526e-4289-8a21-7987e7aa3ecd
+        title: "Settings: Hidden Books, Watched Folders & Offline Dictionary Screens"
+    coding_conventions:
+        id: 91338b81-1276-4eac-888e-0254a7bb43ba
+        title: "Settings: Hidden Books, Watched Folders & Offline Dictionary Screens"
+    overview:
+        id: 13b03f7f-44ce-4cd8-aabf-b6a7181e313a
+        title: "Settings: Hidden Books, Watched Folders & Offline Dictionary Screens"
+    tech_stack:
+        id: 94fd1e97-12ba-4926-bccb-ffb40f34412a
+        title: "Settings: Hidden Books, Watched Folders & Offline Dictionary Screens"

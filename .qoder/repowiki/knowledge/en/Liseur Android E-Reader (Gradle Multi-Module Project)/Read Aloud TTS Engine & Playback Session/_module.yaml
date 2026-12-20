@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: tts
+title: Read Aloud TTS Engine & Playback Session
+scope:
+    - app/src/main/kotlin/com/chmouel/liseur/tts/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: 58f9f2e4-14c0-47fd-9f14-b3cb3dd88a70
+kk_ordinal: 17
+kk_cards:
+    architecture_design:
+        id: dd0bdd77-1caa-4396-a14a-90cd8fbab1dc
+        title: Read Aloud TTS Engine & Playback Session
+    coding_conventions:
+        id: 399d7060-de4d-423b-a90d-e6fe8aca6464
+        title: Read Aloud TTS Engine & Playback Session
+    overview:
+        id: 3f89b959-63d1-4e46-91c8-825fc2edc8a9
+        title: Read Aloud TTS Engine & Playback Session
+    tech_stack:
+        id: 2c22c692-174e-4b58-8b37-f3a42b2ddc32
+        title: Read Aloud TTS Engine & Playback Session
+    unique_setup_and_commands:
+        id: cf0706b2-cff4-4b6a-b067-ef0fe88c1b1c
+        title: Read Aloud TTS Engine & Playback Session
