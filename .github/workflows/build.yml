@@ -134,8 +134,9 @@ jobs:
             robolectric-${{ runner.os }}-
 
       - name: Unit tests
-        # Fork hook (MY_CHANGES.md): single worker and fixed heap on CI.
-        run: ./gradlew testFossDebugUnitTest testPlayDebugUnitTest --max-workers=1 -Pkotlin.daemon.jvmargs=-Xmx5120m --console=plain
+        # Fork hook (MY_CHANGES.md): single worker and fixed heap on CI; run the
+        # fork-owned :fork-core module tests with the app suites.
+        run: ./gradlew testFossDebugUnitTest testPlayDebugUnitTest :fork-core:testDebugUnitTest --max-workers=1 -Pkotlin.daemon.jvmargs=-Xmx5120m --console=plain
 
       - name: Upload test reports
         if: always()

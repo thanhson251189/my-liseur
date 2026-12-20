@@ -22,7 +22,7 @@ import java.util.zip.ZipOutputStream
  * digest, so importing the same file again lands on the same book instead
  * of shelving a second copy.
  */
-internal object ImportEpubBuilder {
+object ImportEpubBuilder {
 
     fun build(
         outputFile: File,
@@ -200,7 +200,7 @@ internal object ImportEpubBuilder {
  * lone surrogates), walking by code point so emoji and CJK beyond the BMP
  * survive.
  */
-internal fun escapeXml(text: String): String {
+fun escapeXml(text: String): String {
     val out = StringBuilder(text.length)
     var i = 0
     while (i < text.length) {

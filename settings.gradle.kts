@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Liseur"
-include(":app")
+// Fork hook (MY_CHANGES.md): fork-owned engine module.
+include(":app", ":fork-core")

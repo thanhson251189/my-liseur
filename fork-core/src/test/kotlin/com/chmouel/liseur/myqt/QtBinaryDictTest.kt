@@ -18,6 +18,7 @@ class QtBinaryDictTest {
     private fun locateAsset(relativePath: String): File {
         val candidates = listOf(
             File("src/main/assets/$relativePath"),
+            File("../app/src/main/assets/$relativePath"),
             File("app/src/main/assets/$relativePath"),
         )
         return candidates.firstOrNull { it.isFile }

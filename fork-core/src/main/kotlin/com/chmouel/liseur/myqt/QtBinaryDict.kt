@@ -13,12 +13,12 @@ import java.nio.file.StandardCopyOption
 import java.text.Normalizer
 import java.util.zip.GZIPInputStream
 
-internal data class QtMatch(
+data class QtMatch(
     val charLength: Int,
     val value: String,
 )
 
-internal interface QtLookupTable {
+interface QtLookupTable {
     fun findLongestMatch(text: String, startPos: Int): QtMatch?
 }
 
@@ -27,7 +27,7 @@ internal interface QtLookupTable {
  * All reads use absolute index getters so concurrent threads never contend or
  * mutate shared buffer positions.
  */
-internal class QtIndexedTable(
+class QtIndexedTable(
     private val buf: ByteBuffer,
     sectionOffset: Int,
 ) : QtLookupTable {
@@ -204,7 +204,7 @@ internal class QtIndexedTable(
  * In-memory lookup table for small user override dictionaries (`Names`, `VietPhrase`)
  * and unit tests. Buckets entries by first char and sorts longest-first per bucket.
  */
-internal class QtMemoryTable(entries: Map<String, String>) : QtLookupTable {
+class QtMemoryTable(entries: Map<String, String>) : QtLookupTable {
     private val buckets: Map<Char, List<Pair<String, String>>> = entries
         .asSequence()
         .filter { it.key.isNotEmpty() && it.value.isNotEmpty() }
@@ -231,7 +231,7 @@ internal class QtMemoryTable(entries: Map<String, String>) : QtLookupTable {
 }
 
 /** Parsed `QTDB` v1 container exposing all 8 dictionary sections. */
-internal class QtBinaryDict(rawBuffer: ByteBuffer) {
+class QtBinaryDict(rawBuffer: ByteBuffer) {
     private val buf: ByteBuffer = rawBuffer.duplicate().order(ByteOrder.BIG_ENDIAN)
 
     val fingerprint: String
@@ -352,7 +352,7 @@ internal class QtBinaryDict(rawBuffer: ByteBuffer) {
     }
 }
 
-internal data class QtDictMeta(
+data class QtDictMeta(
     val fingerprint: String = "",
     val vietPhraseCount: Int = 0,
     val modernOverrideCount: Int = 0,
@@ -364,7 +364,7 @@ internal data class QtDictMeta(
     val pronounsCount: Int = 0,
 )
 
-internal fun parseQtDictMeta(text: String): QtDictMeta {
+fun parseQtDictMeta(text: String): QtDictMeta {
     val kv = HashMap<String, String>()
     for (line in text.lineSequence()) {
         val idx = line.indexOf('=')
@@ -385,7 +385,7 @@ internal fun parseQtDictMeta(text: String): QtDictMeta {
     )
 }
 
-internal enum class QtOverrideKind(
+enum class QtOverrideKind(
     val fileName: String,
     val firstMeaningOnly: Boolean,
 ) {
@@ -394,13 +394,13 @@ internal enum class QtOverrideKind(
     LUAT_NHAN("luatnhan.txt", false),
 }
 
-internal data class QtUserOverrides(
+data class QtUserOverrides(
     val names: QtMemoryTable = QtMemoryTable.EMPTY,
     val vietPhrase: QtMemoryTable = QtMemoryTable.EMPTY,
     val luatNhanRules: List<Pair<String, String>> = emptyList(),
 )
 
-internal fun parseUserOverrideEntries(
+fun parseUserOverrideEntries(
     text: String,
     firstMeaningOnly: Boolean,
 ): List<Pair<String, String>> {
@@ -437,13 +437,13 @@ private fun normalizeNfc(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFC)
     }
 
-internal const val MAX_QT_OVERRIDE_BYTES = 16 * 1024 * 1024
+const val MAX_QT_OVERRIDE_BYTES = 16 * 1024 * 1024
 
-internal class QtOverrideTooLargeException(message: String) : IllegalArgumentException(message)
+class QtOverrideTooLargeException(message: String) : IllegalArgumentException(message)
 
-internal class QtOverrideEmptyException(message: String) : IllegalArgumentException(message)
+class QtOverrideEmptyException(message: String) : IllegalArgumentException(message)
 
-internal fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_QT_OVERRIDE_BYTES): String {
+fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_QT_OVERRIDE_BYTES): String {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
     var total = 0
@@ -457,7 +457,7 @@ internal fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_QT_OVERRIDE
     return out.toByteArray().toString(Charsets.UTF_8)
 }
 
-internal fun openOrRepairQtdb(
+fun openOrRepairQtdb(
     rootDir: File,
     rawFingerprint: String,
     unpackAssetTo: (File) -> Unit,
@@ -509,7 +509,7 @@ internal fun openOrRepairQtdb(
  * Unpacks the gzipped `QTDB` binary atomically into app files on first use,
  * memory-maps it read-only, and manages optional user override dictionaries.
  */
-internal class QtDictStore(context: Context) {
+class QtDictStore(context: Context) {
     private val appContext = context.applicationContext
     private val rootDir = File(appContext.filesDir, "myqt")
     private val overridesDir = File(rootDir, "overrides")

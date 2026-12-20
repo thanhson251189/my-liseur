@@ -9,7 +9,7 @@ import org.jsoup.nodes.TextNode
  * Reads a picked TXT, Markdown, HTML or XHTML file as one plain text, with
  * headings kept as `# …` lines so the chapter splitter can find them.
  */
-internal object ImportDocumentParser {
+object ImportDocumentParser {
 
     fun parse(bytes: ByteArray, fileName: String, mime: String?, forcedCharset: String?): ParsedDocument {
         if (bytes.isEmpty()) throw ImportException(ImportError.EMPTY)

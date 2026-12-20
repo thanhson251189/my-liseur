@@ -3,6 +3,8 @@ plugins {
     // plugin is no longer needed (or allowed); only the Compose compiler
     // plugin is still required.
     alias(libs.plugins.android.application) apply false
+    // Fork hook (MY_CHANGES.md): library plugin for :fork-core.
+    alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.ksp) apply false
 }

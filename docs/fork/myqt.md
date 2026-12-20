@@ -2,6 +2,8 @@
 
 ## QT Translator (`myqt`) — đã nối, đã xác nhận trên máy thật
 
+> **20/12/2026**: engine thuần (`QtEngine`, `QtNumberRules`, `QtLuatNhan`, `QtBinaryDict`) và 2 file test đã chuyển sang module `:fork-core` (`docs/fork/fork-core.md`); test chạy bằng `./gradlew :fork-core:testDebugUnitTest --tests "com.chmouel.liseur.myqt.*"`. Các lệnh `testPlayDebugUnitTest --tests ...myqt...` trong mục "Đã kiểm tra" là ghi chép lịch sử trước khi tách.
+
 - **Mục đích**: Cung cấp bộ dịch Trung→Việt siêu nhanh (<1 ms/câu), thuần Kotlin/FOSS trên cả bản `play` và `foss`, không tốn mạng/API và không chiếm khóa ONNX. Phù hợp nhất để dịch tiêu đề/mô tả/mục lục dài ở `mywebnovel` (làm ưu tiên #1) hoặc đọc truyện convert trực tiếp ngay trong trình đọc.
 
 - **Cách chạy**:
@@ -30,15 +32,15 @@
   | `QT Translator/pack_qt_bin.py` | Đóng gói 8 file đã gộp thành chỉ mục nhị phân `QTDB` v1 nén gzip (`qt_dict.qtgz` + `qt_dict.meta`) |
   | `app/src/main/assets/myqt/qt_dict.qtgz` | Kho từ điển nhị phân nén (~828k VietPhrase, 175k+2.6k Names, 16.7k Phiên âm, 693 luật) |
   | `app/src/main/assets/myqt/qt_dict.meta` | Fingerprint SHA-256 và số mục của từng phần trong `qt_dict.qtgz` |
-  | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtBinaryDict.kt` | `QtIndexedTable` (mmap + binary search không khóa), `QtMemoryTable`, `QtBinaryDict`, `QtDictStore` (giải nén nguyên tử & quản lý file đè `files/myqt/overrides/`) |
-  | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtNumberRules.kt` | Compiler & matcher cho 396 luật `<n:a-b>`, `<y:a-b>`, `<L>` kèm bộ đổi số Hán |
-  | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtLuatNhan.kt` | Matcher luật `{0}` hậu tố, trung tố trong mệnh đề và tiền tố-chủ thể |
-  | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt` | Engine dịch thuần Kotlin/JVM (`VietPhrase`/`Hán–Việt`, `Cổ điển`/`Hiện đại`, dấu câu, viết hoa) |
+  | `fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtBinaryDict.kt` | `QtIndexedTable` (mmap + binary search không khóa), `QtMemoryTable`, `QtBinaryDict`, `QtDictStore` (giải nén nguyên tử & quản lý file đè `files/myqt/overrides/`) |
+  | `fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtNumberRules.kt` | Compiler & matcher cho 396 luật `<n:a-b>`, `<y:a-b>`, `<L>` kèm bộ đổi số Hán |
+  | `fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtLuatNhan.kt` | Matcher luật `{0}` hậu tố, trung tố trong mệnh đề và tiền tố-chủ thể |
+  | `fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt` | Engine dịch thuần Kotlin/JVM (`VietPhrase`/`Hán–Việt`, `Cổ điển`/`Hiện đại`, dấu câu, viết hoa) |
   | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtPreferences.kt` | `SharedPreferences("myqt")` tách riêng với `StateFlow` dùng chung & `settingsRevision` |
   | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtTranslationService.kt` | Cài đặt `TranslationService` (`ID = "myqt"`) |
   | `app/src/main/kotlin/com/chmouel/liseur/myqt/QtSettingsRows.kt` | UI cài đặt trong trang Dịch (chọn chế độ, văn phong, công tắc, nhập file đè SAF) |
-  | `app/src/test/kotlin/com/chmouel/liseur/myqt/QtEngineTest.kt` | Unit test JVM cho `QtEngine`, `QtNumberRules`, `QtLuatNhan`, file đè |
-  | `app/src/test/kotlin/com/chmouel/liseur/myqt/QtBinaryDictTest.kt` | Test mở trực tiếp `assets/myqt/qt_dict.qtgz`, dịch mẫu thật & benchmark 500 câu |
+  | `fork-core/src/test/kotlin/com/chmouel/liseur/myqt/QtEngineTest.kt` | Unit test JVM cho `QtEngine`, `QtNumberRules`, `QtLuatNhan`, file đè |
+  | `fork-core/src/test/kotlin/com/chmouel/liseur/myqt/QtBinaryDictTest.kt` | Test mở trực tiếp `assets/myqt/qt_dict.qtgz`, dịch mẫu thật & benchmark 500 câu |
 
 - **Bất biến cần giữ**:
   - `QtIndexedTable` chỉ dùng getter theo chỉ số tuyệt đối trên `ByteBuffer` (`get(pos)`, `getInt(pos)`, `getShort(pos)`) để giữ 100% an toàn đa luồng không cần mutex khi `mywebnovel` dịch song song nhiều dòng.

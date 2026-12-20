@@ -289,9 +289,11 @@ private fun PreviewHeader(preview: ImportState.Preview, onReparse: (String?, Str
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.myimport_advanced))
             }
-            if (preview.patternError != null) {
+            // Local copy: patternError lives in :fork-core, so it cannot smart-cast across modules.
+            val patternError = preview.patternError
+            if (patternError != null) {
                 Text(
-                    stringResource(R.string.myimport_error_bad_pattern, preview.patternError),
+                    stringResource(R.string.myimport_error_bad_pattern, patternError),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )

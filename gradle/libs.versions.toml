@@ -100,5 +100,7 @@ okhttp-tls = { module = "com.squareup.okhttp3:okhttp-tls", version.ref = "okhttp
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+# Fork hook (MY_CHANGES.md): library plugin for :fork-core.
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinComposePlugin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

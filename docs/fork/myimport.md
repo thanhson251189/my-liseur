@@ -2,6 +2,8 @@
 
 ## Nhập sách văn bản (`myimport`) — đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật
 
+> **20/12/2026**: engine thuần (`ImportModels`, `ImportTextDecoder`, `ImportChapterSplitter`, `ImportDocumentParser`, `ImportCleaner`, `ImportEpubBuilder`) và 2 file test (`ImportTextParserTest`, `ImportCleanerTest`) đã chuyển sang module `:fork-core` (`docs/fork/fork-core.md`), giữ nguyên package; `ImportController`, `ImportScreen` vẫn ở `:app`. Test chạy bằng `./gradlew :fork-core:testDebugUnitTest --tests "com.chmouel.liseur.myimport.*"`.
+
 - **Mục đích**: truyện convert Trung (và truyện tải về) thường là file
   `.txt`/`.md`/`.html` thô, trong khi Liseur chỉ mở EPUB. Module này đọc file
   người dùng chọn, tự nhận mã hóa, chia chương, dựng EPUB 3 rồi đưa lên kệ
@@ -28,7 +30,7 @@
               └─ importExternalBook(file://…) → sách lên kệ
   ```
 
-- **File mới** (`app/src/main/kotlin/com/chmouel/liseur/myimport/`):
+- **File mới** (engine ở `fork-core/src/main/kotlin/com/chmouel/liseur/myimport/`, controller/screen ở `app/src/main/kotlin/com/chmouel/liseur/myimport/`):
 
   | File | Việc |
   |---|---|
@@ -40,7 +42,7 @@
   | `ImportController.kt` | Singleton `MyImport`: đọc URI có giới hạn, giữ trạng thái qua xoay màn hình, dựng EPUB và gọi `importExternalBook`; kèm `ImportPreferences` (công tắc bật/tắt) |
   | `ImportScreen.kt` | `ImportScreen` (chọn file, mã hóa, mẫu chia chương, xem trước chương, nhập) và `ImportSettingsRow` (Cài đặt) |
 
-  Test: `app/src/test/.../myimport/ImportTextParserTest.kt` (19 test).
+  Test: `fork-core/src/test/.../myimport/ImportTextParserTest.kt` (23 test) + `ImportCleanerTest.kt` (12 test).
 
 - **Chỗ nối trong code gốc** (đều có comment `Fork hook (MY_CHANGES.md)`):
   `ui/navigation/Routes.kt` (`Route.MyImport`), `MainActivity.kt`

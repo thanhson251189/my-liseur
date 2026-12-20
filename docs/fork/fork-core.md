@@ -1,0 +1,47 @@
+# Module `:fork-core` — engine thuần của fork
+
+- Trạng thái: đã nối (20/12/2026), đã pass test JVM; chưa kiểm tra trên máy thật
+  (chuyển chỗ code, không đổi hành vi).
+- **Mục đích**: tạo ranh giới biên dịch thật (Gradle module) cho phần engine thuần
+  của fork, thay vì chỉ là quy ước đặt tên package trong một module `:app` duy nhất.
+  Code trong `:fork-core` không thấy `internal` của `:app` và ngược lại app chỉ dùng
+  được public API của module — refactor upstream ở `:app` khó làm gãy engine fork hơn.
+- **Gì nằm trong module** (`fork-core/src/main/kotlin/com/chmouel/liseur/`):
+  - `myqt/`: `QtEngine`, `QtNumberRules`, `QtLuatNhan`, `QtBinaryDict` (gồm
+    `QtDictStore` đọc asset/cache bằng `Context`).
+  - `myimport/`: `ImportTextDecoder`, `ImportChapterSplitter`,
+    `ImportDocumentParser`, `ImportCleaner`, `ImportEpubBuilder`, `ImportModels`.
+  - Test đi kèm (`fork-core/src/test/...`): `QtEngineTest`, `QtBinaryDictTest`,
+    `ImportTextParserTest`, `ImportCleanerTest` — 44 test.
+- **Vẫn ở `:app`** (dính Compose/Android đặc thù): `QtPreferences`,
+  `QtSettingsRows`, `QtTranslationService`, `ImportController`, `ImportScreen`.
+  Chúng gọi engine qua public API (các khai báo trong module đã bỏ `internal`).
+- **Cấu hình** (đều có comment `Fork hook`): `settings.gradle.kts`
+  (`include(":app", ":fork-core")`), `build.gradle.kts` gốc
+  (`alias(libs.plugins.android.library) apply false`), `gradle/libs.versions.toml`
+  (plugin `android-library` trỏ cùng bản `agp`), `app/build.gradle.kts`
+  (`implementation(project(":fork-core"))`), `fork-core/build.gradle.kts`
+  (Android library, namespace `com.chmouel.liseur.forkcore`, compileSdk 37 /
+  minSdk 26 / JVM 17 giống app; chỉ phụ thuộc `jsoup` + `junit` cho test).
+- **Kiểm tra / chạy test**:
+  - Engine: `./gradlew :fork-core:testDebugUnitTest` (hook pre-push chạy qua
+    entry `unit-tests-fork-core`).
+  - App dùng module: `./gradlew testPlayDebugUnitTest --tests ...` như cũ; hook
+    app có `fork-core/` trong `files` để chạy lại khi module đổi.
+  - CI `build.yml` job `unit-tests` chạy thêm `:fork-core:testDebugUnitTest`.
+- **Cập nhật khi kéo code gốc**: không đụng gì (module fork-only); nếu upstream
+  sửa `settings.gradle.kts`/`build.gradle.kts` gốc thì giữ lại các dòng `Fork hook`.
+- **Vì sao là Android library chứ không phải JVM thuần**: `QtDictStore` cần
+  `android.content.Context` (assets/cache) và `ImportModels` dùng
+  `android.net.Uri`; dùng plugin AGP giống app để khỏi thêm Kotlin JVM plugin
+  ngoài quy ước AGP 9 (AGP tự cung cấp Kotlin).
+- **Cách mở rộng sau**: muốn tách tiếp engine khác (vd `myupdate`, `mytextfix`,
+  phần thuần của `mywebnovel`) thì chuyển file vào `fork-core/src/main/kotlin/...`
+  cùng package, bỏ `internal` các khai báo app cần, chuyển test sang
+  `fork-core/src/test/...` (test cần đọc file asset của `:app` thì thêm đường dẫn
+  tương đối `../app/src/main/assets/...`, như `QtBinaryDictTest`).
+- **Cách gỡ**: xóa thư mục `fork-core/`, bỏ `:fork-core` khỏi `settings.gradle.kts`,
+  bỏ dòng `android-library` trong catalog + root build, bỏ
+  `implementation(project(":fork-core"))` ở app, chuyển lại 10 file engine về
+  `app/src/main/kotlin/...` (giữ nguyên package) và 4 test về `app/src/test/...`,
+  bỏ hook `unit-tests-fork-core` + `:fork-core:testDebugUnitTest` ở CI.

@@ -2,24 +2,24 @@ package com.chmouel.liseur.myqt
 
 import java.util.Locale
 
-internal enum class QtMode {
+enum class QtMode {
     VIETPHRASE,
     HAN_VIET,
 }
 
-internal enum class QtStyle {
+enum class QtStyle {
     CLASSIC,
     MODERN,
 }
 
-internal data class QtOptions(
+data class QtOptions(
     val mode: QtMode = QtMode.VIETPHRASE,
     val style: QtStyle = QtStyle.CLASSIC,
     val useExtendedNames: Boolean = true,
     val dropParticles: Boolean = true,
 )
 
-internal interface QtDictionarySource {
+interface QtDictionarySource {
     val vietPhrase: QtLookupTable
     val modernOverride: QtLookupTable
     val namesCore: QtLookupTable
@@ -32,7 +32,7 @@ internal interface QtDictionarySource {
     val numberRules: QtNumberRules
 }
 
-internal class QtCompositeSource(
+class QtCompositeSource(
     dict: QtBinaryDict,
     overrides: QtUserOverrides,
 ) : QtDictionarySource {
@@ -52,7 +52,7 @@ internal class QtCompositeSource(
  * Pure Kotlin, lock-free Quick Translator engine (`VietPhrase` + `Names` +
  * `LuatNhan` + `Rules_Number` + `PhienAm`).
  */
-internal class QtEngine(
+class QtEngine(
     private val source: QtDictionarySource,
 ) {
     fun translate(text: String, options: QtOptions = QtOptions()): String {

@@ -3,12 +3,12 @@ package com.chmouel.liseur.myimport
 import android.net.Uri
 
 /** One chapter of a file being imported, already plain text. */
-internal data class SplitChapter(val title: String, val text: String)
+data class SplitChapter(val title: String, val text: String)
 
-internal enum class ImportFormat { TXT, MARKDOWN, HTML }
+enum class ImportFormat { TXT, MARKDOWN, HTML }
 
 /** A picked file decoded and converted to the plain text the splitter reads. */
-internal data class ParsedDocument(
+data class ParsedDocument(
     val text: String,
     val charsetName: String,
     val format: ImportFormat,
@@ -16,7 +16,7 @@ internal data class ParsedDocument(
     val titleFromContent: String?,
 )
 
-internal enum class ImportError {
+enum class ImportError {
     EMPTY,
     TOO_LARGE,
     UNREADABLE,
@@ -27,19 +27,19 @@ internal enum class ImportError {
     FAILED,
 }
 
-internal class ImportException(
+class ImportException(
     val error: ImportError,
     val detail: String? = null,
     cause: Throwable? = null,
 ) : Exception(detail, cause)
 
-internal enum class ImportStep { READING, PARSING, BUILDING, SHELVING }
+enum class ImportStep { READING, PARSING, BUILDING, SHELVING }
 
 /**
  * What the import screen shows. It lives in a process-wide controller so a
  * rotation does not lose a running parse or a finished preview.
  */
-internal sealed interface ImportState {
+sealed interface ImportState {
     data object Idle : ImportState
 
     data class Working(val step: ImportStep) : ImportState

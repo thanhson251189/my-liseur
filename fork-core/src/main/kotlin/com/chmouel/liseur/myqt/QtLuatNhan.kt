@@ -5,7 +5,7 @@ package com.chmouel.liseur.myqt
  * Supports both suffix rules (`{0}的妻子=vợ của {0}`) and infix/prefix rules
  * (`一边{0}一边=vừa {0} vừa`, `我的{0}={0} của ta`).
  */
-internal class QtLuatNhan(
+class QtLuatNhan(
     baseRules: List<Pair<String, String>>,
     userRules: List<Pair<String, String>> = emptyList(),
 ) {

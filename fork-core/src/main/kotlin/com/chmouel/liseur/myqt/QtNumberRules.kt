@@ -4,7 +4,7 @@ package com.chmouel.liseur.myqt
  * Pure Kotlin compiler and indexed matcher for vBook numeric/date/unit rules
  * (`Rules_Number.txt`: `<n:a-b>`, `<y:a-b>`, `<L>`, `(a|b)`, `(x)?`).
  */
-internal class QtNumberRules(rawRules: List<Pair<String, String>>) {
+class QtNumberRules(rawRules: List<Pair<String, String>>) {
     private enum class GroupKind {
         NUMBER,
         DECIMAL_DIGITS,
@@ -230,13 +230,13 @@ internal class QtNumberRules(rawRules: List<Pair<String, String>>) {
 
         private fun isNumericChar(ch: Char): Boolean = ch in '0'..'9' || ch in HAN_DIGITS
 
-        internal fun formatNumberToken(raw: String): String {
+        fun formatNumberToken(raw: String): String {
             if (raw.isEmpty()) return raw
             if (raw.all { it in '0'..'9' }) return raw
             return parseChineseNumber(raw)?.toString() ?: raw
         }
 
-        internal fun formatDecimalDigits(raw: String): String {
+        fun formatDecimalDigits(raw: String): String {
             if (raw.isEmpty()) return raw
             val out = StringBuilder(raw.length)
             for (ch in raw) {
@@ -250,7 +250,7 @@ internal class QtNumberRules(rawRules: List<Pair<String, String>>) {
             return out.toString()
         }
 
-        internal fun parseChineseNumber(raw: String): Long? {
+        fun parseChineseNumber(raw: String): Long? {
             if (raw.isEmpty()) return null
             // Pure positional sequence like 二〇二六 -> 2026
             if (raw.length >= 2 && raw.none { it in "十百千万亿" } && raw.all { it in HAN_DIGIT_VALUE }) {

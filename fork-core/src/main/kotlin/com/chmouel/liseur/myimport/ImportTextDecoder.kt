@@ -13,7 +13,7 @@ import java.nio.charset.CodingErrorAction
  * two readings are scored by how many common Chinese characters they
  * produce and the better one wins.
  */
-internal object ImportTextDecoder {
+object ImportTextDecoder {
     const val MAX_BYTES: Long = 64L * 1024 * 1024
 
     /** Encodings the import screen offers besides automatic detection. */

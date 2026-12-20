@@ -144,8 +144,13 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | File gốc | Chỗ nối | Gỡ bỏ |
 |---|---|---|
 | `gradle.properties` | giảm heap Gradle/Kotlin daemon cho máy 16 GB | khôi phục dòng `org.gradle.jvmargs` và bỏ `idletimeout` |
-| `.github/workflows/build.yml` | (CI fork) thêm nhánh `my-app` vào `on.push.branches` (push `my-app` chạy full CI như `main`); `--max-workers=1` + heap `5120m` ở job `unit-tests` và `assemble` | bỏ `my-app` khỏi `branches`, khôi phục 2 dòng `run` gốc |
-| `.pre-commit-config.yaml` | (gate fork) bật lại hook `assemble-release` (upstream đã comment từ `b26905ff`) và build cả `assembleFossRelease` + `assemblePlayRelease`; cả 3 hook gọi `sh ./gradlew` để pre-commit chạy được trên Windows; hook `unit-tests` chỉ lọc module fork + test upstream quanh chỗ nối (suite đầy đủ đỏ sẵn trên Windows; CI Linux chạy đủ khi push `my-app`) | comment lại khối `assemble-release` như upstream, bỏ `sh` và bộ lọc `--tests` |
+| `.github/workflows/build.yml` | (CI fork) thêm nhánh `my-app` vào `on.push.branches` (push `my-app` chạy full CI như `main`); `--max-workers=1` + heap `5120m` ở job `unit-tests` và `assemble`; thêm `:fork-core:testDebugUnitTest` vào job `unit-tests` | bỏ `my-app` khỏi `branches`, khôi phục các dòng `run` gốc |
+| `.pre-commit-config.yaml` | (gate fork) bật lại hook `assemble-release` (upstream đã comment từ `b26905ff`) và build cả `assembleFossRelease` + `assemblePlayRelease`; cả 3 hook gọi `sh ./gradlew` để pre-commit chạy được trên Windows; hook `unit-tests` chỉ lọc module fork + test upstream quanh chỗ nối (suite đầy đủ đỏ sẵn trên Windows; CI Linux chạy đủ khi push `my-app`); thêm hook `unit-tests-fork-core` + `fork-core/` trong `files`, bỏ filter `myqt`/`myimport` (test đã sang module) | comment lại khối `assemble-release` như upstream, bỏ `sh`, bộ lọc `--tests` và hook `unit-tests-fork-core` |
+| `settings.gradle.kts` | (fork-core) `include(":app", ":fork-core")` | trả về `include(":app")` |
+| `build.gradle.kts` | (fork-core) `alias(libs.plugins.android.library) apply false` | xóa 2 dòng |
+| `gradle/libs.versions.toml` | (fork-core) plugin `android-library` trỏ cùng bản `agp` | xóa dòng plugin + comment |
+| `app/build.gradle.kts` | (fork-core) 1 dòng `implementation(project(":fork-core"))` | xóa dòng + comment |
+| `fork-core/` (thư mục mới) | (fork-core) Android library chứa engine thuần `myqt` (4 file) + `myimport` (6 file) + 4 file test (bỏ `internal` thành public API) | xóa thư mục + các dòng trên (chi tiết ở `docs/fork/fork-core.md`) |
 | `app/src/main/kotlin/.../ui/settings/AppLanguage.kt` | (vietnamese) 1 dòng enum `VIETNAMESE("vi", "Tiếng Việt")` | xóa dòng enum + comment `Fork hook` |
 | `app/src/test/.../ui/settings/AppLanguageTest.kt` | (vietnamese) 1 dòng test `vi-VN` → `VIETNAMESE` | xóa dòng test + comment |
 | `app/src/main/res/values-vi/strings.xml` | (vietnamese) toàn bộ bản dịch tiếng Việt của `main` (mọi chuỗi app gốc + fork) | xóa thư mục `values-vi` |
@@ -337,6 +342,9 @@ trên máy thật.
 Rà #5 cùng ngày: tách tiếp logic Focus khỏi `ReaderScreen` sang file fork
 `reader/focus/FocusReadAloud.kt` (`FocusReadAloudFollowEffect` +
 `ReaderFocusReadingActions.startFromPlace`), `ReaderScreen` chỉ còn lời gọi.
+
+Tách module cùng ngày (#4, slice đầu): engine thuần `myqt` + `myimport` sang
+Android library `:fork-core` — xem [`docs/fork/fork-core.md`](docs/fork/fork-core.md).
 
 ## Cách cập nhật từ repo gốc sau này
 

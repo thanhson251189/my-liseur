@@ -7,7 +7,7 @@ import kotlin.math.ceil
  * What the import cleaner removes. All options are on by default; [enabled]
  * false leaves the imported text exactly as read.
  */
-internal data class ImportCleanOptions(
+data class ImportCleanOptions(
     val enabled: Boolean = true,
     val duplicates: Boolean = true,
     val titleEcho: Boolean = true,
@@ -15,7 +15,7 @@ internal data class ImportCleanOptions(
     val adsRepeated: Boolean = true,
 )
 
-internal data class ImportCleanStats(
+data class ImportCleanStats(
     val removedChapters: Int = 0,
     val removedTitleLines: Int = 0,
     val removedAdLines: Int = 0,
@@ -24,7 +24,7 @@ internal data class ImportCleanStats(
         get() = removedChapters == 0 && removedTitleLines == 0 && removedAdLines == 0
 }
 
-internal data class ImportCleanResult(
+data class ImportCleanResult(
     val chapters: List<SplitChapter>,
     val stats: ImportCleanStats,
 )
@@ -38,7 +38,7 @@ internal data class ImportCleanResult(
  * Pure string work so it is JVM-testable; the controller runs it off the
  * UI thread on the split chapters.
  */
-internal object ImportCleaner {
+object ImportCleaner {
     /** A line must be at least this long to be treated as repeated junk or an advertisement. */
     const val MIN_AD_LINE_CHARS = 12
 

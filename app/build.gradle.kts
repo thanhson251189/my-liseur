@@ -254,6 +254,8 @@ android.sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
 dependencies {
     "playImplementation"(libs.posthog.android)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+    // Fork hook (MY_CHANGES.md): fork-owned engine module.
+    implementation(project(":fork-core"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

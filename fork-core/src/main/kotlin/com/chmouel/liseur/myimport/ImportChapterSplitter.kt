@@ -10,7 +10,7 @@ package com.chmouel.liseur.myimport
  * grows into a multi-megabyte XHTML page Readium would have to lay out at
  * once.
  */
-internal object ImportChapterSplitter {
+object ImportChapterSplitter {
     const val MAX_CHAPTERS = 10_000
     const val MAX_TITLE = 200
     const val DEFAULT_PART_CHARS = 20_000
