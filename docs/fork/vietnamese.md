@@ -18,6 +18,12 @@
     `foss/res/values-vi/crash.xml` (4), `play/res/values-vi/strings.xml` (261 —
     Gemini, ML Kit, Hardcover, Google Drive; dịch tay) và
     `play/res/values-vi/reporting.xml` (4).
+  - **Rà bản dịch máy (20/12/2026)**: soát theo nhóm thuật ngữ, sửa 98 chuỗi
+    trong `main/res/values-vi/strings.xml`: highlights → "đoạn tô sáng"/"tô sáng",
+    `Clear` → "Xóa"/"Bỏ chọn", rating/review → "xếp hạng"/"nhận xét", review từ
+    vựng → "ôn tập", speech service → "dịch vụ giọng nói", Calibre không còn bị
+    dịch thành "tầm cỡ", `liseur-sync` giữ nguyên tên, thống nhất "tệp"/"Chạm".
+    Placeholder giữ nguyên, XML hợp lệ.
   - `AppLanguage.VIETNAMESE("vi", "Tiếng Việt")`: danh sách chọn ngôn ngữ
     trong Cài đặt tự lấy từ `AppLanguage.entries`; `fromTag("vi-VN")` →
     `VIETNAMESE`. Android 13+ tự thêm tiếng Việt vào per-app language nhờ
