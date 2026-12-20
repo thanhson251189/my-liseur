@@ -236,6 +236,9 @@ Test riêng của fork nằm ở file thêm mới `app/src/test/.../reader/PageS
 (5 test Rhino cho phần span màu/nghiêng của `PageSwaps`: tách màu 2 dòng song ngữ,
 nghiêng chỉ phần lời thoại, đọc lại câu sau khi bọc span, gỡ màu trả lại text node,
 phông nghiêng yếu dùng Inter) — xóa file là gỡ, không đụng `PageSwapsTest.kt` gốc.
+Bổ sung 20/12/2026: `mywebnovel/WebNovelModelsTest.kt` (5 test URL/host/slug),
+`mywebnovel/WebNovelPairStateTest.kt` (5 test `resolvePairState` với fake
+`TranslationService`) và thêm 3 test vào `bilingualcolors/BilingualColorsTest.kt`.
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).

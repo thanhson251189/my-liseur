@@ -75,6 +75,9 @@
   `testFossDebugUnitTest` → BUILD SUCCESSFUL; `lintPlayDebug` → BUILD
   SUCCESSFUL; `assemblePlayRelease` + `assembleFossRelease` → BUILD SUCCESSFUL
   (kích thước/hash ở `MY_CHANGES.md`). **Chưa kiểm tra trên máy thật**.
+  Bổ sung 20/12/2026: 3 test nữa trong `BilingualColorsTest.kt` (bỏ kênh alpha
+  khi in hex, trim/lỗi độ dài khi parse, `isDefault` chỉ đúng khi cả hai ô trống)
+  — `testPlayDebugUnitTest --tests "com.chmouel.liseur.bilingualcolors.*"` pass.
 
 - **Cách gỡ**: xoá thư mục `bilingualcolors/` (main + test) và 6 chuỗi
   `bilingual_color_*`; bỏ import/lời gọi `BilingualColorRows` ở 2 file cài
