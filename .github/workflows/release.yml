@@ -36,6 +36,9 @@ concurrency:
 jobs:
   release:
     name: Build and publish the release
+    # Fork hook (MY_CHANGES.md): fork tags (v0.39.0-fork.N) are published by the
+    # fork's own GitHub release, not by upstream's release pipeline.
+    if: ${{ !contains(github.ref_name, '-fork.') }}
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 30

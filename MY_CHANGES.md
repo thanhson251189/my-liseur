@@ -145,6 +145,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 |---|---|---|
 | `gradle.properties` | giảm heap Gradle/Kotlin daemon cho máy 16 GB | khôi phục dòng `org.gradle.jvmargs` và bỏ `idletimeout` |
 | `.github/workflows/build.yml` | (CI fork) thêm nhánh `my-app` vào `on.push.branches` (push `my-app` chạy full CI như `main`); `--max-workers=1` + heap `5120m` ở job `unit-tests` và `assemble`; thêm `:fork-core:testDebugUnitTest` vào job `unit-tests` | bỏ `my-app` khỏi `branches`, khôi phục các dòng `run` gốc |
+| `.github/workflows/release.yml` | (fork tag) job `release` thêm `if: ${{ !contains(github.ref_name, '-fork.') }}` để tag `v*-fork.N` của fork không kích hoạt pipeline release của upstream | xóa dòng `if` + comment |
 | `.pre-commit-config.yaml` | (gate fork) bật lại hook `assemble-release` (upstream đã comment từ `b26905ff`) và build cả `assembleFossRelease` + `assemblePlayRelease`; cả 3 hook gọi `sh ./gradlew` để pre-commit chạy được trên Windows; hook `unit-tests` chỉ lọc module fork + test upstream quanh chỗ nối (suite đầy đủ đỏ sẵn trên Windows; CI Linux chạy đủ khi push `my-app`); thêm hook `unit-tests-fork-core` + `fork-core/` trong `files`, bỏ filter `myqt`/`myimport` (test đã sang module) | comment lại khối `assemble-release` như upstream, bỏ `sh`, bộ lọc `--tests` và hook `unit-tests-fork-core` |
 | `settings.gradle.kts` | (fork-core) `include(":app", ":fork-core")` | trả về `include(":app")` |
 | `build.gradle.kts` | (fork-core) `alias(libs.plugins.android.library) apply false` | xóa 2 dòng |
