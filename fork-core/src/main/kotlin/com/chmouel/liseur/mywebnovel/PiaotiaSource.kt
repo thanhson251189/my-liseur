@@ -97,7 +97,7 @@ object PiaotiaSource : WebNovelSource {
         return null
     }
 
-    internal data class ParsedBookInfo(
+    data class ParsedBookInfo(
         val title: String,
         val author: String,
         val coverPath: String?,
@@ -106,7 +106,7 @@ object PiaotiaSource : WebNovelSource {
         val tocPath: String,
     )
 
-    internal fun parseGridList(html: String, baseUrl: String): List<WebNovelSummary> {
+    fun parseGridList(html: String, baseUrl: String): List<WebNovelSummary> {
         val doc = Jsoup.parse(html, baseUrl)
         val seen = HashSet<String>()
         val results = mutableListOf<WebNovelSummary>()
@@ -135,7 +135,7 @@ object PiaotiaSource : WebNovelSource {
         return results
     }
 
-    internal fun parseBookInfoSummary(html: String, baseUrl: String, bookPath: String): WebNovelSummary? {
+    fun parseBookInfoSummary(html: String, baseUrl: String, bookPath: String): WebNovelSummary? {
         val info = parseBookInfo(html, baseUrl, bookPath)
         if (info.title.isBlank()) return null
         return WebNovelSummary(
@@ -149,7 +149,7 @@ object PiaotiaSource : WebNovelSource {
         )
     }
 
-    internal fun parseBookInfo(html: String, baseUrl: String, bookPath: String): ParsedBookInfo {
+    fun parseBookInfo(html: String, baseUrl: String, bookPath: String): ParsedBookInfo {
         val doc = Jsoup.parse(html, baseUrl)
         val title = doc.selectFirst("h1")?.text()?.trim().orEmpty()
         var author = ""
@@ -214,7 +214,7 @@ object PiaotiaSource : WebNovelSource {
             .joinToString("\n")
     }
 
-    internal fun parseToc(html: String, tocPath: String): List<WebNovelChapterRef> {
+    fun parseToc(html: String, tocPath: String): List<WebNovelChapterRef> {
         val doc = Jsoup.parse(html)
         val baseDir = if (tocPath.endsWith("/")) tocPath else tocPath.substringBeforeLast('/') + "/"
         val seen = HashSet<String>()
@@ -230,7 +230,7 @@ object PiaotiaSource : WebNovelSource {
         return chapters
     }
 
-    internal fun parseChapterContent(html: String): String {
+    fun parseChapterContent(html: String): String {
         val doc: Document = Jsoup.parse(html)
         val body = doc.body()
         body.select("script, style, table, #guild, #shop, .toplink, .bottomlink, #feit2, #Commenddiv, h1").remove()

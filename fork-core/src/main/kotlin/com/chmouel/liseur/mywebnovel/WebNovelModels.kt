@@ -122,9 +122,9 @@ interface WebNovelSource {
     fun matchBookPath(url: String, effectiveBaseUrl: String): String?
 }
 
-internal fun bookKeyOf(sourceId: String, bookPath: String): String = "$sourceId|$bookPath"
+fun bookKeyOf(sourceId: String, bookPath: String): String = "$sourceId|$bookPath"
 
-internal fun fileSlugOf(bookKey: String): String {
+fun fileSlugOf(bookKey: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(bookKey.toByteArray(Charsets.UTF_8))
     return digest.take(8).joinToString("") { "%02x".format(it) }
 }
@@ -133,7 +133,7 @@ internal fun fileSlugOf(bookKey: String): String {
  * Normalizes a user-edited base URL: accepts http/https only, trims whitespace
  * and trailing slashes, and rejects blank or hostless inputs.
  */
-internal fun normalizeBaseUrl(raw: String): String? {
+fun normalizeBaseUrl(raw: String): String? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
     val withScheme = if ("://" in trimmed) trimmed else "https://$trimmed"
@@ -147,7 +147,7 @@ internal fun normalizeBaseUrl(raw: String): String? {
 }
 
 /** Resolves a relative path, protocol-relative URL, or absolute URL against [baseUrl]. */
-internal fun resolveUrl(baseUrl: String, pathOrUrl: String): String {
+fun resolveUrl(baseUrl: String, pathOrUrl: String): String {
     val cleanBase = baseUrl.trimEnd('/')
     val clean = pathOrUrl.trim()
     if (clean.startsWith("http://", ignoreCase = true) || clean.startsWith("https://", ignoreCase = true)) {
@@ -169,7 +169,7 @@ internal fun resolveUrl(baseUrl: String, pathOrUrl: String): String {
 }
 
 /** Strips origin when [urlOrPath] shares host with [baseUrl]; keeps cross-host URLs (e.g. CDN covers) intact. */
-internal fun toRelativePath(urlOrPath: String, baseUrl: String): String {
+fun toRelativePath(urlOrPath: String, baseUrl: String): String {
     val trimmed = urlOrPath.trim()
     if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) {
         return if (trimmed.startsWith("/")) trimmed else "/$trimmed"
@@ -185,14 +185,14 @@ internal fun toRelativePath(urlOrPath: String, baseUrl: String): String {
     return (uri.rawPath?.ifEmpty { "/" } ?: "/") + q
 }
 
-internal fun extractNormalizedPath(url: String): String? =
+fun extractNormalizedPath(url: String): String? =
     runCatching { URI(url.trim()).rawPath?.substringBefore('#')?.substringBefore('?') }.getOrNull()
 
-internal fun extractHost(url: String): String? =
+fun extractHost(url: String): String? =
     runCatching { URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
 
 /** Returns the normalized relative path when [url] matches [effectiveBaseUrl] or [defaultBaseUrl], else null. */
-internal fun WebNovelSource.matchedRelativePath(url: String, effectiveBaseUrl: String): String? {
+fun WebNovelSource.matchedRelativePath(url: String, effectiveBaseUrl: String): String? {
     val trimmed = url.trim()
     val host = extractHost(trimmed) ?: return null
     val knownHosts = setOfNotNull(extractHost(effectiveBaseUrl), extractHost(defaultBaseUrl))

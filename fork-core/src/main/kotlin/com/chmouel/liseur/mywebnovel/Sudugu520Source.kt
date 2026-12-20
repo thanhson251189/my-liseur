@@ -117,17 +117,17 @@ object Sudugu520Source : WebNovelSource {
         return "/${match.groupValues[1]}/"
     }
 
-    internal data class ParsedTocPage(
+    data class ParsedTocPage(
         val chapters: List<WebNovelChapterRef>,
         val nextPagePath: String?,
     )
 
-    internal data class ParsedChapterPage(
+    data class ParsedChapterPage(
         val paragraphs: List<String>,
         val nextPagePath: String?,
     )
 
-    internal fun parseList(html: String, baseUrl: String): List<WebNovelSummary> {
+    fun parseList(html: String, baseUrl: String): List<WebNovelSummary> {
         val doc = Jsoup.parse(html, baseUrl)
         val seen = HashSet<String>()
         val results = mutableListOf<WebNovelSummary>()
@@ -166,7 +166,7 @@ object Sudugu520Source : WebNovelSource {
         return results
     }
 
-    internal fun parseDetail(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
+    fun parseDetail(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
         val header = parseDetailHeader(html, baseUrl, bookPath)
         val chapters = parseTocPage(html, baseUrl, resolveUrl(baseUrl, bookPath)).chapters
         return header.copy(chapters = chapters)
@@ -203,7 +203,7 @@ object Sudugu520Source : WebNovelSource {
         )
     }
 
-    internal fun parseTocPage(html: String, baseUrl: String, pageUrl: String): ParsedTocPage {
+    fun parseTocPage(html: String, baseUrl: String, pageUrl: String): ParsedTocPage {
         val effectivePageUrl = normalizeDirectoryPageUrl(pageUrl)
         val doc = Jsoup.parse(html, effectivePageUrl)
         val chapters = doc.select("#list ul li a").mapIndexedNotNull { _, anchor ->
@@ -238,7 +238,7 @@ object Sudugu520Source : WebNovelSource {
         return if ('.' in lastSegment) clean else "$clean/"
     }
 
-    internal fun parseChapterPage(
+    fun parseChapterPage(
         html: String,
         baseUrl: String,
         pageUrl: String = baseUrl,

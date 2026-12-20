@@ -72,7 +72,7 @@ object Txt520Source : WebNovelSource {
         return BOOK_PATH_REGEX.find(rel)?.value
     }
 
-    internal fun parseRankingOrSearch(html: String, baseUrl: String): List<WebNovelSummary> {
+    fun parseRankingOrSearch(html: String, baseUrl: String): List<WebNovelSummary> {
         val doc = Jsoup.parse(html, baseUrl)
         val seen = HashSet<String>()
         val results = mutableListOf<WebNovelSummary>()
@@ -107,7 +107,7 @@ object Txt520Source : WebNovelSource {
         return results
     }
 
-    internal fun parseHomeLatest(html: String, baseUrl: String): List<WebNovelSummary> {
+    fun parseHomeLatest(html: String, baseUrl: String): List<WebNovelSummary> {
         val doc = Jsoup.parse(html, baseUrl)
         val seen = HashSet<String>()
         val results = mutableListOf<WebNovelSummary>()
@@ -132,7 +132,7 @@ object Txt520Source : WebNovelSource {
         return results
     }
 
-    internal fun parseDetail(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
+    fun parseDetail(html: String, baseUrl: String, bookPath: String): WebNovelDetail {
         val pageUrl = resolveUrl(baseUrl, bookPath)
         val doc = Jsoup.parse(html, pageUrl)
         val title = doc.selectFirst(".nav_name h1")?.text()?.trim().orEmpty()
@@ -169,7 +169,7 @@ object Txt520Source : WebNovelSource {
         )
     }
 
-    internal fun parseChapterContent(html: String): String {
+    fun parseChapterContent(html: String): String {
         val doc = Jsoup.parse(html)
         val content = doc.selectFirst(".box-artic .content, .content") ?: return ""
         content.select("script, style, ins").remove()

@@ -33,5 +33,9 @@ kotlin {
 
 dependencies {
     implementation(libs.jsoup)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.mockwebserver)
 }

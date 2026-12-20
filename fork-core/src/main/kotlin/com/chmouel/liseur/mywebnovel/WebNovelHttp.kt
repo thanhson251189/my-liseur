@@ -27,7 +27,7 @@ data class HttpHtmlResponse(
     val html: String,
 )
 
-internal class WebNovelHttpException(
+class WebNovelHttpException(
     val statusCode: Int? = null,
     val retryAfterSeconds: Long? = null,
     message: String,
@@ -43,7 +43,7 @@ internal class WebNovelHttpException(
  * Lightweight OkHttp wrapper for scraping HTML pages and cover images.
  * Keeps per-host session cookies in memory so EmpireCMS/Jieqi search redirects work.
  */
-class WebNovelHttp internal constructor(
+class WebNovelHttp constructor(
     private val client: OkHttpClient = defaultClient(),
 ) {
     suspend fun getHtml(
@@ -246,7 +246,7 @@ class WebNovelHttp internal constructor(
         }
     }
 
-    internal companion object {
+    companion object {
         private const val MAX_COVER_BYTES = 5 * 1024 * 1024
         private const val MAX_HTML_BYTES = 8 * 1024 * 1024
         private const val MAX_JSON_BYTES = 256 * 1024

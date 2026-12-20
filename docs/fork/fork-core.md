@@ -11,18 +11,28 @@
     `QtDictStore` đọc asset/cache bằng `Context`).
   - `myimport/`: `ImportTextDecoder`, `ImportChapterSplitter`,
     `ImportDocumentParser`, `ImportCleaner`, `ImportEpubBuilder`, `ImportModels`.
+  - `mywebnovel/` (slice 2, 20/12/2026): `WebNovelModels` (model + helper URL/host/slug),
+    `WebNovelHttp` (OkHttp, decode charset, giới hạn bytes), `Sudugu520Source`,
+    `PiaotiaSource`, `Txt520Source`, `WebNovelThrottle`, `WebNovelSourceRegistry`.
   - Test đi kèm (`fork-core/src/test/...`): `QtEngineTest`, `QtBinaryDictTest`,
-    `ImportTextParserTest`, `ImportCleanerTest` — 44 test.
-- **Vẫn ở `:app`** (dính Compose/Android đặc thù): `QtPreferences`,
-  `QtSettingsRows`, `QtTranslationService`, `ImportController`, `ImportScreen`.
+    `ImportTextParserTest`, `ImportCleanerTest`, `WebNovelModelsTest`,
+    `WebNovelEngineLogicTest`, `WebNovelSourcesTest` — 60 test.
+- **Vẫn ở `:app`** (dính Compose/Android/Room đặc thù): `QtPreferences`,
+  `QtSettingsRows`, `QtTranslationService`, `ImportController`, `ImportScreen`;
+  phía `mywebnovel`: `WebNovel.kt`, `WebNovelData.kt` (Room), `WebNovelDownloader`,
+  `WebNovelContainer` (Readium), `WebNovelEpubBuilder` (dùng entity Room),
+  `WebNovelDisplayTranslator`, `WebNovelQueryTranslator`, `WebNovelPreferences`,
+  các màn hình Compose, `WebNovelFeature`, `TranslationPresence`.
   Chúng gọi engine qua public API (các khai báo trong module đã bỏ `internal`).
 - **Cấu hình** (đều có comment `Fork hook`): `settings.gradle.kts`
   (`include(":app", ":fork-core")`), `build.gradle.kts` gốc
   (`alias(libs.plugins.android.library) apply false`), `gradle/libs.versions.toml`
-  (plugin `android-library` trỏ cùng bản `agp`), `app/build.gradle.kts`
-  (`implementation(project(":fork-core"))`), `fork-core/build.gradle.kts`
-  (Android library, namespace `com.chmouel.liseur.forkcore`, compileSdk 37 /
-  minSdk 26 / JVM 17 giống app; chỉ phụ thuộc `jsoup` + `junit` cho test).
+  (plugin `android-library` trỏ cùng bản `agp`; thêm `kotlinx-coroutines-core`),
+  `app/build.gradle.kts` (`implementation(project(":fork-core"))`),
+  `fork-core/build.gradle.kts` (Android library, namespace
+  `com.chmouel.liseur.forkcore`, compileSdk 37 / minSdk 26 / JVM 17 giống app;
+  phụ thuộc `jsoup`, `okhttp`, `kotlinx-coroutines-core`; test dùng `junit`,
+  `coroutines-test`, `mockwebserver`).
 - **Kiểm tra / chạy test**:
   - Engine: `./gradlew :fork-core:testDebugUnitTest` (hook pre-push chạy qua
     entry `unit-tests-fork-core`).
@@ -35,11 +45,12 @@
   `android.content.Context` (assets/cache) và `ImportModels` dùng
   `android.net.Uri`; dùng plugin AGP giống app để khỏi thêm Kotlin JVM plugin
   ngoài quy ước AGP 9 (AGP tự cung cấp Kotlin).
-- **Cách mở rộng sau**: muốn tách tiếp engine khác (vd `myupdate`, `mytextfix`,
-  phần thuần của `mywebnovel`) thì chuyển file vào `fork-core/src/main/kotlin/...`
-  cùng package, bỏ `internal` các khai báo app cần, chuyển test sang
-  `fork-core/src/test/...` (test cần đọc file asset của `:app` thì thêm đường dẫn
-  tương đối `../app/src/main/assets/...`, như `QtBinaryDictTest`).
+- **Cách mở rộng sau**: các engine thuần còn ở `:app` có thể tách tiếp (vd
+  `myupdate` version/release parse, `mytextfix`, phần thuần `mymoxhimt`): chuyển
+  file vào `fork-core/src/main/kotlin/...` cùng package, bỏ `internal` các khai
+  báo app cần, chuyển test sang `fork-core/src/test/...` (test cần đọc file asset
+  hoặc file của `:app` thì thêm đường dẫn tương đối `../app/...`, như
+  `QtBinaryDictTest`).
 - **Cách gỡ**: xóa thư mục `fork-core/`, bỏ `:fork-core` khỏi `settings.gradle.kts`,
   bỏ dòng `android-library` trong catalog + root build, bỏ
   `implementation(project(":fork-core"))` ở app, chuyển lại 10 file engine về

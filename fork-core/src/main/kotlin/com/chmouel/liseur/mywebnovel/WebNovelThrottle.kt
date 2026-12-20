@@ -2,7 +2,7 @@ package com.chmouel.liseur.mywebnovel
 
 import kotlin.math.roundToLong
 
-internal sealed interface BackoffDecision {
+sealed interface BackoffDecision {
     data class RetryAfterDelay(val delayMs: Long) : BackoffDecision
     data object PauseRecommended : BackoffDecision
 }
@@ -18,7 +18,7 @@ internal sealed interface BackoffDecision {
  * - After [SUCCESS_STREAK_TO_RECOVER] clean chapters, `extraPenaltyMs` decays step by step.
  * - [MAX_CONSECUTIVE_FAILED_CHAPTERS] chapters failing in a row recommend pausing safely.
  */
-internal class SmartThrottlePolicy(
+class SmartThrottlePolicy(
     private val baseDelayMs: Long,
     private val smartEnabled: Boolean,
     private val randomDouble: () -> Double = { Math.random() },

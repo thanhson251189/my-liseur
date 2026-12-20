@@ -2,6 +2,16 @@
 
 ## Nguồn truyện mạng (`mywebnovel`) — đã nối, đã xác nhận trên máy thật
 
+> **20/12/2026**: engine thuần đã chuyển sang module `:fork-core`
+> (`docs/fork/fork-core.md`): `WebNovelModels`, `WebNovelHttp`, `Sudugu520Source`,
+> `PiaotiaSource`, `Txt520Source`, `WebNovelThrottle`, `WebNovelSourceRegistry`.
+> Test engine nằm trong module (`WebNovelModelsTest`, `WebNovelEngineLogicTest`,
+> `WebNovelSourcesTest` — chạy `./gradlew :fork-core:testDebugUnitTest --tests
+> "com.chmouel.liseur.mywebnovel.*"`); test phần app (`WebNovelLogicTest`,
+> `WebNovelSourcesParserTest` còn lại, `WebNovelEpubBuilderTest`,
+> `WebNovelPairStateTest`) vẫn ở `:app`. `WebNovelEpubBuilder` ở lại app vì dùng
+> entity Room (`WebBookEntity`/`WebChapterEntity`).
+
 - **Mục đích**: Kéo truyện chữ từ các nguồn web vào đọc trực tuyến ngay trên trình đọc Readium sẵn có (hưởng trọn MoxhiMT dịch trang/song ngữ/thuật ngữ, `mytextfix` sửa từ/dọn rác, đọc to, highlight, bookmark) hoặc tải offline thành file `.epub` đưa lên kệ sách Liseur.
 
 - **Cách chạy**:

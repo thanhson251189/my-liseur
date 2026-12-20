@@ -148,9 +148,9 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `.pre-commit-config.yaml` | (gate fork) bật lại hook `assemble-release` (upstream đã comment từ `b26905ff`) và build cả `assembleFossRelease` + `assemblePlayRelease`; cả 3 hook gọi `sh ./gradlew` để pre-commit chạy được trên Windows; hook `unit-tests` chỉ lọc module fork + test upstream quanh chỗ nối (suite đầy đủ đỏ sẵn trên Windows; CI Linux chạy đủ khi push `my-app`); thêm hook `unit-tests-fork-core` + `fork-core/` trong `files`, bỏ filter `myqt`/`myimport` (test đã sang module) | comment lại khối `assemble-release` như upstream, bỏ `sh`, bộ lọc `--tests` và hook `unit-tests-fork-core` |
 | `settings.gradle.kts` | (fork-core) `include(":app", ":fork-core")` | trả về `include(":app")` |
 | `build.gradle.kts` | (fork-core) `alias(libs.plugins.android.library) apply false` | xóa 2 dòng |
-| `gradle/libs.versions.toml` | (fork-core) plugin `android-library` trỏ cùng bản `agp` | xóa dòng plugin + comment |
+| `gradle/libs.versions.toml` | (fork-core) plugin `android-library` trỏ cùng bản `agp`; thêm thư viện `kotlinx-coroutines-core` cho `WebNovelHttp` | xóa dòng plugin + thư viện + comment |
 | `app/build.gradle.kts` | (fork-core) 1 dòng `implementation(project(":fork-core"))` | xóa dòng + comment |
-| `fork-core/` (thư mục mới) | (fork-core) Android library chứa engine thuần `myqt` (4 file) + `myimport` (6 file) + 4 file test (bỏ `internal` thành public API) | xóa thư mục + các dòng trên (chi tiết ở `docs/fork/fork-core.md`) |
+| `fork-core/` (thư mục mới) | (fork-core) Android library chứa engine thuần: `myqt` (4 file), `myimport` (6 file), `mywebnovel` (7 file: Models/Http/3 nguồn/Throttle/SourceRegistry) + 7 file test (60 test); bỏ `internal` thành public API | xóa thư mục + các dòng trên (chi tiết ở `docs/fork/fork-core.md`) |
 | `app/src/main/kotlin/.../ui/settings/AppLanguage.kt` | (vietnamese) 1 dòng enum `VIETNAMESE("vi", "Tiếng Việt")` | xóa dòng enum + comment `Fork hook` |
 | `app/src/test/.../ui/settings/AppLanguageTest.kt` | (vietnamese) 1 dòng test `vi-VN` → `VIETNAMESE` | xóa dòng test + comment |
 | `app/src/main/res/values-vi/strings.xml` | (vietnamese) toàn bộ bản dịch tiếng Việt của `main` (mọi chuỗi app gốc + fork) | xóa thư mục `values-vi` |
@@ -241,9 +241,10 @@ Test riêng của fork nằm ở file thêm mới `app/src/test/.../reader/PageS
 (5 test Rhino cho phần span màu/nghiêng của `PageSwaps`: tách màu 2 dòng song ngữ,
 nghiêng chỉ phần lời thoại, đọc lại câu sau khi bọc span, gỡ màu trả lại text node,
 phông nghiêng yếu dùng Inter) — xóa file là gỡ, không đụng `PageSwapsTest.kt` gốc.
-Bổ sung 20/12/2026: `mywebnovel/WebNovelModelsTest.kt` (5 test URL/host/slug),
-`mywebnovel/WebNovelPairStateTest.kt` (5 test `resolvePairState` với fake
-`TranslationService`) và thêm 3 test vào `bilingualcolors/BilingualColorsTest.kt`.
+Bổ sung 20/12/2026: `WebNovelModelsTest.kt` (5 test URL/host/slug — sau chuyển sang
+`fork-core/src/test/...`), `mywebnovel/WebNovelPairStateTest.kt` (5 test
+`resolvePairState` với fake `TranslationService`) và thêm 3 test vào
+`bilingualcolors/BilingualColorsTest.kt`.
 
 Ngoài ra: toàn bộ code tính năng nằm trong các file/danh mục riêng thêm mới —
 xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục là gỡ hết).
@@ -343,8 +344,11 @@ Rà #5 cùng ngày: tách tiếp logic Focus khỏi `ReaderScreen` sang file for
 `reader/focus/FocusReadAloud.kt` (`FocusReadAloudFollowEffect` +
 `ReaderFocusReadingActions.startFromPlace`), `ReaderScreen` chỉ còn lời gọi.
 
-Tách module cùng ngày (#4, slice đầu): engine thuần `myqt` + `myimport` sang
-Android library `:fork-core` — xem [`docs/fork/fork-core.md`](docs/fork/fork-core.md).
+Tách module cùng ngày (#4): slice 1 — engine thuần `myqt` + `myimport`; slice 2 —
+engine thuần `mywebnovel` (Models/Http/3 nguồn/Throttle/SourceRegistry; tách
+`WebNovelLogicTest`/`WebNovelSourcesParserTest` thành test module + test app còn
+lại) — tất cả sang Android library `:fork-core`, xem
+[`docs/fork/fork-core.md`](docs/fork/fork-core.md).
 
 ## Cách cập nhật từ repo gốc sau này
 
