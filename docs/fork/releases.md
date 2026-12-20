@@ -16,6 +16,16 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.39.0-fork.18** (20/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.18`, `versionCode 141`,
+  `FORK_BUILD 18`, release kèm `app-play-release.apk` (233.9 MiB, SHA-256
+  `9f715bdfbb897f934ecee37afc2a8418f8f76b75eb9be901d1ca8b269ab39400`) + `app-foss-release.apk`
+  (172.7 MiB, SHA-256 `941ed0de450b0f6c2ad740aa6d7472aeb10275049ecd1c7ebfacb36f1c9e5806`).
+  Nội dung: **khôi phục mytts** — thanh trượt tốc độ 0,5×–3× bước 0,1, nút ±0,1, 4 nút nhanh,
+  chu kỳ tai nghe 7 mức (bỏ thanh 0,75×–3× bước 0,05 của upstream); **sửa giao diện tiếng Việt**:
+  "Đồng hành" viết hoa, 33 nhãn viết hoa chữ đầu, sửa dịch sai (Màu nhấn (hex), Căn đều,
+  Truyện miền Tây, Thao tác kệ, Ấn hiệu…), nút "Xem tất cả các sách" bỏ số đếm, "Mới lên kệ";
+  xếp dọc khối ghi chú + nút cài đặt TTS ở `DeviceSpeechService` cho tiếng Việt/font lớn.
 - **v0.39.0-fork.17** (20/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.17`, `versionCode 140`,
   `FORK_BUILD 17`, release kèm `app-play-release.apk` (233.9 MiB, SHA-256
