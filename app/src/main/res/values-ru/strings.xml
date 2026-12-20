@@ -35,6 +35,8 @@
     <string name="filter_menu">Фильтр</string>
     <string name="filter_availability">На устройстве</string>
     <string name="filter_reading">Чтение</string>
+    <string name="filter_has_audiobook">Есть аудиокнига</string>
+    <string name="filter_audiobook_downloaded">Аудиокнига скачана</string>
     <string name="filter_downloaded">Скачанные</string>
     <string name="filter_not_downloaded">Не скачанные</string>
     <string name="filter_unread">Непрочитанные</string>
@@ -110,6 +112,8 @@
     <string name="clear">Очистить</string>
     <string name="continue_reading">Продолжить чтение</string>
     <string name="continue_listening">Продолжить прослушивание · %1$s</string>
+    <string name="book_details_start_listening">Начать слушать</string>
+    <string name="book_details_continue_listening">Продолжить прослушивание</string>
     <string name="empty_library_title">Библиотека пуста</string>
     <string name="empty_library_subtitle">Вот как её заполнить.</string>
     <string name="welcome_title">Начните свою библиотеку</string>
@@ -471,6 +475,18 @@
     <string name="download_book">Скачать</string>
     <string name="download_format">Формат: %1$s</string>
     <string name="download_format_hint">Будет использоваться для всех книг из этого каталога.</string>
+    <string name="mobile_download_question">Использовать мобильный интернет?</string>
+    <string name="mobile_download_explanation">Если разрешить всегда, начнутся и загрузки из очереди. Изменить выбор можно в разделе «Настройки → Библиотека».</string>
+    <string name="mobile_download_once">Использовать мобильный интернет один раз</string>
+    <string name="mobile_download_always">Всегда разрешать мобильный интернет</string>
+    <string name="mobile_download_wait">Дождаться Wi-Fi</string>
+    <string name="mobile_downloads">Мобильный интернет для аудиокниг</string>
+    <string name="mobile_downloads_detail">Если отключено, загрузка аудиокниг начинается и возобновляется только по Wi-Fi.</string>
+    <string name="audio_notifications_title">Показывать ход загрузки?</string>
+    <string name="audio_notifications_reason">Аудиокниги загружаются в фоновом режиме, даже если закрыть Liseur. Разрешите уведомления, чтобы следить за загрузкой, приостанавливать и возобновлять её, не открывая приложение.</string>
+    <string name="audio_notifications_allow">Разрешить уведомления</string>
+    <string name="download_waiting_wifi">Ожидание Wi-Fi</string>
+    <string name="book_downloads">Загрузка книг</string>
     <string name="cancel_download">Отменить загрузку</string>
     <string name="server_credentials_lost">Войдите на сервер книг снова.</string>
     <string name="download_all">Скачать все книги</string>
@@ -568,6 +584,9 @@
     <string name="reader_no_highlights">Выделений пока нет. Выделите фрагмент текста, чтобы отметить его.</string>
     <string name="reader_no_notes">Заметок пока нет. Добавьте здесь или выделите фрагмент и выберите «Заметка».</string>
     <string name="reader_page_short">с.\u00A0%1$d</string>
+    <string name="spoken_bookmark">Добавить закладку на озвученный фрагмент</string>
+    <string name="spoken_bookmark_saved">Закладка добавлена</string>
+    <string name="spoken_bookmark_unavailable">Здесь нельзя добавить закладку</string>
     <string name="reader_add_bookmark">Закладка на эту страницу</string>
     <string name="reader_remove_bookmark">Убрать закладку</string>
     <string name="annotation_tint_yellow">Выделить жёлтым</string>
@@ -1617,8 +1636,34 @@
     <string name="audiobook_download_progress">%1$d %% · %2$s из %3$s</string>
     <string name="audiobook_finishing">Завершение…</string>
     <string name="audiobook_download_failed">Не удалось скачать</string>
-    <string name="audiobook_backward">Назад</string>
-    <string name="audiobook_forward">Вперёд</string>
+    <string name="audio_range_book">Книга</string>
+    <string name="audio_range_chapter">Глава</string>
+    <string name="audio_seek_book">Перемотка по всей книге</string>
+    <string name="audio_seek_chapter">Перемотка в пределах главы</string>
+    <string name="audiobook_read_along">Читать и слушать</string>
+    <string name="listening_recap">Краткое содержание главы</string>
+    <string name="listening_recap_send">Отправить в %1$s текст главы до текущей позиции прослушивания, чтобы получить краткое содержание?</string>
+    <string name="audiobook_listen_only">Только слушать</string>
+    <string name="audiobook_collapse">Свернуть плеер</string>
+    <string name="audiobook_expand">Развернуть плеер</string>
+    <string name="audiobook_chapter">Аудиоглава %1$d из %2$d</string>
+    <string name="audiobook_no_match">Для этого фрагмента нет текста. Можно продолжать слушать во время чтения.</string>
+    <string name="audiobook_play">Воспроизвести аудиокнигу</string>
+    <string name="audiobook_pause">Приостановить аудиокнигу</string>
+    <string name="audiobook_stop">Остановить аудиокнигу</string>
+    <plurals name="audiobook_backward">
+        <item quantity="one">Назад на %d секунду</item>
+        <item quantity="few">Назад на %d секунды</item>
+        <item quantity="many">Назад на %d секунд</item>
+        <item quantity="other">Назад на %d секунды</item>
+    </plurals>
+    <plurals name="audiobook_forward">
+        <item quantity="one">Вперёд на %d секунду</item>
+        <item quantity="few">Вперёд на %d секунды</item>
+        <item quantity="many">Вперёд на %d секунд</item>
+        <item quantity="other">Вперёд на %d секунды</item>
+    </plurals>
+    <string name="audiobook_choose_skip">Выбрать интервал перемотки</string>
     <string name="audiobook_choose">Выбрать аудиокнигу</string>
     <string name="audiobook_loading">Загрузка аудиокниги</string>
     <string name="audiobook_here">Слушать отсюда</string>
@@ -1732,6 +1777,9 @@
     <string name="read_aloud_voice_reason_ambiguous">В книге указано несколько языков. Выберите, на каком её читать.</string>
     <string name="read_aloud_voice_reason_no_voice">Нет голоса для языка: %1$s. Выберите другой язык или голос либо добавьте голоса в настройках голоса.</string>
     <string name="read_aloud_voice_reason_failed">Не удалось получить список голосов, и ни один сохранённый голос не читает на языке этой книги. Проверьте настройки голоса.</string>
+    <string name="audiobook_speed">Скорость воспроизведения</string>
+    <string name="audiobook_speed_decrease">Уменьшить скорость воспроизведения</string>
+    <string name="audiobook_speed_increase">Увеличить скорость воспроизведения</string>
     <string name="read_aloud_speed">Скорость чтения</string>
     <string name="read_aloud_sleep_timer">Таймер сна</string>
     <string name="read_aloud_sleep_off">Выключен</string>
@@ -2486,6 +2534,7 @@
     <string name="library_chip_all">Все</string>
     <string name="home_tile_reading">Читаю</string>
     <string name="home_tile_to_read">Прочитать</string>
+    <string name="home_tile_audiobooks">Аудиокниги</string>
     <string name="home_tile_series">Серии</string>
     <string name="home_tile_finished">Прочитано</string>
     <string name="home_tile_all">Все книги</string>
@@ -2543,6 +2592,12 @@
         <item quantity="few">%d начаты</item>
         <item quantity="many">%d начато</item>
         <item quantity="other">%d начато</item>
+    </plurals>
+    <plurals name="home_note_audio_downloaded">
+        <item quantity="one">Скачана %1$d</item>
+        <item quantity="few">Скачано %1$d</item>
+        <item quantity="many">Скачано %1$d</item>
+        <item quantity="other">Скачано %1$d</item>
     </plurals>
     <plurals name="home_note_this_month">
         <item quantity="one">%d в этом месяце</item>
@@ -3067,5 +3122,4 @@
     <string name="myqt_override_clear_body">Удалит пользовательские записи (%1$d) и вернёт встроенный словарь.</string>
     <string name="myupdate_allow_installs_detail">Нажмите Разрешить установку, чтобы открыть настройки Android, включите «Разрешить из этого источника» для Liseur, затем вернитесь и нажмите Установить.</string>
     <string name="myupdate_subtitle_ready">Загрузка завершена — нажмите, чтобы установить</string>
-    <string name="read_aloud_speed_button">Скорость чтения: %1$s</string>
 </resources>

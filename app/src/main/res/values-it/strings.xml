@@ -31,6 +31,8 @@
     <string name="filter_menu">Filtro</string>
     <string name="filter_availability">Sul dispositivo</string>
     <string name="filter_reading">Lettura</string>
+    <string name="filter_has_audiobook">Con audiolibro</string>
+    <string name="filter_audiobook_downloaded">Audiolibro scaricato</string>
     <string name="filter_downloaded">Scaricato</string>
     <string name="filter_not_downloaded">Non scaricato</string>
     <string name="filter_unread">Non letto</string>
@@ -104,6 +106,8 @@
     <string name="clear">Cancella</string>
     <string name="continue_reading">Continua a leggere</string>
     <string name="continue_listening">Continua ad ascoltare · %1$s</string>
+    <string name="book_details_start_listening">Inizia ad ascoltare</string>
+    <string name="book_details_continue_listening">Continua ad ascoltare</string>
     <string name="empty_library_title">La libreria è vuota</string>
     <string name="empty_library_subtitle">Ecco come riempirla.</string>
     <string name="welcome_title">Inizia la tua libreria</string>
@@ -437,6 +441,18 @@
     <string name="download_book">Scarica</string>
     <string name="download_format">Formato: %1$s</string>
     <string name="download_format_hint">Verrà usato per tutti i libri di questo catalogo.</string>
+    <string name="mobile_download_question">Usare i dati mobili?</string>
+    <string name="mobile_download_explanation">Se li consenti sempre, partiranno anche i download in coda. Puoi cambiare questa scelta in Impostazioni → Libreria.</string>
+    <string name="mobile_download_once">Usa i dati mobili solo questa volta</string>
+    <string name="mobile_download_always">Consenti sempre i dati mobili</string>
+    <string name="mobile_download_wait">Attendi il Wi-Fi</string>
+    <string name="mobile_downloads">Dati mobili per gli audiolibri</string>
+    <string name="mobile_downloads_detail">Se disattivata, i download degli audiolibri si avviano e riprendono solo tramite Wi-Fi.</string>
+    <string name="audio_notifications_title">Mostrare lo stato del download?</string>
+    <string name="audio_notifications_reason">Gli audiolibri si scaricano in background anche quando chiudi Liseur. Consenti le notifiche per vedere i progressi e sospendere o riprendere i download senza riaprire l’app.</string>
+    <string name="audio_notifications_allow">Consenti notifiche</string>
+    <string name="download_waiting_wifi">In attesa del Wi-Fi</string>
+    <string name="book_downloads">Download dei libri</string>
     <string name="cancel_download">Annulla download</string>
     <string name="server_credentials_lost">Accedi di nuovo al server dei libri.</string>
     <string name="download_all">Scarica tutti i libri</string>
@@ -520,6 +536,9 @@
     <string name="reader_no_highlights">Nessuna evidenziazione ancora. Seleziona un passaggio per segnarlo.</string>
     <string name="reader_no_notes">Nessuna nota ancora. Aggiungine una qui oppure seleziona un passaggio e scegli Nota.</string>
     <string name="reader_page_short">p. %1$d</string>
+    <string name="spoken_bookmark">Aggiungi il brano letto ai segnalibri</string>
+    <string name="spoken_bookmark_saved">Brano aggiunto ai segnalibri</string>
+    <string name="spoken_bookmark_unavailable">Impossibile aggiungere un segnalibro qui</string>
     <string name="reader_add_bookmark">Segnalibro su questa pagina</string>
     <string name="reader_remove_bookmark">Rimuovi segnalibro</string>
     <string name="annotation_tint_yellow">Evidenzia in giallo</string>
@@ -1491,8 +1510,30 @@
     <string name="audiobook_download_progress">%1$d%% · %2$s di %3$s</string>
     <string name="audiobook_finishing">Completamento…</string>
     <string name="audiobook_download_failed">Download non riuscito</string>
-    <string name="audiobook_backward">Torna indietro</string>
-    <string name="audiobook_forward">Vai avanti</string>
+    <string name="audio_range_book">Libro</string>
+    <string name="audio_range_chapter">Capitolo</string>
+    <string name="audio_seek_book">Spostati nel libro</string>
+    <string name="audio_seek_chapter">Spostati in questo capitolo</string>
+    <string name="audiobook_read_along">Leggi e ascolta</string>
+    <string name="listening_recap">Riassunto del capitolo</string>
+    <string name="listening_recap_send">Inviare a %1$s il testo di questo capitolo fino al punto in cui sei arrivato con l’ascolto per ottenere un riassunto?</string>
+    <string name="audiobook_listen_only">Solo ascolto</string>
+    <string name="audiobook_collapse">Riduci lettore</string>
+    <string name="audiobook_expand">Espandi lettore</string>
+    <string name="audiobook_chapter">Capitolo audio %1$d di %2$d</string>
+    <string name="audiobook_no_match">Nessun testo corrispondente qui. Puoi continuare ad ascoltare mentre leggi.</string>
+    <string name="audiobook_play">Riproduci audiolibro</string>
+    <string name="audiobook_pause">Metti in pausa audiolibro</string>
+    <string name="audiobook_stop">Ferma audiolibro</string>
+    <plurals name="audiobook_backward">
+        <item quantity="one">Indietro di %d secondo</item>
+        <item quantity="other">Indietro di %d secondi</item>
+    </plurals>
+    <plurals name="audiobook_forward">
+        <item quantity="one">Avanti di %d secondo</item>
+        <item quantity="other">Avanti di %d secondi</item>
+    </plurals>
+    <string name="audiobook_choose_skip">Scegli di quanti secondi spostarti</string>
     <string name="audiobook_choose">Scegli audiolibro</string>
     <string name="audiobook_loading">Caricamento audiolibro</string>
     <string name="audiobook_here">Ascolta da qui</string>
@@ -1602,6 +1643,9 @@
     <string name="read_aloud_voice_reason_ambiguous">Questo libro indica più lingue. Scegli quella in cui leggerlo.</string>
     <string name="read_aloud_voice_reason_no_voice">Nessuna voce legge questa lingua (%1$s). Scegli un\'altra lingua o voce, oppure aggiungi voci nelle impostazioni voce.</string>
     <string name="read_aloud_voice_reason_failed">Impossibile elencare le voci e nessuna voce salvata legge la lingua di questo libro. Controlla le impostazioni voce.</string>
+    <string name="audiobook_speed">Velocità di riproduzione</string>
+    <string name="audiobook_speed_decrease">Riduci la velocità di riproduzione</string>
+    <string name="audiobook_speed_increase">Aumenta la velocità di riproduzione</string>
     <string name="read_aloud_speed">Velocità di lettura</string>
     <string name="read_aloud_sleep_timer">Timer di spegnimento</string>
     <string name="read_aloud_sleep_off">Disattivato</string>
@@ -2330,6 +2374,7 @@
     <string name="library_chip_all">Tutti</string>
     <string name="home_tile_reading">In lettura</string>
     <string name="home_tile_to_read">Da leggere</string>
+    <string name="home_tile_audiobooks">Audiolibri</string>
     <string name="home_tile_series">Serie</string>
     <string name="home_tile_finished">Finiti</string>
     <string name="home_tile_all">Tutti i libri</string>
@@ -2379,6 +2424,11 @@
     <plurals name="home_note_series_underway">
         <item quantity="one">%d iniziata</item>
         <item quantity="other">%d iniziate</item>
+    </plurals>
+    <plurals name="home_note_audio_downloaded">
+        <item quantity="one">%1$d scaricato</item>
+        <item quantity="many">%1$d scaricati</item>
+        <item quantity="other">%1$d scaricati</item>
     </plurals>
     <plurals name="home_note_this_month">
         <item quantity="one">%d questo mese</item>
@@ -2899,5 +2949,4 @@
     <string name="myqt_override_clear_body">Rimuove %1$d voci personalizzate e torna al dizionario integrato.</string>
     <string name="myupdate_allow_installs_detail">Tocca Consenti installazioni per aprire le impostazioni Android, attiva «Consenti da questa origine» per Liseur, poi torna qui e tocca Installa.</string>
     <string name="myupdate_subtitle_ready">Download completato — tocca per installare</string>
-    <string name="read_aloud_speed_button">Velocità di lettura: %1$s</string>
 </resources>

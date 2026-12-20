@@ -7,6 +7,10 @@ import androidx.room.withTransaction
 import com.chmouel.liseur.companion.CompanionDatabase
 import com.chmouel.liseur.companion.CompanionStore
 import com.chmouel.liseur.data.AndroidNetworkAvailability
+import com.chmouel.liseur.data.DownloadWork
+import com.chmouel.liseur.data.MobileDownloadPrompt
+import com.chmouel.liseur.data.onCellular
+import com.chmouel.liseur.data.onPreferredNetwork
 import com.chmouel.liseur.data.calibre.BookDownloadRepository
 import com.chmouel.liseur.data.calibre.BulkDownloadStore
 import com.chmouel.liseur.data.calibre.CalibreCatalogClient
@@ -136,7 +140,8 @@ import java.io.File
 class AppContainer(
     context: Context,
 ) {
-    val networkAvailability = AndroidNetworkAvailability(context.applicationContext)
+    private val appContext = context.applicationContext
+    val networkAvailability = AndroidNetworkAvailability(appContext)
 
     /**
      * The maker's screen controller, if this device turns out to have
@@ -555,6 +560,21 @@ class AppContainer(
     }
 
     val appSettings = AppSettingsRepository(context.applicationContext)
+    internal val mobileDownloads = com.chmouel.liseur.data.settings.MobileDownloadSetting(context.applicationContext)
+    internal val mobileDownloadPrompt = MobileDownloadPrompt(
+        mobileDownloads,
+        cellular = context.applicationContext::onCellular,
+        enableQueued = { launchAppWide { syncDownloadNetwork() } },
+    )
+
+    internal suspend fun syncDownloadNetwork() {
+        DownloadWork.updateNetwork(appContext) { mobileDownloads.current() ?: false }
+    }
+
+    internal suspend fun setMobileDownloads(enabled: Boolean) {
+        mobileDownloads.set(enabled)
+        syncDownloadNetwork()
+    }
 
     val metadataOverrides by lazy {
         com.chmouel.liseur.data.library.BookMetadataOverrideRepository(
@@ -725,7 +745,12 @@ class AppContainer(
     private val librarySyncSwitchCoordinator = LibrarySyncSwitchCoordinator()
 
     val audioStorage = com.chmouel.liseur.audiobook.AudioStorage(context.applicationContext).also { storage ->
-        launchAppWide { storage.files.clearInterruptedDownloads() }
+        launchAppWide {
+            storage.files.pruneAbandonedDownloads { key ->
+                com.chmouel.liseur.audiobook.AudiobookDownloadWorker.observe(context.applicationContext, key)
+                    .firstOrNull()?.state?.isFinished == false
+            }
+        }
     }
 
     val remoteAccount =
@@ -787,6 +812,7 @@ class AppContainer(
             rekeyAudio = audioStorage::rekey,
             beforeMainServerChange = { librarySync.deactivate() },
             switchCoordinator = librarySyncSwitchCoordinator,
+            cancelAccountDownloads = { DownloadWork.cancelAccount(appContext, it) },
         )
 
     val bookDownloads =
@@ -981,6 +1007,7 @@ class AppContainer(
             audiobooks = mapOf(
                 ServerKind.LISEUR_SYNC to com.chmouel.liseur.data.liseursync.LiseurSyncAudiobooks(
                     database.remoteServerDao(), database.bookDao(), workResolver, bookFingerprints, audioStorage,
+                    refreshOnNetwork = { transfer -> appContext.onPreferredNetwork(transfer) },
                 ) { !localNetwork.blocks(it) },
             ),
             serverDao = database.remoteServerDao(),
@@ -1207,7 +1234,8 @@ class AppContainer(
     private val latestPositionSync =
         LatestPositionSync(
             scope = applicationScope,
-            request = { positionSync.request(SyncScope.Book(it, forceLookup = false)) },
+            request = { positionSync.request(it) },
+            pageTurnWindowMs = { remoteRouter.positionSync()?.pageTurnWindowMs ?: 0L },
             scheduleRetry = { PositionSyncWorker.retryBook(context.applicationContext, it) },
             onError = { message, error -> Log.e("position-sync", message, error) },
         )
@@ -1246,7 +1274,7 @@ class AppContainer(
             },
             coordinator = positionSync,
             reconnectOn = localNetwork.grants,
-            requestBook = ::requestBookSync,
+            requestBook = latestPositionSync::signalLive,
             reportFailure = { identity, reason ->
                 if (database.remoteServerDao().get()?.let(LiveIdentity::from) == identity) {
                     syncReporting.report(
@@ -1317,7 +1345,7 @@ class AppContainer(
         return time
     }
 
-    val listeningCheckpoints = ListeningCheckpoints(readingPositions)
+    val listeningCheckpoints = ListeningCheckpoints(readingPositions, networkAvailability)
 
     /** The book left paused while read aloud, put back when it reopens after the app closed. */
     val pausedListening =
@@ -1356,9 +1384,15 @@ class AppContainer(
         ReadingTracker(context.applicationContext, database)
     }
 
-    /** Reading aloud: a Gemini voice in the Play build, nothing in the F-Droid one. */
+    // Observing launcher availability must not initialize a voice engine at startup.
+    private val openedReadAloud = MutableStateFlow<ReadAloudFeature?>(null)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    internal val listeningBookId = openedReadAloud.flatMapLatest { it?.session ?: flowOf(null) }
+        .map { it?.bookId }.distinctUntilChanged()
+
     val readAloud: ReadAloudFeature by lazy {
-        ReadAloudFeatureFactory.create(context.applicationContext, this)
+        ReadAloudFeatureFactory.create(context.applicationContext, this).also { openedReadAloud.value = it }
     }
 
     /** Translating a selected passage: the phone's translator, or a service from the Services page. */
@@ -1475,6 +1509,7 @@ class AppContainer(
             },
             inTransaction = { work -> bookRemoval.together(work) },
             metadata = database.bookMetadataDao(),
+            observedBooks = libraryRepository.books,
         )
 
     val seriesExtras =

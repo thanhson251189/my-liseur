@@ -1,4 +1,14 @@
-# Module mytts — tốc độ đọc chi tiết 0,1 bước
+# mytts — tốc độ đọc 0,5×–3× bước 0,1 (ĐÃ GỠ — 20/12/2026)
+
+> **Tình trạng: đã gỡ khỏi app.** Lý do: gộp upstream 20/12/2026 — upstream
+> tự có thanh trượt tốc độ 0,75×–3× bước 0,05 (`AudiobookSpeedSheet`, nút
+> ±0,05, dùng cho cả đọc to lẫn audiobook) nên module `mytts/`, test của nó,
+> chuỗi `read_aloud_speed_button` và 4 hook trong `tts/` (SpeechReadAloud,
+> ReadAloudPlayer, ReadAloudService, PcmOutput) đã xóa sạch; ngân sách stall
+> trở về `ReadAloudSpeed.MIN` của upstream. Đánh đổi: không còn mức 0,5×–0,7×.
+> Giữ file này làm lịch sử; code cũ tìm trong lịch sử git của fork.
+
+## Bản cũ (lịch sử) — Module mytts, tốc độ đọc chi tiết 0,1 bước
 
 Tính năng fork: nút tốc độ trong trình đọc to thành tiếng.
 

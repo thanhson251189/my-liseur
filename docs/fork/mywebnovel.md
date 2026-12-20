@@ -2,7 +2,7 @@
 
 ## Nguồn truyện mạng (`mywebnovel`) — đã nối, đã xác nhận trên máy thật
 
-- **Mục đích**: Kéo truyện chữ từ các nguồn web vào đọc trực tuyến ngay trên trình đọc Readium sẵn có (hưởng trọn MoxhiMT dịch trang/song ngữ/thuật ngữ, `mytextfix` sửa từ/dọn rác, `mytts` đọc to, highlight, bookmark) hoặc tải offline thành file `.epub` đưa lên kệ sách Liseur.
+- **Mục đích**: Kéo truyện chữ từ các nguồn web vào đọc trực tuyến ngay trên trình đọc Readium sẵn có (hưởng trọn MoxhiMT dịch trang/song ngữ/thuật ngữ, `mytextfix` sửa từ/dọn rác, đọc to, highlight, bookmark) hoặc tải offline thành file `.epub` đưa lên kệ sách Liseur.
 
 - **Cách chạy**:
 

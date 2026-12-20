@@ -981,6 +981,26 @@ class RemoteAccountRepositoryTest {
     }
 
     @Test
+    fun `forgetting an unreadable account keeps restored books without their audiobook flags`() = runTest {
+        val repository = fullRepository(db.remoteServerDao(), UpgradingLiseurSync())
+        repository.connectLiseurSync(BASE, "ada", "pw")
+        val book = Book(
+            url = "file:///story.epub", title = "Story", author = null, coverPath = null, source = null,
+            addedAt = 1, lastOpenedAt = null, localUri = "file:///story.epub", remoteUuid = "story", hasAudiobook = true,
+        )
+        val books = db.bookDao()
+        books.upsert(book)
+        assertFalse(repository.forgetUnreadableAccount())
+        assertTrue(books.getByUrl(book.url)!!.hasAudiobook)
+
+        CredentialCipher.keyForTesting = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        assertTrue(repository.forgetUnreadableAccount())
+        val kept = books.getByUrl(book.url)!!
+        assertFalse(kept.hasAudiobook)
+        assertEquals(book.localUri, kept.localUri)
+    }
+
+    @Test
     fun `forgetting unreadable account clears transmission evidence and retains unknown local history`() = runTest {
         val repository = fullRepository(db.remoteServerDao(), UpgradingLiseurSync())
         repository.connectLiseurSync(BASE, "ada", "pw")
@@ -1026,6 +1046,64 @@ class RemoteAccountRepositoryTest {
         repository.connectLiseurSync(BASE, "ada", "pw")
         assertEquals(original, db.remoteServerDao().get()!!.accountKey)
         assertEquals("{}", db.sessionTransmissionDao().get(destination, id)!!.payload)
+    }
+
+    @Test
+    fun `disconnecting and switching accounts cancel retiring account downloads without cancelling same-account reconnects`() = runTest {
+        val cancelled = mutableListOf<String>()
+        val removal = BookRemoval(
+            db.bookDao(),
+            db.readingSessionDao(),
+            db.syncPeerStateDao(),
+            db.workIdentityDao(),
+            db.readingProgressDao(),
+            db.annotationDao(),
+            db.annotationSyncDao(),
+        )
+        val repo = RemoteAccountRepository(
+            dao = db.remoteServerDao(),
+            bookDao = db.bookDao(),
+            progressDao = db.readingProgressDao(),
+            bookRemoval = removal,
+            seriesExtraDao = db.seriesExtraDao(),
+            setups = mapOf(
+                ServerKind.KOMGA to object : ServerSetup {
+                    override suspend fun connect(
+                        rawUrl: String,
+                        credentials: RemoteCredentials,
+                        allowHttp: Boolean,
+                    ): SetupResult {
+                        val key = (credentials as RemoteCredentials.ApiKey).key
+                        return SetupResult.Success(
+                            ServerCapabilities(
+                                baseUrl = rawUrl,
+                                canDownload = true,
+                                accountId = key,
+                                displayName = key,
+                            ),
+                        )
+                    }
+                },
+            ),
+            cancelAccountDownloads = { cancelled += it },
+        )
+
+        assertTrue(repo.connectKomga(BASE, "alice") is SetupResult.Success)
+        val aliceKey = db.remoteServerDao().get()!!.accountKey
+        assertEquals(emptyList<String>(), cancelled)
+
+        // Same-account reconnect does not cancel downloads.
+        assertTrue(repo.connectKomga(BASE, "alice") is SetupResult.Success)
+        assertEquals(emptyList<String>(), cancelled)
+
+        // Switching to another account cancels the retiring account's downloads.
+        assertTrue(repo.connectKomga(BASE, "bob") is SetupResult.Success)
+        val bobKey = db.remoteServerDao().get()!!.accountKey
+        assertEquals(listOf(aliceKey), cancelled)
+
+        // Disconnecting cancels the disconnecting account's downloads.
+        repo.disconnect()
+        assertEquals(listOf(aliceKey, bobKey), cancelled)
     }
 
     private fun repository(

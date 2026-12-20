@@ -404,5 +404,4 @@
     <string name="myqt_override_clear_body">Xóa %1$d mục tùy chỉnh và quay lại từ điển tích hợp.</string>
     <string name="myupdate_allow_installs_detail">Chạm Cho phép cài để mở cài đặt Android, bật “Cho phép từ nguồn này” cho Liseur, rồi quay lại và chạm Cài đặt.</string>
     <string name="myupdate_subtitle_ready">Đã tải xong — chạm để cài đặt</string>
-    <string name="read_aloud_speed_button">Tốc độ đọc to: %1$s</string>
 </resources>

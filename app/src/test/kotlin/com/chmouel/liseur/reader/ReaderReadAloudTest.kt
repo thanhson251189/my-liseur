@@ -1,5 +1,17 @@
 package com.chmouel.liseur.reader
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import com.chmouel.liseur.audiobook.AudioStart
+import com.chmouel.liseur.audiobook.AudioPlayback
+import com.chmouel.liseur.audiobook.AudioTracks
+import com.chmouel.liseur.audiobook.Timeline
+import com.chmouel.liseur.data.remote.Recording
+import com.chmouel.liseur.readaloud.ListeningPlayerState
+import com.chmouel.liseur.readaloud.ListeningPresentation
+import com.chmouel.liseur.readaloud.ReadAloudFeature
+import com.chmouel.liseur.readaloud.ReadAloudUi
+import com.chmouel.liseur.readaloud.spokenBookmark
 import com.chmouel.liseur.reader.progress.ExactLocatorAnchor
 import com.chmouel.liseur.translate.BookFacts
 import com.chmouel.liseur.translate.MemoryPageTranslationCache
@@ -8,7 +20,14 @@ import com.chmouel.liseur.translate.SentenceTranslator
 import com.chmouel.liseur.translate.Translated
 import com.chmouel.liseur.tts.SpeechTranslation
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,6 +88,92 @@ class ReaderReadAloudTest {
 
         assertSame(original, readAloudStartLocator(selected, original, translated = true))
         assertSame(selected, readAloudStartLocator(selected, original = null, translated = false))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `speech that starts while docking follows the new page unless the reader moved`() = runTest {
+        val player = ListeningPlayerState()
+        val starting = ReadAloudUi("book", playing = false, utterance = null, player = player)
+        val live = MutableStateFlow<ReadAloudUi?>(starting)
+        val feature = object : ReadAloudFeature by ReadAloudFeature.None {
+            override val session = live
+        }
+        val reading = ReaderReadAloud(feature, "book", start = { _, _ -> }, awaitingCapture = { null })
+        val reflow = ReflowScope()
+        var detached = false
+        val following = reflow.within {
+            val check = async { reading.shouldFollowAfterResize(reflow, { true }) { detached } }
+            runCurrent()
+            assertFalse(check.isCompleted)
+            live.value = starting.copy(
+                playing = true,
+                utterance = Locator(href = Url("chapter.xhtml")!!, mediaType = MediaType.XHTML),
+            )
+            check
+        }
+        Snapshot.sendApplyNotifications()
+        assertTrue(following.await())
+        detached = true
+        assertFalse(reading.shouldFollowAfterResize(reflow, { true }) { detached })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `undocking waits for the new reserve and the subsequent page restore`() = runTest {
+        val reflow = ReflowScope()
+        val reserve = mutableStateOf(120)
+        val capture = async { reflow.awaitPlayerLayout { reserve.value == 0 } }
+        runCurrent()
+        assertFalse(capture.isCompleted)
+        reflow.within {
+            reserve.value = 0
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+            assertFalse(capture.isCompleted)
+        }
+        Snapshot.sendApplyNotifications()
+        capture.await()
+    }
+
+    @Test
+    fun `an ungated opening waits for a still page and retries until the scrolled place is measurable`() = runTest {
+        val locator = Locator(href = Url("chapter.xhtml")!!, mediaType = MediaType.XHTML)
+        val atRest = CompletableDeferred<Unit>()
+        var attempts = 0
+        val opening = async {
+            awaitOpeningPlace(
+                awaitRest = { atRest.await() },
+                wanted = { true },
+                capture = { locator.takeIf { ++attempts == 3 } },
+                settle = { delay(32) },
+            )
+        }
+
+        delay(100)
+        assertEquals(0, attempts)
+        atRest.complete(Unit)
+        assertSame(locator, opening.await())
+        assertEquals(3, attempts)
+    }
+
+    @Test
+    fun `a translation change during opening capture invalidates the speech position`() = runTest {
+        val captured = CompletableDeferred<Locator>()
+        val capturing = CompletableDeferred<Unit>()
+        var current = true
+        val opening = async {
+            awaitOpeningPlace(
+                awaitRest = {},
+                wanted = { current },
+                capture = { capturing.complete(Unit); captured.await() },
+                settle = { delay(32) },
+            )
+        }
+        capturing.await()
+        current = false
+        captured.complete(Locator(href = Url("chapter.xhtml")!!, mediaType = MediaType.XHTML))
+        assertEquals(null, opening.await())
     }
 
     @Test
@@ -313,5 +418,160 @@ class ReaderReadAloudTest {
 
         assertFalse(resumePending)
         assertEquals(listOf(true), restoredWithResume)
+    }
+
+    private fun recording() =
+        Recording(
+            title = "Audiobook",
+            sourceLabel = "Local",
+            tracks = AudioTracks(listOf(0L), 60_000L),
+            chapters = emptyList(),
+            checkpointKey = "key",
+            snapshot = "snap-1",
+            aligned = true,
+            load = { Timeline(emptyList()) },
+            media = { emptyList() },
+            valid = flowOf(true),
+            revalidate = { true },
+        )
+
+    @Test
+    fun `details resumes only the requested recording while a normal opening requires a restorable position`() = runTest {
+        val audio = recording()
+        val reading = ReaderReadAloud(
+            feature = ReadAloudFeature.None,
+            bookId = "book",
+            start = { _, _ -> },
+            awaitingCapture = { null },
+            resumeTime = { 25_000L },
+        )
+
+        assertEquals(null, reading.openingTime(audio, null))
+        assertEquals(null, reading.openingTime(audio, ListeningRequest.Audiobook("another")))
+        assertEquals(25_000L, reading.openingTime(audio, ListeningRequest.Audiobook(audio.downloadKey)))
+    }
+
+    @Test
+    fun `seekBookmark seeks only matching active audiobook bookmarks within recording duration`() {
+        val sought = mutableListOf<Long>()
+        val recording = recording()
+        val position = MutableStateFlow(25_000L)
+        val audio = AudioPlayback(
+            start = AudioStart(recording, Timeline(emptyList()), position.value),
+            position = position,
+            passage = MutableStateFlow(null),
+            word = MutableStateFlow(null),
+            seeks = MutableStateFlow(0L),
+            seek = { sought += it },
+            followVisible = {},
+        )
+        val utterance = Locator(
+            href = Url("chapter.xhtml")!!,
+            mediaType = MediaType.XHTML,
+            text = Locator.Text(highlight = "Spoken line."),
+        )
+        val sessionFlow = MutableStateFlow<ReadAloudUi?>(
+            ReadAloudUi(
+                bookId = "book-1",
+                playing = true,
+                utterance = utterance,
+                utteranceText = "Spoken line.",
+                audiobook = audio,
+            ),
+        )
+        val feature = object : ReadAloudFeature by ReadAloudFeature.None {
+            override val session = sessionFlow
+        }
+        val readAloud = ReaderReadAloud(
+            feature = feature,
+            bookId = "book-1",
+            start = { _, _ -> },
+            awaitingCapture = { null },
+        )
+
+        val validBookmark = sessionFlow.value!!.spokenBookmark()!!
+        assertTrue(readAloud.seekBookmark(validBookmark))
+        assertEquals(listOf(25_000L), sought)
+
+        // Book ID mismatch
+        val otherBook = ReaderReadAloud(
+            feature = feature,
+            bookId = "book-2",
+            start = { _, _ -> },
+            awaitingCapture = { null },
+        )
+        assertFalse(otherBook.seekBookmark(validBookmark))
+        assertEquals(listOf(25_000L), sought)
+
+        // Snapshot mismatch
+        val mismatchedSnapshot = validBookmark.copy(
+            locations = validBookmark.locations.copy(
+                otherLocations = validBookmark.locations.otherLocations + ("liseurAudioSnapshot" to "snap-other"),
+            ),
+        )
+        assertFalse(readAloud.seekBookmark(mismatchedSnapshot))
+        assertEquals(listOf(25_000L), sought)
+
+        // Time at or beyond duration
+        val atDuration = validBookmark.copy(
+            locations = validBookmark.locations.copy(
+                otherLocations = validBookmark.locations.otherLocations + ("liseurAudioTimeMs" to 60_000L),
+            ),
+        )
+        val beyondDuration = validBookmark.copy(
+            locations = validBookmark.locations.copy(
+                otherLocations = validBookmark.locations.otherLocations + ("liseurAudioTimeMs" to 75_000L),
+            ),
+        )
+        assertFalse(readAloud.seekBookmark(atDuration))
+        assertFalse(readAloud.seekBookmark(beyondDuration))
+        assertEquals(listOf(25_000L), sought)
+
+        // Non-spoken bookmark
+        assertFalse(readAloud.seekBookmark(utterance))
+        assertEquals(listOf(25_000L), sought)
+    }
+
+    @Test
+    fun `paused spoken bookmark navigation persists its page position`() {
+        assertEquals(
+            NavigatorPositionEvent.LOCAL_JUMP,
+            spokenBookmarkNavigationEvent(alignedAudioCue = true, listeningPlaying = false),
+        )
+        assertEquals(
+            NavigatorPositionEvent.TTS_FOLLOW,
+            spokenBookmarkNavigationEvent(alignedAudioCue = true, listeningPlaying = true),
+        )
+        assertEquals(
+            NavigatorPositionEvent.LOCAL_JUMP,
+            spokenBookmarkNavigationEvent(alignedAudioCue = false, listeningPlaying = true),
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `paused tts suspends reading only while listen-only player is full screen`() = runTest {
+        val player = ListeningPlayerState(ListeningPresentation(listenOnly = true, collapsed = false))
+        val paused = ReadAloudUi("book", playing = false, utterance = null, player = player)
+        val session = MutableStateFlow<ReadAloudUi?>(paused)
+        val suspended = mutableListOf<Boolean>()
+        backgroundScope.launch { session.suspendsReading("book").toList(suspended) }
+        runCurrent()
+        assertEquals(listOf(true), suspended)
+
+        player.collapse()
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertEquals(listOf(true, false), suspended)
+
+        player.expand(listenOnly = false) {}
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertEquals(listOf(true, false), suspended)
+
+        player.expand(listenOnly = true) {}
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertEquals(listOf(true, false, true), suspended)
     }
 }

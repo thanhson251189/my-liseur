@@ -1,0 +1,127 @@
+package com.chmouel.liseur.audiobook
+
+import androidx.compose.runtime.snapshots.Snapshot
+import com.chmouel.liseur.data.remote.Recording
+import com.chmouel.liseur.readaloud.ReadAloudUi
+import com.chmouel.liseur.reader.suspendsReading
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AudioPlaybackTest {
+    private val cue = AudioPassage("chapter.xhtml", "Text", 0, 4, 10_000, 30_000, 0.6)
+    private val position = MutableStateFlow(12_000L)
+    private val seeks = mutableListOf<Long>()
+
+    private fun playback(mapped: Boolean, play: Boolean = true, aligned: Boolean = mapped): AudioPlayback {
+        val timeline = Timeline(if (mapped) listOf(cue) else emptyList())
+        val recording = Recording(
+            title = "Book", sourceLabel = "Local", tracks = AudioTracks(listOf(0L), 60_000),
+            chapters = listOf(0L, 15_000L, 40_000L), checkpointKey = "key", snapshot = "snapshot",
+            aligned = aligned, load = { timeline }, media = { emptyList() },
+            valid = flowOf(true), revalidate = { true },
+        )
+        val start = AudioStart(recording, timeline, position.value, play)
+        return AudioPlayback(
+            start, position, MutableStateFlow(timeline.at(position.value)), MutableStateFlow(null),
+            MutableStateFlow(0L), seeks::add, {},
+        )
+    }
+
+    @Test
+    fun `a verified transcript allows recap in a gap while speech needs a sentence`() {
+        position.value = 35_000L
+        val audio = playback(mapped = true)
+        assertEquals(null, audio.passage.value)
+        val gap = ReadAloudUi("book", playing = true, utterance = null, audiobook = audio, transcript = Timeline(listOf(cue)))
+        assertTrue(gap.canRecap)
+        assertFalse(gap.copy(transcript = null).canRecap)
+        assertFalse(ReadAloudUi("book", playing = true, utterance = null).canRecap)
+    }
+
+    @Test
+    fun `changing presentation never seeks playback and unmapped start defaults to listen only`() = runTest {
+        val audio = playback(mapped = true)
+        audio.player.collapse()
+        audio.player.expand(listenOnly = true) {}
+        position.value = 25_000
+        audio.player.collapse()
+        audio.player.expand {}
+        audio.player.expand(listenOnly = false) {}
+        assertEquals(25_000L, audio.position.value)
+
+        assertTrue(playback(mapped = false).player.presentation.fullScreen)
+        val restored = playback(mapped = false, play = false)
+        assertTrue(restored.player.presentation.collapsed)
+        assertEquals(null, restored.passage.value)
+        assertTrue(seeks.isEmpty())
+    }
+
+    @Test
+    fun `fifteen second buttons cross audio chapters independently of mapped passages and clamp at both ends`() = runTest {
+        val audio = playback(mapped = true)
+        audio.skipSeconds(true)
+        audio.skipSeconds(false)
+        audio.player.expand(listenOnly = true) {}
+        position.value = 50_000
+        audio.skipSeconds(true)
+        audio.skipSeconds(false)
+        assertEquals(listOf(27_000L, 0L, 60_000L, 35_000L), seeks)
+    }
+
+    @Test
+    fun `choosing a skip duration jumps once without changing the next tap`() {
+        val audio = playback(mapped = false)
+        audio.skipSeconds(forward = false, seconds = 5)
+        audio.skipSeconds(forward = true, seconds = 30)
+        audio.skipSeconds(forward = true, seconds = 60)
+        audio.skipSeconds(forward = false, seconds = 60)
+        audio.skipSeconds(forward = true)
+        assertEquals(listOf(7_000L, 42_000L, 60_000L, 0L, 27_000L), seeks)
+    }
+
+    @Test
+    fun `a recovered transcript replaces playback opened without one for the same snapshot`() {
+        val audio = playback(mapped = false, aligned = true)
+        val missing = AudioStart(audio.recording, Timeline(emptyList()), 0)
+        val recovered = AudioStart(audio.recording, Timeline(listOf(cue)), 0)
+        assertTrue(audio.canReuse(missing))
+        assertFalse(audio.canReuse(recovered))
+        assertTrue(playback(mapped = true).canReuse(recovered))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a paused player suspends reading only while hiding this book`() = runTest {
+        val audio = playback(mapped = false)
+        val playing = ReadAloudUi("book", playing = true, utterance = null, audiobook = audio, player = audio.player)
+        val session = MutableStateFlow<ReadAloudUi?>(playing)
+        val suspended = mutableListOf<Boolean>()
+        backgroundScope.launch { session.suspendsReading("book").toList(suspended) }
+        runCurrent()
+        session.value = playing.copy(playing = false)
+        runCurrent()
+        assertEquals(listOf(true), suspended)
+
+        audio.player.collapse()
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertEquals(listOf(true, false), suspended)
+        audio.player.expand {}
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertEquals(listOf(true, false, true), suspended)
+
+        session.value = playing.copy(bookId = "other")
+        runCurrent()
+        assertEquals(listOf(true, false, true, false), suspended)
+    }
+}

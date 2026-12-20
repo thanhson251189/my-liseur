@@ -98,6 +98,7 @@ import com.chmouel.liseur.domain.SeriesExtras
 import com.chmouel.liseur.domain.seriesIdForExtras
 import com.chmouel.liseur.domain.DictionaryUrl
 import com.chmouel.liseur.domain.exportNotebookMarkdown
+import com.chmouel.liseur.readaloud.isSpokenBookmark
 import com.chmouel.liseur.reader.annotations.SelectionActionLayout
 import com.chmouel.liseur.reader.annotations.BookOrbitAnnotationImport
 import com.chmouel.liseur.reader.annotations.HighlightPalette
@@ -136,6 +137,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -213,8 +215,7 @@ class ReaderViewModel(
     val usageReporting: com.chmouel.liseur.insights.UsageReporting? = null,
     val readAloud: ReadAloudFeature = ReadAloudFeature.None,
     private val pausedListening: PausedListening? = null,
-    /** The shelf's Continue listening asked this opening to play the book's paused listening. */
-    resumeListeningRequested: Boolean = false,
+    private val listening: ListeningRequest? = null,
     // Fork hook (MY_CHANGES.md): traditional→simplified reading conversion; null in tests.
     private val scriptConversion: MoxhiScriptConversion? = null,
     // Fork hook (MY_CHANGES.md): word rules and junk cleaning rewrite pages and contents at open; null in tests.
@@ -1590,7 +1591,7 @@ class ReaderViewModel(
             // or absent server delays the book by a moment at most, never
             // stops it opening.
             val syncFinished = withTimeoutOrNull(OPEN_SYNC_TIMEOUT_MS) {
-                if (openAt == null && !resumeListening) refreshSpotifyOnOpen(bookId)
+                if (openAt == null && listening == null) refreshSpotifyOnOpen(bookId)
                 runCatching { positionSync.request(SyncScope.Book(bookId)) }
             } != null
             val afterSync = progressDao.get(bookId)
@@ -1842,9 +1843,6 @@ class ReaderViewModel(
             }
             openedBookOrbit?.let(::watchBookOrbitServer)
             openedBookOrbit?.let(::syncBookOrbitAnnotations)
-            // onResume arrives before a publication has necessarily
-            // opened. Only now can foreground time be reading time.
-            sessions.onReaderReady()
             if (lookTarget != null) sessions.suspendForPeek()
             lastLocator?.let { _progress.value = progressAt(it) }
             (lastLocator ?: publication.readingOrder.firstOrNull()?.let { publication.locatorFromLink(it) })
@@ -1860,17 +1858,18 @@ class ReaderViewModel(
                 // Listening is neither reading time nor reading pace, even
                 // with the reader in front: the page turn that ends it must
                 // not measure the distance listened from the page before.
-                readAloud.session
-                    .map { session -> session?.let { it.bookId == bookId && it.playing } == true }
-                    .distinctUntilChanged()
-                    .collect { playing ->
-                        if (playing) {
+                readAloud.session.suspendsReading(bookId)
+                    .collectIndexed { index, suspended ->
+                        if (suspended) {
                             endPeek()
                             speed.forgetLastPosition()
                             sessions.suspendForListening()
                         } else {
                             sessions.resumeAfterListening()
                         }
+                        // A reader opening straight into Listen only must not start
+                        // a reading session before the first playback state arrives.
+                        if (index == 0) sessions.onReaderReady()
                     }
             }
         }
@@ -1959,7 +1958,7 @@ class ReaderViewModel(
 
     private var pausedRestoreTried = false
 
-    private var resumeListening = resumeListeningRequested
+    private var resumeListening = listening == ListeningRequest.Resume
 
     private val readAloudBlocked: Boolean
         get() = bookOrbitOpening.choice != null || bookOrbitCatchUpApplying != null
@@ -3238,6 +3237,26 @@ class ReaderViewModel(
         )
     }
 
+    /** Adding a spoken passage must never remove a page bookmark at the same place. */
+    fun bookmarkSpoken(place: Locator) {
+        val prepared = bookHandle?.prepareLocator(place) ?: place
+        val mark = annotation(prepared, AnnotationKind.BOOKMARK)
+        val target = mark.locator() ?: prepared
+        if (annotations.value.any { it.kind == mark.kind && it.locator() == target }) return
+        if (!pendingSpokenBookmarks.add(target)) return
+        val job = save(mark)
+        job.invokeOnCompletion { failure ->
+            if (failure != null) {
+                pendingSpokenBookmarks.remove(target)
+            } else {
+                viewModelScope.launch {
+                    annotations.first { marks -> marks.any { it.kind == mark.kind && it.locator() == target } }
+                    pendingSpokenBookmarks.remove(target)
+                }
+            }
+        }
+    }
+
     /** Puts a bookmark on the current page, or takes it off again. */
     fun toggleBookmark(bookOrbitCfi: String? = null, place: Locator? = null) {
         val locator = place ?: lastLocator ?: return
@@ -3287,6 +3306,7 @@ class ReaderViewModel(
                 marks
                     .filter { it.kind == AnnotationKind.BOOKMARK.name }
                     .map { it to it.locator() }
+                    .filterNot { (_, place) -> place?.isSpokenBookmark == true }
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -3376,6 +3396,7 @@ class ReaderViewModel(
         )
 
     private val pendingAnnotationSaves = java.util.concurrent.ConcurrentHashMap<String, Job>()
+    private val pendingSpokenBookmarks = java.util.concurrent.ConcurrentHashMap.newKeySet<Locator>()
 
     /**
      * Writes a mark, stamping when it changed.
@@ -3387,7 +3408,7 @@ class ReaderViewModel(
      * every interrupted send would look like a conflict. Microseconds,
      * which is the precision the server compares at.
      */
-    private fun save(annotation: BookAnnotation, bookOrbitUpdateId: String? = null) {
+    private fun save(annotation: BookAnnotation, bookOrbitUpdateId: String? = null): Job {
         val stamped = annotation.copy(updatedAt = System.currentTimeMillis() * 1000)
         val job = viewModelScope.launch {
             val opened = (_state.value as? UiState.Ready)?.openedBookOrbit
@@ -3405,6 +3426,7 @@ class ReaderViewModel(
         // on this job to be sure the Room write has committed first.
         pendingAnnotationSaves[stamped.id] = job
         job.invokeOnCompletion { pendingAnnotationSaves.remove(stamped.id, job) }
+        return job
     }
 
     internal fun pushAnnotationToBookOrbit(
@@ -3808,7 +3830,7 @@ class ReaderViewModel(
             bookUrl: AbsoluteUrl,
             bookId: String,
             openAt: String? = null,
-            resumeListening: Boolean = false,
+            listening: ListeningRequest? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[APPLICATION_KEY])
@@ -3847,7 +3869,7 @@ class ReaderViewModel(
                     usageReporting = container.usageReporting,
                     readAloud = container.readAloud,
                     pausedListening = container.pausedListening,
-                    resumeListeningRequested = resumeListening,
+                    listening = listening,
                     scriptConversion = MoxhiScriptConversion(application),
                     // Fork hook (MY_CHANGES.md): word rules and junk cleaning.
                     textFix = com.chmouel.liseur.mytextfix.TextFixFeature(application),

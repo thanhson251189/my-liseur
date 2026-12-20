@@ -3,6 +3,7 @@ package com.chmouel.liseur.reader
 import android.text.format.DateUtils
 import android.view.View
 import android.webkit.WebView
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,10 +41,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -72,9 +77,11 @@ import com.chmouel.liseur.ui.windowWidth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
@@ -133,9 +140,14 @@ internal class AudioDocument(private val nav: EpubNavigatorFragment) {
     suspend fun visible(cue: AudioPassage, word: AudioWord?) =
         call(cue.href, "'visible',${cue.args(word)}") == "true"
 
-    suspend fun anchor(cue: AudioPassage, word: AudioWord?, locator: Locator): Locator {
+    suspend fun anchor(cue: AudioPassage, word: AudioWord?, locator: Locator): Locator? {
         val result = call(cue.href, "'anchor',${cue.args(word)}")
         val anchor = ExactLocatorAnchor.parseJavascriptResult(result)
+        // A different resource must land before we can resolve its offsets. On
+        // this resource a rejected quote is no reason to guess by percentage.
+        if (anchor == null && ResourceAddress.canonicalPath(nav.currentLocator.value.href.toString()) == cue.path) {
+            return null
+        }
         pendingAnchor = if (anchor == null) cue else null
         return if (anchor != null) ExactLocatorAnchor.mark(locator, anchor)
         else locator.copy(text = Locator.Text())
@@ -191,12 +203,13 @@ internal fun AudioHighlights(
     onOffscreen: (Boolean) -> Unit,
     onSeek: () -> Unit,
 ) {
-    DisposableEffect(document, playback) { onDispose { document?.clear() } }
-    if (document == null || playback == null) return
+    DisposableEffect(document, playback, playback?.player?.presentation?.followsText) { onDispose { document?.clear() } }
+    if (playback == null) return
     LifecycleResumeEffect(playback) {
         playback.followVisible(true)
         onPauseOrDispose { playback.followVisible(false) }
     }
+    if (document == null || !playback.player.presentation.followsText) return
     val chapter by document.chapters.collectAsStateWithLifecycle(initialValue = null)
     val cue by playback.passage.collectAsStateWithLifecycle()
     val word = if (eInk) null else playback.word.collectAsStateWithLifecycle().value
@@ -241,7 +254,6 @@ internal fun AudioHighlights(
 }
 
 private class NarrationRequest(
-    val recordings: List<Recording>,
     val dismissSelection: (() -> Unit)?,
     val speak: () -> Unit,
 )
@@ -252,69 +264,146 @@ internal fun audiobookAction(
     document: AudioDocument?,
     enabled: Boolean,
     gated: () -> Boolean,
+    translationResolved: State<Boolean>,
+    settlePlace: suspend () -> Unit,
+    onSpeak: suspend () -> Unit,
     onStart: () -> Unit,
 ): ((dismissSelection: (() -> Unit)?, speak: () -> Unit) -> Unit)? {
-    if (reading == null || document == null) return null
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var restoreTried by remember(reading) { mutableStateOf(false) }
-    if (!enabled) return null
-    var recordings by remember(reading) { mutableStateOf(emptyList<Recording>()) }
-    var request by remember(reading, document) { mutableStateOf<NarrationRequest?>(null) }
-    LaunchedEffect(reading, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            reading.recordings().collect { recordings = it }
+    if (reading == null) return null
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val speakFromPage by rememberUpdatedState(onSpeak)
+    var available by remember(reading) { mutableStateOf<List<Recording>?>(null) }
+    val session by reading.feature.session.collectAsStateWithLifecycle()
+    val activePlayback = session?.audiobook
+    val opening = reading.listeningRequest
+    val requested = opening as? ListeningRequest.Audiobook
+    // An explicit listening request is served even off the page gate, so
+    // recordings are discovered whenever the request exists, not only for TTS.
+    // Active playback also discovers updates so Listen-only mode refreshes transcripts.
+    val discover = (document != null && (enabled || opening != null)) || activePlayback != null
+    if (discover) {
+        LaunchedEffect(reading, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                reading.recordings().collect { available = it }
+            }
         }
     }
-    // Opening the chooser supersedes an automatic restore, including its download.
-    if (!restoreTried && recordings.isNotEmpty()) {
-        LaunchedEffect(reading, recordings, lifecycle) {
+    val recordings = available
+    if (recordings != null) {
+        LaunchedEffect(reading, recordings) {
+            reading.feature.session.map { it?.audiobook }.distinctUntilChanged().collectLatest { playback ->
+                playback?.refreshTranscript(recordings)
+            }
+        }
+    }
+    if (document == null || (!enabled && opening == null)) return null
+    // Wait for discovery before deciding between the narration sheet and TTS.
+    if (recordings == null) return null
+    var request by remember(reading, document) { mutableStateOf<NarrationRequest?>(null) }
+    val ready = opening == ListeningRequest.Start || recordings.isNotEmpty() || requested != null
+    if (!restoreTried && ready) {
+        LaunchedEffect(reading, document, recordings, translationResolved.value, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                if (restoreTried || reading.feature.session.value != null) return@repeatOnLifecycle
+                if (restoreTried) return@repeatOnLifecycle
+                reading.unblocked.first()
+                while (gated()) delay(75)
+                if (opening == ListeningRequest.Start) {
+                    var options = recordings
+                    if (options.isEmpty() && !translationResolved.value) {
+                        // Wait for the translation gate to decide or for late recordings, whichever first.
+                        withTimeoutOrNull(10_000) {
+                            snapshotFlow { available to translationResolved.value }
+                                .first { (list, resolved) -> !list.isNullOrEmpty() || resolved }
+                        }
+                        options = available.orEmpty()
+                    }
+                    when {
+                        options.isNotEmpty() ->
+                            request = NarrationRequest(null) { scope.launch { speakFromPage() } }
+                        !translationResolved.value ->
+                            Toast.makeText(context, R.string.read_aloud_notice_unavailable, Toast.LENGTH_SHORT).show()
+                        else -> {
+                            // The user may have started speaking themselves while we waited.
+                            if (reading.feature.session.value == null && reading.feature.starting.value == null) {
+                                speakFromPage()
+                            }
+                        }
+                    }
+                    restoreTried = true
+                    return@repeatOnLifecycle
+                }
+                val session = reading.feature.session.value
+                if (requested == null && session != null) return@repeatOnLifecycle
+                var effective = recordings
+                if (requested != null && effective.none { it.downloadKey == requested.downloadKey }) {
+                    // The first emission holds downloads; a streamed recording lands with the remote list.
+                    effective = withTimeoutOrNull(10_000) {
+                        snapshotFlow { available }.map { it.orEmpty() }.first { list -> list.any { it.downloadKey == requested.downloadKey } }
+                    } ?: emptyList()
+                    if (effective.none { it.downloadKey == requested.downloadKey }) {
+                        restoreTried = true
+                        Toast.makeText(context, R.string.audiobook_unavailable, Toast.LENGTH_SHORT).show()
+                        return@repeatOnLifecycle
+                    }
+                }
                 try {
-                    reading.unblocked.first()
-                    while (gated()) delay(75)
-                    for (rec in recordings) {
-                        val time = reading.restoreTime(rec) ?: continue
+                    var started = false
+                    for (rec in effective) {
+                        val time = reading.openingTime(rec, requested) ?: continue
                         val timeline = rec.load()
-                        if (time == reading.restoreTime(rec) && rec.valid.first() && !restoreTried &&
-                            reading.feature.session.value == null && reading.feature.starting.value == null
+                        val play = requested != null || opening == ListeningRequest.Resume
+                        val start = AudioStart(rec, timeline, time, play = play)
+                        if (start.presentation.fullScreen) settlePlace()
+                        if (time == reading.openingTime(rec, requested) && rec.valid.first() && !restoreTried &&
+                            reading.feature.session.value?.bookId == session?.bookId && reading.feature.starting.value == null
                         ) {
-                            reading.startRecording(AudioStart(rec, timeline, time, play = false))
+                            reading.startRecording(start)
+                            started = true
                         }
                         restoreTried = true
                         break
                     }
+                    // An explicit request that matched nothing says so instead of opening silently.
+                    if (requested != null && !started) {
+                        restoreTried = true
+                        Toast.makeText(context, R.string.audiobook_unavailable, Toast.LENGTH_SHORT).show()
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    // A missing recording should not prevent choosing a voice.
+                    if (requested != null) {
+                        restoreTried = true
+                        Toast.makeText(context, R.string.audiobook_unavailable, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
     }
     request?.let { pending ->
-        NarrationSheet(reading, document, pending, onDismiss = { request = null }) { start ->
+        NarrationSheet(reading, document, pending, recordings, onDismiss = { request = null }) { start ->
             request = null
-            onStart()
-            val playing = reading.feature.session.value
-            val audio = playing?.audiobook
-            if (audio != null && playing.bookId == reading.bookId &&
-                audio.recording.checkpointKey == start.recording.checkpointKey &&
-                audio.recording.snapshot == start.recording.snapshot &&
-                audio.recording.aligned == start.recording.aligned &&
-                audio.recording.offlineBytes == start.recording.offlineBytes
-            ) {
-                audio.seek(start.time)
-                reading.feature.resume()
-            } else {
-                reading.startRecording(start)
+            scope.launch {
+                if (start.presentation.fullScreen) settlePlace()
+                onStart()
+                val playing = reading.feature.session.value
+                val audio = playing?.audiobook
+                if (audio != null && playing.bookId == reading.bookId && audio.canReuse(start)) {
+                    audio.player.presentation = start.presentation
+                    audio.seek(start.time)
+                    reading.feature.resume()
+                } else {
+                    reading.startRecording(start)
+                }
             }
         }
     }
     if (recordings.isEmpty()) return null
     return { dismissSelection, speak ->
         restoreTried = true
-        request = NarrationRequest(recordings, dismissSelection, speak)
+        request = NarrationRequest(dismissSelection, speak)
     }
 }
 
@@ -324,14 +413,23 @@ private fun NarrationSheet(
     reading: ReaderReadAloud,
     document: AudioDocument,
     request: NarrationRequest,
+    recordings: List<Recording>,
     onDismiss: () -> Unit,
     onPlay: (AudioStart) -> Unit,
 ) {
-    val recordings = request.recordings
     var recording by remember(request) {
         val active = reading.feature.session.value?.audiobook?.recording
         mutableStateOf(recordings.firstOrNull { it.checkpointKey == active?.checkpointKey }
             ?: recordings.firstOrNull { it.aligned } ?: recordings.first())
+    }
+    // A streamed recording arriving late joins the options without reopening the sheet.
+    LaunchedEffect(recordings) {
+        val selected = recordings.firstOrNull { it.downloadKey == recording.downloadKey }
+        if (selected != null && selected.mapSnapshot != recording.mapSnapshot) {
+            recording = selected
+        } else if (recordings.isNotEmpty() && recordings.none { it.checkpointKey == recording.checkpointKey }) {
+            recording = recordings.firstOrNull { it.aligned } ?: recordings.first()
+        }
     }
     var viewport by remember(request) { mutableStateOf<AudioViewport?>(null) }
     var captured by remember(request) { mutableStateOf(false) }
@@ -431,7 +529,7 @@ private fun RecordingStarts(
     onPlay: (AudioStart) -> Unit,
 ) {
     val target = viewport?.let { timeline.target(it.href, it.first, it.last) }
-    if (!recording.aligned) {
+    if (timeline.passages.isEmpty()) {
         Text(stringResource(R.string.audiobook_no_map), style = MaterialTheme.typography.bodySmall)
     }
     val starts = buildList {

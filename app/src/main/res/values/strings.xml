@@ -36,6 +36,8 @@
     <string name="filter_menu">Filter</string>
     <string name="filter_availability">On the device</string>
     <string name="filter_reading">Reading</string>
+    <string name="filter_has_audiobook">Has audiobook</string>
+    <string name="filter_audiobook_downloaded">Audiobook downloaded</string>
     <string name="filter_downloaded">Downloaded</string>
     <string name="filter_not_downloaded">Not downloaded</string>
     <string name="filter_unread">Unread</string>
@@ -111,6 +113,8 @@
     <string name="clear">Clear</string>
     <string name="continue_reading">Continue reading</string>
     <string name="continue_listening">Continue listening · %1$s</string>
+    <string name="book_details_start_listening">Start listening</string>
+    <string name="book_details_continue_listening">Continue listening</string>
     <string name="empty_library_title">Your library is empty</string>
     <string name="empty_library_subtitle">Here is how to fill it.</string>
     <string name="welcome_title">Start your library</string>
@@ -460,6 +464,18 @@
     <string name="download_format_hint">Remembered for every book from this catalog.</string>
     <string name="download_format_epub" translatable="false">EPUB</string>
     <string name="download_format_kepub" translatable="false">Kobo EPUB</string>
+    <string name="mobile_download_question">Use mobile data?</string>
+    <string name="mobile_download_explanation">Always allowing mobile data also starts queued downloads. You can change this in Settings → Library.</string>
+    <string name="mobile_download_once">Download once using mobile data</string>
+    <string name="mobile_download_always">Always allow mobile data</string>
+    <string name="mobile_download_wait">Wait for Wi-Fi</string>
+    <string name="mobile_downloads">Allow mobile data for audiobooks</string>
+    <string name="mobile_downloads_detail">When off, audiobook downloads start and resume only on Wi-Fi.</string>
+    <string name="audio_notifications_title">Show download progress?</string>
+    <string name="audio_notifications_reason">Audiobooks download in the background, even when you close Liseur. Allow notifications to see progress and pause or resume downloads without reopening the app.</string>
+    <string name="audio_notifications_allow">Allow notifications</string>
+    <string name="download_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="book_downloads">Book downloads</string>
     <string name="cancel_download">Cancel download</string>
     <string name="server_credentials_lost">Sign in to your book server again.</string>
 
@@ -544,6 +560,9 @@
     <string name="reader_no_highlights">No highlights yet. Select a passage to mark it.</string>
     <string name="reader_no_notes">No notes yet. Add one here or select a passage and choose Note.</string>
     <string name="reader_page_short">p.\u00A0%1$d</string>
+    <string name="spoken_bookmark">Bookmark spoken passage</string>
+    <string name="spoken_bookmark_saved">Passage bookmarked</string>
+    <string name="spoken_bookmark_unavailable">Can’t bookmark here</string>
     <string name="reader_add_bookmark">Bookmark this page</string>
     <string name="reader_remove_bookmark">Remove bookmark</string>
     <string name="annotation_tint_yellow">Highlight in yellow</string>
@@ -1548,8 +1567,30 @@
     <string name="audiobook_download_progress">%1$d%% · %2$s of %3$s</string>
     <string name="audiobook_finishing">Finishing…</string>
     <string name="audiobook_download_failed">Download failed</string>
-    <string name="audiobook_backward">Skip back</string>
-    <string name="audiobook_forward">Skip forward</string>
+    <string name="audio_range_book">Book</string>
+    <string name="audio_range_chapter">Chapter</string>
+    <string name="audio_seek_book">Seek across the book</string>
+    <string name="audio_seek_chapter">Seek within this chapter</string>
+    <string name="audiobook_read_along">Read along</string>
+    <string name="listening_recap">Chapter recap</string>
+    <string name="listening_recap_send">Send the text of this chapter up to your listening position to %1$s for a recap?</string>
+    <string name="audiobook_listen_only">Listen only</string>
+    <string name="audiobook_collapse">Collapse player</string>
+    <string name="audiobook_expand">Expand player</string>
+    <string name="audiobook_chapter">Audio chapter %1$d of %2$d</string>
+    <string name="audiobook_no_match">No matching text here. You can keep listening while you read.</string>
+    <string name="audiobook_play">Play audiobook</string>
+    <string name="audiobook_pause">Pause audiobook</string>
+    <string name="audiobook_stop">Stop audiobook</string>
+    <plurals name="audiobook_backward">
+        <item quantity="one">Back %d second</item>
+        <item quantity="other">Back %d seconds</item>
+    </plurals>
+    <plurals name="audiobook_forward">
+        <item quantity="one">Forward %d second</item>
+        <item quantity="other">Forward %d seconds</item>
+    </plurals>
+    <string name="audiobook_choose_skip">Choose how far to skip</string>
     <string name="audiobook_choose">Choose audiobook</string>
     <string name="audiobook_loading">Loading audiobook</string>
     <string name="audiobook_here">Listen from here</string>
@@ -1678,6 +1719,9 @@
     <string name="read_aloud_voice_reason_ambiguous">This book lists several languages. Choose the one to read it in.</string>
     <string name="read_aloud_voice_reason_no_voice">No voice reads %1$s. Choose another language or voice, or add voices in the voice settings.</string>
     <string name="read_aloud_voice_reason_failed">The voices could not be listed, and no saved voice reads this book\'s language. Check the voice settings.</string>
+    <string name="audiobook_speed">Playback speed</string>
+    <string name="audiobook_speed_decrease">Decrease playback speed</string>
+    <string name="audiobook_speed_increase">Increase playback speed</string>
     <string name="read_aloud_speed">Reading speed</string>
     <string name="read_aloud_sleep_timer">Sleep timer</string>
     <string name="read_aloud_sleep_off">Off</string>
@@ -2415,6 +2459,7 @@
     <string name="library_chip_all">All</string>
     <string name="home_tile_reading">Reading</string>
     <string name="home_tile_to_read">To read</string>
+    <string name="home_tile_audiobooks">Audiobooks</string>
     <string name="home_tile_series">Series</string>
     <string name="home_tile_finished">Finished</string>
     <string name="home_tile_all">All books</string>
@@ -2464,6 +2509,10 @@
     <plurals name="home_note_series_underway">
         <item quantity="one">%d under way</item>
         <item quantity="other">%d under way</item>
+    </plurals>
+    <plurals name="home_note_audio_downloaded">
+        <item quantity="one">%1$d downloaded</item>
+        <item quantity="other">%1$d downloaded</item>
     </plurals>
     <plurals name="home_note_this_month">
         <item quantity="one">%d this month</item>
@@ -2987,5 +3036,4 @@
     <string name="myqt_override_clear_body">Removes %1$d custom entries and returns to the built-in dictionary.</string>
     <string name="myupdate_allow_installs_detail">Tap Allow installs to open Android settings, turn on “Allow from this source” for Liseur, then return here and tap Install.</string>
     <string name="myupdate_subtitle_ready">Download complete — tap to install</string>
-    <string name="read_aloud_speed_button">Reading speed: %1$s</string>
 </resources>

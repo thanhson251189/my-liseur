@@ -997,6 +997,14 @@ Static shortcuts Continue reading, Library and Reading stats, available
 before first launch, defined in `res/xml/shortcuts.xml`. The dev overlay
 targets `com.chmouel.liseur.dev` so it cannot open the production app.
 
+- Library always selects the catalogue, even when startup defaults to Home.
+  Stats selects the pager tab on a detailed phone layout and pushes a
+  route elsewhere. Only the resumed activity handles a new request.
+- Resume listening is dynamic. It targets the live session first, then a
+  saved speech pause or active audiobook checkpoint at the same reading
+  position. The private launcher activity requests playback without
+  putting book data in the shortcut. Resolve again on tap, since a pinned
+  shortcut can outlive the session.
 - Continue ignores automatic resume and the last-screen flag. It picks
   the latest eligible local book by the later of opening and reading time
   (synced reading included). Hidden, archived, unavailable, finished, or
@@ -1011,7 +1019,7 @@ targets `com.chmouel.liseur.dev` so it cannot open the production app.
   a failed save opens Library with an explicit error.
 - `ui/launch/` owns one request stream for shortcuts and widgets: latest
   wins, older async results cannot navigate. Exported `MainActivity`
-  accepts only the three fixed actions; widget book targets enter through
+  accepts fixed non-playback actions; widget book targets enter through
   unexported `WidgetLaunchActivity`, never public extras, and a
   downloaded-book widget tap opens the reader directly. Any fresh reader
   start clears a pending request and stops a late server download from
@@ -1468,8 +1476,9 @@ changing reader behavior.
   new start. `EXTRA_RESUME_LISTENING` is consumed once. Reasoning:
   `docs/adr/0074-read-aloud-player-controls.md`.
 - Checkpoints go through `prepareLocator` (same `total_progression` as a
-  page turn); local while playing (`signalSync = false`), synced on pause
-  or stop. A heard sentence is not an exact anchor: while
+  page turn). Read-aloud and audiobook playback request sync at the first
+  online checkpoint every two minutes and on pause or stop. Other
+  checkpoints stay local. A heard sentence is not an exact anchor: while
   `awaitingPageCapture` is set the reader re-captures the page once the
   voice stops and saves it as the exact anchor (and BookOrbit CFI); the
   ViewModel must not drop it as unchanged. On opening, the wide-content
@@ -1652,7 +1661,7 @@ changing reader behavior.
   sent as a `speech_metadata` annotation (`style`) on the text of a structured
   `input`; applying it restarts the current sentence
   in its play/pause state, even with the same voice.
-- Speed (`read_aloud_speed`, 0.75× to 2×) is applied by
+- Speed (`read_aloud_speed`, 0.75× to 3× in 0.05× steps) is applied by
   `AudioTrackPcmOutput` via `AudioTrack.playbackParams`: keeps pitch,
   applies mid-sentence, cached audio stays valid; the stall deadline
   allows for the slowest speed.
@@ -1668,12 +1677,18 @@ changing reader behavior.
   and ends with the session. It keeps running with the screen off and
   while the device sleeps. End of chapter pauses before the next
   reading-order resource and clears itself.
-- The player is a `ChromeCard` above the scrubber; its voice chip shows
-  `ReadAloudSession.choice`. While waiting for audio
-  (`ReadAloudUi.preparing`, `SpeechObserver.onWaiting`) `VoiceWait`
-  replaces play/pause and a "Preparing the voice" pill shows with hidden
-  controls, after 400 ms, lingering 150 ms, still on e-ink or with
-  animations off.
+- `ListeningPlayer` ([ADR 83](docs/adr/0083-unified-listening-player.md))
+  serves both audiobooks and TTS in mini, read-along and full-screen
+  listen-only modes (`ListeningPlayerState` on the session, exposed via
+  `ReadAloudUi.player` and carried across service restarts). Docked
+  presentations stay visible independent of reader chrome, replace the
+  footer, and reserve only the measured `ChromeCard` height (`cardModifier`)
+  while problem, notice and preparing overlays sit unmeasured above it.
+  Listen-only removes the page navigator for both sources. While waiting
+  for audio (`ReadAloudUi.preparing`, `SpeechObserver.onWaiting`),
+  `VoiceWait` replaces play/pause (`400 ms` delay, `150 ms` linger, still
+  on e-ink); the "Preparing the voice" pill appears only during
+  `starting`, before a session exists.
 
 ### Translation
 
