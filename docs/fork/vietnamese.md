@@ -24,6 +24,18 @@
     vựng → "ôn tập", speech service → "dịch vụ giọng nói", Calibre không còn bị
     dịch thành "tầm cỡ", `liseur-sync` giữ nguyên tên, thống nhất "tệp"/"Chạm".
     Placeholder giữ nguyên, XML hợp lệ.
+  - **Sửa lỗi hiển thị tiếng Việt (20/12/2026, sau `v0.39.0-fork.17`)**:
+    `codex_title` "Companion" → "Đồng hành" (trước viết thường), 33 nhãn viết
+    hoa chữ đầu, sửa dịch sai nghĩa (Accent hex → "Màu nhấn (hex)", Justified →
+    "Căn đều", Westerns → "Truyện miền Tây", Shelf actions → "Thao tác kệ",
+    Imprint → "Ấn hiệu", privacy của Đọc to → "không có văn bản nào rời khỏi
+    máy", "chuyển văn bản thành giọng nói"), `home_browse_all` →
+    "Xem tất cả các sách" (bỏ số đếm), `home_recently_added` → "Mới lên kệ".
+    Layout: màn Đọc to bị ép chữ 1 ký tự/dòng khi tiếng Việt + font hệ thống
+    lớn — khối ghi chú + nút "Cài đặt chuyển văn bản thành giọng nói" xếp dọc
+    lại (`DeviceSpeechService.kt`, `Fork fix`).
+  - **Khôi phục mytts (20/12/2026)**: thanh trượt tốc độ 0,5×–3× bước 0,1 trở
+    lại thay cho thanh 0,75×–3× bước 0,05 của bản gốc — xem `docs/fork/mytts.md`.
   - `AppLanguage.VIETNAMESE("vi", "Tiếng Việt")`: danh sách chọn ngôn ngữ
     trong Cài đặt tự lấy từ `AppLanguage.entries`; `fromTag("vi-VN")` →
     `VIETNAMESE`. Android 13+ tự thêm tiếng Việt vào per-app language nhờ

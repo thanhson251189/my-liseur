@@ -3018,4 +3018,5 @@
     <string name="myqt_override_clear_body">Remove %1$d entradas personalizadas e volta ao dicionário integrado.</string>
     <string name="myupdate_allow_installs_detail">Toque em Permitir instalações para abrir as configurações do Android, ative “Permitir desta origem” para o Liseur, depois volte e toque em Instalar.</string>
     <string name="myupdate_subtitle_ready">Download concluído — toque para instalar</string>
+    <string name="read_aloud_speed_button">Velocidade de leitura: %1$s</string>
 </resources>

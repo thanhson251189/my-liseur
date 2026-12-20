@@ -2949,4 +2949,5 @@
     <string name="myqt_override_clear_body">Rimuove %1$d voci personalizzate e torna al dizionario integrato.</string>
     <string name="myupdate_allow_installs_detail">Tocca Consenti installazioni per aprire le impostazioni Android, attiva «Consenti da questa origine» per Liseur, poi torna qui e tocca Installa.</string>
     <string name="myupdate_subtitle_ready">Download completato — tocca per installare</string>
+    <string name="read_aloud_speed_button">Velocità di lettura: %1$s</string>
 </resources>

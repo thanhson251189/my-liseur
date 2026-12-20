@@ -1,5 +1,6 @@
 package com.chmouel.liseur.tts
 
+import com.chmouel.liseur.mytts.MyReadAloudSpeed
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
@@ -131,7 +132,8 @@ class ReadAloudService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_FORWARD)
             .build(),
         CommandButton.Builder(CommandButton.ICON_PLAYBACK_SPEED)
-            .setDisplayName(formatSpeedCommandLabel(speed, resources.configuration.locales[0]))
+            // Fork hook (MY_CHANGES.md): label snaps to the mytts 0.1 steps.
+            .setDisplayName(MyReadAloudSpeed.commandLabel(speed, resources.configuration.locales[0]))
             .setSessionCommand(CYCLE_SPEED)
             .build(),
         // Media3 has no timer icon, and the legacy session bridge rejects a
@@ -216,7 +218,8 @@ class ReadAloudService : MediaSessionService() {
             when (customCommand.customAction) {
                 PREVIOUS.customAction -> current?.skipBackward()
                 NEXT.customAction -> current?.skipForward()
-                CYCLE_SPEED.customAction -> feature?.let { it.setSpeed(nextReadAloudSpeed(it.speed.value)) }
+                // Fork hook (MY_CHANGES.md): cycles the mytts 0.1 steps.
+                CYCLE_SPEED.customAction -> feature?.let { it.setSpeed(MyReadAloudSpeed.next(it.speed.value)) }
                 CYCLE_SLEEP.customAction -> feature?.let {
                     it.setSleepTimer(nextSleepTimerMinutes(it.sleepTimer.value))
                 }

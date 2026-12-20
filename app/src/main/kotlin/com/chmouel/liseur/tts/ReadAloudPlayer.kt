@@ -1,5 +1,6 @@
 package com.chmouel.liseur.tts
 
+import com.chmouel.liseur.mytts.MySpeedButton
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -675,33 +676,8 @@ internal fun VoiceChip(feature: SpeechReadAloud, bookId: String, modifier: Modif
 
 @Composable
 internal fun SpeedButton(feature: SpeechReadAloud, audio: AudioPlayback?) {
-    val speed by feature.speed.collectAsStateWithLifecycle()
-    val locale = LocalConfiguration.current.locales[0]
-    val description = stringResource(if (audio != null) R.string.audiobook_speed else R.string.read_aloud_speed)
-    var open by remember(audio) { mutableStateOf(false) }
-    Box {
-        TextControlButton(description, { open = true }) {
-            Text(
-                stringResource(R.string.read_aloud_speed_value, ReadAloudSpeed.number(speed, locale)),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (audio != null) {
-            if (open) AudiobookSpeedSheet(speed, feature::setSpeed, onDismiss = { open = false })
-        } else DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            ReadAloudSpeed.PRESETS.forEach { step ->
-                MenuItem(
-                    stringResource(R.string.read_aloud_speed_value, ReadAloudSpeed.number(step, locale, preset = true)),
-                    step == speed,
-                ) {
-                    open = false
-                    feature.setSpeed(step)
-                }
-            }
-        }
-    }
+    // Fork hook (MY_CHANGES.md): mytts slider control instead of the upstream sheet/preset list.
+    MySpeedButton(feature)
 }
 
 @Composable

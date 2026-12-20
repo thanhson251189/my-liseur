@@ -2862,4 +2862,5 @@
     <string name="myqt_override_clear_body">将移除 %1$d 条自定义词条，并恢复使用内置词典。</string>
     <string name="myupdate_allow_installs_detail">点击“允许安装”打开 Android 设置，为 Liseur 开启“允许来自此来源的应用”，然后返回这里并点击“安装”。</string>
     <string name="myupdate_subtitle_ready">下载完成 — 点击安装</string>
+    <string name="read_aloud_speed_button">朗读速度：%1$s</string>
 </resources>

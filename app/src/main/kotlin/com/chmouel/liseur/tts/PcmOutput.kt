@@ -1,5 +1,6 @@
 package com.chmouel.liseur.tts
 
+import com.chmouel.liseur.mytts.MyReadAloudSpeed
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -136,8 +137,9 @@ class AudioTrackPcmOutput(
         val frameMs = 1000.0 / SpeechAudio.SAMPLE_RATE
         // How long a track that stops moving is given: its whole buffer, at
         // the slowest speed, plus slack.
+        // Fork hook (MY_CHANGES.md): slowest speed comes from the mytts module.
         val stallNanos =
-            ((track.bufferSizeInFrames * frameMs / ReadAloudSpeed.MIN).toLong() + STALL_SLACK_MS) * 1_000_000
+            ((track.bufferSizeInFrames * frameMs / MyReadAloudSpeed.minimum()).toLong() + STALL_SLACK_MS) * 1_000_000
         var offset = 0
         var progressAt = System.nanoTime()
         while (offset < padded.size) {

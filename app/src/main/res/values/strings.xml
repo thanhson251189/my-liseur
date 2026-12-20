@@ -3036,4 +3036,5 @@
     <string name="myqt_override_clear_body">Removes %1$d custom entries and returns to the built-in dictionary.</string>
     <string name="myupdate_allow_installs_detail">Tap Allow installs to open Android settings, turn on “Allow from this source” for Liseur, then return here and tap Install.</string>
     <string name="myupdate_subtitle_ready">Download complete — tap to install</string>
+    <string name="read_aloud_speed_button">Reading speed: %1$s</string>
 </resources>

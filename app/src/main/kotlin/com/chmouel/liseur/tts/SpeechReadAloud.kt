@@ -1,5 +1,6 @@
 package com.chmouel.liseur.tts
 
+import com.chmouel.liseur.mytts.MyReadAloudSpeed
 import android.app.Application
 import android.content.Intent
 import android.os.SystemClock
@@ -790,9 +791,10 @@ internal class SpeechReadAloud(
     private val pendingSpeed = MutableStateFlow<Float?>(null)
 
     /** Both players hear a change immediately, even while the previous write finishes. */
+    // Fork hook (MY_CHANGES.md): steps come from the mytts module (0.5x..3x in 0.1).
     val speed: StateFlow<Float> = pendingSpeed.flatMapLatest { pending ->
         if (pending != null) flowOf(pending)
-        else settings.settings.map { ReadAloudSpeed.of(it.readAloudSpeed) }
+        else settings.settings.map { MyReadAloudSpeed.of(it.readAloudSpeed) }
     }.stateIn(scope, SharingStarted.Eagerly, 1f)
 
     init {
@@ -806,7 +808,8 @@ internal class SpeechReadAloud(
     }
 
     fun setSpeed(speed: Float) {
-        pendingSpeed.value = ReadAloudSpeed.of(speed)
+        // Fork hook (MY_CHANGES.md): snap to the mytts 0.1 steps.
+        pendingSpeed.value = MyReadAloudSpeed.of(speed)
     }
 
     /** How many sentences each request carries, within [AppSettings.SENTENCES_PER_REQUEST]. */

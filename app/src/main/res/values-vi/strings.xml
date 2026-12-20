@@ -85,7 +85,7 @@
     <string name="series_change">Thay đổi chuỗi…</string>
     <string name="series_assign_name">Tìm kiếm hoặc nhập tên bộ truyện</string>
     <string name="series_assign_existing">Tất cả các loạt</string>
-    <string name="series_assign_suggested">được đề xuất</string>
+    <string name="series_assign_suggested">Đề xuất</string>
     <string name="series_assign_recent">Đã đọc gần đây</string>
     <string name="series_assign_create">Bắt đầu một chuỗi mới có tên “%s”</string>
     <string name="series_assign_remove">Đưa ra khỏi loạt bài của nó</string>
@@ -129,17 +129,17 @@
     <string name="starter_catalog_hint">Sách miễn phí từ các danh mục công khai, bắt đầu với Project Gutenberg. Chọn một danh mục, duyệt qua nó và tải xuống những danh mục bạn muốn.</string>
     <string name="starter_category_popular">Phổ biến nhất</string>
     <string name="starter_category_best_ever">Những cuốn sách hay nhất từ ​​trước đến nay</string>
-    <string name="starter_category_science_fiction">khoa học viễn tưởng</string>
+    <string name="starter_category_science_fiction">Khoa học viễn tưởng</string>
     <string name="starter_category_fantasy">Tưởng tượng</string>
     <string name="starter_category_horror">Kinh dị</string>
-    <string name="starter_category_gothic">kiểu Gothic</string>
+    <string name="starter_category_gothic">Kiểu Gothic</string>
     <string name="starter_category_adventure">Cuộc phiêu lưu</string>
-    <string name="starter_category_western">người phương Tây</string>
+    <string name="starter_category_western">Truyện miền Tây</string>
     <string name="starter_category_historical_fiction">Tiểu thuyết lịch sử</string>
     <string name="starter_category_mystery">Bí ẩn</string>
-    <string name="starter_category_short_stories">truyện ngắn</string>
+    <string name="starter_category_short_stories">Truyện ngắn</string>
     <string name="starter_category_poetry">Thơ</string>
-    <string name="starter_category_humor">hài hước</string>
+    <string name="starter_category_humor">Hài hước</string>
     <string name="starter_category_philosophy">Triết lý</string>
     <string name="starter_category_childrens">Sách thiếu nhi</string>
     <string name="reader_back">Mặt sau</string>
@@ -214,7 +214,7 @@
     <string name="go_to_title">Đi đến</string>
     <string name="go_to_field_label" formatted="false">Trang, 45%, +10 hoặc chương</string>
     <string name="go_to_invalid">Không có gì trong cuốn sách này phù hợp với điều đó.</string>
-    <string name="go_to_chapters">chương</string>
+    <string name="go_to_chapters">Chương</string>
     <string name="scrubber_chapter_of">Chương %1$d của %2$d</string>
     <string name="scrubber_release_to_jump">Thả ra để nhảy</string>
     <string name="go_to_position">Chức vụ</string>
@@ -677,7 +677,7 @@
     <string name="upload_policy_summary">Sách bạn mở hoặc thả vào thư mục đã xem có thể được gửi lên máy chủ để các thiết bị khác của bạn cũng nhìn thấy sách đó.</string>
     <string name="settings">Cài đặt</string>
     <string name="settings_appearance">Vẻ bề ngoài</string>
-    <string name="settings_theme">chủ đề</string>
+    <string name="settings_theme">Chủ đề</string>
     <string name="theme_system">Theo dõi hệ thống</string>
     <string name="theme_light">Ánh sáng</string>
     <string name="theme_dark">Tối tăm</string>
@@ -722,7 +722,7 @@
     <string name="reader_columns_auto">Tự động</string>
     <string name="reader_columns_one">1</string>
     <string name="reader_columns_two">2</string>
-    <string name="reader_page_turn_style">lật trang</string>
+    <string name="reader_page_turn_style">Lật trang</string>
     <string name="reader_page_turn_style_lift">Thang máy</string>
     <string name="reader_page_turn_style_slide">Cầu trượt</string>
     <string name="reader_page_turn_style_none">Không có</string>
@@ -741,7 +741,7 @@
     <string name="reader_text_align">Căn chỉnh</string>
     <string name="reader_text_align_default">Mặc định</string>
     <string name="reader_text_align_ragged">Không hợp lý</string>
-    <string name="reader_text_align_justified">hợp lý</string>
+    <string name="reader_text_align_justified">Căn đều</string>
     <string name="reader_hyphens">Dấu gạch nối</string>
     <string name="reader_hyphens_default">Mặc định</string>
     <string name="reader_hyphens_off">Tắt</string>
@@ -775,12 +775,12 @@
     <string name="reader_theme_auto">Tự động</string>
     <string name="reader_theme_auto_detail">Tự động tuân theo chủ đề ứng dụng: trang tối khi ứng dụng tối, trang sáng khi không.</string>
     <string name="reader_theme_light">Ánh sáng</string>
-    <string name="reader_theme_sepia">màu nâu đỏ</string>
+    <string name="reader_theme_sepia">Nâu sepia</string>
     <string name="reader_theme_day">Ngày</string>
     <string name="reader_theme_warm_paper">Giấy ấm</string>
-    <string name="reader_theme_parchment">giấy da</string>
+    <string name="reader_theme_parchment">Giấy da</string>
     <string name="reader_theme_sand">Cát</string>
-    <string name="reader_theme_sage">cây xô thơm</string>
+    <string name="reader_theme_sage">Xanh xô thơm</string>
     <string name="reader_theme_dark">Tối tăm</string>
     <string name="reader_theme_black">Đen</string>
     <string name="reader_theme_amber">Hổ phách</string>
@@ -817,7 +817,7 @@
     <string name="reader_theme_custom_colors_button">Trang tùy chỉnh và văn bản hex…</string>
     <string name="reader_theme_section_accent">Màu nhấn</string>
     <string name="reader_theme_use_custom_accent">Sử dụng màu nhấn tùy chỉnh</string>
-    <string name="reader_theme_accent_hex">dấu lục giác</string>
+    <string name="reader_theme_accent_hex">Màu nhấn (hex)</string>
     <string name="reader_theme_section_night_reading">Đọc sách ban đêm</string>
     <string name="reader_theme_dim_images">Hình minh họa mờ ở chế độ tối</string>
     <string name="reader_theme_dim_images_detail">Làm mềm hình ảnh và sơ đồ sáng trên các trang tối và đêm</string>
@@ -845,13 +845,13 @@
     <string name="reader_typography_own_on">Phông chữ, kích thước, khoảng cách dòng và lề vẫn được giữ nguyên trong cuốn sách này. Căn chỉnh, gạch nối, trọng lượng và khoảng cách giữa các chữ cái, từ và đoạn văn được chia sẻ với mọi cuốn sách.</string>
     <string name="reader_typography_own_off">Phông chữ, kích thước, khoảng cách dòng và lề được chia sẻ với mọi cuốn sách.</string>
     <string name="reader_advanced">Trình độ cao</string>
-    <string name="reader_advanced_tab_typography">kiểu chữ</string>
+    <string name="reader_advanced_tab_typography">Kiểu chữ</string>
     <string name="reader_advanced_tab_layout">Cách trình bày</string>
     <string name="reader_advanced_tab_behaviour">Hành vi</string>
     <string name="reader_advanced_tab_book">Sách</string>
     <string name="reader_advanced_reset_section">Cài lại</string>
     <string name="reader_advanced_publisher_default">Mặc định của nhà xuất bản</string>
-    <string name="reader_advanced_customised">tùy chỉnh</string>
+    <string name="reader_advanced_customised">Tùy chỉnh</string>
     <string name="reader_advanced_fine_spacing">Khoảng cách và gạch nối tốt</string>
     <string name="reader_advanced_overrides_active">%1$d đang hoạt động</string>
     <string name="reader_advanced_layout_scrolled">Cuộn liên tục</string>
@@ -901,7 +901,7 @@
     <string name="footer_field_percent_chapter">Phần trăm số chương đã đọc</string>
     <string name="footer_field_percent_left_chapter">Phần trăm chương còn lại</string>
     <string name="footer_field_time_chapter">Thời gian còn lại trong chương</string>
-    <string name="footer_field_clock">thời gian</string>
+    <string name="footer_field_clock">Thời gian</string>
     <string name="footer_field_battery">Ắc quy</string>
     <string name="footer_field_empty">Không có gì ở đây</string>
     <string name="settings_reading">Đọc</string>
@@ -922,7 +922,7 @@
     <string name="settings_volume_keys_detail">Chọn xem phím âm lượng có lật trang hay không và chúng xoay theo hướng nào.</string>
     <string name="settings_volume_keys_on">TRÊN</string>
     <string name="settings_volume_keys_off">Tắt</string>
-    <string name="settings_volume_keys_reversed">đảo ngược</string>
+    <string name="settings_volume_keys_reversed">Đảo ngược</string>
     <string name="settings_tap_zones">Các mặt lật trang</string>
     <string name="settings_tap_zones_detail">Bên nào lật trang. Với một bên, nửa trên lùi về phía sau và nửa dưới tiến về phía trước.</string>
     <string name="tap_zones_both">Cả hai</string>
@@ -938,7 +938,7 @@
     <string name="page_taps_back">Mặt sau</string>
     <string name="page_taps_forward">Phía trước</string>
     <string name="page_taps_menu">Thực đơn</string>
-    <string name="page_taps_nothing">không làm gì cả</string>
+    <string name="page_taps_nothing">Không làm gì cả</string>
     <string name="page_taps_rtl_note">Vẽ cho một cuốn sách đọc từ trái sang phải. Khi bật cả hai mặt, sách từ phải sang trái sẽ hoán đổi tiến và lùi.</string>
     <string name="page_taps_preview_both">Bên trái quay lại, bên phải tiến về phía trước, ở giữa và trên cùng mở menu.</string>
     <string name="page_taps_preview_left">Phía trên bên trái quay lại, phía dưới bên trái tiến về phía trước và phần còn lại của trang sẽ mở menu.</string>
@@ -1444,7 +1444,7 @@
     <string name="audiobook_finishing">Đang hoàn tất…</string>
     <string name="audiobook_download_failed">Tải xuống không thành công</string>
     <string name="audio_range_book">Sách</string>
-    <string name="audio_range_chapter">chương</string>
+    <string name="audio_range_chapter">Chương</string>
     <string name="audio_seek_book">Tìm kiếm xuyên suốt cuốn sách</string>
     <string name="audio_seek_chapter">Tìm kiếm trong chương này</string>
     <string name="audiobook_read_along">Đọc theo</string>
@@ -1522,8 +1522,8 @@
     <string name="read_aloud_settings_device_voices_loading">Đang tìm kiếm giọng nói của thiết bị này…</string>
     <string name="read_aloud_settings_device_voices_failed">Thiết bị này không có công cụ chuyển văn bản thành giọng nói. Cài đặt một cái, sau đó quay lại.</string>
     <string name="read_aloud_settings_device_voices_none">Không có giọng nói nào hoạt động ngoại tuyến được cài đặt. Thêm một tùy chọn trong cài đặt chuyển văn bản thành giọng nói.</string>
-    <string name="read_aloud_settings_device_privacy">Những giọng nói này được tạo ra trên thiết bị này; không có văn bản để lại nó.</string>
-    <string name="read_aloud_settings_device_open">Cài đặt chuyển văn bản sang giọng nói</string>
+    <string name="read_aloud_settings_device_privacy">Những giọng nói này được tạo ra trên thiết bị này; không có văn bản nào rời khỏi máy.</string>
+    <string name="read_aloud_settings_device_open">Cài đặt chuyển văn bản thành giọng nói</string>
     <string name="read_aloud_settings_server_model_choose">Chọn một mô hình</string>
     <string name="read_aloud_settings_server_models_loading">Đang yêu cầu máy chủ cung cấp mô hình của nó…</string>
     <string name="read_aloud_settings_server_models_none">Máy chủ không liệt kê mô hình nào. Thay vào đó hãy nhập một.</string>
@@ -1940,7 +1940,7 @@
     <string name="settings_backup_password_export">Chọn mật khẩu để mã hóa tài khoản và thông tin đăng nhập. Bạn sẽ cần nó để khôi phục chúng. Việc đọc dữ liệu, cài đặt, địa chỉ dịch vụ và phông chữ vẫn không được mã hóa.</string>
     <string name="settings_backup_password_error">Mật khẩu không chính xác hoặc dữ liệu được mã hóa bị hỏng. Hãy thử lại.</string>
     <string name="settings_backup_error_credential">Không thể đọc được tài khoản đã lưu hoặc thông tin xác thực KOReader trên thiết bị này. Đăng nhập lại hoặc xuất mà không cần tài khoản và mật khẩu.</string>
-    <string name="codex_title">đồng hành</string>
+    <string name="codex_title">Đồng hành</string>
     <string name="codex_settings_available">Chỉ ngoại tuyến. Thêm dịch vụ AI để làm được nhiều hơn thế</string>
     <string name="codex_settings_enabled">Đồng hành trên thiết bị</string>
     <string name="codex_settings_summary">Lập chỉ mục tên và kết nối ngoại tuyến khi bạn mở Companion. Không cần khóa AI hoặc API.</string>
@@ -1969,7 +1969,7 @@
     <string name="codex_map_hide">Ẩn bản đồ</string>
     <string name="codex_person">Người</string>
     <string name="codex_place">Địa điểm</string>
-    <string name="codex_faction">phe phái</string>
+    <string name="codex_faction">Phe phái</string>
     <string name="codex_pair">%1$s ↔ %2$s</string>
     <string name="codex_pane_profile">Hồ sơ</string>
     <string name="codex_pane_mentions">Đề cập</string>
@@ -2186,10 +2186,10 @@
     <string name="book_details_role_translator">Dịch thuật</string>
     <string name="book_details_role_editor">Biên tập viên</string>
     <string name="book_details_role_illustrator">Minh họa</string>
-    <string name="book_details_role_narrator">tường thuật</string>
+    <string name="book_details_role_narrator">Tường thuật</string>
     <string name="book_details_role_contributor">Người đóng góp</string>
     <string name="book_details_publisher">Nhà xuất bản</string>
-    <string name="book_details_imprint">dấu ấn</string>
+    <string name="book_details_imprint">Ấn hiệu</string>
     <string name="book_details_published">Đã xuất bản</string>
     <string name="book_details_language">Ngôn ngữ</string>
     <string name="book_details_identifier">Mã định danh</string>
@@ -2261,15 +2261,15 @@
     <string name="shelf_backdrop_wood">Gỗ</string>
     <string name="shelf_backdrop_plaster">Thạch cao</string>
     <string name="shelf_backdrop_bricks">Gạch</string>
-    <string name="shelf_backdrop_marigold">cúc vạn thọ</string>
-    <string name="shelf_backdrop_willow">liễu</string>
-    <string name="shelf_backdrop_daisy">hoa cúc</string>
+    <string name="shelf_backdrop_marigold">Hoa cúc vạn thọ</string>
+    <string name="shelf_backdrop_willow">Cây liễu</string>
+    <string name="shelf_backdrop_daisy">Hoa cúc</string>
     <string name="shelf_backdrop_custom">Hình ảnh tùy chỉnh</string>
     <string name="shelf_tone">Màu kệ</string>
-    <string name="shelf_tone_theme">chủ đề</string>
+    <string name="shelf_tone_theme">Chủ đề</string>
     <string name="shelf_tone_stone">Cục đá</string>
     <string name="shelf_tone_oak">Gỗ sồi</string>
-    <string name="shelf_tone_walnut">quả óc chó</string>
+    <string name="shelf_tone_walnut">Màu óc chó</string>
     <string name="shelf_tone_brass">Thau</string>
     <string name="library_compact_list">Hàng thu gọn</string>
     <string name="library_compact_list_detail">Bìa nhỏ hơn và mỗi dòng một tiêu đề</string>
@@ -2292,7 +2292,7 @@
     <string name="home_tile_finished">Hoàn thành</string>
     <string name="home_tile_all">Tất cả sách</string>
     <string name="home_your_shelves">Kệ</string>
-    <string name="home_recently_added">Mới trên kệ</string>
+    <string name="home_recently_added">Mới lên kệ</string>
     <string name="home_quote_title">Từ bài đọc của bạn</string>
     <string name="home_quote_highlight">Đoạn tô sáng của bạn</string>
     <string name="home_quote_another">Một trích dẫn khác</string>
@@ -2300,8 +2300,8 @@
     <string name="home_quote_actions">Hành động trích dẫn</string>
     <string name="home_quote_edit_note">Chỉnh sửa ghi chú</string>
     <string name="home_series_share">Chia sẻ loạt bài</string>
-    <string name="home_shelf_open">kệ mở</string>
-    <string name="home_shelf_actions">kệ hành động</string>
+    <string name="home_shelf_open">Mở kệ</string>
+    <string name="home_shelf_actions">Thao tác kệ</string>
     <string name="home_quote_text">“%1$s”</string>
     <string name="home_quote_source">— %1$s</string>
     <string name="home_quote_setting">Trích dẫn từ bài đọc của bạn</string>
@@ -2323,7 +2323,7 @@
     <string name="library_columns_comfortable">Thoải mái</string>
     <string name="library_columns_compact">Nhỏ gọn</string>
     <plurals name="home_browse_all">
-        <item quantity="other">Duyệt qua tất cả sách %d</item>
+        <item quantity="other">Xem tất cả các sách</item>
     </plurals>
     <plurals name="home_note_almost_done">
         <item quantity="other">%d sắp xong rồi</item>
@@ -2390,8 +2390,8 @@
     <string name="vocabulary_all_books">Tất cả sách</string>
     <string name="vocabulary_new">Mới</string>
     <string name="vocabulary_learning">Học hỏi</string>
-    <string name="vocabulary_learned">đã học</string>
-    <string name="vocabulary_alphabetical">theo bảng chữ cái</string>
+    <string name="vocabulary_learned">Đã học</string>
+    <string name="vocabulary_alphabetical">Theo bảng chữ cái</string>
     <string name="vocabulary_status">Tình trạng học tập</string>
     <string name="vocabulary_frequency">Tính thường xuyên</string>
     <string name="vocabulary_search">Tìm kiếm từ vựng</string>
@@ -2848,4 +2848,5 @@
     <string name="myqt_override_clear_body">Xóa %1$d mục tùy chỉnh và quay lại từ điển tích hợp.</string>
     <string name="myupdate_allow_installs_detail">Chạm Cho phép cài để mở cài đặt Android, bật “Cho phép từ nguồn này” cho Liseur, rồi quay lại và chạm Cài đặt.</string>
     <string name="myupdate_subtitle_ready">Đã tải xong — chạm để cài đặt</string>
+    <string name="read_aloud_speed_button">Tốc độ đọc to: %1$s</string>
 </resources>

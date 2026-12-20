@@ -3122,4 +3122,5 @@
     <string name="myqt_override_clear_body">Удалит пользовательские записи (%1$d) и вернёт встроенный словарь.</string>
     <string name="myupdate_allow_installs_detail">Нажмите Разрешить установку, чтобы открыть настройки Android, включите «Разрешить из этого источника» для Liseur, затем вернитесь и нажмите Установить.</string>
     <string name="myupdate_subtitle_ready">Загрузка завершена — нажмите, чтобы установить</string>
+    <string name="read_aloud_speed_button">Скорость чтения: %1$s</string>
 </resources>

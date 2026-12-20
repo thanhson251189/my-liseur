@@ -261,15 +261,16 @@ private fun DeviceRows(feature: SpeechReadAloud, service: DeviceSpeechService) {
         PreviewError(preview, Modifier.padding(top = 4.dp))
     }
     RowDivider()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // Fork fix (MY_CHANGES.md): stack the note and the text-to-speech button so a
+    // long localized button (Vietnamese) or a large system font cannot squeeze
+    // the note into one character per line.
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 2.dp),
     ) {
         Text(
             text = stringResource(R.string.read_aloud_settings_device_privacy),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
         )
         TextButton(
             onClick = {
@@ -279,6 +280,7 @@ private fun DeviceRows(feature: SpeechReadAloud, service: DeviceSpeechService) {
                     context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
                 }
             },
+            modifier = Modifier.align(Alignment.End),
         ) {
             Text(stringResource(R.string.read_aloud_settings_device_open))
         }

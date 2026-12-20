@@ -3154,4 +3154,5 @@
     <string name="myqt_override_clear_body">Odstraní %1$d vlastních položek a vrátí vestavěný slovník.</string>
     <string name="myupdate_allow_installs_detail">Klepněte na Povolit instalace pro otevření nastavení Androidu, zapněte „Povolit z tohoto zdroje“ pro Liseur, pak se vraťte a klepněte na Nainstalovat.</string>
     <string name="myupdate_subtitle_ready">Stahování dokončeno — klepnutím nainstalujte</string>
+    <string name="read_aloud_speed_button">Rychlost čtení: %1$s</string>
 </resources>

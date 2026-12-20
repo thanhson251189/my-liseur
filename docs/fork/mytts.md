@@ -1,16 +1,14 @@
-# mytts — tốc độ đọc 0,5×–3× bước 0,1 (ĐÃ GỠ — 20/12/2026)
+# mytts — tốc độ đọc 0,5×–3× bước 0,1
 
-> **Tình trạng: đã gỡ khỏi app.** Lý do: gộp upstream 20/12/2026 — upstream
-> tự có thanh trượt tốc độ 0,75×–3× bước 0,05 (`AudiobookSpeedSheet`, nút
-> ±0,05, dùng cho cả đọc to lẫn audiobook) nên module `mytts/`, test của nó,
-> chuỗi `read_aloud_speed_button` và 4 hook trong `tts/` (SpeechReadAloud,
-> ReadAloudPlayer, ReadAloudService, PcmOutput) đã xóa sạch; ngân sách stall
-> trở về `ReadAloudSpeed.MIN` của upstream. Đánh đổi: không còn mức 0,5×–0,7×.
-> Giữ file này làm lịch sử; code cũ tìm trong lịch sử git của fork.
+Tính năng fork: nút tốc độ trong trình đọc to thành tiếng (và audiobook).
 
-## Bản cũ (lịch sử) — Module mytts, tốc độ đọc chi tiết 0,1 bước
-
-Tính năng fork: nút tốc độ trong trình đọc to thành tiếng.
+> **20/12/2026 — đã khôi phục sau khi dùng thử bản gốc.** Gộp upstream 20/12/2026
+> bỏ tạm `mytts` để dùng thanh trượt 0,75×–3× bước 0,05 của upstream
+> (`AudiobookSpeedSheet`), nhưng dùng thật trên `v0.39.0-fork.17` thấy không hợp:
+> thiếu dải 0,5×–0,7×, bước 0,05 và nút/chu kỳ bản gốc không quen. Đã khôi phục
+> nguyên module (`MyReadAloudSpeed.kt`, test, chuỗi `read_aloud_speed_button` ở 10
+> locale) và gắn lại 4 hook lên code hợp nhất mới — xem bảng dưới. `AudiobookSpeedSheet`
+> của upstream vẫn nằm trong cây nhưng không còn đường nào mở tới.
 
 ## Vấn đề với bản gốc
 
@@ -48,10 +46,10 @@ khác nối lại về phía module, tổng 6 dòng đổi hướng:
 
 | File | Nối gì |
 |---|---|
-| `tts/SpeechReadAloud.kt` | `speed` và `setSpeed` dùng `MyReadAloudSpeed.of` |
-| `tts/ReadAloudPlayer.kt` | gọi `MySpeedButton(feature)` thay `SpeedButton` — sau upstream `v0.39.0` có **2 chỗ gọi** (hàng công cụ inline và `FlowRow`), cả hai đều dùng `MySpeedButton` |
-| `tts/ReadAloudService.kt` | nút chu kỳ tốc độ: `MyReadAloudSpeed.next`; nhãn MediaSession: `commandLabel` |
-| `tts/PcmOutput.kt` | ngân sách thời gian stall chia theo `minimum()` (0,5 thay 0,75) |
+| `tts/SpeechReadAloud.kt` | `speed` (nhánh đọc từ settings) và `setSpeed` dùng `MyReadAloudSpeed.of`; giữ nguyên `pendingSpeed` chống ghi đè của upstream |
+| `tts/ReadAloudPlayer.kt` | thân `SpeedButton` (1 định nghĩa duy nhất, dùng chung cho `ListeningPlayer` lẫn hàng công cụ đọc to) gọi `MySpeedButton(feature)`, thay cả sheet/menu tốc độ của upstream |
+| `tts/ReadAloudService.kt` | nút chu kỳ tốc độ: `MyReadAloudSpeed.next` (thay `nextReadAloudSpeed`); nhãn MediaSession: `commandLabel` (thay `formatSpeedCommandLabel`) |
+| `tts/PcmOutput.kt` | ngân sách thời gian stall chia theo `minimum()` (0,5 thay `ReadAloudSpeed.MIN`) |
 
 ## Gỡ bỏ
 
@@ -68,6 +66,9 @@ vốn không bị sửa nên không cần làm gì.
 
 - Test JVM: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mytts.*"` +
   2 lớp test tốc độ gốc (vẫn đậu, chứng code gốc còn nguyên nghĩa).
+- Khôi phục 20/12/2026: gắn lại 4 hook lên trình nghe hợp nhất (upstream 39 commit);
+  `testPlayDebugUnitTest --tests "com.chmouel.liseur.mytts.*" --tests "com.chmouel.liseur.tts.*"`
+  → BUILD SUCCESSFUL; lint + 2 bản release qua hook pre-push.
 - Máy thật (Oppo Android 16, 12/2026): kéo thanh trượt đổi tốc độ tức thì,
   nút nhanh và chu kỳ tai nghe chạy đúng — người dùng xác nhận.
 
