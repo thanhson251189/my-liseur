@@ -214,7 +214,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/schemas/com.chmouel.liseur.mytextfix.TextFixDatabase/2.json` | (textfix) schema DB v2 (cột `is_regex`) | xóa file, trả DB về version 1 |
 | `app/schemas/com.chmouel.liseur.mywebnovel.WebNovelDatabase/3.json` | (mywebnovel) schema DB v3 (cột `favorite` cho tab Đã lưu) | xóa file, trả DB về version 2 |
 | `app/src/main/.../reader/focus/FocusReadingController.kt` | (focus-translation) field `cursor` đổi sang `FocusSentenceSource` (file fork), thêm tham số `translator: FocusSentenceTranslator? = null` cho `start`, bọc `PlainFocusSource` ở `startWithCursor` | khôi phục kiểu `FocusReadingCursor`, bỏ tham số translator |
-| `app/src/main/.../reader/ReaderScreen.kt` | (focus-translation) bỏ `!pageTranslated` ở `focusReadingFromHere`, gọi `startTranslated` khi có `pageTranslation`, thêm field `startTranslated` vào `ReaderFocusReadingActions`, `LaunchedEffect` gọi `setForkPaused` | xóa các khối Fork hook, khôi phục điều kiện `!pageTranslated` |
+| `app/src/main/.../reader/ReaderScreen.kt` | (focus-translation) bỏ `!pageTranslated` ở `focusReadingFromHere`, gọi `startFromPlace` + `FocusReadAloudFollowEffect` (helper ở `reader/focus/FocusReadAloud.kt`), thêm field `startTranslated`/`startFollowing`/`updateFollowing` vào `ReaderFocusReadingActions`, `LaunchedEffect` gọi `setForkPaused` | xóa các khối Fork hook, khôi phục điều kiện `!pageTranslated` |
 | `app/src/main/.../reader/ReaderActivity.kt` | (focus-translation) truyền `startTranslated` vào `ReaderFocusReadingActions` | xóa khối + import `FocusSentenceTranslator` |
 | `app/src/main/.../reader/ReaderViewModel.kt` | (focus-translation) overload `startFocusReading(selection, translator)` | xóa overload + import |
 | `app/src/main/.../translate/PageTranslation.kt` | (focus-translation) `forkPaused` + `setForkPaused` và nhánh chờ trong `walk` | xóa field, method và nhánh Fork hook |
@@ -333,6 +333,10 @@ Kiểm tra (20/12/2026): `testPlayDebugUnitTest` bộ lọc hook + `tts`/`readal
 `audiobook`: **BUILD SUCCESSFUL**; hook pre-push (`test`, `lintPlayDebug`,
 `assembleFossRelease` + `assemblePlayRelease`): **Passed** cả 3. Chưa kiểm tra
 trên máy thật.
+
+Rà #5 cùng ngày: tách tiếp logic Focus khỏi `ReaderScreen` sang file fork
+`reader/focus/FocusReadAloud.kt` (`FocusReadAloudFollowEffect` +
+`ReaderFocusReadingActions.startFromPlace`), `ReaderScreen` chỉ còn lời gọi.
 
 ## Cách cập nhật từ repo gốc sau này
 

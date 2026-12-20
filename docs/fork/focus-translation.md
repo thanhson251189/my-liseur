@@ -47,9 +47,11 @@
     tùy chọn `translator: FocusSentenceTranslator? = null` cho `start`;
     `startWithCursor` bọc bằng `PlainFocusSource`; `step`/timer giữ nguyên.
   - `reader/ReaderScreen.kt`: bỏ điều kiện `!pageTranslated` ở
-    `focusReadingFromHere`; khi `pageTranslated` và có `pageTranslation` thì
-    gọi `onFocusReadingAction.startTranslated(startLocator, PageFocusTranslator(run.translations))`;
-    `ReaderFocusReadingActions` thêm field nullable `startTranslated`; thêm
+    `focusReadingFromHere`; gọi `onFocusReadingAction.startFromPlace(...)`
+    (helper ở file fork `reader/focus/FocusReadAloud.kt` — tự chọn giọng đọc
+    đang chạy, trang đã dịch qua `startTranslated(startLocator,
+    PageFocusTranslator(...))`, hoặc chữ gốc); `ReaderFocusReadingActions`
+    thêm field nullable `startTranslated`; thêm
     `LaunchedEffect(focusReadingActive, pageTranslation)` gọi
     `pageTranslation?.setForkPaused(focusReadingActive)`.
   - `reader/ReaderActivity.kt`: truyền `startTranslated` vào
@@ -85,7 +87,8 @@
     (`ReadAloudUi.utteranceText`; song ngữ thì ghép `nguyên văn\nbản dịch`),
     gọi action `startFollowing` → `ViewModel.startFollowingFocusReading` →
     `FocusReadingController.startFollowingReadAloud`.
-  - `ReaderScreen` có `LaunchedEffect(focusReadingActive, followingFocusReading,
+  - `FocusReadAloudFollowEffect` (ở `reader/focus/FocusReadAloud.kt`, gọi 1
+    lần từ `ReaderScreen`) chạy `LaunchedEffect(focusReadingActive, following,
     listening, pageTranslated, pageTranslation)` cập nhật state Focus mỗi khi
     Read aloud đổi câu/playing/preparing; nếu phiên Read aloud kết thúc thì tự
     thoát Focus (`exitFocusReading()`).
@@ -95,13 +98,14 @@
     cũng gọi skip của Read aloud. Thoát Focus không dừng giọng đọc.
   - Hiệu ứng đồng bộ trang của Focus được bỏ qua khi follow (phiên Read aloud
     tự đưa trang theo giọng); `followingReadAloud` nằm trong `FocusReadingState`.
-- **File mới**: `reader/focus/FocusReadAloud.kt` (`focusReadAloudText`).
+- **File mới**: `reader/focus/FocusReadAloud.kt` (`focusReadAloudText`,
+  `FocusReadAloudFollowEffect`, `ReaderFocusReadingActions.startFromPlace`).
 - **Chỗ nối**: `FocusReadingController` (`startFollowingReadAloud`,
   `updateFollowingReadAloud`, cờ `followReadAloud` chặn play/pause/step/
   setAutoAdvance); `FocusReadingHud` (nhánh `state.followingReadAloud` đầu
   `FocusBottomPill` trả sớm sang pill `FocusReadAloudPill` ở file fork
-  `reader/focus/FocusReadAloudHud.kt`: chỉ còn 3 nút điều khiển giọng); `ReaderScreen` (nhánh follow trong
-  `focusReadingFromHere`, `LaunchedEffect` đồng bộ, callback overlay/HUD,
+  `reader/focus/FocusReadAloudHud.kt`: chỉ còn 3 nút điều khiển giọng); `ReaderScreen` (gọi `startFromPlace`,
+  `FocusReadAloudFollowEffect` — logic nằm ở `FocusReadAloud.kt`, callback overlay/HUD,
   bỏ qua effect đồng bộ trang khi follow, thêm field `startFollowing`/
   `updateFollowing` vào `ReaderFocusReadingActions`); `ReaderActivity`
   (wire 2 action); `ReaderViewModel` (2 method mới, không gọi

@@ -242,8 +242,8 @@ import com.chmouel.liseur.reader.focus.FocusReadingHud
 import com.chmouel.liseur.reader.focus.FocusReadingState
 import com.chmouel.liseur.reader.focus.FocusSentenceTranslator
 import com.chmouel.liseur.bilingualcolors.BilingualColorPreferences
-import com.chmouel.liseur.reader.focus.PageFocusTranslator
-import com.chmouel.liseur.reader.focus.focusReadAloudText
+import com.chmouel.liseur.reader.focus.FocusReadAloudFollowEffect
+import com.chmouel.liseur.reader.focus.startFromPlace
 import com.chmouel.liseur.ui.reading.readingFamily
 import com.chmouel.liseur.reader.chrome.ExtendSelectionPill
 import com.chmouel.liseur.reader.chrome.JumpBackPill
@@ -3287,26 +3287,14 @@ internal fun ReaderScreen(
                 ) {
                     return@launch
                 }
-                if (followingVoice != null && onFocusReadingAction.startFollowing != null) {
-                    val display = focusReadAloudText(
-                        followingVoice,
-                        bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
-                    )
-                    onFocusReadingAction.startFollowing.invoke(
-                        display.text,
-                        followingVoice.utterance ?: startLocator,
-                        followingVoice.playing,
-                        display.originalLength,
-                    )
-                    return@launch
-                }
-                val translationRun = if (pageTranslated) pageTranslation else null
-                val startedTranslated = translationRun != null &&
-                    onFocusReadingAction.startTranslated?.invoke(
-                        startLocator,
-                        PageFocusTranslator(translationRun.translations),
-                    ) != null
-                if (!startedTranslated) onFocusReadingAction.start(startLocator)
+                // Fork hook (MY_CHANGES.md, focus-translation): voice's sentence,
+                // translated page's text, or the book's own words.
+                onFocusReadingAction.startFromPlace(
+                    startLocator = startLocator,
+                    voice = followingVoice,
+                    bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
+                    pageTranslation = if (pageTranslated) pageTranslation else null,
+                )
             }
         }
     } else {
@@ -3327,28 +3315,16 @@ internal fun ReaderScreen(
 
     // Fork hook (MY_CHANGES.md, focus-translation): while Focus Reading follows
     // Read aloud, mirror every spoken sentence, its translation and play state.
-    val followingFocusReading = focusReadingState?.followingReadAloud == true
-    LaunchedEffect(
-        focusReadingActive,
-        followingFocusReading,
-        listening,
-        pageTranslated,
-        pageTranslation,
-    ) {
-        if (!focusReadingActive || !followingFocusReading) return@LaunchedEffect
-        val voice = listening
-        if (voice == null) {
-            exitFocusReading()
-            return@LaunchedEffect
-        }
-        val display = focusReadAloudText(
-            voice,
-            bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
-        )
-        if (display.text.isBlank()) return@LaunchedEffect
-        val locator = voice.utterance ?: focusReadingState?.locator ?: return@LaunchedEffect
-        onFocusReadingAction.updateFollowing?.invoke(display.text, locator, voice.playing, display.originalLength)
-    }
+    FocusReadAloudFollowEffect(
+        active = focusReadingActive,
+        following = focusReadingState?.followingReadAloud == true,
+        listening = listening,
+        pageTranslated = pageTranslated,
+        pageTranslation = pageTranslation,
+        fallbackLocator = focusReadingState?.locator,
+        onExit = { exitFocusReading() },
+        update = onFocusReadingAction.updateFollowing,
+    )
 
     /**
      * Translates the page sentence by sentence from [selection] on, the
