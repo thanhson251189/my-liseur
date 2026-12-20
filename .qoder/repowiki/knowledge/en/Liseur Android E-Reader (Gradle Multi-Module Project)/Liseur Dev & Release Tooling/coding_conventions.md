@@ -1,3 +1,0 @@
-- Scripts are declared executable Bash (or PowerShell) with a shebang/header and document their purpose in comments before any command execution.
-- Shared behaviour is extracted into sourced libraries (`hack/lib/demo-books.sh` sourcing `hack/lib/device.sh`) so callers only set required globals like `serial`, `adb()`, `APP_ID`, `MAIN_ACTIVITY`, `DEVICE_BOOKS`.
-- Each major tool exposes a script file under `hack/` plus a matching make target, and has an optional `test-<tool>` variant for deterministic fixture-based checks included in `make check`.

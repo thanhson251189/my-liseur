@@ -1,1 +1,0 @@
-Compose settings screens that let users manage hidden books, watched library folders, and on-device offline StarDict dictionaries.

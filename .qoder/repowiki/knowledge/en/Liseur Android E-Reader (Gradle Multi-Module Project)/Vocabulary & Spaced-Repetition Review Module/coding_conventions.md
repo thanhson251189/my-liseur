@@ -1,6 +1,0 @@
-- All database mutations are wrapped in `database.withTransaction { ... }` blocks even when they touch a single table, ensuring ACID guarantees across word/occurrence/review writes.
-- Sync-aware rows carry an `ownerAccount` field; queries and filters compare it against the configured `LISEUR_SYNC` account key derived from `remote_server` rather than doing string-matching elsewhere.
-- Vocabulary row versions include `*_UpdatedAt` timestamps (`definitionUpdatedAt`, `notesUpdatedAt`, `sentenceUpdatedAt`) that reset on manual edits, paired with `definitionEdited`/`sentenceEdited` boolean flags to guard further enrichment.
-- Search visibility is performed via a computed `searchText` column updated by the `withSearchText()` extension function, keeping normalized search input centralized.
-- UI state is composed from small, pure composables grouped by responsibility (swipe deck, colors, menu, text rendering) and wired together by the screen composables rather than passing large lambda parameter lists.
-- Review rating keys are enum-based strings (`Recall.AGAIN` etc.) used directly as `rating` values in `VocabularyReview` and counted in recall-rate calculations instead of being mapped through helper functions.

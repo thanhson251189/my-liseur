@@ -1,1 +1,0 @@
-AndroidX Jetpack Compose with Material3 components (Scaffold, TopAppBar, Card, AlertDialog); coroutine-backed loading via `produceState`/`withContext(Dispatchers.IO)`, and time formatting via Java `java.time` formatters.

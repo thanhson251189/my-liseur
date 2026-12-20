@@ -1,1 +1,0 @@
-Jetpack Compose Material 3 (`LargeTopAppBar`, `Scaffold`, `Slider`, `Card`, `ChipRow`, `SwitchRow`, `OutlinedTextField`) with nested scrolling, Canvas drawing, Android activity result contracts for notification permission (`ActivityResultContracts.RequestPermission`), and coroutines for repository mutations.

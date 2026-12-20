@@ -1,1 +1,0 @@
-Regenerated automatically by the Room annotation processor during Gradle builds whenever an `@Entity` model changes; editing these JSON files by hand is not supported — they must be re-generated from the annotated Kotlin/Java sources.

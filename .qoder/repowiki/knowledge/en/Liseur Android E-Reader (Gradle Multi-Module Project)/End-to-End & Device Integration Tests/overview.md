@@ -1,1 +1,0 @@
-Headless end-to-end scenarios that run against a real Android device or emulator via adb, plus a Java smoke test for the BookOrbit EPUB parsers.

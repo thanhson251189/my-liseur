@@ -1,5 +1,0 @@
-- Rule scoping is uniform across the feature: a `bookUrl` property stores the target book URL, and a null value means the rule applies globally to every book.
-- Persistent state changes update a fresh `updatedAt` timestamp alongside the change, and queries order by `updated_at DESC, id DESC` so observers fire deterministically after upserts.
-- HTML bytes are decoded with a charset-detection helper that checks UTF-8/16 BOM first, then falls back to parsing XML `encoding=` or `<meta charset=…>`, defaulting to UTF-8.
-- Book-specific persistence is kept in the separate `mytextfix.db` Room database so fork upgrades never collide with the host application schema.
-- UI screens expose state via a `StateFlow`/Flow-backed store (`TextFixStore`) and read preferences exclusively through `store.prefs.*`, keeping the compose layer free of direct Room/database logic.

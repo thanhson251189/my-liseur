@@ -1,1 +1,0 @@
-Kotlin + Jetpack Compose + Material3; asynchronous state via Kotlin Flow; HTML parsing with Jsoup; EPUB generation via the app's own `ImportEpubBuilder` (uses `LibraryRepository.importExternalBook`).

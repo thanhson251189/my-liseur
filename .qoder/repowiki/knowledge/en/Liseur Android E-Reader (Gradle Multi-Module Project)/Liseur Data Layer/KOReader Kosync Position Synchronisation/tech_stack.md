@@ -1,1 +1,0 @@
-Kotlin coroutines + OkHttp under `data.remote.RemoteHttp`, Android Room DAOs (`KosyncPeerDao`, `SyncPeerStateDao`, `KosyncMissingDocumentDao`), W3C DOM (`org.w3c.dom`) and `org.readium.r2.shared` Locator/`BookOrbitEpubPackage` for EPUB parsing, JSON via `org.json.JSONObject`, MD5 for the ko reader auth key.

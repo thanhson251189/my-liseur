@@ -1,1 +1,0 @@
-Readium integration for a family of Chinese-Japanese-Vietnamese web novel sources, providing source adapters, EPUB skeleton generation, on-demand chapter fetching, and translation caching.

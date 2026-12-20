@@ -1,1 +1,0 @@
-Room schema for the Liseur ebook library, storing books, reading progress, sync state, kosync peers, vocabulary, and BookOrbit position agreement tables.

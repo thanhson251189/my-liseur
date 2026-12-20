@@ -1,3 +1,0 @@
-- Each screen lives in its own `*Screen.kt` file with a co-located `*ViewModel.kt` exposing typed StateFlow models instead of scattered internal state classes.
-- Rendered appearance is kept under `styles/` as separate composables invoked by the screen, so layout themes (Home/Shelves/List) are decoupled from navigation/logic.
-- Cross-screen dialog/composable helpers (downloads, series picker, metadata sheet, cover viewer, Spotify actions) are declared at module root alongside the screen that owns them rather than in a shared ui package.

@@ -1,1 +1,0 @@
-Kotlin + Jetpack Compose over the Readium R2 library (publication, locator, navigator); coroutine `Mutex` used by `ReflowScope` and `PublicationContext` to serialize reflow-bound work.

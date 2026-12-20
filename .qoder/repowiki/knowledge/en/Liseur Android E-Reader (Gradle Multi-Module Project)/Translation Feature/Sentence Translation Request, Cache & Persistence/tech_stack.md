@@ -1,1 +1,0 @@
-Kotlin with kotlinx.coroutines for async deduplication, Android Room ORM (`@Entity`, `@Dao`, `@Query`) persisting translations under a `translated_sentences` table backed by SQLite, with `MessageDigest("SHA-256")` generating stable persistence keys.

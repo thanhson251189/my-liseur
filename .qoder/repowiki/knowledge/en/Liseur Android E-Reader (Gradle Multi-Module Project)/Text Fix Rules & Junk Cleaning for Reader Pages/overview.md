@@ -1,1 +1,0 @@
-Readium reader extension that applies per-book or global word rules, strips signature junk paragraphs, and deduplicates repeated chapters while serving rewritten HTML pages without modifying book files.

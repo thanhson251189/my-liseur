@@ -1,1 +1,0 @@
-Adapters connecting Liseur's remote book catalog, library, reading-position, and file download APIs to a Komga EPUB server over signed HTTP.

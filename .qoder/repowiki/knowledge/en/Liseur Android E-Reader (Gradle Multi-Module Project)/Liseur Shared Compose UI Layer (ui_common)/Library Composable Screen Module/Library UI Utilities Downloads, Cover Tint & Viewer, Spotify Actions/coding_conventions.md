@@ -1,5 +1,0 @@
-- Long-lived background work is observed via `observe(...).collectAsStateWithLifecycle(null)` rather than raw coroutines, giving lifecycle-aware state updates.
-- UI features are gated behind an early return when their feature flag / capability is unavailable (e.g. `SPOTIFY_ENABLED`, missing `effectiveCover`, null `bookUrl`).
-- Caches live at file scope with explicit key/type (`LruCache<String, Int>` with `NO_TINT` sentinel) paired with a Composable that first checks the cache before doing expensive work.
-- Remote calls are wrapped in `scope.launch { try/catch }` blocks that map `RemoteHttpFailure` / `SyncFailure` variants into user-visible string resources stored in a `feedback` state variable.
-- E-ink awareness goes through the `LocalEInk.current` composition local to branch both visuals (background colour, progress track) and gesture strategy (accumulate then apply on lift).

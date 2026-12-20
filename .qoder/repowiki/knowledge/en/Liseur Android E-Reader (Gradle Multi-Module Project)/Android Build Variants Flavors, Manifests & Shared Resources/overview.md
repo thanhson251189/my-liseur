@@ -1,1 +1,0 @@
-Provides Android source-set variants (main/dev/foss/play) that supply flavor-specific Kotlin feature factories, Android resources, manifests, and license assets for the Liseur app builds.

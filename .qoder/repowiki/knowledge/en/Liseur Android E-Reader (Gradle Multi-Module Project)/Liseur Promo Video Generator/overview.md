@@ -1,1 +1,0 @@
-A Revideo-based animated promo video generator for the Liseur e-reader app, orchestrating scenes, screenshots, clips and licensed music into a final MP4.

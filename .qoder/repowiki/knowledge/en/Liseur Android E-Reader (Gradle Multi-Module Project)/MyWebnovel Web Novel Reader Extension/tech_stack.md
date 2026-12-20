@@ -1,1 +1,0 @@
-Kotlin Coroutines + Flow for async orchestration; Jsoup for server-side HTML parsing; OkHttp for HTTP with session cookies; Room for local persistence of books/chapters plus migration scripts; OkIO/Zips (java.util.zip) for generating EPUB 3 archives; Readium R2 `Container`/`Resource` contracts for reader integration.

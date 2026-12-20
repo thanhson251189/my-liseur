@@ -1,1 +1,0 @@
-Jetpack Compose + Material3, Kotlinx Coroutines `StateFlow`/`combine`/`flatMapLatest`, AndroidX Lifecycle `ViewModelFactory`, Hilt DI via `container()`, serialized `ServerKind` stored via string naming convention.

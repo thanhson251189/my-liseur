@@ -1,1 +1,0 @@
-Tests can swap the Keystore-backed credential key via `CredentialCipher.keyForTesting = SecretKey` (exposed as `@VisibleForTesting internal`) so reconciliation tests run without an Android Keystore.

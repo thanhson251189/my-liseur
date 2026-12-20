@@ -1,1 +1,0 @@
-Top-level Compose settings shell that groups all app-wide configuration screens behind a shared scaffold, row primitives, and search index.

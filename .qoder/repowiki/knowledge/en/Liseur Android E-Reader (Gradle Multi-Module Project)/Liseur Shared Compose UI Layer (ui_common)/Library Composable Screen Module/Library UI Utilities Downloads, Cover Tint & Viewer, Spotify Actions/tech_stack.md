@@ -1,1 +1,0 @@
-Jetpack Compose Material3 + Coil3 images + AndroidX WorkManager (`WorkInfo`) + androidx.lifecycle `collectAsStateWithLifecycle`/`LifecycleResumeEffect`; relies on the shared `reader.chrome.ImageZoom` / `PendingTransform` gesture types from the reader chrome package.

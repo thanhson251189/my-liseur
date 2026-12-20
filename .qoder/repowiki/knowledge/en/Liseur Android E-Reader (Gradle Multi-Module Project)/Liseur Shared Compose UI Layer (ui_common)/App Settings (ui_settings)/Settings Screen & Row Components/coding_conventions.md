@@ -1,6 +1,0 @@
-- Each visible screen section is wrapped in a `SettingsGroup` card whose title is colored `primary`, while optional help is surfaced through a trailing `HelpOutline` icon passed via the group's named `onHelp`/`helpDescription` parameters.
-- User-facing strings and icons are loaded through `stringResource(R.string.*)` and `Icons.Outlined.*` rather than hard-coded literals or ad-hoc drawables.
-- Long-running lists pull their state through `by flow.collectAsStateWithLifecycle(emptyList())` inside the screen scope instead of reading flows directly from the composition loop.
-- Expandable groups expose an external `expanded: Boolean`/`onExpandedChange` pair declared on the caller side and use `AnimatedVisibility` to toggle the card content.
-- Clickable interactive rows combine `.clickable(role = Role.Button, onClick = ...)` with a corresponding `.semantics { contentDescription / stateDescription = ... }` block for accessibility.
-- Wide-screen settings are constrained by chaining `.widthIn(max = contentWidthCap(windowWidth()))` before `.fillMaxWidth()` on the root column to keep text readable at tablet widths.

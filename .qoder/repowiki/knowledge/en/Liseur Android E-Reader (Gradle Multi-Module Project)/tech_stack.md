@@ -1,1 +1,0 @@
-Kotlin + Jetpack Compose + Readium2 across all user-facing modules; Room for persistence under `app_schemas`; Marian ONNX / QTDB for offline translation; Gradle version catalogs (`gradle/libs.versions.toml`) for dependency coordination; Flavor source sets (`main/dev/foss/play`) supplied by `app_manifests_and_assets`.

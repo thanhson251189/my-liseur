@@ -1,5 +1,0 @@
-- Small, single-responsibility Composable files — each file owns one concern (a palette, a renderer, an effect) rather than grouping related logic into larger classes.
-- Cross-file communication uses callback lambdas passed as parameters (e.g. `onDismiss`, `onClick`, `onStateChanged`) instead of global state or direct calls between sibling files.
-- User-facing strings are resource lookups via `stringResource(R.string.*)` rather than hard-coded literals.
-- Data conversion between persisted models and library types is expressed as top-level `fun` extensions on model classes (e.g. `BookAnnotation.locator()`, `List<BookAnnotation>.toDecorations()`).
-- Experimental or third-party APIs are gated with `@OptIn(ExperimentalReadiumApi::Class)` at the call site rather than suppressing at module level.

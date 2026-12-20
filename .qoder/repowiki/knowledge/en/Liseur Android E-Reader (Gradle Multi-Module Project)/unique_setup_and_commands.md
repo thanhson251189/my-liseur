@@ -1,1 +1,0 @@
-Build and task orchestration goes through the top-level `Makefile` plus `gradlew[.bat]` tasks; developer workflows (signing, installing, screenshotting, seeding demo data, running E2E tests) are delegated to the helper scripts in `hack_devtools`.

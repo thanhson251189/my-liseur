@@ -1,1 +1,0 @@
-Kotlin coroutines (`CoroutineScope(SupervisorJob + Dispatchers.IO)`, `Mutex`, `Semaphore`, `MutableSharedFlow`), Android `ForegroundService` with `TYPE_DATA_SYNC`, `NotificationManager`, `PowerManager.PARTIAL_WAKE_LOCK`, and `androidx.core.app.NotificationCompat` for the ongoing progress notification.

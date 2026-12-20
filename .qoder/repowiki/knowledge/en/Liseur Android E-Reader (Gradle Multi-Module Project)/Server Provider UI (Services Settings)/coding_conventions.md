@@ -1,3 +1,0 @@
-- UI state is exposed as immutable `Flow`/`StateFlow` derived from `AppSettingsRepository.settings` and collected in composables via `collectAsState` rather than passed as props.
-- Convenience composables in this package are marked `internal` and receive callbacks instead of owning navigation — back, dismiss, and save actions are handed in.
-- Long-lived async results are pinned to an owner generation counter (`generation(owner)`) and discarded through `unlessChanged` before mutating or invoking handlers.

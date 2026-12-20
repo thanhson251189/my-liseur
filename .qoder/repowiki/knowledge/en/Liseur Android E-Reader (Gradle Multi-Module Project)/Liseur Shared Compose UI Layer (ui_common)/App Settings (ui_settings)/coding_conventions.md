@@ -1,5 +1,0 @@
-- Each settings concern lives in its own package containing at minimum a `*Screen.kt` composable that returns a column of rows.
-- Setting rows expose a `Modifier.settingsAnchor(SettingsEntries.<Key>)` anchor linked to the search index key.
-- Cross-screen mutation is performed through `@Composable` parameter lambdas (`onXxx: () -> Unit`) rather than direct side effects inside the screen.
-- Read-only lists (library folders, hidden books, servers, sync status) are passed as `Flow<T>` collected inside the screen with `collectAsStateWithLifecycle`.
-- Strings come from `stringResource(R.string.*)` resources and are kept localized through the `AppLanguageControl` language mechanism.

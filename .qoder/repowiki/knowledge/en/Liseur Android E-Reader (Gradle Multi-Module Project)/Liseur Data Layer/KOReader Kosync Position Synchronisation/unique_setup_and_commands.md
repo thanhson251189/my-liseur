@@ -1,1 +1,0 @@
-None exposed — no build targets or env setup; pairing requires HTTPS unless the mount root matches a `PrivateAddress` (the same exception used by `liseur-sync`'s plain-HTTP LAN servers).

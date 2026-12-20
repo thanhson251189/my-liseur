@@ -1,1 +1,0 @@
-Kotlin coroutines with Dispatchers.IO, OkHttp (`Request`, `OkHttpClient`, `Interceptor`, `CookieJar`), Okio buffered sources, standard SAX XML parser (`OpdsParser`), `javax.crypto` with an Android Keystore-backed `SecretCipher` for credentials, and Android `WorkManager` for `BookDownloadWorker` / `BulkDownloadCleanupWorker`.

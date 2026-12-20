@@ -1,1 +1,0 @@
-Orchestrates passage and whole-book translation across device, OpenAI-compatible, and Gemini adapters through a common `TranslationService` interface consumed by Compose UI and background workers.

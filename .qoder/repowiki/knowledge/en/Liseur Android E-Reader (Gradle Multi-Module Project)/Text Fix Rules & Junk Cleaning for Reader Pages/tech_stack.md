@@ -1,1 +1,0 @@
-Kotlin + Compose UI; AndroidX Room with custom Migration for adding `is_regex` column; Readium R2 shared types (`Container`, `Manifest`, `Link`, `MediaTypes`) as the integration surface; `domino` HTML parser used via `TextFixHtml`; kotlinx.coroutines Flow for reactive rule lists.

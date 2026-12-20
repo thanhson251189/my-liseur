@@ -1,4 +1,0 @@
-- Each translation back-end implements the shared `TranslationService` interface rather than being referenced directly by callers.
-- Service-specific configuration (servers, models, target/source languages) is exposed as Composable methods on the `TranslationService` implementation, keeping UI logic out of adapters.
-- All external errors are surfaced through the sealed `TranslationError` type so the caller can distinguish setup/state vs. transient network failures.
-- Configuration changes reach the feature through `Flow`s derived from `AppSettingsRepository.settings`, with `.distinctUntilChanged()` before `stateIn`.

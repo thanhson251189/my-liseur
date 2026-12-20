@@ -1,1 +1,0 @@
-Top-level Compose UI layer for Liseur providing navigation, theming, library/reading/stats screens, settings pages, widgets, and E-Ink/window adaptation utilities shared across app features.

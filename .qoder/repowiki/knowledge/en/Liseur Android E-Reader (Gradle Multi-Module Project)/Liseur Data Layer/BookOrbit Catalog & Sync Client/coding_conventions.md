@@ -1,6 +1,0 @@
-- HTTP errors propagate as `RemoteHttpFailure(SyncFailure.Unauthorised | ...)` rather than custom exceptions, letting callers treat them uniformly.
-- Each network operation takes a `BookOrbitRequestContext` plus a URL string instead of a base + path pair, keeping origin-scoped requests explicit at every call site.
-- Mutable writes return a sealed `MutationResult` / `CreateResult` (`ReadBackRequired` / `Rejected` / `Uncertain`) so replay semantics are modelled in type rather than caught separately.
-- Token renewal is always routed through `BookOrbitSession.authorized { bearer -> ... }` rather than calling `token()` directly, so 401/403 failures trigger exactly one automatic retry with a fresh token.
-- Remote identifiers are built through `BookOrbitScope.remoteId(baseUrl, accountId, bookId)` and verified against `sameServer` / sameAddress helpers instead of comparing raw strings.
-- Per-operation timeout variants live on separate OkHttp `client` vs `transfers` instances, with large binary transfers switched in via the `transfer: Boolean` flag on `exchange`.

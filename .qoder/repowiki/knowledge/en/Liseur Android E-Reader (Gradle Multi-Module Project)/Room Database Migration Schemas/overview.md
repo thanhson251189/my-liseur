@@ -1,1 +1,0 @@
-Architectural snapshots of every Room database schema version for the Liseur application's multiple SQLite databases, enabling automated migration resolution at runtime.

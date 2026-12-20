@@ -1,5 +1,0 @@
-- Each screen is a `@Composable` function receiving its configuration and callbacks as parameters, with no local persistent state — state flows down and changes bubble back via lambdas.
-- Screens wrap content in a `Scaffold` with a `LargeTopAppBar` that uses `TopAppBarDefaults.exitUntilCollapsedScrollBehavior()` and a `PaneBackButton(onBack)` navigation icon.
-- The body centers vertically in a `Box` containing a horizontally scrollable `Column` constrained by `widthIn(max = contentWidthCap(windowWidth()))` with 20.dp horizontal padding and 32.dp bottom padding.
-- Preference rows expose keyboard-focus anchors via `Modifier.settingsAnchor(SettingsEntries.Xxx)` tied to string IDs declared in `SettingsEntries`.
-- Textual labels come from `stringResource(R.string.xxx)` rather than hard-coded strings, keeping UI text centralized in resources.

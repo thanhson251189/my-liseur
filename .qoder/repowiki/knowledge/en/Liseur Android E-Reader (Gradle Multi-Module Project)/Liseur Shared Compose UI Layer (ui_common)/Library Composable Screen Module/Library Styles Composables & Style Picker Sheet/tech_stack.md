@@ -1,1 +1,0 @@
-Jetpack Compose with Material3, Coil3 (`coil3.compose.AsyncImage`) for cover images, Android `ActivityResultContracts` document picker for custom shelf backdrops, and `Canvas` drawing for shelf textures.

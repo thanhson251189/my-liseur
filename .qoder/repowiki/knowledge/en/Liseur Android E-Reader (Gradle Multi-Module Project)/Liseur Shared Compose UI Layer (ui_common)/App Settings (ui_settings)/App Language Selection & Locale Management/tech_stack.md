@@ -1,1 +1,0 @@
-Jetpack Compose + Material 3 for the picker sheet; Android `LocaleManager`/`LocaleList` on API 33+ versus `SharedPreferences` fallback; Java `java.util.Locale` for tag parsing.

@@ -1,1 +1,0 @@
-No build scripts reside in this package; behavior is driven at runtime by WorkManager scheduling constants (`FULL_SYNC`, `PERIODIC_SYNC`, `BOOTSTRAP_SYNC`) and by `PositionSyncWorker.continueBootstrap(context)` / `.schedulePeriodic(context)` invoked from higher layers.

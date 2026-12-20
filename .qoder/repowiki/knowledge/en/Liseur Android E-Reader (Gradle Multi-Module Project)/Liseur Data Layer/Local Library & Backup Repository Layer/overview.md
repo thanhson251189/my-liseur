@@ -1,1 +1,0 @@
-Android-side repository layer that indexes, de-duplicates, exports, and backs up locally shelved EPUBs, reading sessions, and companion-store recaps while keeping them consistent with the Room database.

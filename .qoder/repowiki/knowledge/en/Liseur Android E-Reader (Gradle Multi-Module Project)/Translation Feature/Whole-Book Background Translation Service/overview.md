@@ -1,1 +1,0 @@
-Background Android service and coordinator that orchestrates long-running, resumable, per-book whole-library translation jobs with progress notifications and state persistence.

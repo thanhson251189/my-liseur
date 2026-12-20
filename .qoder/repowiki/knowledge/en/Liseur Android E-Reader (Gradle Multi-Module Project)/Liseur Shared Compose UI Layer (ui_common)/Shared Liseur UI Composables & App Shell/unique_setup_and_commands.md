@@ -1,1 +1,0 @@
-No special build steps — this is a standard Kotlin module integrated into the `app` Gradle project via the existing build configuration; e-paper behavior requires a real Onyx/Boox/etc. device or manual override through the E-Ink setting.

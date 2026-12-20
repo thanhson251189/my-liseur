@@ -1,1 +1,0 @@
-Gradle multi-module Android application that composes shared domain, data, translation/TTS, reader UI, and feature modules into flavor variants (main/dev/foss/play) for reading and translating EPUB/ebook content.

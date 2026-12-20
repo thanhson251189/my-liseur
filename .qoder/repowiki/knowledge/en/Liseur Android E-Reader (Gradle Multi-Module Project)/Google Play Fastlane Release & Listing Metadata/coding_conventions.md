@@ -1,5 +1,0 @@
-- Track identity is declared once as frozen constants at the top of `Fastfile` and passed explicitly to every `upload_to_play_store` call instead of hardcoding strings.
-- Version code is never hand-edited in a lane; it is always resolved through `liseur_version_code` reading `../app/build.gradle.kts`, or overridden via an explicit `version_code` option / `PLAY_VERSION_CODE` env var.
-- Every upload lane validates `version_code` against `/\A[1-9][0-9]*\z/` and calls `UI.user_error!` on failure before touching the network.
-- Store image lanes stage files into a temporary directory (`Dir.mktmpdir`) before uploading, never editing the checkout in place, and always pre-validate images through `../hack/store-images --check`.
-- Each language-specific metadata folder under `fastlane/metadata/android/` is kept parallel between locales (same `short_description.txt` / `full_description.txt` / `images` shape), with the actual prose authored independently per language.

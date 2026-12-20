@@ -1,1 +1,0 @@
-Kotlin + coroutines on OkHttp, with `org.json.JSONObject/JSONArray` for all BookOrbit payloads and Room entities for binding/history persistence; SHA-256 digest from `java.security.MessageDigest` scoped by `StandardCharsets.UTF-8`.

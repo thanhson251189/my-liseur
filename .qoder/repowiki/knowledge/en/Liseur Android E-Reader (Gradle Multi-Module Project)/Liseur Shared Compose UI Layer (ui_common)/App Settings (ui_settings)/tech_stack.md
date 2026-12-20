@@ -1,1 +1,0 @@
-Jetpack Compose Material3 + AndroidX Lifecycle compose collect APIs; shared state comes from `com.chmouel.liseur.data.settings.AppSettings` and `data.db.*` domain models; navigation goes through `com.chmouel.liseur.ui.navigation.Route`.

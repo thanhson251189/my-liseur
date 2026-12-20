@@ -1,1 +1,0 @@
-On-device Marian-style machine translation (Simplified Chinese ↔ Vietnamese) backed by downloadable ONNX encoder/decoder graphs, glossaries and tokenizer.

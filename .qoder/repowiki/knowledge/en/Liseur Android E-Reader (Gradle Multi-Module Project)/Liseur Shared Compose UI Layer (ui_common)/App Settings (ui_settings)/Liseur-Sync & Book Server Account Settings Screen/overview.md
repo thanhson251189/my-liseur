@@ -1,1 +1,0 @@
-Jetpack Compose settings screen and ViewModel that let the reader connect to a liseur-sync/BookOps catalog server, choose its provider kind, authenticate, configure sync policy, and manage KOReader pairing.

@@ -1,1 +1,0 @@
-Defines the application's sealed-route back stack, serialization helpers, and the Compose bottom-tab bar with its horizontal pager for Home/Library/Series/Stats/Settings.

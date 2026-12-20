@@ -1,5 +1,0 @@
-- Long-running backup/export operations are driven from `SettingsBackupViewModel` using `viewModelScope.launch(Dispatchers.IO)` while the UI stays idle, exposing progress through `StateFlow` backed `MutableStateFlow`.
-- User-facing state is exposed as a plain data class (`SettingsZipBackupUi`) carrying computed values together with lambda callbacks, keeping the Compose tree stateless except for local transient UI flags.
-- Mutations guard against concurrent or cancelled work with `closing || _state.value.busy` / `if (closing || ... ) return` checks at the start of every state-changing function.
-- Password-sensitive data travels as `CharArray?` and is deliberately never persisted in `SavedStateHandle`; the prepared archive URI is held there instead, as documented by inline comments.
-- Settings entries register themselves into `SettingsEntries` via `settingsAnchor(...)` modifier so each screen can be found by ID inside the searchable settings tree.

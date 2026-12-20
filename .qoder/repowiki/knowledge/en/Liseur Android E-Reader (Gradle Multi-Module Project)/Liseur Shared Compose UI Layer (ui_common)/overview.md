@@ -1,1 +1,0 @@
-Top-level Compose UI module that wires the app's main tab bar to the sealed-route back stack and supplies shared primitives (theme, E-Ink, widgets, modals) consumed by all feature screens.

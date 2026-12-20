@@ -1,1 +1,0 @@
-CatalogSource implementation that walks, discovers, and downloads books from arbitrary OPDS 1.x feeds (calibre-web, Project Gutenberg, Komga-style servers) with per-origin credential scoping.

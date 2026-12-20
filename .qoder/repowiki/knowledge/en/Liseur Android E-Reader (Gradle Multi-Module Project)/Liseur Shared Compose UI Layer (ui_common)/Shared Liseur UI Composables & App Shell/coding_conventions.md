@@ -1,6 +1,0 @@
-- Feature screens pair a `<Feature>Screen.kt` composable with a `<Feature>ViewModel.kt` in the same file/package (e.g. Library, BookDetails, BrowseLibraries, ReadingStats, ServerAccount).
-- Navigation destinations are expressed as data objects/classes inside the `sealed interface Route` in `navigation/Routes.kt` and serialized via tag names plus `encodeRoutes`/`decodeRoutes` for process restoration.
-- Responsive behavior goes through the `WidthClass` enum plus `widthClassOf()` / `windowWidth()` helpers in `WindowSize.kt` rather than reading density directly at call sites.
-- Screen-scoped overrides of global defaults are applied via `CompositionLocalProvider` (ripple, overscroll, indication) centered on a single provider composable such as `ProvideEInk`.
-- Device/vendor-specific heuristics are kept as pure functions accepting callbacks (`isEInkDevice(packageManager::hasSystemFeature)`) so they can be unit-tested without an emulator.
-- Fork-extension entry points in `Routes` are annotated with inline comments pointing to `MY_CHANGES.md` rather than conditional branches inside the main route graph.

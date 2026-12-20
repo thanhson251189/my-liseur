@@ -1,1 +1,0 @@
-Kotlin/Coroutines with Kotlin Flows for reactive state; Readium R2 Navigator TTS APIs (`TtsNavigator`, `TtsEngine`) as the synthesis abstraction; Media3 integration via `asMedia3Player()`; Compose for settings/player UI; OpenAI-compatible REST endpoints for remote synthesis.

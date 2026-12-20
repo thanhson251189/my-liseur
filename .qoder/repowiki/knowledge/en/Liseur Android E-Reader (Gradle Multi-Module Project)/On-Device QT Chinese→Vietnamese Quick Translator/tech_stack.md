@@ -1,1 +1,0 @@
-Kotlin targeting Android, uses NIO `RandomAccessFile`/`FileChannel` + bytebuffer-backed `QTDB` v1 dicts compressed with GZIP, SharedPreferences for config, Kotlinx Coroutines Flow/StateFlow, and a `MoxhiTextConverter` from sibling package for Traditional→Simplified mapping.

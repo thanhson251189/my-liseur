@@ -1,5 +1,0 @@
-- Per-book identity is tracked as a triple of content `contentSha` + `serverId` + `model` + `format`, persisted alongside every cache row and recap queue entry so stale results are never re-served.
-- Asynchronous state uses `StateFlow` / `MutableStateFlow` combined with `stateIn(viewModelScope, SharingStarted.Eagerly, ...)` to expose reactive UI state.
-- Concurrent access to the book catalog and placed passage is serialized with a `Mutex` (`placed.withLock { ... }`) instead of shared mutable state.
-- Room entities use `OnConflictStrategy.REPLACE` or `IGNORE` plus explicit `forgetOther*` queries keyed by `sha`/`server_id`/`model`/`format` to prune caches after schema or settings drift.
-- Compose-facing service entries implement the `CompanionService` contract returning `ServiceHeading` and `List<ServiceOption>` for pluggability of backends.

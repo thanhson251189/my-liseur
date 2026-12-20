@@ -1,7 +1,0 @@
-- Suspending network operations wrap their body in `withContext(Dispatchers.IO)` and call `coroutineContext.ensureActive()` on long loops (catalog walk, bulk estimate, book byte loop).
-- Failure is modeled as a sealed interface hierarchy (e.g. `DownloadFailure`, `DownloadOutcome`) rather than exceptions, with callers mapping HTTP codes or validation checks into a concrete variant.
-- External input bounds are sanity-checked with private constants (`MAX_PLAUSIBLE_BOOK_BYTES`, `BULK_DOWNLOAD_RESERVE_BYTES`) before arithmetic that could overflow.
-- URL construction is centralised through `CalibreUrl.resolve(baseUrl, href)` instead of string concatenation at call sites.
-- Coroutines declare a `private companion object { const val TAG = "..." }` for `Log.i`/`Log` tags.
-- Background work that must survive process death goes through a `WorkManager` `CoroutineWorker` subclass (see `BookDownloadWorker`, `BulkDownloadCleanupWorker`).
-- Passwords stored in the database go through `CredentialCipher.encrypt`/`decrypt` rather than being kept plaintext.

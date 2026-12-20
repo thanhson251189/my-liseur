@@ -1,1 +1,0 @@
-Compose-based annotation subsystem (highlights, notes, selection toolbar) and the reader chrome surrounding the page canvas including gestures, overlays, HUDs, and the more-actions sheet.

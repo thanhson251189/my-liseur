@@ -1,1 +1,0 @@
-Readium reader plugin that provides per-book AI-driven character lookups, chapter recaps, and a generated 'Story' tab backed by a chat-capable companion service.

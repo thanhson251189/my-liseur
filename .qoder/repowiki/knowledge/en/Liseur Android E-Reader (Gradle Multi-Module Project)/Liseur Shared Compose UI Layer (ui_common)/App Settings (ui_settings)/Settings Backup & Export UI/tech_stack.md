@@ -1,1 +1,0 @@
-Jetpack Compose + Material3, AndroidX ViewModel with SavedStateHandle, kotlinx.coroutines flows for state emission, Room DAOs for the CSV path, and Android `ActivityResultContracts` for the ZIP and CSV document pickers.

@@ -1,1 +1,0 @@
-Holds the Library, Book Details, Series, Browse Libraries, Notes and Cover Viewer screens plus their ViewModels and the themed renderers under styles/.

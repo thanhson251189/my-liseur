@@ -1,5 +1,0 @@
-- UI state for each screen is expressed as a sealed interface (`ReadingStatsUiState`, `BookReadingStatsUiState`) with explicit `Loading` / `Unavailable` / `Empty` / `Ready` variants, and screens branch on state before rendering content.
-- The headline number always accompanies a provenance caption via `scopeLine(range, provenance)` so it is never ambiguous whether figures come from `THIS_DEVICE` or `ALL_DEVICES`.
-- Cross-screen layout primitives are hoisted into `StatsComponents.kt` under internal names (`StatsHero`, `StatsSectionHeader`, `StatsCard`, `StatsCardCorner`, `TABULAR`) rather than being duplicated inside each screen composable.
-- Date and span formatting goes through `StatsRange.chipLabel` / `StatsRange.label` extension properties mapped to `R.string.*` resources instead of ad-hoc string construction.
-- Long-running aggregation and snapshot merging live in `ReadingStatsViewModel` using `viewModelScope` coroutines and `StateFlow`; views observe the stream and never call DAOs directly.

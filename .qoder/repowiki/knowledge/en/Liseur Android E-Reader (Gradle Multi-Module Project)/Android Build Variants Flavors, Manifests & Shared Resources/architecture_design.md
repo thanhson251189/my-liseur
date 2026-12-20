@@ -1,7 +1,0 @@
-The module is organised as standard Gradle source sets under `app/src/`:
-- `main/` holds shared drawable/vector icons, widget layouts, `strings.xml` translations, themes/dimens/color defaults, and XML resource configs (`backup_rules`, `network_security_config`, `shortcuts`, widget info).
-- `dev/` overlays development-specific resources: alternative `colors.xml`/`strings.xml`, an `ic_dev_book` icon, dev shortcuts, and an AAPT2 `icons.xml` alias; these augment but do not replace main.
-- `foss/` provides the FOSS build's feature implementations: no-op usage reporting/crash handling in `insights/`, a local-sync-only `LibrarySyncBackendFactory`, Google-free providers, and placeholder UI components — substituting the Play versions at compile time via package-scoped classes (`CompanionFeatureFactory`, `FlavorSettingsEntries`, `ReadingTracker`, etc.).
-- `play/` contributes Google-integrated features: Drive-based library sync, Hardcover metadata, Gemini translation/TTS services, PostHog usage reporting, a Play Store manifest that removes ML Kit's auto-init provider, and per-locale `reporting.xml`+`strings.xml` strings plus `posthog.txt` license asset.
-
-Dependency direction inside this scope is one-way: variant sourcesets layer on top of `main`; the `play` set is the richest variant, while `foss` mirrors only the subset of class names it needs to override. Each flavor exposes matching package names so feature-factory interfaces (e.g. `com.chmouel.lisez.*.FeatureFactory`) resolve to the correct implementation without cross-flavor imports from elsewhere.

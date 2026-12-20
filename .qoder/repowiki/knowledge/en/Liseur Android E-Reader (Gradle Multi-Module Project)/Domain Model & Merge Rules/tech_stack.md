@@ -1,1 +1,0 @@
-Kotlin data classes, enums with companion objects, and `java.time.LocalDate` / `YearMonth`; no framework dependencies — pure domain types and functions exposed to the rest of the app.

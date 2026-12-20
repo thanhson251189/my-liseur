@@ -1,1 +1,0 @@
-Jetpack Compose + Material3 with `collectAsStateWithLifecycle`, Flow-backed state from the data layer, and Android string/icon resources.

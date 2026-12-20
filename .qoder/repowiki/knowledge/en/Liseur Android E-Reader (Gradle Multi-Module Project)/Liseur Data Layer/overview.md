@@ -1,1 +1,0 @@
-Aggregates Liseur's persistence, backup, and multi-server catalog/position-sync clients behind a common database, canonical JSON, and settings backbone.

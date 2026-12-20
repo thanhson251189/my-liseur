@@ -1,1 +1,0 @@
-Android Jetpack Compose + Material3, AndroidX Navigation with a hand-rolled string-encoded route stack saved in `Bundle`, and AndroidX Glance for app widgets.

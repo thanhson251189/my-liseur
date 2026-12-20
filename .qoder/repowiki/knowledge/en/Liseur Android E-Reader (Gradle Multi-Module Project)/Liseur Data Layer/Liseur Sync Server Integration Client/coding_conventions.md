@@ -1,5 +1,0 @@
-- URL construction goes through factories on `LiseurSyncApi` (`url(baseUrl, path)`, `meSettings(...)`, `positions(...)`, …) instead of string concatenation, with `pathSegment` using `okhttp3.HttpUrl.Builder` to escape identifiers and avoid path-dot traversal.
-- API responses are parsed with `org.json.JSONObject`/`JSONArray`, and missing or null values are tolerated via `optString(...).takeIf { it.isNotEmpty() } ?: ...` / `optLong(...)` patterns throughout every client.
-- Rejected protocol states surface as typed `LiseurSyncRejection` subclasses flagged via `errorCode` strings (`UNKNOWN_WORK`, `UNKNOWN_EDITION`, `BATCH_TOO_LARGE`, `LOCATOR_TOO_LARGE`, `UNKNOWN_DEVICE`) rather than throwing generic exceptions.
-- Paginated walks use an explicit page-size constant plus a `MAX_PAGES` guard loop with `coroutineContext.ensureActive()` between pages to prevent hanging on servers that never signal completion.
-- Idempotent writes derive `op_id` deterministically from `deviceKey|workId|revision` via `UUID.nameUUIDFromBytes`, so retries without persistence are safe; `edition_sha` and `client_ts` are sent only when available.

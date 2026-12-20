@@ -1,6 +1,0 @@
-- Each public API call that touches the network executes on `Dispatchers.IO` and cancels forward with `coroutineContext.ensureActive()` at the top of its loop.
-- URLs are composed through `KomgaUrl.api(baseUrl, path)` rather than string concatenation, and endpoint route strings are declared as companion-object constants per client (`LIST`, `ME`, `READ_PROGRESS`, ...).
-- HTTP failures surface as `RemoteHttpFailure` with a `SyncFailure`/`SetupFailure` reason instead of raw exceptions; non-fatal rejections (e.g. 409 conflict, 400 refused position) are passed through the `rejected` set of `KomgaHttp.send` so callers can act on them.
-- Redirect following is disabled on both the generic client and the download transport, documented inline as required for preserving the `X-API-Key` header across cross-origin or HTTPS->HTTP hops.
-- Optional JSON fields are read through the package-level `*OrNull` extensions (`stringOrNull`, `longOrNull`, `intOrNull`, `booleanOrNull`, `objects`) instead of raw `opt*/isNull` chains.
-- JSON-to-domain mapping lives in dedicated parse functions (`KomgaBooks.parseBook`, `KomgaBooks.parsePage`, `KomgaSeriesClient.parse`, `KomgaLocator.toKomga/toReadium`) rather than inline in the caller.

@@ -1,6 +1,0 @@
-- Every external synthesis backend is exposed as an `internal class` implementing the `SpeechService` interface, which defines id, label, summary, icon, `configured`, `voice(s)`, `catalogue(s)`, `remember(...)`, and Compose `SettingsRows`.
-- Reactive configuration and state flow out of services as `StateFlow`/`SharedFlow` wrapped with `asStateFlow()`, and consumers observe them with lifecycle-aware `collectAsStateWithLifecycle`.
-- Suspension points that may reach remote or native engines are wrapped in try/catch returning `Result<T>` (e.g. `voices(): Result<List<DeviceVoice>>`) so callers can report misconfiguration without exception flow.
-- Speech request identity is carried by a `SpeechKey` data class combining text plus optional `place`, `translationIdentity`, and `contextIdentity`, so cached audio is disambiguated by both words and their book location/context.
-- Composable UI pieces expose `@Composable SettingsRows(feature, onManageServices)` and `AccessPrompt(theme)` hooks so the reader can render each service's own rows without hardcoding providers.
-- Audio boundaries and sentence alignment are expressed through typed helpers (`match*Location`, `UtteranceAlignment`, `BoundedSentenceTokenizer`) rather than ad-hoc string comparisons, keeping navigator landing logic separate from text tokenisation.

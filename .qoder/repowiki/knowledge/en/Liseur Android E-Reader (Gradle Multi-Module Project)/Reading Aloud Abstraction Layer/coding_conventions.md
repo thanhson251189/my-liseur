@@ -1,6 +1,0 @@
-- UI-visible state is exposed as `StateFlow<T?>` properties on the `ReadAloudFeature` implementation rather than callbacks, letting Compose collect directly.
-- Transients are modeled as sealed hierarchies with a pure reducer (`ReadAloudProblems.next`) instead of mutable classes holding internal flags.
-- Per-book scope is threaded explicitly via a `bookId` string passed alongside every notice, event, start/restore call, and stored record — never inferred from context.
-- Persisted entities use plain Kotlin `data class` records (`PausedReadAloud`, `SavedPlace`, `ReadAloudUi`, `ReadAloudProblem`) mapped to/from DataStore keys via a dedicated store wrapper.
-- Order-sensitive side effects (pause writes, captured-position updates) are funneled through a supplied `(suspend () -> Unit) -> Boolean` queue rather than executing inline, keeping them sequential with position saves.
-- Notices are one-shot events delivered over `SharedFlow` and paired with a per-book `bookId` in `ReadAloudBookNotice`, so readers can filter by active session.

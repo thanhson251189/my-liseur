@@ -1,3 +1,0 @@
-- Each remote server gets its own subpackage containing paired `*SetupClient`, `*CatalogClient`, `*FileSource`, `*Http`/session, and `*Url` types.
-- Per-origin credential and URL scoping is centralised in a `*Scope` or `*Url` object (e.g. `BookOrbitScope`, `OpdsScope`, `KomgaUrl`) that derives stable identifiers used both by the transport layer and persisted book rows.
-- Wire payloads that must round-trip deterministically are serialized via `CanonicalJson.encode` rather than ad-hoc string building.

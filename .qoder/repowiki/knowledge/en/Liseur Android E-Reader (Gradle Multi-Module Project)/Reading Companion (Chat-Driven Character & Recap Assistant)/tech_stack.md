@@ -1,1 +1,0 @@
-Android Jetpack with Kotlin Coroutines flows, Room database entities/DAOs, Compose UI components, Readium R2 `Publication`/`Locator`, OpenAI-compatible HTTP client for chat calls.

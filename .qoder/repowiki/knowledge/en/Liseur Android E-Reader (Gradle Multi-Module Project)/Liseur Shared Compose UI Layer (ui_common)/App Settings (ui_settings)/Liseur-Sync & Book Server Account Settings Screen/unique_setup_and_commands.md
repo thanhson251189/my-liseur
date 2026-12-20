@@ -1,1 +1,0 @@
-No build steps required beyond the project's standard Gradle flow; the module participates in the app module's Hilt graph and relies on flavor-provided `flavorServerProviders` list wired at application initialization to populate the picker.

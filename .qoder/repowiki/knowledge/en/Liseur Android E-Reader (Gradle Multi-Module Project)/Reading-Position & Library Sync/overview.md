@@ -1,1 +1,0 @@
-Coordinates background reading-position sync, live changes for remote servers, and flavor-provided automatic library-sync backends against a bookshelf.

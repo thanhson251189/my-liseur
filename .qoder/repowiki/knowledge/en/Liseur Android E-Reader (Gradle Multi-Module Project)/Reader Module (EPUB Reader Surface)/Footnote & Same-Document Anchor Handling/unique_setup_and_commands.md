@@ -1,1 +1,0 @@
-The embedded JavaScript strings in `FootnoteLayout.kt` and `SameDocumentLinks.kt` are kept in lockstep with this module's Kotlin literals by harnesses in `hack/verify-footnotes` and `hack/verify-same-document-links`; adding a word to `NoteVocabulary` without mirroring it in the script fails the build.

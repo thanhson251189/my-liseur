@@ -1,1 +1,0 @@
-Requires `SUPPLY_JSON_KEY` env var pointing at the Play service-account JSON key; builds the AAB via `./gradlew bundlePlayRelease` before running `bundle exec fastlane android internal` (or `... promote`, `... screenshots`, `... feature_graphic`, `... production`). Setting `PLAY_VALIDATE_ONLY=true` runs all uploads in dry-run mode.

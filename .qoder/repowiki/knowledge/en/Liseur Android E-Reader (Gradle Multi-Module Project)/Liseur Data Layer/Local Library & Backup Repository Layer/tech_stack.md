@@ -1,1 +1,0 @@
-Kotlin + coroutines; Android SAF (`DocumentsContract`); Room DAOs injected; Okio sources; Readium R2 (`AssetRetriever`, `PublicationOpener`) for EPUB opening; `java.util.zip` for backup archives; `org.json` for manual JSON payloads.

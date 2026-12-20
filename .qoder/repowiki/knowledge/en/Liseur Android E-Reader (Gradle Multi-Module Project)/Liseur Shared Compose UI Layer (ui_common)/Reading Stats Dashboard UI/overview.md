@@ -1,1 +1,0 @@
-Jetpack Compose screens that display aggregated reading statistics, per-book stats, and a yearly heatmap driven by local sessions and liseur-sync server snapshots.

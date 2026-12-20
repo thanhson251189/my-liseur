@@ -1,5 +1,0 @@
-- Long-running state is wrapped in a `WholeBookRun(preview, report)` value whose identity — not its book URL — distinguishes successive runs, allowing a newer start to supersede an older one.
-- Concurrency around the active `WholeBookRun`, `pending`, `pausePersistence` and `cancel` slots is serialized through a single `lock = Any()` with `synchronized(lock) { … }` rather than Kotlin `@Synchronized` or coroutines primitives.
-- Stale-data detection uses three independent staleness tokens held alongside previews — `retentionStamp`, `evictionRevision`, and `sourceFingerprint` — each compared against persisted values before starting or validating a run.
-- Intermediate translation results are committed inside a `withContext(NonCancellable)` critical section guarded by a `Mutex`, so partial progress survives cancellation while still using a store-level generation fence to reject replaced jobs.
-- Progress and status are reported outward via lambdas / flow: `preview` emits `PreparationProgress`, `execute` callbacks `(done, total)`, and records are published through the `records` Flow of `KeptTranslation`.

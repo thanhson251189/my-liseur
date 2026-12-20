@@ -1,4 +1,0 @@
-- Public surface of the package is exposed as `internal fun`/`internal val` composables or extension properties so only sibling `ui.library` files can call them.
-- Domain enums (`LibraryStyle`, `LibraryScope`, `ShelfGrouping`, `ShelfBackdrop`, `ShelfTone`) are given `label` and sometimes `detail` extension properties that map enum entries to `R.string` resource ids.
-- Interactive covers use `combinedClickable` with an explicit `onClickLabel`/`onLongClickLabel` sourced from `stringResource`, paired with `semantics { ... }` setting `contentDescription` and `stateDescription` built from `bookStateDescription`.
-- Download-in-flight state is shown via `DownloadOverlay` while finishing/archive/shelf states use dedicated badge composables (`FinishedBadge`, `ArchivedBadge`, `OnServerBadge`, `SeriesIndexRibbon`) positioned inside the cover `Box`.

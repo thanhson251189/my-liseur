@@ -1,1 +1,0 @@
-Jetpack Compose + Material3 (`LargeTopAppBar`, `Scaffold`, `DropdownMenu`, `OutlinedTextField`, `rememberModalBottomSheetState`), kotlinx coroutines Flow collected via `collectAsState`/`collectAsStateWithLifecycle`, Android notification permission check through `NotificationManagerCompat`, and Compose navigation via `NestedPage`/`PaneBackButton`.

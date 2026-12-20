@@ -1,1 +1,0 @@
-Compose screens and modal sheet that configure translation services, inspect whole-book batches, and let users adjust per-page source/target/service/model before translating a single page.

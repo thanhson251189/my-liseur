@@ -1,5 +1,0 @@
-- UI state is held as local `remember` / `rememberSaveable` booleans and `mutableIntStateOf` counters rather than derived flows; values such as `refresh`, `inspecting`, `picking` are incremented to recompute effects instead of toggling flags alone.
-- Background work is started via `LaunchedEffect(bookUrl, ...)` or `rememberCoroutineScope().launch { }` and catches `CancellationException` explicitly before surfacing other exceptions into an `actionFailure` field.
-- Reactive configuration is consumed by `by feature.xxx.collectAsState(initial = ...)`, `feature.server.first()`, or `feature.savedModel(service, server)` to read Flow state at composable boundaries.
-- Modal/dialogs override width with `Modifier.widthIn(max = contentWidthCap(windowWidth()))` for consistent center-cap across screen sizes.
-- Multi-step pickers use a local `enum` (`PagePicking`, `PagePicking` variant per selector) together with `when (picking)` branches inside the same composable to drive Source/Target/Service sub-screens.

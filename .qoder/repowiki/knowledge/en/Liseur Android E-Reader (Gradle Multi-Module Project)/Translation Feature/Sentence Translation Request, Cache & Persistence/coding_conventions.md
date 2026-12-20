@@ -1,5 +1,0 @@
-- Per-sentence caching keys combine identity, before-context and sentence text (or a SHA-256 hex digest) so the same occurrence resolves to exactly one request and one answer.
-- Long-running services are held open by a reference-counted `holders` counter exposed through acquire/release, with final cleanup canceling inflight defers and closing the translator.
-- In-flight work is shared via `HashMap<String, CompletableDeferred<T>>` keyed by prepared request key, removing the entry only when it still matches the deferred that created it.
-- Database writes use explicit `onConflict` strategies — `REPLACE` for normal puts and `IGNORE` for pulled rows — so local translations win over peer pull-ins without losing their own `saved_at` watermark.
-- Peer-originated rows are distinguished by `savedAt == 0` and local ones by `savedAt > 0`, driving separate push-watermark, trim, and refresh behavior.

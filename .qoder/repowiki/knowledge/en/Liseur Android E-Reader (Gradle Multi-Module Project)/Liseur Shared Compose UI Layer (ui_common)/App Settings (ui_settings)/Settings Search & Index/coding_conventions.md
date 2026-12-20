@@ -1,5 +1,0 @@
-- Settings rows are registered centrally through `SettingsEntries.entry(...)` or `advanced(...)` and must also carry `Modifier.settingsAnchor(entries...)` on the Compose side so search can resolve them.
-- Conditional visibility of entries is expressed as a lambda `shown: (SearchContext) -> Boolean` passed during registration (e.g. `dynamicColorAvailable`, `eInk`, `builtInDictionary`).
-- String resources are kept as `@StringRes Int` values on `SettingsEntry`; resolution into display text is done at query time via a lambda provided by the caller (`resources.getString(it)`) rather than eagerly resolved.
-- Normalization for search uses `Normalizer.NFD` plus removal of unicode marks before lowercasing, applied uniformly to both title and summary+path fields.
-- Search ranking prefers exact title prefix matches, then word-prefix-in-title, then any title containment, before falling back to other matches.

@@ -1,5 +1,0 @@
-- Reactive configuration and progress are surfaced as `kotlinx.coroutines.flow.StateFlow` properties (e.g. `prefs.mode`, `state`, `visiblePageBusy`), consumed via `collectAsStateWithLifecycle` in Compose and via coroutine flows in services.
-- Long-running book work is launched off the main thread using a `CoroutineScope(SupervisorJob() + Dispatchers.IO)` and cancelled on lifecycle boundaries (`onDestroy`, `onTimeout`, `clearActiveLocked`).
-- Concurrency-critical shared state (`activeSpec`, `activeJob`, `_state`) is guarded with explicit `synchronized(stateLock) { }` blocks around mutation/lookup rather than relying on `StateFlow` alone.
-- Public-facing contracts (modes, states, stats, error kinds, helpers) are declared as `internal` top-level types/functions in `PreTranslatePlan.kt` and referenced elsewhere by name instead of being nested inside classes.
-- User-configurable integer bounds are clamped through constants (`MIN_AHEAD_CHAPTERS`, `MAX_AHEAD_CHAPTERS`, `DEFAULT_AHEAD_CHAPTERS`) before persisting and displayed.

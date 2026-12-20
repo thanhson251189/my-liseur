@@ -1,5 +1,0 @@
-- Brand colours are declared once as top-level `val` constants in `Color.kt` (paper, ink, leather, night series) rather than inline literals elsewhere.
-- Palettes come in explicit light/dark pairs (e.g. `LightColors`/`DarkColors`, `LightHomePalette`/`DarkHomePalette`, `MonoLightColors`/`MonoDarkColors`) selected at resolution time instead of mutating a single instance.
-- Computed derived colours are produced with `lerp(paper, ink, amount)` to solid values rather than using alpha transparency, so e-ink panels render clean steps instead of dithered smears.
-- Contrast against the chosen paper is validated before accepting a user-provided accent or outline via a `contrastRatio(...) >= BODY_TEXT` check, falling back to a safe ink/paper pair.
-- Theme-sensitive helpers return `@Composable` functions (e.g. `homePalette()`, `SystemBarIcons(dark)`) that read the active surface or `dark` flag at composition time so they react to setting changes without recreating activities.

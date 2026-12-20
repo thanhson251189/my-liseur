@@ -1,4 +1,0 @@
-- Concepts are modelled as top-level Kotlin `data class` or `enum class` files named after the concept rather than grouped into inner classes.
-- Sources that may disagree (catalog vs file, server vs device) are merged via an explicit enum plus helper functions in the owning class (e.g. `MetadataSource.of`, `ReadingStatus.fromWire`, `FinishedOverride`) rather than conditional branches scattered at call sites.
-- Optional/nullable source fragments carry an `isEmpty` property and a `None` constant for convenient identity checks.
-- Cross-source merge rules are centralised in this package with explanatory KDoc describing why a particular winner was chosen, instead of duplicating per-provider logic.

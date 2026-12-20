@@ -1,1 +1,0 @@
-No build step is specific to this module; it is compiled with the app Gradle module. Remote services require user-supplied API keys registered via the app's Services page; server presets are pre-populated from `SpeechServerPresets.all` (OpenAI, Mistral, Groq, Together, DeepInfra, OpenRouter, Gradium, plus local examples like Kokoro/LM Studio/Ollama).

@@ -1,1 +1,0 @@
-Fastlane automation that uploads Liseur Android bundles to the Play Store (internal, closed, production tracks) and keeps store listing assets — screenshots and feature graphics — in sync with the repository.

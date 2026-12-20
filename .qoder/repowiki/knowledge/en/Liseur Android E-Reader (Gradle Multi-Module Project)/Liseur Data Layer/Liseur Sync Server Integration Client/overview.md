@@ -1,1 +1,0 @@
-Kotlin client that communicates with a self-hosted liseur-sync server for book catalogs, reading positions, annotations, vocabulary, settings, and account-wide insights.

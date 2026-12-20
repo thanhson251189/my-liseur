@@ -1,1 +1,0 @@
-Implements the HTTP-based remote-library abstraction behind a ServerKind router, supporting calibre-web, Komga, liseur-sync, BookOrbit, and plain OPDS catalogs through a unified catalog/files/position-sync interface.

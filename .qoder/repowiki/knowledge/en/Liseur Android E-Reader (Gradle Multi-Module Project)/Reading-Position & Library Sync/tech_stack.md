@@ -1,1 +1,0 @@
-Kotlin coroutine flows/channels plus Kotlinx Coroutines (`Mutex`, `CompletableDeferred`, `Channel`, `MutableStateFlow`); AndroidX WorkManager (`CoroutineWorker`, `PeriodicWorkRequestBuilder`) for scheduled position sync; Compose-only UI hooks are optional on `LibrarySyncBackend`.

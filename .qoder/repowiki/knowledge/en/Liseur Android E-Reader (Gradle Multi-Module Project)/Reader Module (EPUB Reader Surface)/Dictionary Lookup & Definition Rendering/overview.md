@@ -1,1 +1,0 @@
-Finds words in offline StarDict packs and online Wiktionary editions, parses their definitions, resolves cross-references, and exposes results for the definition card UI.

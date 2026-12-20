@@ -1,2 +1,0 @@
-- Architectural Decision Records use zero-padded four-digit prefixes (`0001-xxx.md`) and titles written in lowercase noun phrases describing the chosen approach.
-- Roadmap entries follow a template of problem statement, referenced source paths under `Where:`, and location pointers into the Kotlin source tree rather than linking to issues.

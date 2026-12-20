@@ -1,1 +1,0 @@
-Three adapters implementing the common TranslationService interface that route book translation through the Android device's on-device translator or an OpenAI-compatible chat server.

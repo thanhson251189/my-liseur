@@ -1,5 +1,0 @@
-- Each settings page is a `@Composable` taking its model as parameters plus `onBack: () -> Unit`, wrapped in a `Scaffold` whose `topBar` uses `LargeTopAppBar` with `PaneBackButton` and an optional `exitUntilCollapsedScrollBehavior`.
-- Content is centered with `widthIn(max = contentWidthCap(windowWidth()))` and padded by consuming window insets, matching the surrounding settings list layout.
-- Interactive rows are marked for global settings search using `.settingsAnchor(SettingsEntries.<Key>)` from the anchor enum.
-- Persisted values are written lazily: transient drag positions live in local `mutableFloatStateOf` and are only committed on release (or launched on the coroutine scope) rather than on every frame.
-- User-facing strings go through `stringResource(R.string.*)` and labels/accessibility info live on dedicated extension properties on view-model data types instead of being inlined.

@@ -1,1 +1,0 @@
-Ruby-based Fastlane + Supply plugin targeting Google Play Store for the `com.chmouel.liseur` package; relies on `gradle.bundlePlayRelease` artifacts from `../app/build.gradle.kts`.

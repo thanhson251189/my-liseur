@@ -1,1 +1,0 @@
-Composes the in-app language picker UI and coordinates per-app locale storage between Android's platform LocaleManager (13+) and a legacy SharedPreferences backend.

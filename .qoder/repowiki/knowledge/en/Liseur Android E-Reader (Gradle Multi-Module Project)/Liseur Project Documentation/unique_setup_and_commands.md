@@ -1,1 +1,0 @@
-The `release-notes/` directory is explicitly excluded from the Jekyll site via `_config.yml`'s `exclude:` list, so those files are not published as website pages despite residing under `docs/`.

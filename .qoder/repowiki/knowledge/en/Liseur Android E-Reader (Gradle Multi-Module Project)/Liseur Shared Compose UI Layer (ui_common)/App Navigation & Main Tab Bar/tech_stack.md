@@ -1,1 +1,0 @@
-Android Jetpack Compose UI with Material 3; routes survive process death using `androidx.compose.runtime.saveable.Saver` and `SnapshotStateList`, backed by a flattened `List<String>` bundle representation rather than Parcelable routes.

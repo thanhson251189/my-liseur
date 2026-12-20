@@ -1,1 +1,0 @@
-Kotlin with Kotlin Coroutines (`SupervisorJob`, `StateFlow`, `Dispatchers.IO`); OkHttp3 over the network; Jsoup for HTML stripping and DOM traversal of Wiktionary/StarDict markup; java.util.zip for GZIP/ZIP StarDict archive unpacking; FileChannel memory-mapped read-only mapping for the StarDict index.

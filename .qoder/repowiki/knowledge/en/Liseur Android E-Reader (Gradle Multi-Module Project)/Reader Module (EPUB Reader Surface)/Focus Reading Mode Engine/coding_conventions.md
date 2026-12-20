@@ -1,6 +1,0 @@
-- Fork hooks are annotated inline with comments of the form `// Fork hook (MY_CHANGES.md, ...):` so extension points (translation, bilingual colors) remain identifiable without extra files.
-- Mutable internal flows are exposed as `StateFlow` via `.asStateFlow()` on a private `MutableStateFlow`, keeping read-only public API surfaces.
-- Concurrent controller work uses a monotonically incremented `sessionGeneration` counter compared at checkpoints to cancel stale operations instead of ad-hoc flags.
-- Public state is modelled as small Kotlin `data class` snapshots (`FocusReadingState`, `FocusSentence`, `FocusDisplayText`) carrying optional fields (e.g. `originalLength`) rather than parallel mutable fields.
-- External collaborators are passed as parameters/constructors (e.g. `FocusSentenceTranslator`, `AppSettingsRepository`, `Publication`) so the controller stays testable with injectable implementations.
-- Timing-sensitive code accepts overloadable primitives (`nowMs: () -> Long`, `sleep: suspend (Long) -> Unit`) to enable deterministic testing.

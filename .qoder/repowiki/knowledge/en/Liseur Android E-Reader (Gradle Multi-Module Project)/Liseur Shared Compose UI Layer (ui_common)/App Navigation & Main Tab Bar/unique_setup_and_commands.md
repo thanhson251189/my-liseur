@@ -1,1 +1,0 @@
-No build step is specific to this module; it is compiled as part of the app module. Route new pages by adding a data object to `Route`, adding its `tag`, registering it in `objectRoutes`, populating `isSettingsPage` / `settingsParent` where applicable, and including it in `MainTab.entries` when it is a tab destination.

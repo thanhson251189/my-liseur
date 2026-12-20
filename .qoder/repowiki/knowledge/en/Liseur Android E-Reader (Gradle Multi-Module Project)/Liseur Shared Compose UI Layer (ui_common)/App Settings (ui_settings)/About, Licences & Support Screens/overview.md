@@ -1,1 +1,0 @@
-Jetpack Compose settings screens showing app attribution, third-party licences and artwork credits, and a reading-based support ledger with share/rate/sponsor actions.

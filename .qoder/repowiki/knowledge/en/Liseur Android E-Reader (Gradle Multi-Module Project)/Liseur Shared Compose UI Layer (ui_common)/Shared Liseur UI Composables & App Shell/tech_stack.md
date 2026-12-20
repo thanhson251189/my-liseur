@@ -1,1 +1,0 @@
-Kotlin + Jetpack Compose Material3 (with `ExperimentalMaterial3Api`), AndroidX Compose runtime/platform APIs, AndroidX Glance for home-screen widgets, and `compose.foundation.ExperimentalFoundationApi` for custom indications.
