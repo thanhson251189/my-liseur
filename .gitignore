@@ -29,3 +29,6 @@ fastlane/play-service-account.json
 
 # Local QT Translator raw & merged text dictionaries (packed into assets/myqt/qt_dict.qtgz)
 QT Translator/QT Translator_*/
+
+# Qoder workspace state; the Repo Wiki snapshot ships as .qoder.rar instead.
+.qoder/
