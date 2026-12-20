@@ -24,6 +24,11 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
      giữa 2 flavor, hoặc trước khi phát hành release.
    - Khi chạy cả `play` và `foss`, chạy tuần tự để KSP/Room không ghi đè
      song song file schema trong `app/schemas/`.
+   - Gate tự động: cài hook một lần mỗi máy clone mới bằng
+     `pre-commit install --hook-type pre-push` (chạy `testPlayDebugUnitTest`,
+     `lintPlayDebug` và build 2 APK release trước khi push; chỉ bỏ qua khi cố
+     ý bằng `git push --no-verify`). Push nhánh `my-app` lên GitHub cũng chạy
+     CI đầy đủ như `main`.
 8. Mỗi tính năng có một file chi tiết riêng `docs/fork/<tên>.md` (cách chạy,
    quyết định kỹ thuật, đã kiểm tra gì, giới hạn, cách gỡ). Ở đây chỉ ghi:
    tên, trạng thái, và chỗ nối.
@@ -41,7 +46,7 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
     mới thay thế, không xóa `keystore.properties`, không đăng bản release
     unsigned. Đổi khóa là mọi máy đang cài fork không cập nhật đè được
     nữa. Trước khi đăng release bắt buộc đối chiếu vân tay bằng
-    `apksigner verify --print-certs` (xem mục Phát hành fork).
+    `apksigner verify --print-certs` (xem `docs/fork/releases.md`).
     - Định danh cố định của fork từ sau `v0.39.0-fork.7`: mọi bản build từ nay
       giữ `applicationId = "com.chmouel.liseur.fork"` (bản `dev` là
       `com.chmouel.liseur.fork.dev`), giữ nguyên `namespace = "com.chmouel.liseur"`,
@@ -136,6 +141,8 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | File gốc | Chỗ nối | Gỡ bỏ |
 |---|---|---|
 | `gradle.properties` | giảm heap Gradle/Kotlin daemon cho máy 16 GB | khôi phục dòng `org.gradle.jvmargs` và bỏ `idletimeout` |
+| `.github/workflows/build.yml` | (CI fork) thêm nhánh `my-app` vào `on.push.branches` (push `my-app` chạy full CI như `main`); `--max-workers=1` + heap `5120m` ở job `unit-tests` và `assemble` | bỏ `my-app` khỏi `branches`, khôi phục 2 dòng `run` gốc |
+| `.pre-commit-config.yaml` | (gate fork) bật lại hook `assemble-release` (upstream đã comment từ `b26905ff`) và build cả `assembleFossRelease` + `assemblePlayRelease`; cả 3 hook gọi `sh ./gradlew` để pre-commit chạy được trên Windows; hook `unit-tests` chỉ lọc module fork + test upstream quanh chỗ nối (suite đầy đủ đỏ sẵn trên Windows; CI Linux chạy đủ khi push `my-app`) | comment lại khối `assemble-release` như upstream, bỏ `sh` và bộ lọc `--tests` |
 | `gradle/libs.versions.toml` | thêm bản `onnxruntime = "1.32.0"` + khai báo thư viện | xóa các dòng onnxruntime |
 | `app/build.gradle.kts` | (textfix) 1 khối `lint { disable += "MissingTranslation" }` cho `values-vi` lẻ | xóa khối lint Fork hook |
 | `app/build.gradle.kts` | 1 dòng `implementation(libs.onnxruntime.android)` | xóa dòng implementation + comment |
@@ -233,156 +240,9 @@ xem mục "file mới hoàn toàn" trong từng file chi tiết (xóa danh mục
 
 ## Phát hành fork
 
-- **v0.39.0-fork.16** (19/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.16`, `versionCode 139`,
-  `FORK_BUILD 16`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `f99ede29ff7ebf5d45e286602c9b5454d32b0138de6eaad3a8211852b2c01f6b`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `e8d5d015ed78a530b261be8461c14c640aee41c9e1f79dbdf7c4374fb1df0cf5`).
-  Nội dung: **dọn gọn chỗ nối vào code gốc** (không thêm tính năng; hành vi giữ nguyên)
-  — tách pill Focus-đi-theo-Đọc-to sang `reader/focus/FocusReadAloudHud.kt`, gộp `present`
-  ở `AppContainer.kt` sang `mywebnovel/TranslationPresence.kt`, gắn mốc `Fork hook` từng
-  khối ở `FocusReadingOverlay.kt`/`ChapterMap.kt`, thêm 5 test Rhino `PageSwapsForkTest.kt`.
-- **v0.39.0-fork.15** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.15`, `versionCode 138`,
-  `FORK_BUILD 15`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `4e00fa091e3556d4e905d21952f23cd24c5e710a4da93bf67ecba83a17d174b9`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `51b469c8d6a999dc956d80bd07703fe6b4d903acd9a00747fb0812cffc5abec3`).
-  Nội dung: **màu chữ song ngữ** (MoxhiMT/QT dùng chung): mặc định theo giao
-  diện sáng/tối, hoặc tự chọn RGB/Hex; áp dụng trang dịch song ngữ và Focus
-  Reading (kể cả follow Đọc to).
-- **v0.39.0-fork.14** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.14`, `versionCode 137`,
-  `FORK_BUILD 14`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `320b05688dd2af006bf49c8117267b0fa091d0d0f97945107c45d120f4851f9e`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `0648a62946b66cadd83e29084004804d3a0fa6e221430d1bb2426ec266401e44`).
-  Nội dung: sửa Focus Reading bị cắt chữ khi câu dài/song ngữ (tự thu cỡ chữ
-  bằng `TextMeasurer` vừa khung màn hình, giảm padding dọc khi HUD ẩn).
-- **v0.39.0-fork.13** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.13`, `versionCode 136`,
-  `FORK_BUILD 13`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `9c6a1078a7b2f8ec71e7d1c579a08066042cfa32065478e1f49f2aa75cc2a4b7`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `c1c37170d0953b1fff36ffdface7499a24220318a8b431fcb8794e8e8cef19df`).
-  Nội dung: **Focus Reading đi theo Đọc to** (giữ giọng đọc khi bật Focus, Focus
-  nhảy theo câu đang đọc kể cả bản dịch/song ngữ, HUD điều khiển thẳng giọng đọc,
-  thoát Focus không mất giọng).
-- **v0.39.0-fork.12** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.12`, `versionCode 135`,
-  `FORK_BUILD 12`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `89462ddd7cf9a7cfb1481425c6c530cc8c2ebc02f51814ea7e6f830290e8828a`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `a7fb87792249ef15a2dbf62d1e2026dc52468ad58eed5baaf9c01ea7609ba1ce`).
-  Nội dung: **Focus Reading trên trang đã dịch** kể cả chế độ song ngữ (câu hiện
-  bản dịch, giữ locator câu gốc để đồng bộ/lưu vị trí/thoát đúng chỗ; dùng chung
-  `SentenceTranslations` của lượt dịch trang, tạm dừng dịch trang khi Focus mở;
-  lỗi dịch hiện nguyên văn).
-- **v0.39.0-fork.11** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.11`, `versionCode 134`,
-  `FORK_BUILD 11`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `196d98a2e39f58963a1ccfe15ca7772bdf85c9f7abbc45811ba8832f3f6ce6b5`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `eb1f4d09b724ecabea38fc213bbd64f1c7a7848e89fcb909dc254d3f41967a97`).
-  Nội dung: sửa nhận diện ngôn ngữ `myimport` cho truyện Trung có ký tự `ー`
-  hoặc kana/hangul lẻ (trước bị nhận nhầm tiếng Nhật/Hàn nên Dịch không dùng
-  được mô hình MoxhiMT/QT); sách cũ cần xoá và nhập lại file TXT.
-- **v0.39.0-fork.10** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.10`, `versionCode 133`,
-  `FORK_BUILD 10`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `f99fd720a9694ecdf00b4f1e18ead59360b0a832bec73707ca972fb0c2ace0f9`) + `app-foss-release.apk`
-  (172.4 MiB, SHA-256 `b5128d9cb9b7ab89c58c9216711356fd42b9cd45f973e9b8b68992e9580231a9`).
-  Nội dung: thêm **Tự dọn rác khi nhập** cho `myimport` (công tắc mặc định bật + 4
-  tùy chọn con: chương trùng lặp, dòng tiêu đề lặp, quảng cáo theo mẫu đa ngôn ngữ,
-  quảng cáo lặp ≥ nửa số chương; tóm tắt số đã bỏ, đổi tùy chọn dọn lại bản xem trước;
-  file mẫu 5.27 MB giảm 489→485 chương, bỏ 369 dòng quảng cáo).
-- **v0.39.0-fork.9** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.9`, `versionCode 132`,
-  `FORK_BUILD 9`, release kèm `app-play-release.apk` (233.6 MiB, SHA-256
-  `4db0adb94bb5e5f71fd36f8c57be25f83705f9ba6abb930b821eac9b24ca11f3`) + `app-foss-release.apk`
-  (172.3 MiB, SHA-256 `a41418d0bd2dc6b61dd789343255c6c3eab5c25fc8dea58ccc0d0b4e28c59429`).
-  Nội dung: sửa lỗi toàn bộ module fork (xem mục "Rà soát và sửa lỗi các module
-  fork (18/12/2026)" ở trên) và các cải thiện UX từ commit `fix(ux)` (trạng thái
-  giữ qua xoay màn hình, hộp thoại gọn hơn, mô tả/nhãn rõ ràng hơn).
-- **v0.39.0-fork.8** (18/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.8`, `versionCode 131`,
-  `FORK_BUILD 8`, release kèm `app-play-release.apk` (233.5 MB) + `app-foss-release.apk` (172.3 MB).
-  Nội dung: tách định danh **My Liseur** (`com.chmouel.liseur.fork`) khỏi Liseur
-  CH Play/F-Droid, thêm 3 tab Nguồn/Nhật ký/Đã lưu và bookmark cho `mywebnovel`
-  (DB v3), ghi chú khóa OAuth Google Drive cho bản dev/release.
-- **Định danh & nâng cấp từ bản cũ (`v0.39.0-fork.7` trở về trước):** từ bản build tiếp theo trở đi, fork dùng `applicationId = "com.chmouel.liseur.fork"` (`dev`: `com.chmouel.liseur.fork.dev`) và tên `My Liseur` (`dev`: `My Liseur (dev)`). Khi cài lần đầu bản mới lên máy đang dùng bản fork cũ (`com.chmouel.liseur`), Android sẽ cài song song 2 app: vào bản cũ bấm **Sao lưu (Backup)** → mở `My Liseur` bấm **Khôi phục (Restore)** → rồi gỡ bản cũ; từ các bản sau trở đi lại cập nhật đè bình thường và không trùng CH Play nữa.
-- **v0.39.0-fork.7** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.7`, `versionCode 130`,
-  `FORK_BUILD 7`, release kèm `app-play-release.apk` (233.5 MB) + `app-foss-release.apk` (172.3 MB).
-  Nội dung: thêm `myimport` (nhập TXT/Markdown/HTML thành EPUB lên kệ) và nâng `mytextfix`
-  (regex, xem trước, nhập/xuất bộ luật JSON, DB v2).
-- **v0.39.0-fork.6** (17/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.6`, `versionCode 129`,
-  `FORK_BUILD 6`, release kèm `app-play-release.apk` (233.4 MB) + `app-foss-release.apk` (172.2 MB).
-  Nội dung: đồng bộ nền upstream **v0.39.0** (audiobook nghe offline và phát song song qua
-  liseur-sync, sửa đồng bộ Google Drive, tách focus reading khỏi read aloud, sửa ngắt câu sau
-  chữ viết tắt) và giữ nguyên toàn bộ tính năng fork; `ReaderScreen` vượt giới hạn 64 KB method
-  của JVM nên phần wiring pre-translate/Moxhi được tách sang
-  `mypretranslate/PreTranslateReaderHooks.kt` và `mymoxhimt/MoxhiReaderHooks.kt`, kèm tắt
-  source information/trace markers của Compose compiler.
-- **v0.38.0-fork.5** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.5`, `versionCode 127`,
-  `FORK_BUILD 5`, release kèm `app-play-release.apk` (232.8 MB) + `app-foss-release.apk` (171.6 MB).
-  Nội dung: rà soát, vá lỗi và tinh gọn 6 module fork cùng bộ từ điển QT:
-  - `mywebnovel`: giới hạn stream tải ảnh bìa tối đa 5 MiB qua `readBoundedBytes` (chặn OOM khi `contentLength == -1`); sửa `escapeXml` duyệt theo Unicode code point giữ nguyên emoji & chữ Hán mở rộng (CJK Ext B+) cho cả đọc trực tuyến qua overlay và xuất EPUB; bỏ `!!` khi thử lại tìm kiếm; gom `matchedRelativePath` và `resolvePairState` (thêm fallback cắt mã vùng cho dịch tìm kiếm); xóa 2 hàm chết (`isSourceEnabled`, `resetSourceUrl`).
-  - `myqt`: sửa mục từ điển cốt lõi `"新世界"` → `"thế giới mới"` trong `merge_qt_data.py` và đóng gói lại `qt_dict.qtgz` (fingerprint `7c2c5c6e1474`); giới hạn luồng nhập file đè 16 MiB (`readBoundedUtf8`), thay nguyên tử bằng `Files.move(REPLACE_EXISTING)`; kiểm tra header `QTDB` (magic/version/fingerprint/section bounds) và tự giải nén lại nếu file binary cache hỏng (`openOrRepairQtdb`); xóa hàm chết `clearAllOverrides`.
-  - `mymoxhimt`: dọn file `.bak`/`.meta.part` mồ côi đầu `downloadMissing`, sao lưu `.meta` và ghi qua `.meta.part` khi swap, nâng WakeLock tải mô hình lên 6 giờ (`WAKE_LOCK_TIMEOUT_MS`), và sửa race condition gán `downloadJob` (`@Volatile` + `CoroutineStart.LAZY`).
-  - `myupdate`, `mytextfix` & `mypretranslate`: hủy OkHttp `Call` ngay khi hủy kiểm tra cập nhật (`invokeOnCompletion`), chặn redirect xuống HTTP (`.followSslRedirects(false)`), sửa race condition `checkJob`/`downloadJob` (`@Volatile` + `CoroutineStart.LAZY`) và xóa chuỗi thừa `myupdate_auto_check_detail` ở 10 `strings.xml`; khóa `writeMutex` trong `TextFixStore.add()` tránh trùng rule khi bấm nhanh; dọn `lateinit var launched` thừa ở `PreTranslateController`.
-- **v0.38.0-fork.4** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.4`, `versionCode 126`,
-  `FORK_BUILD 4`, release kèm `app-play-release.apk` (232.8 MB) + `app-foss-release.apk` (171.6 MB).
-  Nội dung: tích hợp công cụ dịch **QT Translator (`myqt`)** thuần Kotlin/FOSS trên cả `play` và
-  `foss` (<1 ms/câu, mmap từ điển `QTDB` gộp Google Drive + vBook `qt_dict.qtgz`, hỗ trợ VietPhrase /
-  Hán–Việt, Cổ điển / Hiện đại, Name mở rộng, lược trợ từ `的/了/着`, song ngữ, in nghiêng lời
-  thoại và nhập `.txt` đè); tách công cụ dịch hiển thị `mywebnovel` độc lập khỏi trình đọc và đặt
-  `myqt` làm ưu tiên #1 cho Trung→Việt; dịch mô tả truyện từng đoạn kèm nút Xem thêm/Thu gọn;
-  lấp bù các câu bị nhảy cóc trong chương (`backfillSkipped`) kèm neo `scrollY`; và bổ sung 3 chế độ
-  tự kiểm tra cập nhật (`Khi mở app` [mặc định] / `Mỗi ngày` / `Tắt`) trong `myupdate`.
-- **v0.38.0-fork.3** (15/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.3`, `versionCode 125`,
-  `FORK_BUILD 3`, release kèm `app-play-release.apk` (221.0 MB) + `app-foss-release.apk` (159.8 MB).
-  Nội dung: tách riêng công cụ dịch từ khóa tìm kiếm trong `mywebnovel` (không dùng chung mô hình dịch
-  đọc sách), mặc định **Google Dịch (trực tuyến)** tự nhận diện ngôn ngữ gõ (`sl=auto`) và dịch sang
-  đúng ngôn ngữ nguồn truyện, tự dự phòng sang công cụ trên máy nếu lỗi, đồng thời sửa nhận diện đầy đủ
-  nguyên âm tiếng Việt có dấu cho các công cụ offline.
-- **v0.38.0-fork.2** (14/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.2`, `versionCode 124`,
-  `FORK_BUILD 2`, release kèm `app-play-release.apk` (221.0 MB) + `app-foss-release.apk` (159.8 MB).
-  Nội dung: rà soát và gia cố toàn diện 6 module fork (`myupdate`, `mytts`, `mytextfix`, `mymoxhimt`,
-  `mypretranslate`, `mywebnovel`) cùng `values-vi`: xác thực SHA-256/HTTPS và giữ APK qua bước xin quyền
-  cài ở `myupdate`; chặn giá trị bất thường và tinh chỉnh bước tốc độ/TalkBack ở `mytts`; sửa mapping
-  khoảng trắng/zero-width/entity, bảo toàn `WebNovelContainer` và lọc TOC cùng cấp ở `mytextfix`; sửa beam
-  search, hủy ONNX theo coroutine, FGS `ACTION_CANCEL` crash trên Android 12+ và quản lý mô hình/so sánh
-  ở `mymoxhimt`; đồng bộ `sessionFallbackCaches`, khóa trạng thái, bỏ qua chương web chưa tải và phục hồi
-  tiến độ chuẩn ở `mypretranslate`; khóa `Mutex` build EPUB, kiểm tra magic bytes ảnh bìa, giữ trạng thái
-  tìm/duyệt và tối ưu `DisplayTranslateSnapshot` ở `mywebnovel`.
-- **v0.38.0-fork.1** (14/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.38.0-fork.1`, `versionCode 123`,
-  `FORK_BUILD 1`, release kèm `app-play-release.apk` (220.9 MB) + `app-foss-release.apk` (159.7 MB).
-  Nội dung: đồng bộ nền Liseur `v0.38.0`, thêm nguồn truyện mạng `mywebnovel` (đọc online, tải EPUB,
-  tìm kiếm song song, dịch hiển thị, hỗ trợ mục lục phân trang `sudugu520`), thêm `mypretranslate`
-  (dịch trước N chương cuốn chiếu mặc định `5` + dịch toàn bộ nền qua Foreground Service + giữ cache
-  khi Ngừng → bật lại cùng mô hình), giữ tải mô hình MoxhiMT qua Foreground Service hỗ trợ nối tiếp
-  `Range`, cập nhật trang đang dịch theo thay đổi cài đặt/mô hình, và áp quy tắc `mytextfix` đồng
-  bộ mọi bề mặt đọc/dịch.
-- **v0.37.0-fork.4** (13/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
-  `apksigner verify --print-certs` trước khi đăng); tag `v0.37.0-fork.4`, versionCode 122,
-  release kèm `app-play-release.apk` (220 MB) + `app-foss-release.apk` (159 MB). Nội dung:
-  chữ ký mô hình (revision + SHA-256), sửa dấu câu, bảng thuật ngữ, nút Speed test và số
-  đo thật trong mô tả mô hình. Chưa cài bản release lên máy thật để smoke test (chỉ mới
-  bản `.dev`) — coi mục "Đã kiểm tra" của `docs/fork/moxhimt.md`.
-- **v0.37.0-fork.1** (12/2026): tag + release GitHub kèm 2 APK release ký
-  bằng khóa riêng của fork (`github.com/thanhson251189/my-liseur` → Releases).
-  Khóa nằm ở `Documents\liseur-fork-signing` — **mất thư mục đó là hết đường
-  cập nhật**, nhớ giữ backup. Không gửi F-Droid / Google Play.
-- Trước khi upload mỗi bản release: chạy
-  `apksigner verify --print-certs` trên cả hai APK và đối chiếu SHA-256
-  `1B:FA:19:49:...:4F:4B:AA` (đầy đủ ở quy tắc 10). Lệch vân tay là build
-  sai khóa — build lại, đừng đăng.
-- Mỗi lần phát hành: tăng `versionCode` và `FORK_BUILD` thêm 1 trong
-  `app/build.gradle.kts`, gắn tag `v<versionName>-fork.<FORK_BUILD>`, giữ
-  nguyên tên APK mặc định `app-foss-release.apk` / `app-play-release.apk`
-  (tính năng tự cập nhật tìm đúng hai tên này trong release).
+Nhật ký từng bản phát hành và quy tắc chung (chữ ký, SHA-256, tăng
+`versionCode`/`FORK_BUILD`) nằm ở
+[`docs/fork/releases.md`](docs/fork/releases.md).
 
 ## Rà soát và sửa lỗi các module fork (18/12/2026)
 

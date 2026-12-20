@@ -2,7 +2,8 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    # Fork hook (MY_CHANGES.md): my-app is the fork's working branch, gated like main.
+    branches: [main, my-app]
   pull_request:
     branches: [main]
     # `labeled` so adding the full-ci label starts the full build at once.
@@ -133,6 +134,7 @@ jobs:
             robolectric-${{ runner.os }}-
 
       - name: Unit tests
+        # Fork hook (MY_CHANGES.md): single worker and fixed heap on CI.
         run: ./gradlew testFossDebugUnitTest testPlayDebugUnitTest --max-workers=1 -Pkotlin.daemon.jvmargs=-Xmx5120m --console=plain
 
       - name: Upload test reports
@@ -191,6 +193,7 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
       - name: Assemble debug APKs
+        # Fork hook (MY_CHANGES.md): single worker and fixed heap on CI.
         run: ./gradlew assembleFossDebug assemblePlayDebug --max-workers=1 -Pkotlin.daemon.jvmargs=-Xmx5120m --console=plain
 
       # The release build is the one people install, and it is the only

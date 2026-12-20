@@ -96,7 +96,7 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 - Quyền `REQUEST_INSTALL_PACKAGES` sẽ bị Google Play cấm nếu bản play của
   fork từng được gửi lên Play: khi đó phải bỏ quyền này và chỉ giữ đường
   mở trang GitHub Release. Fork hiện không gửi Play/F-Droid (xem
-  `MY_CHANGES.md`, mục Phát hành fork).
+  `docs/fork/releases.md`).
 - GitHub API không đăng nhập giới hạn 60 request/giờ/IP: mặc định mới là **Khi mở app** (`ON_LAUNCH`, kèm thời gian chờ `60s` giữa các lần quay lại từ nền) vẫn nằm xa dưới mức giới hạn này; người dùng có thể đổi về **Mỗi ngày** hoặc **Tắt** trong hộp thoại cập nhật.
 - Tên APK trong release PHẢI giữ `app-foss-release.apk` /
   `app-play-release.apk`: updater tìm đúng hai tên này, không có đường

@@ -4,21 +4,27 @@ repos:
     hooks:
       - id: unit-tests
         name: Unit tests testPlayDebugUnitTest
-        entry: ./gradlew testPlayDebugUnitTest --console=plain --daemon
+        # Fork hook (MY_CHANGES.md): `sh` runs gradlew on Windows too. Only the
+        # fork modules and the upstream tests around its hooks run here: the full
+        # suite has pre-existing Windows-only failures (file moves, migration
+        # paths) and runs on Linux in CI when my-app is pushed.
+        entry: sh ./gradlew testPlayDebugUnitTest --console=plain --daemon --tests "com.chmouel.liseur.myimport.*" --tests "com.chmouel.liseur.mymoxhimt.*" --tests "com.chmouel.liseur.mypretranslate.*" --tests "com.chmouel.liseur.myqt.*" --tests "com.chmouel.liseur.mytextfix.*" --tests "com.chmouel.liseur.mytts.*" --tests "com.chmouel.liseur.myupdate.*" --tests "com.chmouel.liseur.mywebnovel.*" --tests "com.chmouel.liseur.bilingualcolors.*" --tests "com.chmouel.liseur.reader.focus.*" --tests "com.chmouel.liseur.reader.FocusReadingUiTest" --tests "com.chmouel.liseur.reader.PageSwapsForkTest" --tests "com.chmouel.liseur.reader.PageSwapsTest" --tests "com.chmouel.liseur.translate.PageTranslation*" --tests "com.chmouel.liseur.translate.SentenceTranslationsTest" --tests "com.chmouel.liseur.companion.ChapterMapTest"
         language: system
         pass_filenames: false
         stages: [pre-push]
         files: '^(app/|gradle/|gradlew$|gradlew\.bat$|.*\.gradle\.kts$|gradle\.properties$)'
       - id: lint
         name: Android Lint lintPlayDebug
-        entry: ./gradlew lintPlayDebug --console=plain --daemon
+        entry: sh ./gradlew lintPlayDebug --console=plain --daemon
         language: system
         pass_filenames: false
         stages: [pre-push]
         files: '^(app/|gradle/|gradlew$|gradlew\.bat$|.*\.gradle\.kts$|gradle\.properties$)'
-      # - id: assemble-release
-      #   name: Release build (assembleFossRelease)
-      #   entry: ./gradlew assembleFossRelease --console=plain --daemon
-      #   language: system
-      #   pass_filenames: false
-      #   stages: [pre-push]
+      # Fork hook (MY_CHANGES.md): build both release APKs the fork publishes.
+      - id: assemble-release
+        name: Release builds (assembleFossRelease, assemblePlayRelease)
+        entry: sh ./gradlew assembleFossRelease assemblePlayRelease --console=plain --daemon
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        files: '^(app/|gradle/|gradlew$|gradlew\.bat$|.*\.gradle\.kts$|gradle\.properties$)'

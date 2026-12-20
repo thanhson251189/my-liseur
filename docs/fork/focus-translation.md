@@ -68,7 +68,7 @@
   - `testFossDebugUnitTest` cùng bộ lọc → BUILD SUCCESSFUL.
   - `lintPlayDebug` → BUILD SUCCESSFUL.
   - `assemblePlayRelease` + `assembleFossRelease` → BUILD SUCCESSFUL (kích
-    thước/hash ở `MY_CHANGES.md` mục Phát hành fork).
+    thước/hash ở `docs/fork/releases.md`).
   - **Chưa kiểm tra trên máy thật**: mở sách đã dịch trang → Focus Reading →
     lật từng câu/xuống trang, bật/tắt song ngữ, thoát Focus Reading về trang
     đã dịch, đổi dịch vụ đang dịch khi Focus đang chạy.
