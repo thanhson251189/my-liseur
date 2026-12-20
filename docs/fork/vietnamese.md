@@ -1,0 +1,45 @@
+# Tiếng Việt — đủ chuỗi + chọn ngôn ngữ (`vietnamese`)
+
+- Trạng thái: đã nối, chưa kiểm tra trên máy thật.
+- **Mục đích**: fork hướng người Việt nhưng trước đây `values-vi` chỉ có chuỗi
+  riêng của fork (398/2673 khoá), phần lớn giao diện gốc vẫn tiếng Anh; và
+  `AppLanguage` không có `vi` nên không ép được tiếng Việt trong Cài đặt.
+- **Cách chạy**:
+  - `app/src/main/res/values-vi/strings.xml`: đủ **2673 khoá** (mọi
+    `<string>`/`<plurals>` không `translatable="false"` của `values/strings.xml`).
+    `<plurals>` chỉ có `quantity="other"` (tiếng Việt chỉ một dạng số nhiều,
+    cùng kiểu `values-b+zh+Hans`). Giữ nguyên 398 bản dịch tay sẵn có của fork;
+    phần còn lại dịch máy EN→VI (`translate.googleapis.com`) rồi chuẩn hoá
+    thuật ngữ (`Focus Reading`, `Đồng bộ`…), giữ nguyên tên riêng
+    (`MoxhiMT`, `QT Translator`, `Liseur`, `Google Drive`…) và placeholder
+    `%1$s`/`%d`/`%%` (kiểm tra tự động: 0 lệch, 0 thiếu). Chưa rà tay từng câu.
+  - Chuỗi nằm ngoài `strings.xml` cũng có bản riêng (lint `MissingTranslation`
+    kiểm từng file): `main/res/values-vi/offline_dictionary.xml` (21 chuỗi),
+    `foss/res/values-vi/crash.xml` (4), `play/res/values-vi/strings.xml` (261 —
+    Gemini, ML Kit, Hardcover, Google Drive; dịch tay) và
+    `play/res/values-vi/reporting.xml` (4).
+  - `AppLanguage.VIETNAMESE("vi", "Tiếng Việt")`: danh sách chọn ngôn ngữ
+    trong Cài đặt tự lấy từ `AppLanguage.entries`; `fromTag("vi-VN")` →
+    `VIETNAMESE`. Android 13+ tự thêm tiếng Việt vào per-app language nhờ
+    `generateLocaleConfig` (thư mục `values-vi` đi kèm).
+  - `app/build.gradle.kts`: đã **gỡ khối tắt `MissingTranslation`** — lint lại
+    báo chuỗi nào thiếu bản dịch ở bất kỳ ngôn ngữ nào (kể cả `vi`).
+- **Chỗ nối / file sửa**: `values-vi/strings.xml` (đủ chuỗi), `AppLanguage.kt`
+  (1 dòng enum), `AppLanguageTest.kt` (1 dòng test vùng miền),
+  `app/build.gradle.kts` (gỡ khối lint — trở về nguyên bản upstream).
+- **Đã kiểm tra** (20/12/2026): đối chiếu khoá/placeholder `values` vs `values-vi`
+  (cả 3 flavor): 0 thiếu, 0 lệch; XML hợp lệ;
+  `testPlayDebugUnitTest --tests "...ui.settings.AppLanguageTest"` (7 test) +
+  `lintPlayDebug` + `lintFossDebug` → **BUILD SUCCESSFUL** (đã bật lại
+  `MissingTranslation`). Chưa kiểm tra trên máy thật.
+- **Cách cập nhật khi thêm chuỗi**: thêm chuỗi vào `values/strings.xml` + 9
+  ngôn ngữ gốc như upstream, **và** thêm bản dịch vào `values-vi/strings.xml`;
+  quên là lint `MissingTranslation` báo. Khi kéo code gốc: dò xem upstream có
+  thêm `<string>` mới nào trong `values/strings.xml` thì dịch bổ sung vào
+  `values-vi` (cùng tên). Muốn sửa câu dịch chưa vừa ý: sửa trực tiếp nội dung
+  giữa hai thẻ trong `values-vi/strings.xml`, không cần đổi gì khác.
+- **Cách gỡ**: xóa mọi thư mục `values-vi` (main: `strings.xml` +
+  `offline_dictionary.xml`; foss: `crash.xml`; play: `strings.xml` +
+  `reporting.xml`), xóa dòng `VIETNAMESE` trong `AppLanguage.kt` (+ comment
+  `Fork hook`) và dòng test `vi-VN` trong `AppLanguageTest.kt`. Không cần thêm
+  gì khác vì upstream không có `values-vi`.

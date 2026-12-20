@@ -1,0 +1,6 @@
+<resources>
+    <string name="reporting_title">Chia sẻ báo cáo sử dụng và sự cố ẩn danh</string>
+    <string name="reporting_detail">Khi bật chia sẻ, Liseur gửi báo cáo về việc dùng tính năng và sự cố tới PostHog tại EU. Báo cáo gồm phiên bản ứng dụng và một mã cài đặt ngẫu nhiên. PostHog dùng địa chỉ IP để ước lượng thành phố và quốc gia rồi xóa IP đi. Báo cáo sự cố gồm loại lỗi và vết ngăn xếp. Báo cáo của Companion gồm thao tác tính năng và nhóm lỗi yêu cầu chung. Báo cáo có thể kèm tên dịch vụ đã cấu hình, nhưng không bao giờ gồm nội dung sách, tiêu đề, ghi chú, địa chỉ máy chủ hay thông tin đăng nhập. Tắt chia sẻ sẽ xóa các báo cáo chưa gửi.</string>
+    <string name="reporting_privacy">Chính sách quyền riêng tư</string>
+    <string name="reporting_save_failed">Không lưu được cài đặt này. Vui lòng thử lại.</string>
+</resources>

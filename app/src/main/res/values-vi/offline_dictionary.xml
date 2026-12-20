@@ -1,0 +1,23 @@
+<resources>
+    <string name="offline_dictionary_title">Từ điển ngoại tuyến</string>
+    <string name="offline_dictionary_empty_detail">Tra từ ngay trên máy, không gửi dữ liệu lên mạng</string>
+    <string name="offline_dictionary_add">Thêm từ điển ngoại tuyến</string>
+    <string name="offline_dictionary_sheet_title">Thêm từ điển ngoại tuyến</string>
+    <string name="offline_dictionary_import">Nhập tệp StarDict</string>
+    <string name="offline_dictionary_import_detail">Chọn tệp .zip trong máy</string>
+    <string name="offline_dictionary_catalog_heading">Tải từ reader.dict</string>
+    <string name="offline_dictionary_catalog_footer">Từ điển lấy từ reader.dict, được dựng từ Wiktionary.</string>
+    <string name="offline_dictionary_installed_note">Trên máy này · %1$s</string>
+    <string name="offline_dictionary_entries">Số mục từ: %1$s</string>
+    <string name="offline_dictionary_downloading">Đang tải %1$s · %2$s</string>
+    <string name="offline_dictionary_downloading_progress">Đang tải %1$s · %2$s / %3$s</string>
+    <string name="offline_dictionary_unpacking_named">Đang cài %1$s…</string>
+    <string name="offline_dictionary_working">Đang cài từ điển…</string>
+    <string name="offline_dictionary_error">Không mở hoặc cài được tệp từ điển.</string>
+    <string name="offline_dictionary_download_error">Không tải hoặc cài được từ điển.</string>
+    <string name="offline_dictionary_retry">Thử lại</string>
+    <string name="offline_dictionary_remove_title">Gỡ %1$s?</string>
+    <string name="offline_dictionary_remove_body">Có thể tải lại hoặc nhập lại bất cứ lúc nào.</string>
+    <string name="offline_dictionary_attribution">reader.dict · Wiktionary</string>
+    <string name="dictionary_download_offline">Tải từ điển ngoại tuyến</string>
+</resources>

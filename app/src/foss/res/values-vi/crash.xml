@@ -1,0 +1,6 @@
+<resources>
+    <string name="crash_title">Liseur bị đóng đột ngột</string>
+    <string name="crash_description">Giúp sửa lỗi bằng cách gửi email báo cáo sự cố tới %1$s. Không có gì được tự động gửi đi. Bấm Đóng sẽ xóa báo cáo lưu trên máy.</string>
+    <string name="crash_view">Xem báo cáo</string>
+    <string name="crash_email">Gửi email báo cáo</string>
+</resources>

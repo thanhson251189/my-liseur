@@ -183,13 +183,6 @@ android {
         generateLocaleConfig = true
     }
 
-    // Fork hook (MY_CHANGES.md): the fork ships a partial values-vi (its own
-    // feature strings only), which would otherwise fail lint as thousands of
-    // untranslated upstream strings.
-    lint {
-        disable += "MissingTranslation"
-    }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

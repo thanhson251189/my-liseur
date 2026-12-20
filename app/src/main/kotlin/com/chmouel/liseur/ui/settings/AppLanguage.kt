@@ -20,6 +20,8 @@ enum class AppLanguage(val tag: String?, val nativeName: String?) {
     ITALIAN("it", "Italiano"),
     PORTUGUESE("pt-BR", "Português (Brasil)"),
     RUSSIAN("ru", "Русский"),
+    // Fork hook (MY_CHANGES.md): Vietnam is the fork's first audience.
+    VIETNAMESE("vi", "Tiếng Việt"),
     CHINESE_SIMPLIFIED("zh-Hans", "简体中文"),
     ;
 

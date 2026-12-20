@@ -25,6 +25,8 @@ class AppLanguageTest {
         assertEquals(AppLanguage.CZECH, AppLanguage.fromTag("cs-CZ"))
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt-BR"))
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt-PT"))
+        // Fork hook (MY_CHANGES.md): Vietnamese is a first-class UI language.
+        assertEquals(AppLanguage.VIETNAMESE, AppLanguage.fromTag("vi-VN"))
     }
 
     @Test
