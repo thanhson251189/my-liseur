@@ -15,7 +15,7 @@ import org.json.JSONObject
  * become halfwidth). Encoding appends `</s>`, as the model's
  * post-processor does; decoding stops there and drops `<pad>`/`<s>`.
  */
-internal class MoxhiTokenizer(
+class MoxhiTokenizer(
     private val vocab: Map<String, Int>,
     merges: List<Pair<String, String>>,
     private val eosId: Int,

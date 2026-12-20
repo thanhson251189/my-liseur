@@ -1,5 +1,7 @@
 # Tính năng MoxhiMT — chi tiết
 
+> **20/12/2026**: engine thuần (`MoxhiBeamSearch`, `MoxhiContext`, `MoxhiConfig`, `MoxhiPolish`, `MoxhiTextConverter`, `MoxhiGlossary`, `MoxhiModelFiles`, `MoxhiTokenizer`) và 6 test tương ứng đã chuyển sang module `:fork-core` (`docs/fork/fork-core.md`); phần còn lại (ONNX, store tải mô hình, service, Compose UI, `MoxhiModelFilesTest`, `MoxhiHtmlConversionTest`…) vẫn ở `:app`. Test engine: `./gradlew :fork-core:testDebugUnitTest --tests "com.chmouel.liseur.mymoxhimt.*"`.
+
 Tính năng dịch Trung→Việt chạy trên máy, kèm song ngữ, nghiêng lời thoại và
 đọc phồn thể bằng chữ giản thể. Quy tắc chung của fork và bảng chỗ nối vào
 code gốc nằm ở [`MY_CHANGES.md`](../../MY_CHANGES.md).

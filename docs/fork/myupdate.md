@@ -1,5 +1,7 @@
 # myupdate — tự cập nhật từ GitHub Release của fork — đã nối, chưa kiểm tra trên máy thật
 
+> **20/12/2026**: `MyForkVersion.kt` (gồm `MyReleaseAsset`, `MyRelease`, `MyReleaseParser`) và test `MyForkVersionTest`/`MyReleaseParserTest` đã chuyển sang module `:fork-core` (`docs/fork/fork-core.md`); `MyUpdateController`, `MyUpdatePreferences`, `MyUpdateUi` vẫn ở `:app`. Test engine: `./gradlew :fork-core:testDebugUnitTest --tests "com.chmouel.liseur.myupdate.*"`; phần `shouldAutoCheck` tách riêng ở `:app` (`MyUpdateAutoCheckTest.kt`).
+
 ## Mục đích
 
 Fork phát hành trên GitHub Release của chính fork

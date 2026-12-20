@@ -35,7 +35,11 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.core)
+    // Annotations on the TextFixRule entity; Room itself runs in :app.
+    implementation(libs.room.runtime)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.mockwebserver)
+    // The platform org.json is a stub in unit tests.
+    testImplementation(libs.json)
 }

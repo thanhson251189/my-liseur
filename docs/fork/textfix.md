@@ -1,5 +1,7 @@
 # textfix — Sửa từ & Dọn rác
 
+> **20/12/2026**: engine thuần (`TextFixEngine`, `JunkDetect`, `TextFixHtml`, `TextFixTransfer`) + entity `TextFixRule` (tách khỏi `TextFixData.kt`) và 4 test (`JunkDetectTest`, `TextFixEngineTest`, `TextFixHtmlTest`, `TextFixTransferTest`) đã chuyển sang module `:fork-core` (`docs/fork/fork-core.md`); `TextFixData.kt` (DAO/DB Room), `TextFixStore`, `TextFixFeature`, `TextFixContainer`, `TextFixPreferences`, UI vẫn ở `:app`. Test engine: `./gradlew :fork-core:testDebugUnitTest --tests "com.chmouel.liseur.mytextfix.*"`.
+
 ## Tên tính năng — trạng thái (đã nối, đã xác nhận trên máy thật 12/2026)
 
 - **Mục đích**: hai việc đọc truyện mạng gây khó chịu:

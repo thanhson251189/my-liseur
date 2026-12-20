@@ -13,7 +13,7 @@ import org.json.JSONObject
  * makes the replacement safe to run unattended — it swaps a rendering the model
  * really produces, not a word the app hoped for.
  */
-internal data class MoxhiTerm(
+data class MoxhiTerm(
     val source: String,
     val found: String,
     val wanted: String,
@@ -34,7 +34,7 @@ internal data class MoxhiTerm(
  * also applied longest rendering first, so a two-syllable name cannot be
  * rewritten inside a longer one that was already handled.
  */
-internal object MoxhiGlossary {
+object MoxhiGlossary {
     /** A rendering this short is too likely to be an ordinary syllable to swap. */
     private const val MIN_FOUND = 2
 

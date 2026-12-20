@@ -9,7 +9,7 @@ import org.json.JSONArray
  * family. Each set lives in its own folder, so several can sit on the
  * phone at once and switching between downloaded sets is instant.
  */
-internal enum class MoxhiModelSet(
+enum class MoxhiModelSet(
     /** Folder name under `noBackupFilesDir/mymoxhimt`. */
     val folder: String,
     /** The Hugging Face repo serving this set. */
@@ -61,7 +61,7 @@ internal enum class MoxhiModelSet(
  * LFS-stored files) or computed from the file itself for the plain git
  * ones, when the set was pinned.
  */
-internal data class MoxhiModelFile(
+data class MoxhiModelFile(
     /** `owner/name` on Hugging Face; not always [MoxhiModelSet.repo], see the borrowed tokenizer. */
     val repo: String,
     /** Commit the file is fetched at, never a branch. */
@@ -91,7 +91,7 @@ internal data class MoxhiModelFile(
 }
 
 /** What one downloaded file was when it was fetched, kept beside it. */
-internal data class MoxhiDownloadedVersion(
+data class MoxhiDownloadedVersion(
     val size: Long,
     val sha256: String,
 ) {
@@ -117,10 +117,10 @@ internal data class MoxhiDownloadedVersion(
 }
 
 /** The downloaded bytes did not match the pinned file, twice over. */
-internal class MoxhiChecksumMismatch(private val file: MoxhiModelFile) :
+class MoxhiChecksumMismatch(private val file: MoxhiModelFile) :
     IOException("Downloaded ${file.fileName} is not the pinned model")
 
-internal object MoxhiModelFiles {
+object MoxhiModelFiles {
 
     /**
      * The files of one downloadable model set. The sets name their ONNX
@@ -191,7 +191,7 @@ internal object MoxhiModelFiles {
  * untested bytes. Only the set's own repo is asked; a borrowed file (the
  * HachimiMT-60-QT tokenizer) belongs to a set asked in its own turn.
  */
-internal object MoxhiUpdates {
+object MoxhiUpdates {
     /** Where the repo's current file list lives; a few kilobytes of JSON. */
     fun treeUrl(repo: String) = "https://huggingface.co/api/models/$repo/tree/main?recursive=true"
 

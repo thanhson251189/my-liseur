@@ -8,7 +8,7 @@ import java.util.regex.Pattern
  * converts bilingual em-spaces (`\u2003`), ideographic spaces (`\u3000`), and NBSP
  * (`\u00A0`) to ASCII spaces before trimming, and converts to Unicode NFC.
  */
-internal fun normalizeRuleInput(text: String): String {
+fun normalizeRuleInput(text: String): String {
     if (text.isEmpty()) return ""
     val cleaned = text
         .replace("\u200B", "")
@@ -22,7 +22,7 @@ internal fun normalizeRuleInput(text: String): String {
 }
 
 /** Normalizes a replacement string without trimming intentional leading/trailing spaces. */
-internal fun normalizeReplaceInput(text: String): String = normalizeNfc(text)
+fun normalizeReplaceInput(text: String): String = normalizeNfc(text)
 
 private fun normalizeNfc(text: String): String {
     if (text.isEmpty() || Normalizer.isNormalized(text, Normalizer.Form.NFC)) return text
@@ -45,7 +45,7 @@ private fun needsSlowNormalization(text: String): Boolean {
  * Regex rules are case-insensitive like plain rules, the way the reader
  * already matches words; `(?-i)` in the pattern turns that off.
  */
-internal fun compileRuleRegex(find: String): Pattern =
+fun compileRuleRegex(find: String): Pattern =
     Pattern.compile(find, Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
 
 private class NormalizedSource(
@@ -104,7 +104,7 @@ private fun normalizeWithOffsets(text: String): NormalizedSource {
     return NormalizedSource(norm.toString(), starts.toIntArray(), ends.toIntArray())
 }
 
-internal data class TextFixMatch(val start: Int, val end: Int, val replace: String)
+data class TextFixMatch(val start: Int, val end: Int, val replace: String)
 
 /**
  * Applies the reader's word rules to plain text: every [TextFixRule.find]
@@ -119,7 +119,7 @@ internal data class TextFixMatch(val start: Int, val end: Int, val replace: Stri
  * Pure and allocation-light so it can run over page text nodes and over
  * every translation the page walk answers with.
  */
-internal class TextFixEngine private constructor(
+class TextFixEngine private constructor(
     private val rules: List<TextFixRule>,
     private val regexRules: List<RegexRule> = emptyList(),
 ) {
@@ -147,7 +147,7 @@ internal class TextFixEngine private constructor(
     val empty: Boolean get() = rules.isEmpty() && regexRules.isEmpty()
 
     /** Finds non-overlapping rule matches in [text] with half-open indices in [text]. */
-    internal fun findMatches(text: String): List<TextFixMatch> {
+    fun findMatches(text: String): List<TextFixMatch> {
         if (empty || text.isEmpty()) return emptyList()
         if (regexRules.isEmpty() && !needsSlowNormalization(text)) {
             val matches = mutableListOf<TextFixMatch>()
@@ -353,7 +353,7 @@ internal class TextFixEngine private constructor(
  * Expands `$1`, `${name}` and `\$` in a regex rule's replacement, leaving
  * other characters alone. Unknown groups expand to nothing.
  */
-internal fun expandRegexReplacement(template: String, matcher: java.util.regex.Matcher): String {
+fun expandRegexReplacement(template: String, matcher: java.util.regex.Matcher): String {
     if ('$' !in template && '\\' !in template) return template
     val out = StringBuilder(template.length)
     var i = 0

@@ -12,7 +12,7 @@ import org.json.JSONObject
  * and the release rule in MY_CHANGES.md bumps it with every fork release,
  * so this build is fork.2.
  */
-internal data class MyForkVersion(
+data class MyForkVersion(
     val major: Int,
     val minor: Int,
     val patch: Int,
@@ -62,7 +62,7 @@ internal data class MyForkVersion(
 }
 
 /** One downloadable file of a GitHub release, as the API reports it. */
-internal data class MyReleaseAsset(
+data class MyReleaseAsset(
     val name: String,
     val url: String,
     val sizeBytes: Long,
@@ -71,7 +71,7 @@ internal data class MyReleaseAsset(
 )
 
 /** The newest release of this fork's GitHub repository, parsed. */
-internal data class MyRelease(
+data class MyRelease(
     val tag: String,
     val version: MyForkVersion,
     val pageUrl: String,
@@ -92,7 +92,7 @@ internal data class MyRelease(
 }
 
 /** Reads the `/releases/latest` reply. Anything unusable is null, never a crash. */
-internal object MyReleaseParser {
+object MyReleaseParser {
     private val SHA256_HEX = Regex("^[0-9a-f]{64}$")
 
     fun parse(json: String): MyRelease? = runCatching {

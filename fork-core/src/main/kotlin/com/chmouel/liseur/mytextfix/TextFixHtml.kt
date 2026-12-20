@@ -11,7 +11,7 @@ package com.chmouel.liseur.mytextfix
  * bytes, so a reopened page stays exact and only bookmarks made before
  * an edit can drift.
  */
-internal fun fixHtml(html: String, engine: TextFixEngine, junk: Set<String>, stripRepeats: Boolean): String {
+fun fixHtml(html: String, engine: TextFixEngine, junk: Set<String>, stripRepeats: Boolean): String {
     if (engine.empty && junk.isEmpty() && !stripRepeats) return html
     // Repair nested paragraphs and strip junk/echoes BEFORE applying word rules,
     // because junk signatures were sampled from the original book text.

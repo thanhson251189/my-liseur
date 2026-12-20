@@ -7,7 +7,7 @@ package com.chmouel.liseur.mymoxhimt
  * character, so the converted page keeps the original's length and the
  * reader's positions and selectors still line up.
  */
-internal class MoxhiTextConverter(
+class MoxhiTextConverter(
     private val map: Map<Char, Char>,
 ) {
     fun convertText(text: String): String {
@@ -110,7 +110,7 @@ internal class MoxhiTextConverter(
  * that declares simplified (or declares no Chinese at all, like a
  * Japanese one) is never converted.
  */
-internal object MoxhiScriptDetect {
+object MoxhiScriptDetect {
     private val TRADITIONAL_REGIONS = setOf("TW", "HK", "MO")
 
     /** Traditional characters enough to call a bare-`zh` book traditional. */

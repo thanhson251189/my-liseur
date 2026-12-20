@@ -11,7 +11,7 @@ package com.chmouel.liseur.mymoxhimt
  * and the Vietnamese answers end with a terminator, so a terminator scan is
  * enough to get the parts back apart. Pure for the JVM tests.
  */
-internal object MoxhiContext {
+object MoxhiContext {
     /**
      * Positions left unused by a joint source. The answer needs none of them
      * (they are output-side), but a source that lands exactly on the cap has

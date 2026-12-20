@@ -3,7 +3,7 @@ package com.chmouel.liseur.mymoxhimt
 import org.json.JSONObject
 
 /** The few numbers from the model's `config.json` that running it needs. */
-internal data class MoxhiConfig(
+data class MoxhiConfig(
     val padId: Int = 0,
     val bosId: Int = 1,
     val eosId: Int = 2,

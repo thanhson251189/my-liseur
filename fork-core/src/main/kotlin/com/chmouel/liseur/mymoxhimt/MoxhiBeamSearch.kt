@@ -5,7 +5,7 @@ package com.chmouel.liseur.mymoxhimt
  * prescribes (4 beams). Pure Kotlin: the caller supplies each live
  * beam's last-position logits and this keeps the search bookkeeping.
  */
-internal data class MoxhiBeam(
+data class MoxhiBeam(
     val tokens: List<Int>,
     /** Cumulative log probability of [tokens]. */
     val score: Float,
@@ -19,7 +19,7 @@ internal data class MoxhiBeam(
     }
 }
 
-internal object MoxhiBeamSearch {
+object MoxhiBeamSearch {
     /** Numerically stable log-softmax over [logits]. */
     fun logSoftmax(logits: FloatArray): FloatArray {
         val max = logits.max()

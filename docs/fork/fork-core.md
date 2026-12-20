@@ -14,15 +14,32 @@
   - `mywebnovel/` (slice 2, 20/12/2026): `WebNovelModels` (model + helper URL/host/slug),
     `WebNovelHttp` (OkHttp, decode charset, giới hạn bytes), `Sudugu520Source`,
     `PiaotiaSource`, `Txt520Source`, `WebNovelThrottle`, `WebNovelSourceRegistry`.
-  - Test đi kèm (`fork-core/src/test/...`): `QtEngineTest`, `QtBinaryDictTest`,
-    `ImportTextParserTest`, `ImportCleanerTest`, `WebNovelModelsTest`,
-    `WebNovelEngineLogicTest`, `WebNovelSourcesTest` — 60 test.
-- **Vẫn ở `:app`** (dính Compose/Android/Room đặc thù): `QtPreferences`,
+  - `mytextfix/` (slice 3, 20/12/2026): `TextFixEngine`, `JunkDetect`,
+    `TextFixHtml`, `TextFixTransfer` + entity `TextFixRule` (tách khỏi
+    `TextFixData.kt` của app để engine dùng được; Room vẫn chạy ở `:app`).
+  - `myupdate/` (slice 3): `MyForkVersion.kt` (gồm `MyReleaseAsset`, `MyRelease`,
+    `MyReleaseParser`).
+  - `mymoxhimt/` (slice 3): `MoxhiBeamSearch`, `MoxhiContext`, `MoxhiConfig`,
+    `MoxhiPolish`, `MoxhiTextConverter`, `MoxhiGlossary`, `MoxhiModelFiles`,
+    `MoxhiTokenizer`.
+  - Test đi kèm (`fork-core/src/test/...`) — **186 test**: myqt/myimport/mywebnovel
+    (60), mytextfix `JunkDetectTest`/`TextFixEngineTest`/`TextFixHtmlTest`/
+    `TextFixTransferTest` (55), myupdate `MyForkVersionTest`/`MyReleaseParserTest`
+    (19), mymoxhimt `MoxhiBeamSearchTest`/`MoxhiContextTest`/`MoxhiGlossaryTest`/
+    `MoxhiPolishTest`/`MoxhiTextConverterTest`/`MoxhiTokenizerTest` (52).
+- **Vẫn ở `:app`** (dính Compose/Android/Room/Readium đặc thù): `QtPreferences`,
   `QtSettingsRows`, `QtTranslationService`, `ImportController`, `ImportScreen`;
   phía `mywebnovel`: `WebNovel.kt`, `WebNovelData.kt` (Room), `WebNovelDownloader`,
   `WebNovelContainer` (Readium), `WebNovelEpubBuilder` (dùng entity Room),
   `WebNovelDisplayTranslator`, `WebNovelQueryTranslator`, `WebNovelPreferences`,
-  các màn hình Compose, `WebNovelFeature`, `TranslationPresence`.
+  các màn hình Compose, `WebNovelFeature`, `TranslationPresence`;
+  phía `mytextfix`: `TextFixData.kt` (DAO/DB), `TextFixStore`, `TextFixFeature`,
+  `TextFixContainer`, `TextFixPreferences`, UI; phía `myupdate`:
+  `MyUpdateController`, `MyUpdatePreferences`, `MyUpdateUi`; phía `mymoxhimt`:
+  `MoxhiModelStore`, `MoxhiOnnxTranslator`, `MoxhiTranslationService`,
+  `MoxhiPreferences`, `MoxhiDownloadService`, `MoxhiBenchmark`, `MoxhiCompare`,
+  `MoxhiDialogueText`, `MoxhiReaderHooks`, `MoxhiSettingsRows`,
+  `MoxhiSimplifiedContainer`, `PageTranslationRefresh`.
   Chúng gọi engine qua public API (các khai báo trong module đã bỏ `internal`).
 - **Cấu hình** (đều có comment `Fork hook`): `settings.gradle.kts`
   (`include(":app", ":fork-core")`), `build.gradle.kts` gốc
@@ -31,8 +48,9 @@
   `app/build.gradle.kts` (`implementation(project(":fork-core"))`),
   `fork-core/build.gradle.kts` (Android library, namespace
   `com.chmouel.liseur.forkcore`, compileSdk 37 / minSdk 26 / JVM 17 giống app;
-  phụ thuộc `jsoup`, `okhttp`, `kotlinx-coroutines-core`; test dùng `junit`,
-  `coroutines-test`, `mockwebserver`).
+  phụ thuộc `jsoup`, `okhttp`, `kotlinx-coroutines-core`, `room-runtime` (chỉ
+  annotation của entity `TextFixRule`); test dùng `junit`, `coroutines-test`,
+  `mockwebserver`, `json` (org.json thật cho JVM)).
 - **Kiểm tra / chạy test**:
   - Engine: `./gradlew :fork-core:testDebugUnitTest` (hook pre-push chạy qua
     entry `unit-tests-fork-core`).
@@ -45,12 +63,14 @@
   `android.content.Context` (assets/cache) và `ImportModels` dùng
   `android.net.Uri`; dùng plugin AGP giống app để khỏi thêm Kotlin JVM plugin
   ngoài quy ước AGP 9 (AGP tự cung cấp Kotlin).
-- **Cách mở rộng sau**: các engine thuần còn ở `:app` có thể tách tiếp (vd
-  `myupdate` version/release parse, `mytextfix`, phần thuần `mymoxhimt`): chuyển
-  file vào `fork-core/src/main/kotlin/...` cùng package, bỏ `internal` các khai
-  báo app cần, chuyển test sang `fork-core/src/test/...` (test cần đọc file asset
-  hoặc file của `:app` thì thêm đường dẫn tương đối `../app/...`, như
-  `QtBinaryDictTest`).
+- **Cách mở rộng sau**: các engine thuần còn ở `:app` (vd `MoxhiOnnxTranslator` +
+  `MoxhiModelStore`, `MoxhiBenchmark`, phần còn lại của `myupdate`) có thể tách
+  tiếp: chuyển file vào `fork-core/src/main/kotlin/...` cùng package, bỏ `internal`
+  các khai báo app cần, chuyển test sang `fork-core/src/test/...` (test cần đọc
+  file asset hoặc file của `:app` thì thêm đường dẫn tương đối `../app/...`, như
+  `QtBinaryDictTest`). Test nào chạm class app-only (vd `MoxhiModelFilesTest` dùng
+  `MoxhiBenchmark`, test `shouldAutoCheck` dùng `MyUpdateCheckMode`) thì giữ ở
+  `:app` hoặc tách riêng phần đó.
 - **Cách gỡ**: xóa thư mục `fork-core/`, bỏ `:fork-core` khỏi `settings.gradle.kts`,
   bỏ dòng `android-library` trong catalog + root build, bỏ
   `implementation(project(":fork-core"))` ở app, chuyển lại 10 file engine về

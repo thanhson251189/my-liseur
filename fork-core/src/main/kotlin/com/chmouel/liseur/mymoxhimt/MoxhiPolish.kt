@@ -19,7 +19,7 @@ package com.chmouel.liseur.mymoxhimt
  * dropped rather than filled with invented text, and a sentence that the model
  * cut short stays cut short — the reader sees the model's own limits, not ours.
  */
-internal object MoxhiPolish {
+object MoxhiPolish {
     private const val OPEN = '“'
     private const val CLOSE = '”'
 

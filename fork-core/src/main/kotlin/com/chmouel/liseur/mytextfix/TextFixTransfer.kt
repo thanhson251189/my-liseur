@@ -4,9 +4,9 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-internal enum class TransferError { EMPTY, TOO_MANY, UNSUPPORTED_VERSION, NOT_RULES }
+enum class TransferError { EMPTY, TOO_MANY, UNSUPPORTED_VERSION, NOT_RULES }
 
-internal class TransferException(val error: TransferError) : Exception(error.name)
+class TransferException(val error: TransferError) : Exception(error.name)
 
 /**
  * Reads and writes word rules as JSON, so a set of fixes can move between
@@ -22,7 +22,7 @@ internal class TransferException(val error: TransferError) : Exception(error.nam
  * for regex ones); an existing rule keeps its id and takes the imported
  * replacement, switch and book title.
  */
-internal object TextFixTransfer {
+object TextFixTransfer {
     const val FORMAT = "liseur-textfix"
     const val VERSION = 1
     const val MAX_RULES = 2_000
@@ -34,7 +34,7 @@ internal object TextFixTransfer {
         val added: Int,
         val updated: Int,
         val skipped: Int,
-        internal val toWrite: List<TextFixRule>,
+        val toWrite: List<TextFixRule>,
     )
 
     fun encode(rules: List<TextFixRule>): String {

@@ -10,7 +10,7 @@ import kotlin.math.ceil
  * Pure string work over chapter HTML so it is JVM-testable; the feature
  * calls feed it samples and use what comes back at open time.
  */
-internal object JunkDetect {
+object JunkDetect {
     /** A paragraph shorter than this is never a junk signature: chapter names and "Chương 5" are safe. */
     const val MIN_SIGNATURE_CHARS = 12
 
@@ -162,7 +162,7 @@ internal object JunkDetect {
      * `[origStart, origEnd)` byte/char span in [text] so untouched entities can be
      * copied verbatim when rewriting XML text nodes.
      */
-    internal fun decodeEntitiesMapped(
+    fun decodeEntitiesMapped(
         text: String,
         onSegment: (decoded: String, origStart: Int, origEnd: Int) -> Unit,
     ) {
@@ -231,7 +231,7 @@ internal object JunkDetect {
  * scraper, not duplicated: [continuations] only leave the contents list,
  * so every word stays readable.
  */
-internal data class ChapterDuplicates(
+data class ChapterDuplicates(
     val copies: Set<String>,
     val continuations: Set<String>,
 ) {
@@ -244,7 +244,7 @@ internal data class ChapterDuplicates(
  * cannot or will not read it — unknown is treated as different, never as
  * a copy.
  */
-internal fun duplicateChapters(chapters: List<Pair<String, String>>, digestOf: (String) -> String?): ChapterDuplicates {
+fun duplicateChapters(chapters: List<Pair<String, String>>, digestOf: (String) -> String?): ChapterDuplicates {
     val copies = mutableSetOf<String>()
     val continuations = mutableSetOf<String>()
     chapters.groupBy { JunkDetect.normalize(it.first).lowercase() }
