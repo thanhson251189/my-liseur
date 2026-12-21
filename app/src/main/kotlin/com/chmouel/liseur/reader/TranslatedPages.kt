@@ -188,12 +188,13 @@ internal object TranslatedPages {
                     touched += web
                     var held = web.evaluate(PageSwaps.sync(url, id, from, swaps.drop(from)))?.toIntOrNull() ?: continue
                     // A reloaded page, or one an earlier run had changed, holds none of them.
-                    if (held < from) {
+                    val reloaded = held < from
+                    if (reloaded) {
                         held = web.evaluate(PageSwaps.sync(url, id, held, swaps.drop(held)))?.toIntOrNull() ?: continue
                     }
                     // Fork fix (bilingual-colors): a reloaded or still loading document starts
                     // uncolored (also when it reloaded on its first sync), so send colors again.
-                    if (held < from || (from == 0 && held == 0)) sentColors.remove(web)
+                    if (reloaded || (from == 0 && held == 0)) sentColors.remove(web)
                     if (held != from) rewritten += web
                     sent[web] = href to held
                     val colorKey = Triple(href, wantColors.first, wantColors.second)
