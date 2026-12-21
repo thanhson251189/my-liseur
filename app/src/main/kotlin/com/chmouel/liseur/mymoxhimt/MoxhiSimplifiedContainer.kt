@@ -111,7 +111,7 @@ internal class MoxhiSimplifiedContainer(
         if (!isHtml(url)) return resource
         return resource.map { bytes ->
             val (html, charset) = decodeHtmlBytes(bytes)
-            Try.success(converter.convertHtml(html).toByteArray(charset))
+            Try.success(encodeHtmlBytes(converter.convertHtml(html), charset))
         }
     }
 
@@ -131,6 +131,21 @@ internal fun decodeHtmlBytes(bytes: ByteArray): Pair<String, Charset> {
     val charset = detectHtmlCharset(bytes)
     return String(bytes, charset) to charset
 }
+
+/**
+ * Encodes converted HTML back with its [charset] when every character still fits
+ * it; otherwise (a Big5 page now holding simplified characters) as UTF-8 with the
+ * declared encoding rewritten, so the text never turns into `?`.
+ */
+internal fun encodeHtmlBytes(html: String, charset: Charset): ByteArray {
+    if (charset == Charsets.UTF_8 || charset.newEncoder().canEncode(html)) return html.toByteArray(charset)
+    var out = XML_ENCODING_DECL.replace(html) { "${it.groupValues[1]}UTF-8${it.groupValues[2]}" }
+    out = META_CHARSET_DECL.replace(out) { "${it.groupValues[1]}UTF-8" }
+    return out.toByteArray(Charsets.UTF_8)
+}
+
+private val XML_ENCODING_DECL = Regex("""(?i)(\bencoding\s*=\s*["'])[a-zA-Z0-9._-]+(["'])""")
+private val META_CHARSET_DECL = Regex("""(?i)(\bcharset\s*=\s*["']?\s*)[a-zA-Z0-9._-]+""")
 
 private fun detectHtmlCharset(bytes: ByteArray): Charset {
     if (bytes.size >= 3 &&

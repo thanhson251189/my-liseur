@@ -311,12 +311,14 @@ internal class MoxhiTranslationService(
      */
     suspend fun switchModel(set: MoxhiModelSet) {
         if (set == selected.value) return
-        // Close held session and clear saved sentence cache BEFORE emitting the new
-        // modelChoice so observers (ReaderScreen, WebNovel) never re-translate
-        // against old cached rows or the previous session.
-        inference.withLock { closeHeld() }
-        savedTranslations?.value?.clear()
-        preferences.setModelChoice(set)
+        // Close held session, clear saved sentence cache and emit the new modelChoice under
+        // the inference lock, so no translation can reopen the old session in between.
+        inference.withLock {
+            if (set == selected.value) return
+            closeHeld()
+            savedTranslations?.value?.clear()
+            preferences.setModelChoice(set)
+        }
         refresh()
     }
 
@@ -427,10 +429,14 @@ internal class MoxhiTranslationService(
             cancelDownload(clearStaging = true)
         }
         cleanupJob?.join()
-        if (set == selected.value) {
-            inference.withLock { closeHeld() }
+        // The lock covers the delete too: no session (Translate, Compare, Benchmark) may open
+        // or keep reading this set's files, whichever set is selected.
+        inference.withLock {
+            withContext(Dispatchers.IO) {
+                if (set == selected.value) closeHeld()
+                stores.getValue(set).deleteAll()
+            }
         }
-        stores.getValue(set).deleteAll()
         diskTick.update { it + 1 }
     }
 
@@ -498,7 +504,9 @@ internal class MoxhiTranslationService(
 
     companion object {
         const val ID = "moxhimt"
-        const val SOURCE = "zh-Hans"
+        // Bare "zh" matches any Chinese script: a traditional book reaches the model
+        // simplified (MoxhiSimplifiedContainer), so rejecting zh-Hant/zh-TW/zh-HK is wrong.
+        const val SOURCE = "zh"
         const val TARGET = "vi"
     }
 }

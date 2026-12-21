@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,20 +82,34 @@ internal class ImportController(private val appContext: Context) {
             }
             _state.value = ImportState.Working(ImportStep.READING)
             try {
+                // Cancellation reaches the CPU-bound splitter and cleaner through this flag:
+                // they run on the same IO thread and a new command joins (cancelAndJoin) the
+                // old job, so an uninterruptible step would wedge every later import.
+                val self = currentCoroutineContext()[Job]
+                val cancelled = { self?.isActive == false }
                 val bytes = readAll(uri)
                 ensureActive()
                 _state.value = ImportState.Working(ImportStep.PARSING)
                 val document = ImportDocumentParser.parse(bytes, displayName(uri), mimeOf(uri), charset)
+                ensureActive()
                 val metadata = ImportChapterSplitter.detectMetadata(document.text)
-                val body = ImportChapterSplitter.stripMetadata(document.text)
-                val chapters = ImportChapterSplitter.split(
-                    text = body,
+                val lines = ImportChapterSplitter.stripMetadataLines(document.text, cancelled)
+                ensureActive()
+                val chapters = ImportChapterSplitter.splitLines(
+                    lines = lines,
                     custom = custom,
                     markdown = document.format != ImportFormat.TXT,
                     preambleLabel = appContext.getString(R.string.myimport_preamble),
                     partLabel = { appContext.getString(R.string.myimport_part, it + 1) },
+                    cancelled = cancelled,
                 )
                 ensureActive()
+                val languageSample = buildString {
+                    for (line in lines) {
+                        if (length >= LANGUAGE_SAMPLE_CHARS) break
+                        append(line).append('\n')
+                    }
+                }
                 val parsed = ImportState.Preview(
                     uri = uri,
                     fileName = displayName(uri),
@@ -103,14 +118,14 @@ internal class ImportController(private val appContext: Context) {
                         ?: document.titleFromContent
                         ?: document.titleFromFile,
                     detectedAuthor = metadata.author,
-                    detectedLanguage = ImportDocumentParser.detectLanguage(body),
+                    detectedLanguage = ImportDocumentParser.detectLanguage(languageSample),
                     chapters = chapters,
                     chapterPattern = pattern.orEmpty(),
                     requestedCharset = charset,
                 )
                 rawPreview = parsed
                 reparseFallback = null
-                val ready = applyClean(parsed, prefs.cleanOptions.value)
+                val ready = applyClean(parsed, prefs.cleanOptions.value, cancelled)
                 ensureActive()
                 lastPreviewState = ready
                 _state.value = ready
@@ -133,7 +148,8 @@ internal class ImportController(private val appContext: Context) {
         job = scope.launch {
             previous?.cancelAndJoin()
             if (_state.value !is ImportState.Preview) return@launch
-            val ready = applyClean(base, options)
+            val self = currentCoroutineContext()[Job]
+            val ready = applyClean(base, options) { self?.isActive == false }
             ensureActive()
             if (_state.value is ImportState.Preview) {
                 lastPreviewState = ready
@@ -142,8 +158,12 @@ internal class ImportController(private val appContext: Context) {
         }
     }
 
-    private fun applyClean(preview: ImportState.Preview, options: ImportCleanOptions): ImportState.Preview {
-        val result = ImportCleaner.clean(preview.chapters, options)
+    private fun applyClean(
+        preview: ImportState.Preview,
+        options: ImportCleanOptions,
+        cancelled: () -> Boolean = { false },
+    ): ImportState.Preview {
+        val result = ImportCleaner.clean(preview.chapters, options, cancelled)
         return preview.copy(chapters = result.chapters, cleanStats = result.stats)
     }
 
@@ -160,8 +180,11 @@ internal class ImportController(private val appContext: Context) {
             previous?.cancelAndJoin()
             _state.value = ImportState.Importing(ImportStep.BUILDING)
             try {
+                val self = currentCoroutineContext()[Job]
+                val cancelled = { self?.isActive == false }
                 val cleanTitle = title.trim().ifEmpty { preview.detectedTitle }
-                val digest = digestOf(cleanTitle, author.trim(), language.trim(), preview.chapters)
+                val digest = digestOf(cleanTitle, author.trim(), language.trim(), preview.chapters, cancelled)
+                ensureActive()
                 val directory = java.io.File(appContext.filesDir, "myimport").apply { mkdirs() }
                 val epub = java.io.File(directory, "$digest.epub")
                 ImportEpubBuilder.build(
@@ -231,6 +254,18 @@ internal class ImportController(private val appContext: Context) {
         _state.value = ImportState.Idle
     }
 
+    /**
+     * Frees a finished preview (and the raw chapters kept for recleaning) once the
+     * import screen is really left, so the singleton does not hold a whole book in
+     * memory until the next import. A running parse or import is left alone.
+     */
+    fun releasePreview() {
+        when (_state.value) {
+            is ImportState.Preview, is ImportState.Failed, is ImportState.Done -> reset()
+            else -> Unit
+        }
+    }
+
     private fun readAll(uri: Uri): ByteArray {
         try {
             appContext.contentResolver.openInputStream(uri)?.use { input ->
@@ -276,6 +311,7 @@ internal class ImportController(private val appContext: Context) {
         author: String,
         language: String,
         chapters: List<SplitChapter>,
+        cancelled: () -> Boolean = { false },
     ): String {
         val digest = MessageDigest.getInstance("SHA-256")
         fun feed(value: String) {
@@ -286,6 +322,7 @@ internal class ImportController(private val appContext: Context) {
         feed(author)
         feed(language)
         for (chapter in chapters) {
+            if (cancelled()) throw CancellationException()
             feed(chapter.title)
             feed(chapter.text)
         }
@@ -294,6 +331,8 @@ internal class ImportController(private val appContext: Context) {
 
     private companion object {
         val SEPARATOR = byteArrayOf(0)
+        // ImportDocumentParser.detectLanguage only reads this many characters.
+        const val LANGUAGE_SAMPLE_CHARS = 200_000
     }
 }
 

@@ -248,3 +248,7 @@
 - Xem trước trong hộp thoại sửa từ không hiện kết quả cũ khi đang tính lại (`previewKey`/`previewState`) (`TextFixRuleDialog.kt`).
 - `repairParagraphs` lặp tới khi hết thẻ `<p>` lồng nhau thay vì dừng ở 8 lớp (`JunkDetect.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mytextfix.*"` pass (thêm test gộp luật trùng và lồng 20 lớp).
+
+## Vá lỗi rà soát 21/12/2026
+
+- **Charset**: `TextFixContainer` dùng `encodeHtmlBytes`: rule thay chữ Việt vào trang GBK/ISO-8859-1 không còn biến thành `?` — nếu charset gốc không mã hóa được thì ghi UTF-8 và đổi khai báo `encoding`/`charset` ở đầu file (`TextFixCharsetTest.kt`).

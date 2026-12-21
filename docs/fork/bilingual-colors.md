@@ -105,3 +105,12 @@
     newline/indent vẫn không màu.
   - Đổi màu chỉ áp cho chữ song ngữ Focus/trang dịch; các chỗ khác (Read aloud
     highlight, TranslationSheet) giữ màu mặc định của app.
+
+## Vá lỗi rà soát 21/12/2026
+
+- **Mất màu sau vài chương**: `TranslatedPages.follow` khóa `sentColors` theo `(href, màu)` và
+  xóa mục khi phát hiện trang tải lại (`held < from`), gửi lại màu ngay sau `sync`; trước đây
+  Readium dùng lại WebView cho chương mới (document mới có `textColors = null`) nhưng app tưởng
+  đã gửi màu nên bỏ qua.
+- **`PageSwaps.setColors`** nhận thêm `url` và kiểm tra `here(url)` như `sync`/`mark`, trả `null`
+  khi document đang hiển thị chưa phải trang được hỏi; test Rhino trong `PageSwapsForkTest`.

@@ -3,6 +3,7 @@ package com.chmouel.liseur.myimport
 import java.nio.charset.Charset
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -141,6 +142,31 @@ class ImportTextParserTest {
         val chapters = ImportChapterSplitter.split(text, custom = Regex("^【\\d+】"))
         assertEquals(2, chapters.size)
         assertEquals("【2】 next", chapters[1].title)
+    }
+
+    @Test
+    fun `a custom pattern that runs out of time is reported as a bad pattern`() {
+        // Android's regex engine backtracks catastrophically on patterns like (a+)+$; the
+        // deadline check is what stops it. A zero budget forces that path on any JVM.
+        val error = org.junit.Assert.assertThrows(ImportException::class.java) {
+            ImportChapterSplitter.customHeadingMatches(Regex("(a+)+$"), "a".repeat(28) + "!", budgetNanos = -1_000_000L)
+        }
+        assertEquals(ImportError.BAD_PATTERN, error.error)
+    }
+
+    @Test
+    fun `a custom pattern within its budget still matches a heading`() {
+        assertTrue(ImportChapterSplitter.customHeadingMatches(Regex("^第\\d+章"), "第12章 起步"))
+        assertTrue(!ImportChapterSplitter.customHeadingMatches(Regex("^第\\d+章"), "不是标题"))
+    }
+
+    @Test
+    fun `split stops early when cancelled between lines`() {
+        val text = (1..50).joinToString("\n") { "第一章 第${it}回\n正文 $it。" }
+        var checks = 0
+        org.junit.Assert.assertThrows(CancellationException::class.java) {
+            ImportChapterSplitter.split(text, cancelled = { ++checks > 2 })
+        }
     }
 
     @Test

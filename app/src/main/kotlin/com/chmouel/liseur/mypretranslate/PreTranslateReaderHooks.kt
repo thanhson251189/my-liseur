@@ -6,6 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.content.Context
@@ -64,6 +67,28 @@ internal fun PreTranslateReaderHooks(
         (pageTranslationState == null || pageTranslationState == PageTranslationState.Translating)
     LaunchedEffect(visiblePageBusyNow) {
         preTranslateController.setVisiblePageBusy(visiblePageBusyNow)
+    }
+    // Fork fix: collectAsStateWithLifecycle stops at ON_STOP, so turning the screen
+    // off while a page was Translating left visiblePageBusy stuck at true and the
+    // whole-book foreground service waiting until the reader came back. Clear the
+    // flag on stop and restore it from the live StateFlow when the reader returns.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, pageTranslation) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> preTranslateController.setVisiblePageBusy(false)
+                Lifecycle.Event.ON_START -> {
+                    val state = pageTranslation?.state?.value
+                    preTranslateController.setVisiblePageBusy(
+                        pageTranslation != null &&
+                            (state == null || state == PageTranslationState.Translating),
+                    )
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val preTranslateIdentity = preTranslateIdentityKey(settings)
     LaunchedEffect(

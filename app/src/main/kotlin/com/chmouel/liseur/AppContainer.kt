@@ -231,8 +231,13 @@ class AppContainer(
                 if (committed) {
                     withContext(NonCancellable + Dispatchers.IO) { audioStorage.files.forgetBooks(urls) }
                 }
-                // Fork hook (MY_CHANGES.md): drop per-book word rules once a book leaves the library.
-                if (committed) urls.forEach { com.chmouel.liseur.mytextfix.TextFix.get(context).deleteBook(it) }
+                // Fork hook (MY_CHANGES.md): drop per-book word rules, the session translation
+                // fallback and any background pre-translation once a book leaves the library.
+                if (committed) urls.forEach {
+                    com.chmouel.liseur.mytextfix.TextFix.get(context).deleteBook(it)
+                    sessionFallbackCaches.remove(it)
+                    com.chmouel.liseur.mypretranslate.PreTranslate.get(context).stopForBook(it)
+                }
             },
             trackerKeeps = { readingTracker.keeps(it) },
         )

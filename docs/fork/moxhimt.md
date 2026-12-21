@@ -689,3 +689,10 @@ File mới hoàn toàn của tính năng này (xóa thư mục là gỡ hết):
 - Swap file mô hình báo lỗi nếu không tạo được bản backup thay vì ghi đè mất bản cũ (`MoxhiModelStore.kt`).
 - `MoxhiRetranslatePageEffect` theo dõi cả `restoringPageTranslation` (`MoxhiReaderHooks.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mymoxhimt.*"` pass (thêm test giữ charset khi chuyển HTML).
+
+## Vá lỗi rà soát 21/12/2026
+
+- **Charset**: `encodeHtmlBytes` trả lại đúng charset gốc khi `newEncoder().canEncode` đồng ý; nếu không (Big5 sau giản thể hóa, chữ Việt chèn vào trang GBK/ISO-8859-1) thì ghi UTF-8 và đổi khai báo `encoding`/`charset` ở đầu file thay vì để thành `?`.
+- **Sách phồn thể**: `SOURCE = "zh"` (thay `"zh-Hans"`) để `TranslationLanguages.same` nhận `zh-Hant`/`zh-TW`/`zh-HK` — nội dung đã được `MoxhiSimplifiedContainer` giản thể hóa khi đọc.
+- **Khóa mô hình**: `switchModel` giữ `inference.withLock` qua cả `savedTranslations.clear()` + `setModelChoice`; `deleteModel` giữ khóa qua `deleteAll()` (mọi bộ, không chỉ bộ đang chọn) để Compare/Benchmark không đọc file đang bị xóa.
+- **FGS tải mô hình**: `promote()` bọc try/catch, `onTimeout` gọi `stopSelf()`, observer cũ bị chặn bằng `latestStartId` (cùng kiểu với `PreTranslateService`).

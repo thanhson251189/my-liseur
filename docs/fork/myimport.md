@@ -193,3 +193,10 @@
   chưa xử lý; luật `??` là suy đoán cho file lỗi font, có thể bỏ nhầm một câu thoại
   hiếm gặp chứa `??` ASCII; danh sách mẫu viết trong `ImportCleaner.AD_PATTERN`,
   thêm nguồn mới thì bổ sung cụm đặc trưng tại đó + test.
+
+## Vá lỗi rà soát 21/12/2026
+
+- **Regex treo**: mẫu tùy chỉnh chạy qua `DeadlineCharSequence` (ngân sách 100ms/dòng) vì Java regex không hủy được giữa chừng; quá hạn → `ImportException(BAD_PATTERN, pattern)` thay vì quay lui vô hạn và làm `cancelAndJoin()` của lệnh sau treo theo.
+- **Hủy giữa chừng**: `splitLines`/`splitLong`/`paragraphsOf`/`ImportCleaner.clean` nhận `cancelled: () -> Boolean` (mặc định `{ false }`) và kiểm tra mỗi dòng/chương; controller truyền `Job.isActive` và thêm `ensureActive()` giữa các bước.
+- **Bộ nhớ**: controller dùng `stripMetadataLines` + `splitLines` (không copy toàn văn lần 2 qua `stripMetadata`+`split`); mẫu nhận diện ngôn ngữ chỉ ghép 200k ký tự; `ImportScreen` gọi `releasePreview()` khi rời màn hình thật (không phải xoay) để singleton không giữ `rawPreview`.
+- Test mới: `customHeadingMatches` hết ngân sách thời gian ném `BAD_PATTERN` (mô phỏng ReDoS bằng `budgetNanos` âm vì JDK mới không quay lui với `(a+)+$`), pattern bình thường vẫn khớp; hủy giữa split và clean.

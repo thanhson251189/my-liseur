@@ -2,6 +2,7 @@ package com.chmouel.liseur.myimport
 
 import java.security.MessageDigest
 import kotlin.math.ceil
+import kotlinx.coroutines.CancellationException
 
 /**
  * What the import cleaner removes. All options are on by default; [enabled]
@@ -50,7 +51,11 @@ object ImportCleaner {
     private const val MAX_GARBLED_AD_CHARS = 12
     private const val MAX_AD_LINE_CHARS = 200
 
-    fun clean(chapters: List<SplitChapter>, options: ImportCleanOptions): ImportCleanResult {
+    fun clean(
+        chapters: List<SplitChapter>,
+        options: ImportCleanOptions,
+        cancelled: () -> Boolean = { false },
+    ): ImportCleanResult {
         if (!options.enabled || chapters.isEmpty()) {
             return ImportCleanResult(chapters, ImportCleanStats())
         }
@@ -60,7 +65,8 @@ object ImportCleaner {
         if (options.titleEcho || options.adsByPattern) {
             val next = ArrayList<SplitChapter>(chapters.size)
             for (chapter in chapters) {
-                val cleaned = cleanChapterLines(chapter, options)
+                if (cancelled()) throw CancellationException()
+                val cleaned = cleanChapterLines(chapter, options, cancelled)
                 titleLinesRemoved += cleaned.titleLines
                 adLinesRemoved += cleaned.adLines
                 next += cleaned.chapter
@@ -68,11 +74,12 @@ object ImportCleaner {
             current = next
         }
         if (options.adsRepeated && current.size >= MIN_REPEAT_CHAPTERS) {
-            val repeated = repeatedLines(current)
+            val repeated = repeatedLines(current, cancelled)
             if (repeated.isNotEmpty()) {
                 val next = ArrayList<SplitChapter>(current.size)
                 for (chapter in current) {
-                    val cleaned = dropLines(chapter, repeated)
+                    if (cancelled()) throw CancellationException()
+                    val cleaned = dropLines(chapter, repeated, cancelled)
                     adLinesRemoved += cleaned.adLines
                     next += cleaned.chapter
                 }
@@ -82,6 +89,7 @@ object ImportCleaner {
         var removedChapters = 0
         val nonEmpty = ArrayList<SplitChapter>(current.size)
         for (chapter in current) {
+            if (cancelled()) throw CancellationException()
             if (chapter.text.isBlank()) {
                 removedChapters++
             } else {
@@ -93,6 +101,7 @@ object ImportCleaner {
             val kept = ArrayList<SplitChapter>(current.size)
             val seen = HashMap<String, MutableSet<String>>()
             for (chapter in current) {
+                if (cancelled()) throw CancellationException()
                 val titleKey = normalize(chapter.title).lowercase()
                 if (titleKey.isEmpty()) {
                     kept += chapter
@@ -124,7 +133,11 @@ object ImportCleaner {
 
     private data class CleanedChapter(val chapter: SplitChapter, val titleLines: Int, val adLines: Int)
 
-    private fun cleanChapterLines(chapter: SplitChapter, options: ImportCleanOptions): CleanedChapter {
+    private fun cleanChapterLines(
+        chapter: SplitChapter,
+        options: ImportCleanOptions,
+        cancelled: () -> Boolean,
+    ): CleanedChapter {
         var reference = normalize(chapter.title).takeIf { it.isNotEmpty() }
         var nonEmptyLines = 0
         var titleLinesRemoved = 0
@@ -132,6 +145,7 @@ object ImportCleaner {
         var changed = false
         val out = ArrayList<String>()
         for (line in chapter.text.split('\n')) {
+            if (cancelled()) throw CancellationException()
             val normalized = normalize(line)
             if (normalized.isEmpty()) {
                 out += line
@@ -167,11 +181,12 @@ object ImportCleaner {
         return CleanedChapter(chapter.copy(text = text), titleLinesRemoved, adLinesRemoved)
     }
 
-    private fun dropLines(chapter: SplitChapter, junk: Set<String>): CleanedChapter {
+    private fun dropLines(chapter: SplitChapter, junk: Set<String>, cancelled: () -> Boolean): CleanedChapter {
         var removed = 0
         var changed = false
         val out = ArrayList<String>()
         for (line in chapter.text.split('\n')) {
+            if (cancelled()) throw CancellationException()
             if (normalize(line) in junk) {
                 removed++
                 changed = true
@@ -188,11 +203,13 @@ object ImportCleaner {
      * [MIN_REPEAT_CHAPTERS] of them) with the minimum length; a line only
      * appearing in a couple of chapters is story text, not furniture.
      */
-    private fun repeatedLines(chapters: List<SplitChapter>): Set<String> {
+    private fun repeatedLines(chapters: List<SplitChapter>, cancelled: () -> Boolean): Set<String> {
         val chapterCounts = HashMap<String, Int>()
         for (chapter in chapters) {
+            if (cancelled()) throw CancellationException()
             val seen = HashSet<String>()
             for (line in chapter.text.split('\n')) {
+                if (cancelled()) throw CancellationException()
                 val normalized = normalize(line)
                 if (normalized.length >= MIN_AD_LINE_CHARS && seen.add(normalized)) {
                     chapterCounts.merge(normalized, 1, Int::plus)

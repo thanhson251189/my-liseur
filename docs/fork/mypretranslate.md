@@ -82,3 +82,10 @@
 - Nút Dừng/Close trong Cài đặt: Dừng khi đang chạy/tạm dừng dùng `stop()` mặc định để không tự chạy lại khi lật chương; nút Close ở trạng thái hoàn thành vẫn xóa trạng thái như cũ (`PreTranslateUi.kt`).
 - Xoay màn hình không còn dừng job dịch trước rồi đếm lại từ đầu (`isChangingConfigurations`) (`PreTranslateReaderHooks.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mypretranslate.*"` pass.
+
+## Vá lỗi rà soát 21/12/2026
+
+- **Khóa màn hình lúc trang đang dịch**: `collectAsStateWithLifecycle` ngừng thu khi Activity vào `ON_STOP`, nên nếu trang đang `Translating` thì `visiblePageBusy` kẹt `true` và job dịch cả sách chờ `first { !it }` mãi (đến hết WakeLock 6h). `PreTranslateReaderHooks` thêm `LifecycleEventObserver`: `ON_STOP` → `setVisiblePageBusy(false)`, `ON_START` → đọc thẳng `pageTranslation.state.value`.
+- **Lỗi OnDeviceOnly bị ghi đè**: `runWithPublication` gán `Paused(OnDeviceOnly)` rồi return, caller ghi đè ngay thành `Completed`. Giờ `runWithPublication` trả `Boolean` "đã chạy hết"; nhánh `OnDeviceOnly` trả `false` để giữ trạng thái `Paused` + nút Tiếp tục.
+- **Xóa sách**: `AppContainer.onBooksForgotten` (committed) gỡ `sessionFallbackCaches[url]` và gọi `PreTranslate.stopForBook(url)`; nếu không, cache session giữ `epoch` cũ sau `sweep()` và mọi `put()` của sách nhập lại cùng URL bị SQLite bỏ âm thầm.
+- **Foreground service**: `promote()` bọc try/catch (không crash nếu `startForeground` bị chặn); `onTimeout` dừng hẳn bằng `stopSelf()` (Android 15+ crash nếu chưa dừng); observer cũ không còn `stopForeground` nhầm start mới (`latestStartId`).

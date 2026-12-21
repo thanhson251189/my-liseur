@@ -1,5 +1,8 @@
 package com.chmouel.liseur.myimport
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -44,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -107,6 +111,13 @@ fun ImportScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(cleanOptions) {
         controller.reclean()
+    }
+    // A rotation keeps the preview (the controller is a singleton); leaving the screen drops it.
+    val activity = context.findActivity()
+    DisposableEffect(Unit) {
+        onDispose {
+            if (activity?.isChangingConfigurations != true) controller.releasePreview()
+        }
     }
 
     Scaffold(
@@ -500,3 +511,9 @@ private fun ResultCard(
 }
 
 private const val PREVIEW_CHAPTERS = 8
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

@@ -1,5 +1,7 @@
 package com.chmouel.liseur.myimport
 
+import kotlinx.coroutines.CancellationException
+
 /**
  * Splits the text of a picked file into chapters, without touching the disk.
  *
@@ -44,13 +46,22 @@ object ImportChapterSplitter {
     }
 
     /** [text] without the title/author lines [detectMetadata] read, so they do not become a chapter. */
-    fun stripMetadata(text: String): String {
-        val lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+    fun stripMetadata(text: String, cancelled: () -> Boolean = { false }): String =
+        stripMetadataLines(text, cancelled).joinToString("\n")
+
+    /**
+     * [text] as normalized lines with the title/author lines [detectMetadata] read
+     * removed. The import splits these lines directly, so a big file is not copied
+     * twice whole (once as stripped text, again as its line list).
+     */
+    fun stripMetadataLines(text: String, cancelled: () -> Boolean = { false }): List<String> {
+        val lines = normalizeLines(text)
         val kept = ArrayList<String>(lines.size)
         var seen = 0
         var droppedTitle = false
         var droppedAuthor = false
         for (line in lines) {
+            if (cancelled()) throw CancellationException()
             if (seen++ <= 80) {
                 if (!droppedTitle && META_TITLE.matches(line)) {
                     droppedTitle = true
@@ -63,8 +74,11 @@ object ImportChapterSplitter {
             }
             kept += line
         }
-        return kept.joinToString("\n")
+        return kept
     }
+
+    private fun normalizeLines(text: String): List<String> =
+        text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
 
     fun split(
         text: String,
@@ -73,17 +87,36 @@ object ImportChapterSplitter {
         maxPartChars: Int = DEFAULT_PART_CHARS,
         preambleLabel: String = "Introduction",
         partLabel: (Int) -> String = { "Part ${it + 1}" },
+        cancelled: () -> Boolean = { false },
+    ): List<SplitChapter> = splitLines(
+        lines = normalizeLines(text),
+        custom = custom,
+        markdown = markdown,
+        maxPartChars = maxPartChars,
+        preambleLabel = preambleLabel,
+        partLabel = partLabel,
+        cancelled = cancelled,
+    )
+
+    fun splitLines(
+        lines: List<String>,
+        custom: Regex? = null,
+        markdown: Boolean = false,
+        maxPartChars: Int = DEFAULT_PART_CHARS,
+        preambleLabel: String = "Introduction",
+        partLabel: (Int) -> String = { "Part ${it + 1}" },
+        cancelled: () -> Boolean = { false },
     ): List<SplitChapter> {
-        val lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
         val headings = ArrayList<Pair<Int, String>>()
         for ((index, line) in lines.withIndex()) {
+            if (cancelled()) throw CancellationException()
             val trimmed = line.trim()
             if (trimmed.isEmpty()) continue
             val title = when {
                 markdown && MD_HEADING.matches(trimmed) ->
                     MD_HEADING.find(trimmed)!!.groupValues[2].trim()
                 custom != null ->
-                    if (trimmed.length <= 120 && custom.find(trimmed)?.range?.first == 0) trimmed else null
+                    if (trimmed.length <= 120 && customHeadingMatches(custom, trimmed)) trimmed else null
                 trimmed.length <= 80 && AUTO_HEADINGS.any { it.matches(trimmed) } -> trimmed
                 else -> null
             }
@@ -98,6 +131,7 @@ object ImportChapterSplitter {
             raw += SplitChapter("", lines.joinToString("\n").trim())
         } else {
             for ((position, heading) in headings.withIndex()) {
+                if (cancelled()) throw CancellationException()
                 val start = heading.first + 1
                 val end = headings.getOrNull(position + 1)?.first ?: lines.size
                 val body = lines.subList(start, end).joinToString("\n").trim()
@@ -107,6 +141,7 @@ object ImportChapterSplitter {
 
         val chapters = ArrayList<SplitChapter>()
         for (chapter in raw) {
+            if (cancelled()) throw CancellationException()
             if (chapter.text.isBlank()) {
                 // A heading with nothing under it is a page break, not a chapter.
                 continue
@@ -114,7 +149,7 @@ object ImportChapterSplitter {
             if (chapter.text.length <= maxPartChars) {
                 chapters += chapter
             } else {
-                chapters += splitLong(chapter, maxPartChars, partLabel)
+                chapters += splitLong(chapter, maxPartChars, partLabel, cancelled)
             }
             if (chapters.size > MAX_CHAPTERS) {
                 throw ImportException(ImportError.TOO_MANY_CHAPTERS, MAX_CHAPTERS.toString())
@@ -128,8 +163,60 @@ object ImportChapterSplitter {
         }
     }
 
-    private fun splitLong(chapter: SplitChapter, maxPartChars: Int, partLabel: (Int) -> String): List<SplitChapter> {
-        val paragraphs = paragraphsOf(chapter.text)
+    /**
+     * Whether [regex] matches at the start of [line], giving up after a short
+     * budget so a user pattern with catastrophic backtracking (e.g. `(a+)+$`)
+     * cannot wedge the import thread: Java regex cannot be cancelled mid-match,
+     * so the input it reads through checks a deadline.
+     */
+    internal fun customHeadingMatches(
+        regex: Regex,
+        line: String,
+        budgetNanos: Long = CUSTOM_PATTERN_BUDGET_MS * 1_000_000L,
+    ): Boolean = try {
+        val guarded = DeadlineCharSequence(line, System.nanoTime() + budgetNanos)
+        regex.find(guarded)?.range?.first == 0
+    } catch (_: CustomRegexTimeout) {
+        throw ImportException(ImportError.BAD_PATTERN, regex.pattern)
+    }
+
+    private class CustomRegexTimeout : RuntimeException()
+
+    private class DeadlineCharSequence(
+        private val text: String,
+        private val deadlineNanos: Long,
+    ) : CharSequence {
+        private var calls = 0
+
+        override val length: Int
+            get() {
+                check()
+                return text.length
+            }
+
+        override fun get(index: Int): Char {
+            if ((++calls and 0x3FF) == 0) check()
+            return text[index]
+        }
+
+        override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = text.subSequence(startIndex, endIndex)
+
+        override fun toString(): String = text
+
+        private fun check() {
+            if (System.nanoTime() - deadlineNanos > 0) throw CustomRegexTimeout()
+        }
+    }
+
+    private const val CUSTOM_PATTERN_BUDGET_MS = 100L
+
+    private fun splitLong(
+        chapter: SplitChapter,
+        maxPartChars: Int,
+        partLabel: (Int) -> String,
+        cancelled: () -> Boolean,
+    ): List<SplitChapter> {
+        val paragraphs = paragraphsOf(chapter.text, cancelled)
         val parts = ArrayList<String>()
         val current = StringBuilder()
         fun flush() {
@@ -137,6 +224,7 @@ object ImportChapterSplitter {
             current.setLength(0)
         }
         for (paragraph in paragraphs) {
+            if (cancelled()) throw CancellationException()
             if (paragraph.length > maxPartChars) {
                 flush()
                 var at = 0
@@ -165,7 +253,7 @@ object ImportChapterSplitter {
      * with a space between Latin words (and none beside CJK, where the
      * newline was only a hard wrap).
      */
-    fun paragraphsOf(text: String): List<String> {
+    fun paragraphsOf(text: String, cancelled: () -> Boolean = { false }): List<String> {
         val paragraphs = ArrayList<String>()
         val current = StringBuilder()
         fun flush() {
@@ -174,6 +262,7 @@ object ImportChapterSplitter {
             current.setLength(0)
         }
         for (raw in text.split('\n')) {
+            if (cancelled()) throw CancellationException()
             val line = raw.trim()
             if (line.isEmpty()) {
                 flush()

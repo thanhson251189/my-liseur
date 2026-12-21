@@ -51,9 +51,10 @@ class PageSwapsForkTest {
             eval(pageScript(PageSwaps.sync(url, run, 0, swaps.toList())))
         }
 
-        fun setColors(original: Int?, translation: Int?) {
-            eval(pageScript(PageSwaps.setColors(original, translation)))
-        }
+        fun setColors(original: Int?, translation: Int?): String = setColorsFor(url, original, translation)
+
+        fun setColorsFor(pageUrl: String, original: Int?, translation: Int?): String =
+            text(eval(pageScript(PageSwaps.setColors(pageUrl, original, translation))))
 
         fun shownWords(text: String, before: String? = null, selector: String? = "p.a"): JSONObject {
             val sentence = PageSentence(text = text, href = href, selector = selector, before = before)
@@ -114,6 +115,29 @@ class PageSwapsForkTest {
         )
         assertTrue(page.styleAttrs().contains("color: $originalHex !important;"))
         assertTrue(page.styleAttrs().contains("color: $translationHex !important;"))
+    }
+
+    @Test
+    fun `colors asked for another document leave this page and its colors untouched`() = Page("Alpha. Beta.").use { page ->
+        page.setColors(originalColor, translationColor)
+        page.sync(
+            1,
+            PageSwap(
+                id = 0,
+                sentence = sentence("Alpha."),
+                translation = "甲。\nXin chào.",
+                bilingual = true,
+            ),
+        )
+
+        val answer = page.setColorsFor("https://book/EPUB/text/ch2.xhtml", null, null)
+
+        assertEquals("null", answer)
+        assertEquals(
+            "span color=$originalHex[甲。] | #text[\\n] | " +
+                "span color=$translationHex[Xin chào.] | #text[ Beta.]",
+            page.pieces(),
+        )
     }
 
     @Test

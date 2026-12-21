@@ -173,3 +173,14 @@
     nghiêng phần lời thoại như trên trang; cỡ chữ tự nhỏ theo tổng độ dài.
   - Khi bước tới câu chưa có bản dịch, `step()`/auto-advance chờ dịch xong mới
     hiện câu mới (MoxhiMT/QT trên máy rất nhanh; dịch vụ mạng sẽ có độ trễ).
+
+## Vá lỗi rà soát 21/12/2026
+
+- **Focus mở khi giọng đọc chưa có chữ** (Audiobook không transcript, TTS đang `preparing`):
+  `listening` khác `null` nhưng `focusReadAloudText` rỗng; trước đây `startFromPlace` vẫn vào
+  follow với câu `""` nên `FocusReadingOverlay` bị ẩn, không còn vùng chạm mở HUD. Giờ chỉ follow
+  khi chữ khác rỗng; rỗng thì rơi xuống trang dịch/chữ gốc như bình thường (`FocusReadAloud.kt`,
+  test `FocusReadAloudTest.kt`).
+- **Nhãn dịch trang đè Focus**: `TranslatedPageMark`/`PageCredit` ở góc trên trái bị ẩn khi
+  `focusReadingActive` để không che nút đóng của HUD/thanh trên và không bật `chromeVisible`
+  (strip dịch trước/PageBar) đè lên Focus (`ReaderScreen.kt`).

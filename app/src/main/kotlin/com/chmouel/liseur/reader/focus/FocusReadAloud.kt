@@ -72,8 +72,12 @@ internal fun ReaderFocusReadingActions.startFromPlace(
 ) {
     if (voice != null && startFollowing != null) {
         val display = focusReadAloudText(voice, bilingual)
-        startFollowing.invoke(display.text, voice.utterance ?: startLocator, voice.playing, display.originalLength)
-        return
+        // A voice with no text yet (audiobook, or TTS still preparing) would start a
+        // blank follow: no sentence, no overlay, no controls. Fall through to the page instead.
+        if (display.text.isNotBlank()) {
+            startFollowing.invoke(display.text, voice.utterance ?: startLocator, voice.playing, display.originalLength)
+            return
+        }
     }
     val startedTranslated = pageTranslation != null &&
         startTranslated?.invoke(startLocator, PageFocusTranslator(pageTranslation.translations)) != null

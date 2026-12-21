@@ -5136,7 +5136,9 @@ internal fun ReaderScreen(
                 placed.mapTo(mutableSetOf(), PageSwap::by)
             }.distinctUntilChanged()
         }.collectAsStateWithLifecycle(emptySet())
-        if (!showingEnd && !chromeVisible && shownTranslation != null) {
+        // Fork hook (focus-translation): the page-translation mark and credit stay off the Focus
+        // Reading overlay, whose top bar carries its own close button.
+        if (!showingEnd && !chromeVisible && !focusReadingActive && shownTranslation != null) {
             Row(
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier

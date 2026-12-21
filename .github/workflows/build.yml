@@ -39,6 +39,7 @@ jobs:
             # neither filter and skips everything.
             code:
               - 'app/**'
+              - 'fork-core/**'
               - 'gradle/**'
               - 'gradlew'
               - 'gradlew.bat'
@@ -50,6 +51,7 @@ jobs:
             # The subset that warrants the Gradle build.
             android:
               - 'app/**'
+              - 'fork-core/**'
               - 'gradle/**'
               - 'gradlew'
               - 'gradlew.bat'

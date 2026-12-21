@@ -39,6 +39,9 @@ class PreTranslateService : Service() {
     @Volatile
     private var inForeground = false
 
+    @Volatile
+    private var latestStartId = 0
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(
             AppLocales.overrideConfiguration(newBase)?.let(newBase::createConfigurationContext) ?: newBase,
@@ -55,6 +58,7 @@ class PreTranslateService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
         val controller = PreTranslate.get(applicationContext)
         when (intent?.action) {
             ACTION_PAUSE -> {
@@ -83,7 +87,11 @@ class PreTranslateService : Service() {
             }
         }
         val initial = controller.state.value as? PreTranslateState.Running
-        promote(notification(initial))
+        if (!promote(notification(initial))) {
+            releaseWakeLock()
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
         if (initial == null) {
             stopPreTranslateForeground(startId)
             return START_NOT_STICKY
@@ -100,7 +108,8 @@ class PreTranslateService : Service() {
                             getSystemService(NotificationManager::class.java).notify(ID, notification(state))
                             lastNotification = now
                         }
-                    } else {
+                    } else if (startId == latestStartId) {
+                        // An observer replaced by a newer start must not drop the new foreground.
                         stopPreTranslateForeground(startId)
                     }
                 }
@@ -112,8 +121,14 @@ class PreTranslateService : Service() {
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
+        observer?.cancel()
+        observer = null
         PreTranslate.get(applicationContext).pause()
-        stopPreTranslateForeground(startId)
+        inForeground = false
+        releaseWakeLock()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        // Android 15+ crashes a timed-out dataSync service that is not stopped.
+        stopSelf()
     }
 
     // Android 15 calls the one-argument form; Android 16 calls the two-argument form above.
@@ -157,13 +172,18 @@ class PreTranslateService : Service() {
         }
     }
 
-    private fun promote(notification: Notification) {
+    private fun promote(notification: Notification): Boolean = try {
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
             startForeground(ID, notification)
         }
         inForeground = true
+        true
+    } catch (e: Exception) {
+        // startForeground may throw (e.g. ForegroundServiceStartNotAllowedException on Android 12+).
+        Log.w(TAG, "Could not promote pre-translation foreground service", e)
+        false
     }
 
     private fun stopPreTranslateForeground(startId: Int) {

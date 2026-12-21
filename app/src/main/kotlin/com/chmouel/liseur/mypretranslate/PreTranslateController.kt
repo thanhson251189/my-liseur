@@ -317,15 +317,18 @@ internal class PreTranslateController internal constructor(context: Context) {
         activeJob = scope.launch {
             val myJob = currentCoroutineContext()[Job]
             try {
-                if (readerPublication != null) {
+                val finished = if (readerPublication != null) {
                     runWithPublication(myJob, spec, readerPublication, counters)
                 } else {
+                    var done = false
                     openPublicationForPreTranslate(spec.bookUrl) { publication ->
-                        runWithPublication(myJob, spec, publication, counters)
+                        done = runWithPublication(myJob, spec, publication, counters)
                     }
+                    done
                 }
                 currentCoroutineContext().ensureActive()
-                updateStateIfOwner(myJob) { counters.toCompleted(spec) }
+                // A run that paused itself (OnDeviceOnly) keeps its Paused state for the user.
+                if (finished) updateStateIfOwner(myJob) { counters.toCompleted(spec) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TranslationError) {
@@ -352,12 +355,13 @@ internal class PreTranslateController internal constructor(context: Context) {
         }
     }
 
+    /** Returns true when the run reached its end; false when it paused itself (OnDeviceOnly). */
     private suspend fun runWithPublication(
         ownerJob: Job?,
         spec: JobSpec,
         publication: Publication,
         counters: RunCounters,
-    ) {
+    ): Boolean {
         val total = publication.readingOrder.size
         val allIndices = orderedChapterIndices(
             currentIndex = counters.anchorChapterIndex.coerceIn(0, (total - 1).coerceAtLeast(0)),
@@ -369,14 +373,14 @@ internal class PreTranslateController internal constructor(context: Context) {
         counters.totalChapters = allIndices.size
         val startOffset = counters.resumePosition.coerceIn(0, allIndices.size)
         val remaining = allIndices.drop(startOffset)
-        if (remaining.isEmpty()) return
+        if (remaining.isEmpty()) return true
 
         val appContainer = appContext.container
         val translator = appContainer.translate.openPage(spec.source, spec.target, spec.bookUrl)
             ?: throw TranslationError.NotSetUp()
         try {
             synchronized(stateLock) {
-                if (activeJob !== ownerJob) return
+                if (activeJob !== ownerJob) return true
                 activeDestination = translator.destination
             }
             if (prefs.onDeviceOnly.value && !isOnDeviceProvider(translator.destination)) {
@@ -386,7 +390,7 @@ internal class PreTranslateController internal constructor(context: Context) {
                         PreTranslatePauseReason.Error(PreTranslateErrorKind.OnDeviceOnly),
                     )
                 }
-                return
+                return false
             }
             val cache = appContainer.pageTranslations(spec.bookUrl)
             val requests = SentenceRequests(
@@ -457,6 +461,7 @@ internal class PreTranslateController internal constructor(context: Context) {
         } finally {
             translator.close()
         }
+        return true
     }
 
     private suspend fun openPublicationForPreTranslate(

@@ -1,12 +1,23 @@
 package com.chmouel.liseur.myimport
 
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ImportCleanerTest {
 
     private val allOn = ImportCleanOptions()
+
+    @Test
+    fun `cleaning stops early when cancelled`() {
+        val chapters = (1..20).map { SplitChapter("第${it}章", "第一段。\n第二段。\n第三段。") }
+        var checks = 0
+        assertThrows(CancellationException::class.java) {
+            ImportCleaner.clean(chapters, allOn, cancelled = { ++checks > 2 })
+        }
+    }
 
     @Test
     fun `disabled cleaning returns chapters untouched`() {

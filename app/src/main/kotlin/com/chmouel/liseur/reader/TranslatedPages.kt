@@ -167,7 +167,8 @@ internal object TranslatedPages {
         val root = nav.publicationViewOrNull ?: return
         val id = ++follows
         val sent = WeakHashMap<WebView, Pair<String, Int>>()
-        val sentColors = WeakHashMap<WebView, Pair<Int?, Int?>>()
+        // Fork fix (bilingual-colors): keyed by page too, because Readium reuses a WebView for the next chapter.
+        val sentColors = WeakHashMap<WebView, Triple<String, Int?, Int?>>()
         val marked = WeakHashMap<WebView, PageSentence?>()
         merge(nav.currentLocator.map { }, layoutPasses(root), run.swaps.map { }, run.state.map { }, spoken.map { }, colors.map { }).collect {
             val wantColors = colors.value.original to colors.value.translation
@@ -182,19 +183,24 @@ internal object TranslatedPages {
                         if (web in touched && web.evaluate(PageSwaps.RESTORE) != null) touched -= web
                         continue
                     }
-                    if (sentColors[web] != wantColors) {
-                        if (web.evaluate(PageSwaps.setColors(wantColors.first, wantColors.second)) != null) {
-                            sentColors[web] = wantColors
-                        }
-                    }
                     val from = sent[web]?.takeIf { it.first == href }?.second ?: 0
                     // Before the script goes: Stop cannot call back one already sent.
                     touched += web
                     var held = web.evaluate(PageSwaps.sync(url, id, from, swaps.drop(from)))?.toIntOrNull() ?: continue
                     // A reloaded page, or one an earlier run had changed, holds none of them.
-                    if (held < from) held = web.evaluate(PageSwaps.sync(url, id, held, swaps.drop(held)))?.toIntOrNull() ?: continue
+                    if (held < from) {
+                        held = web.evaluate(PageSwaps.sync(url, id, held, swaps.drop(held)))?.toIntOrNull() ?: continue
+                        // Fork fix (bilingual-colors): a reloaded document starts uncolored, so colors are sent again.
+                        sentColors.remove(web)
+                    }
                     if (held != from) rewritten += web
                     sent[web] = href to held
+                    val colorKey = Triple(href, wantColors.first, wantColors.second)
+                    if (sentColors[web] != colorKey) {
+                        if (web.evaluate(PageSwaps.setColors(url, wantColors.first, wantColors.second)) != null) {
+                            sentColors[web] = colorKey
+                        }
+                    }
                 }
             }
             markSpoken(root, spoken.value, marked, rewritten, unmarked)

@@ -41,6 +41,9 @@ class MoxhiDownloadService : Service() {
     @Volatile
     private var inForeground = false
 
+    @Volatile
+    private var latestStartId = 0
+
     private val moxhiService: MoxhiTranslationService?
         get() = ((application as? LiseurApplication)?.container?.translate as? ServiceTranslate)
             ?.services
@@ -61,6 +64,7 @@ class MoxhiDownloadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
         val service = moxhiService
         if (intent?.action == ACTION_CANCEL) {
             observer?.cancel()
@@ -75,7 +79,11 @@ class MoxhiDownloadService : Service() {
             return START_NOT_STICKY
         }
         val initial = service?.downloadState?.value as? MoxhiDownloadState.Running
-        promote(notification(initial))
+        if (!promote(notification(initial))) {
+            releaseWakeLock()
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
         if (service == null || initial == null) {
             stopDownloadForeground(startId)
             return START_NOT_STICKY
@@ -92,7 +100,8 @@ class MoxhiDownloadService : Service() {
                             getSystemService(NotificationManager::class.java).notify(ID, notification(state))
                             lastNotification = now
                         }
-                    } else {
+                    } else if (startId == latestStartId) {
+                        // An observer replaced by a newer start must not drop the new foreground.
                         stopDownloadForeground(startId)
                     }
                 }
@@ -104,8 +113,14 @@ class MoxhiDownloadService : Service() {
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
+        observer?.cancel()
+        observer = null
         moxhiService?.cancelDownload(clearStaging = false)
-        stopDownloadForeground(startId)
+        inForeground = false
+        releaseWakeLock()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        // Android 15+ crashes a timed-out dataSync service that is not stopped.
+        stopSelf()
     }
 
     // Android 15 calls the one-argument form; Android 16 calls the two-argument form above.
@@ -149,13 +164,18 @@ class MoxhiDownloadService : Service() {
         }
     }
 
-    private fun promote(notification: Notification) {
+    private fun promote(notification: Notification): Boolean = try {
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
             startForeground(ID, notification)
         }
         inForeground = true
+        true
+    } catch (e: Exception) {
+        // startForeground may throw (e.g. ForegroundServiceStartNotAllowedException on Android 12+).
+        Log.w(TAG, "Could not promote model download foreground service", e)
+        false
     }
 
     private fun stopDownloadForeground(startId: Int) {

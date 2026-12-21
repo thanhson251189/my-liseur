@@ -92,8 +92,8 @@ internal object PageSwaps {
         call("shownWords(${JSONObject.quote(url)}, ${sentence.json()})")
 
     // Fork hook (MY_CHANGES.md, bilingual-colors): original/translation text colors for bilingual swaps.
-    fun setColors(original: Int?, translation: Int?): String =
-        call("setColors(${colorLiteral(original)}, ${colorLiteral(translation)})")
+    fun setColors(url: String, original: Int?, translation: Int?): String =
+        call("setColors(${JSONObject.quote(url)}, ${colorLiteral(original)}, ${colorLiteral(translation)})")
 
     private fun colorLiteral(argb: Int?): String =
         argb?.let { JSONObject.quote(bilingualColorHex(it)) } ?: "null"
@@ -519,7 +519,8 @@ internal object PageSwaps {
               return this.received;
             },
             // Fork hook (MY_CHANGES.md, bilingual-colors): recolor bilingual text in place.
-            setColors(original, translation) {
+            setColors(url, original, translation) {
+              if (!here(url)) return null;
               textColors.original = original;
               textColors.translation = translation;
               styleSwaps();
