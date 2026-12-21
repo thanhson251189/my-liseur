@@ -61,10 +61,10 @@
   `TextFixTransferTest` (55 test).
 
 - **Luồng dùng**: bôi đen trong trang (kể cả trang đã dịch) → nút **"Sửa từ"**
-  trên thanh công cụ chọn văn bản → ô "Tìm" điền sẵn chữ bôi đen, ô "Thay bằng"
-  để trống (gõ chữ muốn thay hoặc để trống rồi **Lưu**) → **Xóa từ** để xóa hẳn.
-  Nếu nội dung thay thế trùng chữ cần tìm, hộp thoại nói rõ lý do nút Lưu bị
-  khóa. Chọn phạm vi
+  trên thanh công cụ chọn văn bản → ô "Tìm" và ô "Thay bằng" đều điền sẵn chữ
+  bôi đen (xóa nhanh bằng nút × trên ô Thay bằng, gõ chữ mới hoặc để trống rồi
+  **Lưu**) → **Xóa từ** để xóa hẳn. Nút Lưu khóa kèm lý do khi nội dung thay thế
+  trùng chữ cần tìm. Chọn phạm vi
   "Mọi sách" / "Sách này". Quản lý ở Cài đặt → "Sửa từ & dọn rác".
   Đổi quy tắc/công tắc: bản dịch đang chạy tự làm lại ngay (điểm nối
   revision trong `ReaderScreen`); chữ sách gốc áp dụng từ lần mở sách kế
@@ -177,7 +177,7 @@
   - `cleanManifest`: luôn nhận container gốc chưa bọc (`rawForManifest`) để bỏ qua `WebNovelContainer`, chỉ nhóm trùng theo cùng cấp sibling của TOC, và không làm mất `children` trong `dropHiddenLinks`.
   - Chỉ tăng `revision` khi dữ liệu rule thực sự đổi (thêm/sửa/xóa/bật/tắt rule), không tăng khi chỉ gạt công tắc chế độ khiến `ReaderScreen` dịch lại thừa.
   - `WholeBookPublication.kt` & `ReaderViewModel.kt`: truyền `webNovelContainer` cho `textFix.wrap` và `bookUrl` (định danh sách) thay vì file URI cục bộ; dọn rule theo sách trong `AppContainer` khi xóa sách.
-  - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình, mặc định `"This book"` khi đang đọc, chặn lưu khi `find == replace`, và tách riêng nút "Xóa sạch".
+  - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình, mặc định `"This book"` khi đang đọc, chặn lưu khi `find == replace`, tách riêng nút "Xóa sạch", điền sẵn chữ bôi đen vào cả hai ô (21/12/2026), và luôn truyền `fillMaxWidth()` + `weight(1f)` cho hàng phạm vi để chữ font lớn không bị cắt (21/12/2026).
 
 ## Bổ sung 12/2026: regex, xem trước, nhập/xuất
 
@@ -211,6 +211,22 @@
   gợi ý dưới ô Thay bằng, gợi ý lý do khóa Lưu (`textfix_find_required` /
   `textfix_same_find_replace`), đổi nhãn `textfix_remove_it` thành "Xóa từ" ở
   đủ 10 ngôn ngữ; thêm 3 chuỗi `textfix_*` mới vào 10 `strings.xml`.
+- **Sửa UX 21/12/2026 (phản hồi máy thật)**: khôi phục khởi tạo ô Thay bằng
+  bằng `cleanedInitial` (bản 18/12 để trống làm mất thói quen bản cũ); hàng
+  phạm vi "Mọi sách | Sách này" dùng `SegmentedChoiceRow(Modifier.fillMaxWidth())`
+  + mỗi `Segment` `Modifier.weight(1f)` — trước đây `SingleChoiceSegmentedButtonRow`
+  ép `width(IntrinsicSize.Min)` nên hàng co còn ~nửa chiều ngang, chữ tiếng Việt
+  font lớn bị xuống dòng và cắt dòng 2 (Material3 1.5.0); thêm `InfoButton`
+  (`ui/settings/SettingsRows.kt` có sẵn) cho "Biểu thức chính quy"
+  (`textfix_regex_help`) và công tắc "Sửa chữ trong bản dịch" (`textfix_translation_help`).
+  Hộp thoại vẫn chặn lưu khi `find == replace` và có gợi ý dưới.
+- **Nhãn & phản hồi sau lưu (21/12/2026)**: đổi `textfix_remove_it` từ "Xóa từ"
+  thành **"Xóa chữ khớp"** ở 10 ngôn ngữ (cập nhật câu dẫn `textfix_same_find_replace`)
+  vì "Xóa từ" dễ hiểu nhầm là xóa quy tắc/từ vựng hoặc xóa ngay trên trang; sau
+  khi lưu (cả nút Lưu lẫn Xóa chữ khớp) `TextFixRuleDialog` hiện **Toast**
+  `textfix_rule_saved`: "Đã lưu quy tắc. Bản dịch đổi ngay; chữ trong sách gốc
+  đổi từ lần mở sách kế tiếp." — người dùng mới biết quy tắc đã lưu và khi nào
+  thấy kết quả (chữ trong sách gốc chỉ đổi khi mở lại sách).
 - **Cách gỡ phần bổ sung**: xóa `TextFixTransfer.kt`, `TextFixTransferTest.kt`,
   `app/schemas/...TextFixDatabase/2.json`, trả `version = 1` và bỏ migration,
   xóa các chuỗi `textfix_regex*`/`textfix_preview*`/`textfix_import*`/

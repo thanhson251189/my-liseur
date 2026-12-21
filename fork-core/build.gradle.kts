@@ -19,6 +19,17 @@ android {
         minSdk = 26
     }
 
+    // Match the app's fork-only build types so `assemblePlayDev` resolves.
+    buildTypes {
+        create("dev") {
+            initWith(getByName("debug"))
+        }
+        create("devOptimized") {
+            initWith(getByName("debug"))
+            matchingFallbacks += listOf("release", "debug")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -51,6 +51,11 @@
   phụ thuộc `jsoup`, `okhttp`, `kotlinx-coroutines-core`, `room-runtime` (chỉ
   annotation của entity `TextFixRule`); test dùng `junit`, `coroutines-test`,
   `mockwebserver`, `json` (org.json thật cho JVM)).
+- **Sửa build 21/12/2026**: thêm `buildTypes` `dev` và `devOptimized` (initWith
+  `debug`) vào `fork-core/build.gradle.kts`; thiếu hai build type này nên
+  `assemblePlayDev`/`make dev-install` của app gãy variant matching sau đợt tách
+  module (`:fork-core` chỉ có `debug`/`release`). Chỉ là build type của thư viện,
+  không đổi hành vi.
 - **Kiểm tra / chạy test**:
   - Engine: `./gradlew :fork-core:testDebugUnitTest` (hook pre-push chạy qua
     entry `unit-tests-fork-core`).

@@ -371,12 +371,15 @@ người đọc và vá sau khi dịch.
 - **In nghiêng hội thoại trong khung dịch**: `MoxhiDialogueText.kt` tìm các
   khoảng chữ nằm trong cặp ngoặc `"..."`, “...”, 「...」, 『...』 (kể cả dấu
   ngoặc). Ngoặc không có cặp đóng thì bỏ qua, không in nghiêng cả câu.
-  Khung dịch ép vẽ bằng `fonts/Inter-Italic.ttf` (đã có sẵn trong app, nghiêng
-  thật -9.4°, đủ chữ Việt, OFL) qua helper `moxhiDialogueItalicFamily()` —
-  không phụ thuộc phông hệ thống. Lý do: hai họ phông nghiêng thật của máy đều
-  không dùng được — `Literata-Italic.ttf` chỉ nghiêng -2° (gần như thẳng) và
-  thiếu chữ `ủ`; Atkinson không có chữ Việt. Nút chép kết quả vẫn chép chữ
-  thuần, không kèm định dạng.
+  Khung dịch giữ đúng phông Literata của giao diện và chỉ truyền face thường
+  (`fonts/Literata.ttf`, không kèm face nghiêng) qua helper
+  `moxhiDialogueItalicFamily()`; `SpanStyle(fontStyle = Italic, fontFamily = …)`
+  để Android tự tổng hợp nét nghiêng từ chính glyph Literata (21/12/2026, thay
+  cho `Inter-Italic` trước đây — không đổi sang font khác). Lý do không dùng
+  `Literata-Italic.ttf`: chỉ nghiêng -2° (gần như thẳng) và thiếu chữ `ủ`.
+  `MoxhiCompare` dùng phông hiện tại của dòng (không truyền family) khi bật
+  công tắc, và khi tắt thì không in nghiêng nữa (trước đây luôn tô Italic).
+  Nút chép kết quả vẫn chép chữ thuần, không kèm định dạng.
 - **Thoại trên trang dịch — nghiêng thật bằng phần tử DOM (mặc định tắt)**:
   cờ `italic` đi kèm swap (chỉ MoxhiMT khi công tắc *"Italicize dialogue on
   translated pages"* bật — đọc từ `MoxhiPreferences.italicDialogue`, mặc định
@@ -385,11 +388,15 @@ người đọc và vá sau khi dịch.
   khoảng bằng span nghiêng. **Công thức nghiêng chọn theo phông đang đọc**
   (`italicStyleFor`): mặc định chỉ đặt `font-style: italic !important` — đoạn
   thoại **theo đúng phông người dùng chọn** (phông có mặt nghiêng thật thì dùng,
-  không có thì trình duyệt tự xiên). Hai ngoại lệ đo được trên máy: `Literata`
-  (nghiêng chỉ -2°, nhìn như thẳng) và `Atkinson Hyperlegible` (mặt nghiêng
-  không đủ dấu Việt) — hai phông này đoạn thoại rơi về
-  `font-family: Inter, sans-serif !important` (Inter-Italic nghiêng thật -9.4°,
-  đủ dấu Việt). `italiciseDialogue()` chạy lại công thức cho span cũ ở mỗi đợt
+  không có thì trình duyệt tự xiên). Hai phông bundled có mặt nghiêng không dùng
+  được cho tiếng Việt (`Literata` nghiêng chỉ -2°, nhìn như thẳng; `Atkinson
+  Hyperlegible` mặt nghiêng thiếu dấu Việt): từ 21/12/2026 đoạn thoại dùng alias
+  chỉ có face thường của chính phông đó (`LiseurLiterataSlant`,
+  `LiseurAtkinsonSlant`, khai trong `ReaderPreferencesMapper.kt`) với
+  `font-style: italic !important` để WebView tự tổng hợp nét nghiêng từ chính
+  font đó — **không còn rơi về `font-family: Inter`**. Font người dùng thêm chỉ
+  có một face nên trang cũng tự tổng hợp nghiêng hoặc dùng italic sẵn có của nó.
+  `italiciseDialogue()` chạy lại công thức cho span cũ ở mỗi đợt
   sync; đổi phông đọc làm trang dựng lại → sync lại → thoại đổi theo phông mới.
   Những cách đã thử và bỏ: CSS Highlight (`::highlight()`) bị chuẩn trình duyệt
   **cấm font-style** nên chỉ tô được màu/gạch chân/đổ bóng — từng đổi sang gạch
@@ -518,8 +525,9 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
   nhận diện/chuyển đổi phồn thể, in nghiêng hội thoại.
 - Kiểm tra trên điện thoại thật qua USB debug (chỉ cài bản `.dev`):
   chuyển phồn→giản hoạt động (mục 7), dịch trang bằng beam cho tiếng Việt
-  mạch lạc; khung dịch nghiêng rõ bằng phông Inter-Italic (mục 6);
-  thoại trên trang nghiêng thật qua span DOM + công tắc (mục 6) — đã xác
+  mạch lạc; khung dịch nghiêng bằng chính phông Literata (nghiêng tổng hợp,
+  mục 6); thoại trên trang nghiêng thật qua span DOM + alias `Liseur*Slant`
+  cho Literata/Atkinson, không đổi sang Inter (mục 6) — đã xác
   nhận bật/tắt và đổi phông trên máy. Mỗi lần sửa JS của `PageSwaps`:
   trích chuỗi ra file rồi soi cú pháp bằng `node --check`.
 - Test cũ hỏng sẵn trên máy Windows này (đã chạy lại trên code gốc sạch và

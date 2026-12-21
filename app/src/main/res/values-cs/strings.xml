@@ -2812,7 +2812,7 @@
     <string name="textfix_dialog_title">Opravit tato slova</string>
     <string name="textfix_find">Hledat</string>
     <string name="textfix_replace">Nahradit za</string>
-    <string name="textfix_remove_it">Smazat slovo</string>
+    <string name="textfix_remove_it">Smazat nalezený text</string>
     <string name="textfix_scope_global">Všechny knihy</string>
     <string name="textfix_scope_book">Tato kniha</string>
     <string name="textfix_dialog_note">Překlady se změní hned. Text knihy se změní při dalším otevření.</string>
@@ -3134,7 +3134,13 @@
     <string name="bilingual_color_hex">Hexadecimální barva</string>
     <string name="textfix_replace_hint">Ponechte prázdné pro smazání nalezeného textu.</string>
     <string name="textfix_find_required">Zadejte hledané slovo.</string>
-    <string name="textfix_same_find_replace">Náhrada je stejná jako hledané slovo. Změňte ji nebo použijte Smazat slovo.</string>
+    <string name="textfix_same_find_replace">Náhrada je stejná jako hledaný text. Změňte ji nebo použijte Smazat nalezený text.</string>
+    <string name="textfix_rule_saved">Uloženo. Překlady hned; text knihy při dalším otevření.</string>
+    <string name="textfix_regex_help">Zapněte, chcete-li hledat pomocí symbolů místo doslovných slov. Například: \\d+ odpovídá jakékoli posloupnosti číslic; [啊呵] odpovídá jednomu ze znaků v závorkách; přidejte (…) pro vytvoření skupiny a v poli Nahradit za použijte $1 nebo ${název} pro její vložení. Velikost písmen se ve výchozím stavu ignoruje; začněte vzor znaky (?-i), aby se rozlišovala. Text ukázky níže zobrazí výsledek předem; neplatný vzor zobrazí chybu a nelze jej uložit. Vypnuto znamená, že Hledat je prostý text a také nerozlišuje velikost písmen.</string>
+    <string name="textfix_translation_help">Zapnuto: pravidla slov se použijí na překlady hned po uložení — přeložené stránky, otevřený panel překladu odstavce i přečtený přeložený text se změní bez znovuotevření knihy. Vypnuto: pravidla opravují jen původní text knihy (při příštím otevření). Soubor EPUB se nikdy nemění.</string>
+    <string name="myqt_mode_help">Rychlý překlad slovníkem přímo v zařízení, bez sítě. VietPhrase skládá čínské výrazy pomocí slovníku VietPhrase (asi 828 000 hesel), věty plynou lépe a zapne se možnost Styl slovníku. Han-Viet čte znak po znaku v sino-vietnamské výslovnosti (jako přepis), bez výrazů a Stylu slovníku; hodí se pro ověření jmen nebo obtížných vět. Změna platí hned pro věty přeložené od té chvíle.</string>
+    <string name="myqt_style_help">Používá se jen v režimu VietPhrase. Klasický (vBook) dává přednost klasickým spojením ze slovníku vBook. Moderní (GD) dává přednost modernějšímu vyjadřování (zájmena a výrazy ze sady GD). Liší se jen u výrazů obsažených v moderní sadě; nevidíte-li rozdíl, ponechte Klasický. Vyberte si, co vám sedí; změna hned přeloží znovu.</string>
+    <string name="myimport_clean_help">Před vytvořením knihy automaticky vyčistí soubor TXT (původní soubor se nikdy nemění). Čtyři dílčí možnosti: Duplicitní kapitoly — odstraní kapitolu, jejíž název i obsah přesně opakují dřívější kapitolu, první zůstane; stejný název s jiným obsahem ponechá obě. Opakované řádky názvů — odstraní řádky, které na začátku kapitoly opakují její název. Reklamy podle známých vzorů — odstraní řádky odpovídající běžným reklamám (webové adresy, domény, výzvy k čtení v několika jazycích, řádky s nečitelnými ??). Reklamy opakované mezi kapitolami — odstraní řádky vyskytující se alespoň v polovině kapitol (tři kapitoly a více). Po importu řádek Vyčištěno ukáže, kolik kapitol a řádků bylo odstraněno.</string>
     <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) bude z tohoto telefonu smazán. Pro překlad ho bude nutné stáhnout znovu.</string>
     <string name="moxhi_delete_confirm">%1$s bude z tohoto telefonu smazán. Pro překlad ho bude nutné stáhnout znovu.</string>
     <string name="moxhi_term_delete_title">Smazat tento pojem?</string>

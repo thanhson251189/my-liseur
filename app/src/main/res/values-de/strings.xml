@@ -2618,7 +2618,7 @@
     <string name="textfix_dialog_title">Diese Wörter korrigieren</string>
     <string name="textfix_find">Suchen</string>
     <string name="textfix_replace">Ersetzen durch</string>
-    <string name="textfix_remove_it">Wort löschen</string>
+    <string name="textfix_remove_it">Gefundenen Text löschen</string>
     <string name="textfix_scope_global">Alle Bücher</string>
     <string name="textfix_scope_book">Dieses Buch</string>
     <string name="textfix_dialog_note">Übersetzungen ändern sich sofort. Der Buchtext ändert sich beim nächsten Öffnen.</string>
@@ -2940,7 +2940,13 @@
     <string name="bilingual_color_hex">Hex-Farbe</string>
     <string name="textfix_replace_hint">Leer lassen, um den gefundenen Text zu löschen.</string>
     <string name="textfix_find_required">Gib das gesuchte Wort ein.</string>
-    <string name="textfix_same_find_replace">Die Ersetzung entspricht dem gesuchten Wort. Ändere sie oder wähle Wort löschen.</string>
+    <string name="textfix_same_find_replace">Die Ersetzung entspricht dem gesuchten Text. Ändere sie oder wähle Gefundenen Text löschen.</string>
+    <string name="textfix_rule_saved">Gespeichert. Übersetzungen sofort; Buchtext beim nächsten Öffnen.</string>
+    <string name="textfix_regex_help">Einschalten, um mit Symbolen statt wörtlichen Wörtern zu suchen. Zum Beispiel: \\d+ passt auf jede Ziffernfolge; [啊呵] passt auf eines der Zeichen in den Klammern; (…) erzeugt eine Gruppe, die du mit $1 oder ${Name} in Ersetzen durch wieder einsetzt. Groß- und Kleinschreibung wird standardmäßig ignoriert; beginne das Muster mit (?-i), um sie zu beachten. Der Beispieltext unten zeigt das Ergebnis; ein ungültiges Muster meldet einen Fehler und lässt sich nicht speichern. Ausgeschaltet ist Suchen einfacher Text und ignoriert ebenfalls die Schreibweise.</string>
+    <string name="textfix_translation_help">Eingeschaltet gelten Wortregeln für Übersetzungen, sobald du speicherst: übersetzte Seiten, das offene Absatz-Übersetzungsfenster und übersetztes Vorlesen aktualisieren sich ohne erneutes Öffnen des Buchs. Ausgeschaltet korrigieren Regeln nur den Originaltext des Buchs (ab dem nächsten Öffnen). Die EPUB-Datei selbst wird nie geändert.</string>
+    <string name="myqt_mode_help">Schnelle Wörterbuchübersetzung direkt auf dem Gerät, ohne Netz. VietPhrase setzt chinesische Wendungen mit dem VietPhrase-Wörterbuch zusammen (etwa 828.000 Einträge), für flüssigere Sätze und den Wortstil. Han-Viet liest Zeichen für Zeichen in sino-vietnamesischer Aussprache (wie eine Umschrift), ohne Wendungen und ohne Wortstil; praktisch zum Prüfen von Namen oder schwierigen Sätzen. Eine Änderung gilt sofort für danach übersetzte Sätze.</string>
+    <string name="myqt_style_help">Nur im Modus VietPhrase. Klassisch (vBook) bevorzugt klassische Wendungen aus dem vBook-Wörterbuch. Modern (GD) bevorzugt modernere Ausdrucksweise (Pronomen und Wendungen aus dem GD-Satz). Beide unterscheiden sich nur bei Wendungen aus dem modernen Satz; siehst du keinen Unterschied, bleib bei Klassisch. Wähle, was dir gefällt; die Änderung übersetzt sofort neu.</string>
+    <string name="myimport_clean_help">Bereinigt die TXT-Datei automatisch, bevor das Buch entsteht (die Originaldatei wird nie verändert). Vier Unteroptionen: Doppelte Kapitel — entfernt ein Kapitel, dessen Titel und Inhalt genau ein früheres wiederholen, und behält das erste; gleicher Titel mit anderem Inhalt behält beide. Wiederholte Titelkopfzeilen — entfernt Zeilen, die den Kapiteltitel am Kapitelanfang wiederholen. Werbung nach bekannten Mustern — entfernt Zeilen bekannter Werbemuster (Webadressen, Domains, Leseaufrufe in mehreren Sprachen, unlesbare ??-Zeilen). In Kapiteln wiederholte Werbung — entfernt Zeilen, die in mindestens der Hälfte der Kapitel vorkommen (drei Kapitel oder mehr). Nach dem Import zeigt die Zeile Bereinigt, wie viele Kapitel und Zeilen entfernt wurden.</string>
     <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) wird von diesem Telefon gelöscht. Zum Übersetzen muss es erneut heruntergeladen werden.</string>
     <string name="moxhi_delete_confirm">%1$s wird von diesem Telefon gelöscht. Zum Übersetzen muss es erneut heruntergeladen werden.</string>
     <string name="moxhi_term_delete_title">Diesen Begriff löschen?</string>

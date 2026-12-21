@@ -393,6 +393,31 @@ internal fun epubNavigatorConfiguration(
             }
         }
 
+        // Fork hook (MY_CHANGES.md): normal-only aliases of Literata and
+        // Atkinson so dialogue italics keep the reader's font and let the
+        // page synthesise the slant — their own italics are near-upright or
+        // miss Vietnamese letters, and swapping to Inter changes the font.
+        addFontFamilyDeclaration(FontFamily("LiseurLiterataSlant")) {
+            addFontFace {
+                addSource("fonts/Literata.ttf")
+                setFontStyle(FontStyle.NORMAL)
+                setFontWeight(200..900)
+            }
+        }
+
+        addFontFamilyDeclaration(FontFamily("LiseurAtkinsonSlant")) {
+            addFontFace {
+                addSource("fonts/AtkinsonHyperlegible-Regular.ttf")
+                setFontStyle(FontStyle.NORMAL)
+                setFontWeight(400..400)
+            }
+            addFontFace {
+                addSource("fonts/AtkinsonHyperlegible-Bold.ttf")
+                setFontStyle(FontStyle.NORMAL)
+                setFontWeight(700..700)
+            }
+        }
+
         // Every imported font is declared, not just the chosen one, so
         // switching between them is the instant change it already is for
         // the four above — the web view only fetches the family a page

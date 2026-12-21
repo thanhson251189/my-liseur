@@ -300,16 +300,23 @@ internal object PageSwaps {
           // On this WebView `font-style: oblique <angle>` silently falls back to the
           // upright face (measured over CDP), so dialogue spans ask plain `italic`,
           // which follows the reader's chosen font: a real italic face when the font
-          // has one, a synthesized slant when it has none. Two bundled faces are
-          // exceptions measured on this device: Literata's italic tilts only -2 degrees
-          // (looks upright) and Atkinson's italic lacks Vietnamese letters — dialogue
-          // there falls back to Inter-Italic (-9.4 degrees, full Vietnamese). The
-          // !important flags beat the reader's own font rules.
+          // has one, a synthesized slant when it has none. Two bundled faces have an
+          // italic that cannot serve Vietnamese dialogue: Literata's tilts only
+          // -2 degrees (looks upright) and Atkinson's lacks Vietnamese letters. Instead
+          // of switching to another font, dialogue there uses a normal-only alias of
+          // the same face (declared in ReaderPreferencesMapper) so the page synthesises
+          // the slant from that very font. The !important flags beat the reader's own
+          // font rules.
           const ITALIC_PLAIN = "font-style: italic !important;";
-          const ITALIC_FALLBACK = "font-family: Inter, sans-serif !important; font-style: italic !important;";
+          const ITALIC_LITERATA = "font-family: LiseurLiterataSlant, serif !important; font-style: italic !important;";
+          const ITALIC_ATKINSON = "font-family: LiseurAtkinsonSlant, serif !important; font-style: italic !important;";
           const WEAK_ITALIC = /^\s*['"]?(Literata|Atkinson Hyperlegible)['"]?\s*(,|$)/;
-          const italicStyleFor = (el) =>
-            WEAK_ITALIC.test(getComputedStyle(el).fontFamily || "") ? ITALIC_FALLBACK : ITALIC_PLAIN;
+          const italicStyleFor = (el) => {
+            const family = getComputedStyle(el).fontFamily || "";
+            const weak = WEAK_ITALIC.exec(family);
+            if (!weak) return ITALIC_PLAIN;
+            return weak[1] === "Literata" ? ITALIC_LITERATA : ITALIC_ATKINSON;
+          };
           const resolvePos = (node, offset) => {
             const info = wrapped.get(node);
             if (!info) return { node, offset: Math.max(0, Math.min(offset, node.data.length)) };

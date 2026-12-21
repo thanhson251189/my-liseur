@@ -56,6 +56,43 @@
   thêm `<string>` mới nào trong `values/strings.xml` thì dịch bổ sung vào
   `values-vi` (cùng tên). Muốn sửa câu dịch chưa vừa ý: sửa trực tiếp nội dung
   giữa hai thẻ trong `values-vi/strings.xml`, không cần đổi gì khác.
+- **Rà lại nghĩa tiếng Việt (21/12/2026)**: người dùng báo nút Lưu hiện "Cứu" —
+  key `save` và `vocabulary_badge_save` bị dịch máy theo nghĩa "cứu hộ". Đợt
+  này rà lại toàn bộ nhãn ngắn (857 chuỗi ≤ 14 ký tự) và sửa 100+ chuỗi dịch
+  sát từng chữ: `save` → "Lưu", `remove` → "Xóa" (không phải "Di dời"),
+  `back/reader_back/jump_back/page_taps_back` → "Quay lại" (không phải "Mặt
+  sau"), `dismiss/catalog_partial_dismiss` → "Đóng" (không "Miễn nhiệm"),
+  `reader_advanced/settings_advanced/calibre_show_advanced` → "Nâng cao" (không
+  "Trình độ cao"), `settings_intelligence` → "AI" (không "Tình báo"),
+  `reader_theme_custom`/`server_kind_custom` → "Tùy chỉnh" (không "Phong tục"),
+  `colour_orange` → "Màu cam", `go_to_position` → "Vị trí" (không "Chức vụ"),
+  `read_aloud_settings_server_model`/`companion_details_model`/
+  `companion_settings_model` → "Mô hình" (không "Người mẫu"), `reader_contents`
+  → "Mục lục" (không "Nội dung"), `library_folders`/`book_details_from_folder`
+  → "Thư mục theo dõi", `reader_page_turn_style_lift/slide` → "Nhấc lên"/
+  "Trượt", `reader_orientation_portrait/landscape` → "Dọc"/"Ngang",
+  `reader_text_align_ragged` → "Không căn đều", `reader_hyphens_on`/
+  `settings_volume_keys_on`/`eink_on` → "Bật", `footer_field_battery` → "Pin",
+  `reader_font_weight`/`_light` → "Độ đậm"/"Mảnh", `tap_zones_left/right` →
+  "Chỉ bên trái/phải", `reader_progress` → "Tiến độ", `settings_appearance`/
+  `reader_typography` → "Giao diện"/"Giao diện đọc" (không "Vẻ bề ngoài"/
+  "Ngoại hình đọc"), `export_annotations`/`book_actions_manage_export` →
+  "Xuất", `about_title`/`settings_about` → "Giới thiệu", `whole_book_resume` →
+  "Tiếp tục" (không "Bản tóm tắt"), `book_metadata_cover_label`/`_remove_cover`
+  → "Bìa"/"Xóa bìa", `audiobook_play` → "Phát sách nói", `vocabulary_hard` →
+  "Khó", `vocabulary_definition` → "Định nghĩa"; sửa các câu dài sai nghĩa:
+  `translation_settings_saved_none` → "Chưa lưu bản dịch nào",
+  `clear_account_translations_choice_hint`/"Các thiết bị khác vẫn giữ những
+  bản dịch chúng đã có.", `read_aloud_settings_key_*`/`server_api_key_storage_note`
+  dùng "khóa" (không "chìa khóa"), `settings_dictionary_on_long_press_detail`,
+  `companion_settings_recaps_summary` (Aa → Nâng cao), `reader_bookorbit_choice_saved`
+  ("vị trí đọc"), `welcome_restore_backup_hint`, nhóm "loạt bài" → "bộ truyện",
+  `hidden_books_put_back` → "Đưa trở lại", `series_status_*`, `starter_category_*`,
+  `the_end` → "Hết", `more_options` → "Thêm", `read_aloud_problem_skip` → "Bỏ qua",
+  `companion_setup_action` → "Thiết lập", `reading_stats_sessions` → "Lần đọc",
+  `book_details_description` → "Mô tả", `book_metadata_field_reset`/
+  `selection_reset_short`/`reader_advanced_reset_section` → "Đặt lại", v.v.
+  Ghi chú: chỉ sửa phần `values-vi/strings.xml`; các ngôn ngữ khác giữ nguyên.
 - **Cách gỡ**: xóa mọi thư mục `values-vi` (main: `strings.xml` +
   `offline_dictionary.xml`; foss: `crash.xml`; play: `strings.xml` +
   `reporting.xml`), xóa dòng `VIETNAMESE` trong `AppLanguage.kt` (+ comment

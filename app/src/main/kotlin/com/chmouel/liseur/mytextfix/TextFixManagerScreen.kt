@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.contentWidthCap
+import com.chmouel.liseur.ui.settings.InfoButton
 import com.chmouel.liseur.ui.settings.PaneBackButton
 import com.chmouel.liseur.ui.settings.RowDivider
 import com.chmouel.liseur.ui.settings.SettingsGroup
@@ -177,6 +178,12 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
                             subtitle = null,
                             checked = fixTranslation,
                             onCheckedChange = store::setFixTranslation,
+                            info = {
+                                InfoButton(
+                                    title = stringResource(R.string.textfix_translation),
+                                    body = stringResource(R.string.textfix_translation_help),
+                                )
+                            },
                         )
                         RowDivider()
                         SwitchRow(

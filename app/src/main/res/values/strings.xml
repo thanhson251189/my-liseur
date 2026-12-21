@@ -2692,7 +2692,7 @@
     <string name="textfix_dialog_title">Fix these words</string>
     <string name="textfix_find">Find</string>
     <string name="textfix_replace">Replace with</string>
-    <string name="textfix_remove_it">Delete word</string>
+    <string name="textfix_remove_it">Delete matched text</string>
     <string name="textfix_scope_global">All books</string>
     <string name="textfix_scope_book">This book</string>
     <string name="textfix_dialog_note">Translations update at once. The book\'s own text updates the next time it opens.</string>
@@ -3016,7 +3016,13 @@
     <string name="bilingual_color_hex">Hex color</string>
     <string name="textfix_replace_hint">Leave empty to delete the matched text.</string>
     <string name="textfix_find_required">Enter the word to find.</string>
-    <string name="textfix_same_find_replace">The replacement is the same as the word to find. Change it or use Delete word.</string>
+    <string name="textfix_same_find_replace">The replacement is the same as the text to find. Change it or use Delete matched text.</string>
+    <string name="textfix_rule_saved">Saved. Translations update now; book text on reopen.</string>
+    <string name="textfix_regex_help">Turn this on to search with symbols instead of literal words. For example: \\d+ matches any run of digits; [啊呵] matches one of the characters in brackets; add (…) to make a group and use $1 or ${name} in Replace with to insert it. Matching ignores case by default; start the pattern with (?-i) to make it case-sensitive. Sample text below previews the result; an invalid pattern shows an error and cannot be saved. When off, Find is plain text and also ignores case.</string>
+    <string name="textfix_translation_help">When on, word rules apply to translations as soon as you save: translated pages, the open paragraph translation sheet and translated read-aloud update at once, with no need to reopen the book. When off, rules only fix the book’s own text (from the next time the book opens). The EPUB file itself is never changed.</string>
+    <string name="myqt_mode_help">Quick on-device dictionary translation, no network needed. VietPhrase joins Chinese phrases using the VietPhrase dictionary (about 828,000 entries), giving smoother sentences and enabling the Style option. Han-Viet reads character by character using Sino-Vietnamese readings (like a transcription), without phrases or Style; handy to check names or tricky sentences. A change applies at once to sentences translated from then on.</string>
+    <string name="myqt_style_help">Only used in VietPhrase mode. Classic (vBook) prefers the classic wordings of the vBook dictionary. Modern (GD) prefers more modern phrasing (pronouns and phrases from the GD set). Both differ only on phrases covered by the modern set; if you see no difference, keep Classic. Pick whichever you like; changing it re-translates right away.</string>
+    <string name="myimport_clean_help">Automatically cleans the TXT file before building the book (the original file is never edited). Four sub-options: Duplicate chapters — drops a chapter whose title and content exactly repeat an earlier one, keeping the first; same title with different content keeps both. Repeated title lines — drops lines that repeat the chapter title at the top of a chapter. Ads by pattern — drops lines matching well-known ad patterns (web addresses, domains, read-more phrases in several languages, ?? mojibake lines). Repeated ads — drops lines that appear in at least half of the chapters (three chapters or more). After import, a Cleaned line shows how many chapters and lines were removed.</string>
     <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) will be deleted from this phone. It must be downloaded again to translate with it.</string>
     <string name="moxhi_delete_confirm">%1$s will be deleted from this phone. It must be downloaded again to translate with it.</string>
     <string name="moxhi_term_delete_title">Delete this term?</string>

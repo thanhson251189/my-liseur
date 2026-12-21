@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.contentWidthCap
+import com.chmouel.liseur.ui.settings.InfoButton
 import com.chmouel.liseur.ui.settings.PaneBackButton
 import com.chmouel.liseur.ui.windowWidth
 
@@ -387,6 +388,10 @@ private fun CleanupCard(options: ImportCleanOptions, prefs: ImportPreferences) {
                     stringResource(R.string.myimport_clean_title),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
+                )
+                InfoButton(
+                    title = stringResource(R.string.myimport_clean_title),
+                    body = stringResource(R.string.myimport_clean_help),
                 )
                 Switch(checked = options.enabled, onCheckedChange = prefs::setCleanEnabled)
             }

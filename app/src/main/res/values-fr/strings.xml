@@ -2607,7 +2607,7 @@
     <string name="textfix_dialog_title">Corriger ces mots</string>
     <string name="textfix_find">Chercher</string>
     <string name="textfix_replace">Remplacer par</string>
-    <string name="textfix_remove_it">Supprimer le mot</string>
+    <string name="textfix_remove_it">Supprimer le texte trouvé</string>
     <string name="textfix_scope_global">Tous les livres</string>
     <string name="textfix_scope_book">Ce livre</string>
     <string name="textfix_dialog_note">Les traductions changent aussitôt. Le texte du livre change à sa prochaine ouverture.</string>
@@ -2929,7 +2929,13 @@
     <string name="bilingual_color_hex">Couleur hexadécimale</string>
     <string name="textfix_replace_hint">Laissez vide pour supprimer le texte correspondant.</string>
     <string name="textfix_find_required">Saisissez le mot à rechercher.</string>
-    <string name="textfix_same_find_replace">Le remplacement est identique au mot recherché. Modifiez-le ou utilisez Supprimer le mot.</string>
+    <string name="textfix_same_find_replace">Le remplacement est identique au texte recherché. Modifiez-le ou utilisez Supprimer le texte trouvé.</string>
+    <string name="textfix_rule_saved">Enregistré. Traductions immédiates ; livre à la réouverture.</string>
+    <string name="textfix_regex_help">Activez cette option pour chercher avec des symboles plutôt qu’avec des mots exacts. Par exemple : \\d+ correspond à toute suite de chiffres ; [啊呵] correspond à l’un des caractères entre crochets ; ajoutez (…) pour créer un groupe et utilisez $1 ou ${nom} dans Remplacer par pour l’insérer. La casse est ignorée par défaut ; commencez le motif par (?-i) pour la respecter. Le texte d’exemple ci-dessous montre le résultat ; un motif invalide affiche une erreur et ne peut pas être enregistré. Désactivé, Chercher cherche du texte simple et ignore aussi la casse.</string>
+    <string name="textfix_translation_help">Activé, les règles de mots s’appliquent aux traductions dès l’enregistrement : pages traduites, fiche de traduction du paragraphe ouverte et lecture à voix haute traduite se mettent à jour sans rouvrir le livre. Désactivé, les règles ne corrigent que le texte d’origine du livre (à la prochaine ouverture). Le fichier EPUB n’est jamais modifié.</string>
+    <string name="myqt_mode_help">Traduction rapide par dictionnaire sur l’appareil, sans réseau. VietPhrase assemble des groupes chinois avec le dictionnaire VietPhrase (environ 828 000 entrées), pour des phrases plus fluides et l’option Style lexical. Han-Viet lit caractère par caractère en prononciation sino-vietnamienne (comme une transcription), sans groupes ni Style lexical ; pratique pour vérifier des noms ou des phrases difficiles. Un changement s’applique aussitôt aux phrases traduites à partir de ce moment.</string>
+    <string name="myqt_style_help">Utilisé seulement avec le mode VietPhrase. Classique (vBook) privilégie les formulations classiques du dictionnaire vBook. Moderne (GD) privilégie une formulation plus moderne (pronoms et groupes issus du jeu GD). Les deux ne diffèrent que sur les groupes présents dans le jeu moderne ; sans différence visible, gardez Classique. Choisissez celui qui vous plaît ; le changement retraduit aussitôt.</string>
+    <string name="myimport_clean_help">Nettoie automatiquement le fichier TXT avant de créer le livre (le fichier d’origine n’est jamais modifié). Quatre sous-options : Chapitres en double — supprime un chapitre dont le titre et le contenu répètent exactement un chapitre précédent, en gardant le premier ; même titre avec un contenu différent garde les deux. Titres de chapitre répétés — supprime les lignes qui répètent le titre du chapitre en tête de chapitre. Publicités selon des motifs connus — supprime les lignes correspondant à des publicités courantes (adresses web, domaines, formules d’invitation à lire en plusieurs langues, lignes illisibles ??). Publicités répétées entre chapitres — supprime les lignes présentes dans au moins la moitié des chapitres (trois chapitres ou plus). Après l’import, la ligne Nettoyage indique combien de chapitres et de lignes ont été supprimés.</string>
     <string name="moxhi_delete_confirm_with_size">%1$s (%2$d Mo) sera supprimé de ce téléphone. Il faudra le retélécharger pour traduire avec.</string>
     <string name="moxhi_delete_confirm">%1$s sera supprimé de ce téléphone. Il faudra le retélécharger pour traduire avec.</string>
     <string name="moxhi_term_delete_title">Supprimer ce terme ?</string>

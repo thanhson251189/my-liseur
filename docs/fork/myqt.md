@@ -115,6 +115,13 @@
 - **Cách gỡ bỏ**: Xóa thư mục `app/src/main/kotlin/com/chmouel/liseur/myqt/`, `app/src/main/assets/myqt/`, `app/src/test/kotlin/com/chmouel/liseur/myqt/`, các chuỗi `myqt_*` và gỡ các khối `Fork hook` ở bảng trên.
 - **Lưu ý**: Bộ từ điển cộng đồng đóng gói sẵn là FOSS (chỉ số liệu văn bản), làm tăng APK nén khoảng `11,85 MB`. Khi cập nhật nguồn gốc trong `QT Translator/`, chạy lại `merge_qt_data.py` rồi `pack_qt_bin.py`.
 
+## Ghi chú UI (21/12/2026)
+
+- Hàng tiêu đề "Chế độ dịch" và "Văn phong" trong `QtSettingsRows.kt` có thêm
+  `InfoButton` mở hộp thoại giải thích (`myqt_mode_help`, `myqt_style_help`, đủ
+  10 ngôn ngữ + `values-vi`), tránh hai nhãn VietPhrase/Hán–Việt và Cổ điển/Hiện
+  đại không rõ chức năng. Các tùy chọn khác đã có subtitle sẵn. Không đụng code gốc.
+
 ## Sửa lỗi rà soát 18/12/2026
 
 - `openOrRepairQtdb` tự xóa và giải nén lại cache `.bin` hỏng với mọi lỗi đọc/parse thông thường (kể cả `OutOfMemoryError` do dữ liệu hỏng) thay vì chỉ vài lớp ngoại lệ (`QtBinaryDict.kt`).

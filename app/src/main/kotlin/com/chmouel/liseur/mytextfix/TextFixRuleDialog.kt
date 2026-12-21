@@ -1,8 +1,10 @@
 package com.chmouel.liseur.mytextfix
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.SegmentedChoiceRow
 import com.chmouel.liseur.ui.Segment
+import com.chmouel.liseur.ui.settings.InfoButton
 import java.util.regex.PatternSyntaxException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,12 +57,14 @@ fun TextFixRuleDialog(
     existing: TextFixRule? = null,
     onDismiss: () -> Unit,
 ) {
-    val store = TextFix.get(LocalContext.current)
+    val context = LocalContext.current
+    val store = TextFix.get(context)
+    val savedMessage = stringResource(R.string.textfix_rule_saved)
     val cleanedInitial = remember(initialFind) { normalizeRuleInput(initialFind) }
     val bookScopeUrl = bookUrl ?: existing?.bookUrl
     val bookScopeTitle = existing?.bookTitle ?: bookTitle
     var find by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.find ?: cleanedInitial) }
-    var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: "") }
+    var replace by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.replace ?: cleanedInitial) }
     var regex by rememberSaveable(existing?.id, cleanedInitial) { mutableStateOf(existing?.regex ?: false) }
     var sample by rememberSaveable(existing?.id) { mutableStateOf("") }
     val previewKey = "$find\u0000$replace\u0000$regex\u0000$sample"
@@ -124,6 +129,9 @@ fun TextFixRuleDialog(
         } else {
             store.add(find, replacement, scopedTo, title, regex)
         }
+        // Translations change at once, the book's own text on reopening: say so
+        // so a saved rule never looks like a dead button.
+        Toast.makeText(context, savedMessage, Toast.LENGTH_LONG).show()
         onDismiss()
     }
 
@@ -165,7 +173,14 @@ fun TextFixRuleDialog(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = regex, onCheckedChange = { regex = it })
-                    Text(stringResource(R.string.textfix_regex))
+                    Text(
+                        stringResource(R.string.textfix_regex),
+                        modifier = Modifier.weight(1f),
+                    )
+                    InfoButton(
+                        title = stringResource(R.string.textfix_regex),
+                        body = stringResource(R.string.textfix_regex_help),
+                    )
                 }
                 if (regexError != null) {
                     Text(
@@ -175,12 +190,13 @@ fun TextFixRuleDialog(
                     )
                 }
                 if (bookScopeUrl != null) {
-                    SegmentedChoiceRow {
+                    SegmentedChoiceRow(Modifier.fillMaxWidth()) {
                         Segment(
                             index = 0,
                             count = 2,
                             selected = !forThisBook,
                             onClick = { forThisBook = false },
+                            modifier = Modifier.weight(1f),
                             label = { Text(stringResource(R.string.textfix_scope_global)) },
                         )
                         Segment(
@@ -188,6 +204,7 @@ fun TextFixRuleDialog(
                             count = 2,
                             selected = forThisBook,
                             onClick = { forThisBook = true },
+                            modifier = Modifier.weight(1f),
                             label = { Text(stringResource(R.string.textfix_scope_book)) },
                         )
                     }

@@ -101,6 +101,12 @@
 - Hủy lúc đang đưa sách lên kệ không còn báo đã hủy trong khi sách vẫn được thêm (`ImportController.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myimport.*"` pass (thêm test UTF-16LE/BE không BOM).
 
+## Ghi chú UI (21/12/2026)
+
+- Tiêu đề "Tự dọn rác khi nhập" trong `CleanupCard` (`ImportScreen.kt`) có thêm
+  `InfoButton` mở hộp thoại giải thích cả 4 tùy chọn con (`myimport_clean_help`,
+  đủ 10 ngôn ngữ + `values-vi`), vì 4 checkbox chỉ có nhãn ngắn. Không đụng code gốc.
+
 ## Sửa lỗi nhận diện tiếng Trung thành tiếng Nhật (18/12/2026)
 
 - **Lỗi**: file TXT tiếng Trung có một ký tự `ー` (dấu kéo dài katakana, U+30FC)

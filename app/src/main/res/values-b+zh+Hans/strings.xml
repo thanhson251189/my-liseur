@@ -2520,7 +2520,7 @@
     <string name="textfix_dialog_title">修改这些字词</string>
     <string name="textfix_find">查找</string>
     <string name="textfix_replace">替换为</string>
-    <string name="textfix_remove_it">删除该词</string>
+    <string name="textfix_remove_it">删除匹配的文字</string>
     <string name="textfix_scope_global">所有书籍</string>
     <string name="textfix_scope_book">仅本书</string>
     <string name="textfix_dialog_note">译文立即生效；原文在下次打开书时生效。</string>
@@ -2842,7 +2842,13 @@
     <string name="bilingual_color_hex">十六进制颜色</string>
     <string name="textfix_replace_hint">留空将删除匹配的文字。</string>
     <string name="textfix_find_required">请输入要查找的词。</string>
-    <string name="textfix_same_find_replace">替换内容与查找内容相同。请修改替换内容，或使用“删除该词”。</string>
+    <string name="textfix_same_find_replace">替换内容与查找内容相同。请修改替换内容，或使用“删除匹配的文字”。</string>
+    <string name="textfix_rule_saved">已保存。译文立即生效；原文在下次打开书时生效。</string>
+    <string name="textfix_regex_help">开启后用符号而不是文字来查找。例如：\\d+ 匹配任意一串数字；[啊呵] 匹配方括号中的任意一个字；加 (…) 可创建分组，在“替换为”中用 $1 或 ${名称} 把它插回来。默认不区分大小写；在开头写 (?-i) 可区分大小写。下方的“示例文本”可预览结果；规则无效时会提示错误，无法保存。关闭时“查找”按普通文字匹配，同样不区分大小写。</string>
+    <string name="textfix_translation_help">开启后，保存字词规则会立即套用到译文：已翻译的页面、正在打开的段落翻译面板和朗读译文都会更新，不必重新打开书。关闭后，规则只修改书中的原文（下次打开书时生效）。EPUB 原文件永远不会被修改。</string>
+    <string name="myqt_mode_help">用本机词典快速翻译，无需联网。VietPhrase 按 VietPhrase 词典（约 828,000 条）组合中文词组，译文更通顺，并可用“用词风格”。汉越音则按汉越读音逐字读出（类似注音），不组合词组，也没有“用词风格”；适合核对人名或难句。切换后立即对之后翻译的句子生效。</string>
+    <string name="myqt_style_help">仅在 VietPhrase 模式下使用。古典（vBook）偏向 vBook 词典的古典词组搭配。现代（GD）偏向更现代的说法（代词和词组取自 GD 词库）。两者只在现代词库收录的词组上有差别；如果看不出区别，保持“古典”即可。喜欢哪个就用哪个，切换后会立即重新翻译。</string>
+    <string name="myimport_clean_help">创建书籍前自动清理 TXT 文件（原文件不会被修改）。四个子选项：重复章节 — 标题和内容都与前面某章完全相同的章节只保留最早的一章；标题相同但内容不同则两章都保留。重复的标题行 — 删除章节开头重复章节标题的行。按已知特征清理广告 — 删除符合常见广告特征的行（网址、域名、多种语言的求读短语、乱码 ?? 行）。跨章节重复广告 — 删除在至少一半章节（三章及以上）中都出现的行。导入后，“已清理”一行会显示删除了多少章和多少行。</string>
     <string name="moxhi_delete_confirm_with_size">%1$s（%2$d MB）将从本机删除。若要继续用它翻译，需要重新下载。</string>
     <string name="moxhi_delete_confirm">%1$s 将从本机删除。若要继续用它翻译，需要重新下载。</string>
     <string name="moxhi_term_delete_title">删除这个术语？</string>

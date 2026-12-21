@@ -2607,7 +2607,7 @@
     <string name="textfix_dialog_title">Corregir estas palabras</string>
     <string name="textfix_find">Buscar</string>
     <string name="textfix_replace">Reemplazar por</string>
-    <string name="textfix_remove_it">Eliminar palabra</string>
+    <string name="textfix_remove_it">Eliminar el texto encontrado</string>
     <string name="textfix_scope_global">Todos los libros</string>
     <string name="textfix_scope_book">Este libro</string>
     <string name="textfix_dialog_note">Las traducciones cambian al momento. El texto del libro cambia al volver a abrirlo.</string>
@@ -2929,7 +2929,13 @@
     <string name="bilingual_color_hex">Color hexadecimal</string>
     <string name="textfix_replace_hint">Déjalo vacío para eliminar el texto encontrado.</string>
     <string name="textfix_find_required">Escribe la palabra a buscar.</string>
-    <string name="textfix_same_find_replace">El reemplazo es igual a la palabra a buscar. Cámbialo o usa Eliminar palabra.</string>
+    <string name="textfix_same_find_replace">El reemplazo es igual al texto a buscar. Cámbialo o usa Eliminar el texto encontrado.</string>
+    <string name="textfix_rule_saved">Guardado. Traducciones al instante; texto del libro al reabrir.</string>
+    <string name="textfix_regex_help">Actívalo para buscar con símbolos en lugar de palabras literales. Por ejemplo: \\d+ coincide con cualquier secuencia de dígitos; [啊呵] coincide con uno de los caracteres entre corchetes; añade (…) para crear un grupo y usa $1 o ${nombre} en Reemplazar por para insertarlo. De forma predeterminada no distingue mayúsculas; empieza el patrón con (?-i) para distinguirlas. El texto de ejemplo de abajo muestra el resultado; un patrón no válido muestra un error y no se puede guardar. Desactivado, Buscar es texto simple y tampoco distingue mayúsculas.</string>
+    <string name="textfix_translation_help">Activado, las reglas de palabras se aplican a las traducciones en cuanto guardas: las páginas traducidas, el panel de traducción del párrafo abierto y la lectura en voz alta traducida se actualizan sin reabrir el libro. Desactivado, las reglas solo corrigen el texto original del libro (desde la próxima vez que se abra). El archivo EPUB nunca se modifica.</string>
+    <string name="myqt_mode_help">Traducción rápida con diccionario en el dispositivo, sin red. VietPhrase une frases chinas con el diccionario VietPhrase (unos 828.000 entradas), con frases más fluidas y la opción Estilo de vocabulario. Han-Viet lee carácter a carácter en pronunciación sino-vietnamita (como una transcripción), sin frases ni Estilo de vocabulario; útil para comprobar nombres o frases difíciles. El cambio se aplica al momento a las frases traducidas desde entonces.</string>
+    <string name="myqt_style_help">Solo se usa en el modo VietPhrase. Clásico (vBook) prefiere las formas clásicas del diccionario vBook. Moderno (GD) prefiere una expresión más moderna (pronombres y frases del conjunto GD). Ambos solo difieren en las frases incluidas en el conjunto moderno; si no notas diferencia, deja Clásico. Elige el que prefieras; al cambiarlo se vuelve a traducir al instante.</string>
+    <string name="myimport_clean_help">Limpia automáticamente el archivo TXT antes de crear el libro (el archivo original nunca se edita). Cuatro subopciones: Capítulos duplicados — elimina un capítulo cuyo título y contenido repiten exactamente uno anterior y conserva el primero; mismo título con contenido distinto conserva ambos. Líneas de título repetidas — elimina las líneas que repiten el título del capítulo al principio de este. Anuncios por patrones conocidos — elimina líneas que coinciden con anuncios habituales (direcciones web, dominios, frases de invitación a leer en varios idiomas, líneas ilegibles ??). Anuncios repetidos entre capítulos — elimina líneas que aparecen en al menos la mitad de los capítulos (tres capítulos o más). Tras importar, la línea Limpiado indica cuántos capítulos y líneas se eliminaron.</string>
     <string name="moxhi_delete_confirm_with_size">%1$s (%2$d MB) se eliminará de este teléfono. Tendrás que descargarlo de nuevo para traducir con él.</string>
     <string name="moxhi_delete_confirm">%1$s se eliminará de este teléfono. Tendrás que descargarlo de nuevo para traducir con él.</string>
     <string name="moxhi_term_delete_title">¿Eliminar este término?</string>

@@ -176,7 +176,7 @@ class PageSwapsForkTest {
     }
 
     @Test
-    fun `a reading font with a weak italic falls back to Inter for dialogue`() = Page("Alpha. Beta.", fontFamily = "Literata, serif").use { page ->
+    fun `a reading font with a weak italic synthesises the slant from its own face`() = Page("Alpha. Beta.", fontFamily = "Literata, serif").use { page ->
         page.sync(
             1,
             PageSwap(
@@ -188,7 +188,43 @@ class PageSwapsForkTest {
             ),
         )
 
-        assertTrue(page.styleAttrs(), page.styleAttrs().contains("font-family: Inter"))
+        assertTrue(page.styleAttrs(), page.styleAttrs().contains("font-family: LiseurLiterataSlant"))
+        assertTrue(page.styleAttrs(), page.styleAttrs().contains("font-style: italic"))
+        assertTrue(page.styleAttrs(), !page.styleAttrs().contains("Inter"))
+    }
+
+    @Test
+    fun `Atkinson dialogue keeps its own face too`() = Page("Alpha. Beta.", fontFamily = "Atkinson Hyperlegible, serif").use { page ->
+        page.sync(
+            1,
+            PageSwap(
+                id = 0,
+                sentence = sentence("Alpha."),
+                translation = "甲。\n\"A.\" B.",
+                bilingual = true,
+                italic = true,
+            ),
+        )
+
+        assertTrue(page.styleAttrs(), page.styleAttrs().contains("font-family: LiseurAtkinsonSlant"))
+        assertTrue(page.styleAttrs(), page.styleAttrs().contains("font-style: italic"))
+    }
+
+    @Test
+    fun `a font with its own italic is not replaced`() = Page("Alpha. Beta.", fontFamily = "Vollkorn, serif").use { page ->
+        page.sync(
+            1,
+            PageSwap(
+                id = 0,
+                sentence = sentence("Alpha."),
+                translation = "甲。\n\"A.\" B.",
+                bilingual = true,
+                italic = true,
+            ),
+        )
+
+        assertTrue(page.styleAttrs(), page.styleAttrs().contains("font-style: italic"))
+        assertTrue(page.styleAttrs(), !page.styleAttrs().contains("font-family"))
     }
 
     private companion object {

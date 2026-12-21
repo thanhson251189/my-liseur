@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -216,10 +217,11 @@ private fun CompareResult(outcome: MoxhiCompareOutcome, italicDialogue: Boolean)
         is MoxhiCompareOutcome.Done -> Row(verticalAlignment = Alignment.Top) {
             SelectionContainer(Modifier.weight(1f)) {
                 Text(
-                    text = MoxhiDialogueText.annotated(
-                        outcome.text,
-                        if (italicDialogue) moxhiDialogueItalicFamily() else null,
-                    ),
+                    text = if (italicDialogue) {
+                        MoxhiDialogueText.annotated(outcome.text)
+                    } else {
+                        AnnotatedString(outcome.text)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

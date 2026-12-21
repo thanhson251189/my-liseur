@@ -34,6 +34,7 @@ import com.chmouel.liseur.R
 import com.chmouel.liseur.bilingualcolors.BilingualColorRows
 import com.chmouel.liseur.ui.Segment
 import com.chmouel.liseur.ui.SegmentedChoiceRow
+import com.chmouel.liseur.ui.settings.InfoButton
 import com.chmouel.liseur.ui.settings.SwitchRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -91,11 +92,20 @@ internal fun QtSettingsRows(service: QtTranslationService) {
     }
 
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(
-            text = stringResource(R.string.myqt_mode),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.myqt_mode),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            InfoButton(
+                title = stringResource(R.string.myqt_mode),
+                body = stringResource(R.string.myqt_mode_help),
+            )
+        }
         SegmentedChoiceRow(Modifier.fillMaxWidth()) {
             Segment(
                 index = 0,
@@ -116,11 +126,20 @@ internal fun QtSettingsRows(service: QtTranslationService) {
         }
 
         if (mode == QtMode.VIETPHRASE) {
-            Text(
-                text = stringResource(R.string.myqt_style),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.myqt_style),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                InfoButton(
+                    title = stringResource(R.string.myqt_style),
+                    body = stringResource(R.string.myqt_style_help),
+                )
+            }
             SegmentedChoiceRow(Modifier.fillMaxWidth()) {
                 Segment(
                     index = 0,
