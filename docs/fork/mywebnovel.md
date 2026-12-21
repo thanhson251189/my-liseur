@@ -201,3 +201,10 @@
 - Mọi request OkHttp bị hủy theo coroutine khi rời màn hình (`WebNovelHttp.kt`).
 - Xóa toàn bộ cache chạy trên scope của `WebNovel`, không bị hủy khi đóng hộp thoại (`WebNovelSettingsSheet.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.mywebnovel.*"` pass (thêm test nhận diện tiếng Nhật).
+
+## Vá lỗi rà soát 21/12/2026 (nhóm trung bình)
+
+- **Dịch hiển thị**: `inFlight` là `Flight` đếm waiter; waiter cuối bị hủy thì `deferred.cancel()` → cuộn nhanh không còn xếp hàng trăm request chờ `Semaphore(2)` hay đốt quota. `runCatching` quanh `configured.first()`/`targets()` được thay bằng try/catch giữ `CancellationException` (`WebNovelDisplayTranslator.kt`, `WebNovelQueryTranslator.kt`).
+- **Chương đã cache**: thêm DAO `hasChapterContent` (`content_text IS NOT NULL`), `isChapterCached` không còn `SELECT *` kéo cả nội dung (`WebNovelData.kt`, `WebNovelContainer.kt`).
+- **Parse nền**: `browse/search/detail/chapterContent` của 3 nguồn bọc `withContext(Dispatchers.IO)` để Jsoup không chạy trên Main; `WebNovelHttp` nâng GBK/GB2312 (header/khai báo) lên GB18030.
+- **Chi tiết truyện**: "Thêm vào kệ" chỉ bật khi đã có mục lục (`totalCount > 0`) và `shelveBook` từ chối khi 0 chương → không còn bản nháp tên/bìa giả trong thư viện. Xóa cache/lưu kệ/xóa sách/chặn yêu thích chạy trên `webNovel.scope` (`launchPersistent`), sống qua xoay màn hình.

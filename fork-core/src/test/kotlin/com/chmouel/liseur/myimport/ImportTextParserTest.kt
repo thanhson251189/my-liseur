@@ -170,6 +170,20 @@ class ImportTextParserTest {
     }
 
     @Test
+    fun `a custom pattern overrides markdown headings too`() {
+        val text = """
+            # Hash heading
+            body
+            【1】 start
+            a
+        """.trimIndent()
+        val chapters = ImportChapterSplitter.split(text, custom = Regex("^【\\d+】"), markdown = true)
+        assertEquals(2, chapters.size)
+        assertEquals("【1】 start", chapters[1].title)
+        assertTrue(chapters[0].text.contains("# Hash heading"))
+    }
+
+    @Test
     fun `metadata lines are read and removed`() {
         val text = "书名：长夜行\n作者：某人\n第一章 开始\n正文"
         val metadata = ImportChapterSplitter.detectMetadata(text)

@@ -230,7 +230,7 @@ class WebNovelDisplayTranslator internal constructor(
 ) {
     private val resolvedCache = ConcurrentHashMap<String, String>()
     private val sessionCache = ConcurrentHashMap<String, SessionCacheEntry>()
-    private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
+    private val inFlight = ConcurrentHashMap<String, Flight>()
     private val concurrencyGate = Semaphore(permits = 2)
     private val _cacheEpoch = MutableStateFlow(0)
     private val _translationRevision = MutableStateFlow(0)
@@ -287,7 +287,7 @@ class WebNovelDisplayTranslator internal constructor(
         var needsDownloadLabel: Int? = null
         for (id in orderedIds) {
             val service = byId[id] ?: continue
-            val ready = runCatching { service.configured.first() }.getOrDefault(false)
+            val ready = serviceReady(service)
             val state = resolvePairState(service, sourceLang.bcp47, targetTag)
             if (ready && state == PairState.Ready) {
                 return DisplayServiceStatus.Ready(service.label, targetTag)
@@ -335,7 +335,7 @@ class WebNovelDisplayTranslator internal constructor(
         val byId = feature.services.associateBy { it.id }
         val service = orderedIds.firstNotNullOfOrNull { id ->
             val candidate = byId[id] ?: return@firstNotNullOfOrNull null
-            val ready = runCatching { candidate.configured.first() }.getOrDefault(false)
+            val ready = serviceReady(candidate)
             if (ready && resolvePairState(candidate, sourceLang.bcp47, targetTag) == PairState.Ready) {
                 candidate
             } else {
@@ -365,105 +365,162 @@ class WebNovelDisplayTranslator internal constructor(
             return dbHit
         }
 
-        val existingFlight = inFlight[cacheKey]
-        if (existingFlight != null) {
-            val res = existingFlight.await()
-            if (res != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
-                sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
-                bumpTranslationRevision()
+        // One shared flight per cache key, alive only while someone waits for it: scrolling
+        // cancels the callers, and an unowned flight would otherwise stay queued on the gate
+        // and keep spending API quota.
+        while (true) {
+            resolvedCache[cacheKey]?.let { hit ->
+                rememberSession(sessionKey, engineIdentity, cacheKey, hit)
+                return hit
             }
-            return res
-        }
+            val existing = inFlight[cacheKey]
+            if (existing != null) {
+                if (!joinFlight(existing)) {
+                    inFlight.remove(cacheKey, existing)
+                    continue
+                }
+                return try {
+                    val res = existing.deferred.await()
+                    rememberSession(sessionKey, engineIdentity, cacheKey, res)
+                    res
+                } finally {
+                    leaveFlight(existing)
+                }
+            }
 
-        lateinit var deferred: Deferred<String?>
-        deferred = webNovel.scope.async(start = CoroutineStart.LAZY) {
-            try {
-                val runUncached: suspend () -> Pair<String?, Boolean> = {
-                    // Re-check DB in case an identical concurrent request just wrote it.
-                    resolvedCache[cacheKey]?.let { it to true }
-                        ?: withContext(Dispatchers.IO) {
-                            webNovel.dao.getTranslation(cacheKey)?.takeIf { it.isNotBlank() }
-                        }?.let { it to true }
-                        ?: if (multiline) {
-                            val parts = splitDescriptionForTranslation(text)
-                            val outcome = translateDescriptionParts(parts, sourceLang, targetTag) { part ->
-                                withTimeout(TRANSLATE_TIMEOUT_MS) {
-                                    val prepared = withContext(Dispatchers.IO) {
-                                        prepareInput(part, sourceLang, service)
+            lateinit var flight: Flight
+            val deferred = webNovel.scope.async(start = CoroutineStart.LAZY) {
+                try {
+                    val runUncached: suspend () -> Pair<String?, Boolean> = {
+                        // Re-check DB in case an identical concurrent request just wrote it.
+                        resolvedCache[cacheKey]?.let { it to true }
+                            ?: withContext(Dispatchers.IO) {
+                                webNovel.dao.getTranslation(cacheKey)?.takeIf { it.isNotBlank() }
+                            }?.let { it to true }
+                            ?: if (multiline) {
+                                val parts = splitDescriptionForTranslation(text)
+                                val outcome = translateDescriptionParts(parts, sourceLang, targetTag) { part ->
+                                    withTimeout(TRANSLATE_TIMEOUT_MS) {
+                                        val prepared = withContext(Dispatchers.IO) {
+                                            prepareInput(part, sourceLang, service)
+                                        }
+                                        val raw = feature.translate(
+                                            service = service,
+                                            passage = prepared,
+                                            source = sourceLang.bcp47,
+                                            target = targetTag,
+                                        )
+                                        cleanOutput(prepared, raw).ifBlank { null }
                                     }
-                                    val raw = feature.translate(
-                                        service = service,
-                                        passage = prepared,
-                                        source = sourceLang.bcp47,
-                                        target = targetTag,
-                                    )
-                                    cleanOutput(prepared, raw).ifBlank { null }
                                 }
-                            }
-                            outcome.text to outcome.complete
-                        } else {
-                            val single = try {
-                                withTimeout(TRANSLATE_TIMEOUT_MS) {
-                                    val prepared = withContext(Dispatchers.IO) {
-                                        prepareInput(text.trim(), sourceLang, service)
+                                outcome.text to outcome.complete
+                            } else {
+                                val single = try {
+                                    withTimeout(TRANSLATE_TIMEOUT_MS) {
+                                        val prepared = withContext(Dispatchers.IO) {
+                                            prepareInput(text.trim(), sourceLang, service)
+                                        }
+                                        val raw = feature.translate(
+                                            service = service,
+                                            passage = prepared,
+                                            source = sourceLang.bcp47,
+                                            target = targetTag,
+                                        )
+                                        cleanOutput(prepared, raw).ifBlank { null }
                                     }
-                                    val raw = feature.translate(
-                                        service = service,
-                                        passage = prepared,
-                                        source = sourceLang.bcp47,
-                                        target = targetTag,
-                                    )
-                                    cleanOutput(prepared, raw).ifBlank { null }
+                                } catch (_: TimeoutCancellationException) {
+                                    // A single slow line leaves the item untranslated instead of
+                                    // cancelling the caller's composition coroutine.
+                                    null
                                 }
-                            } catch (_: TimeoutCancellationException) {
-                                // A single slow line leaves the item untranslated instead of
-                                // cancelling the caller's composition coroutine.
-                                null
+                                single to (single != null)
                             }
-                            single to (single != null)
-                        }
-                }
-                val (result, shouldCache) = if (service.id == QtTranslationService.ID) {
-                    runUncached()
-                } else {
-                    concurrencyGate.withPermit { runUncached() }
-                }
-                if (result != null && shouldCache) {
-                    withContext(Dispatchers.IO) {
-                        webNovel.dao.upsertTranslation(
-                            WebTranslationEntity(
-                                cacheKey = cacheKey,
-                                translatedText = result,
-                                updatedAt = System.currentTimeMillis(),
-                            ),
-                        )
-                        if (dbInsertCounter.incrementAndGet() % DB_PRUNE_INTERVAL == 0) {
-                            webNovel.dao.pruneTranslations(MAX_DB_TRANSLATIONS)
-                        }
                     }
-                    putMemory(cacheKey, result, sessionKey, engineIdentity)
+                    val (result, shouldCache) = if (service.id == QtTranslationService.ID) {
+                        runUncached()
+                    } else {
+                        concurrencyGate.withPermit { runUncached() }
+                    }
+                    if (result != null && shouldCache) {
+                        withContext(Dispatchers.IO) {
+                            webNovel.dao.upsertTranslation(
+                                WebTranslationEntity(
+                                    cacheKey = cacheKey,
+                                    translatedText = result,
+                                    updatedAt = System.currentTimeMillis(),
+                                ),
+                            )
+                            if (dbInsertCounter.incrementAndGet() % DB_PRUNE_INTERVAL == 0) {
+                                webNovel.dao.pruneTranslations(MAX_DB_TRANSLATIONS)
+                            }
+                        }
+                        putMemory(cacheKey, result, sessionKey, engineIdentity)
+                    }
+                    result
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    inFlight.remove(cacheKey, flight)
                 }
-                result
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
+            }
+            flight = Flight(deferred)
+            if (inFlight.putIfAbsent(cacheKey, flight) != null) {
+                deferred.cancel()
+                continue
+            }
+            joinFlight(flight)
+            deferred.start()
+            return try {
+                val res = deferred.await()
+                rememberSession(sessionKey, engineIdentity, cacheKey, res)
+                res
             } finally {
-                inFlight.remove(cacheKey, deferred)
+                leaveFlight(flight)
             }
         }
-        val winner = inFlight.putIfAbsent(cacheKey, deferred)
-        return if (winner != null) {
-            deferred.cancel()
-            val res = winner.await()
-            if (res != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
-                sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, res)
-                bumpTranslationRevision()
-            }
-            res
+    }
+
+    private suspend fun serviceReady(service: TranslationService): Boolean = try {
+        service.configured.first()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    private class Flight(val deferred: Deferred<String?>) {
+        var waiters = 0
+        var abandoned = false
+    }
+
+    private fun joinFlight(flight: Flight): Boolean = synchronized(flight) {
+        if (flight.abandoned || flight.deferred.isCompleted) {
+            false
         } else {
-            deferred.start()
-            deferred.await()
+            flight.waiters++
+            true
+        }
+    }
+
+    private fun leaveFlight(flight: Flight) {
+        val cancel = synchronized(flight) {
+            flight.waiters = (flight.waiters - 1).coerceAtLeast(0)
+            if (flight.waiters == 0 && !flight.deferred.isCompleted) {
+                flight.abandoned = true
+                true
+            } else {
+                false
+            }
+        }
+        if (cancel) flight.deferred.cancel()
+    }
+
+    private fun rememberSession(sessionKey: String?, engineIdentity: String, cacheKey: String, result: String?) {
+        if (result != null && sessionKey != null && resolvedCache.containsKey(cacheKey)) {
+            sessionCache[sessionKey] = SessionCacheEntry(engineIdentity, result)
+            bumpTranslationRevision()
         }
     }
 
@@ -655,9 +712,14 @@ internal suspend fun resolvePairState(
     sourceTag: String,
     targetTag: String,
 ): PairState {
-    val map = runCatching { service.targets(sourceTag) }.getOrNull()
-        ?: runCatching { service.targets(sourceTag.substringBefore('-')) }.getOrNull()
-        ?: return PairState.Ready
+    suspend fun targetsOrNull(tag: String): Map<String, PairState>? = try {
+        service.targets(tag)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+    val map = targetsOrNull(sourceTag) ?: targetsOrNull(sourceTag.substringBefore('-')) ?: return PairState.Ready
     map.entries.firstOrNull { (k, _) -> TranslationLanguages.same(k, targetTag) }?.let {
         return it.value
     }

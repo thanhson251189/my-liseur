@@ -32,7 +32,7 @@ repos:
       # Fork hook (MY_CHANGES.md): build both release APKs the fork publishes.
       - id: assemble-release
         name: Release builds (assembleFossRelease, assemblePlayRelease)
-        entry: sh ./gradlew assembleFossRelease assemblePlayRelease --console=plain --daemon
+        entry: sh ./gradlew assembleFossRelease assemblePlayRelease --max-workers=1 --console=plain --daemon
         language: system
         pass_filenames: false
         stages: [pre-push]

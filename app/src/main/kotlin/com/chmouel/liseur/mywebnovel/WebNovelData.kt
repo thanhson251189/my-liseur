@@ -125,6 +125,12 @@ interface WebNovelDao {
     @Query("SELECT * FROM web_chapters WHERE book_key = :bookKey AND chapter_index = :index LIMIT 1")
     suspend fun getChapter(bookKey: String, index: Int): WebChapterEntity?
 
+    @Query(
+        "SELECT content_text IS NOT NULL FROM web_chapters " +
+            "WHERE book_key = :bookKey AND chapter_index = :index LIMIT 1",
+    )
+    suspend fun hasChapterContent(bookKey: String, index: Int): Boolean?
+
     @Upsert
     suspend fun upsertChapters(chapters: List<WebChapterEntity>)
 

@@ -385,15 +385,9 @@ internal fun MoxhiDownloadDialog(service: MoxhiTranslationService, onReady: () -
                 }
             }
         },
-        dismissButton = if (runningThisSet) {
-            {
-                TextButton(onClick = { service.cancelDownload() }) {
-                    Text(stringResource(R.string.moxhi_cancel_download))
-                }
-            }
-        } else {
-            null
-        },
+        // While downloading, the Cancel button inside MoxhiDownloadControls is the only one:
+        // a dismissButton with the same label showed two "Cancel download" buttons.
+        dismissButton = null,
     )
 }
 

@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.chmouel.liseur.R
 import com.chmouel.liseur.reader.ReaderActivity
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -98,6 +100,24 @@ internal fun WebNovelDetailScreen(
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // Shelf/cache changes must survive a rotation that cancels rememberCoroutineScope:
+    // they run on webNovel.scope, and only the snackbar/back part hops back while composed.
+    val mounted = remember { AtomicBoolean(true) }
+    DisposableEffect(Unit) {
+        onDispose { mounted.set(false) }
+    }
+    fun launchPersistent(work: suspend () -> Unit, after: suspend () -> Unit = {}) {
+        webNovel.scope.launch {
+            try {
+                work()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }
+            if (mounted.get()) scope.launch { after() }
+        }
+    }
     val source = remember(sourceId) { WebNovelSourceRegistry.findById(sourceId) }
     val sourceLang = source?.language ?: SourceLanguage.ZH
     val bookKey = remember(sourceId, bookPath) { bookKeyOf(sourceId, bookPath) }
@@ -142,7 +162,12 @@ internal fun WebNovelDetailScreen(
 
     LaunchedEffect(bookKey) {
         if (source != null) {
-            runCatching { webNovel.ensureBookSaved(source.id, bookPath, initialSummary) }
+            try {
+                webNovel.ensureBookSaved(source.id, bookPath, initialSummary)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
             val hasCached = webNovel.dao.getChapters(bookKey).isNotEmpty()
             refreshDetail(silent = hasCached)
         }
@@ -241,8 +266,7 @@ internal fun WebNovelDetailScreen(
             onDismiss = { showClearCacheDialog = false },
             onConfirm = {
                 showClearCacheDialog = false
-                scope.launch {
-                    webNovel.clearBookCache(bookKey)
+                launchPersistent({ webNovel.clearBookCache(bookKey) }) {
                     snackbarHostState.showSnackbar(resources.getString(R.string.webnovel_cache_cleared))
                 }
             },
@@ -263,10 +287,7 @@ internal fun WebNovelDetailScreen(
                 Button(
                     onClick = {
                         showDeleteDialog = false
-                        scope.launch {
-                            webNovel.deleteSavedBook(bookKey)
-                            onBack()
-                        }
+                        launchPersistent({ webNovel.deleteSavedBook(bookKey) }) { onBack() }
                     },
                 ) {
                     Text(stringResource(R.string.webnovel_delete_confirm))
@@ -338,7 +359,7 @@ internal fun WebNovelDetailScreen(
                     IconButton(
                         enabled = savedBook != null,
                         onClick = {
-                            scope.launch {
+                            webNovel.scope.launch {
                                 webNovel.setBookFavorite(bookKey, !isFavorite)
                             }
                         },
@@ -394,17 +415,29 @@ internal fun WebNovelDetailScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.webnovel_add_to_shelf)) },
                                 leadingIcon = { Icon(Icons.Outlined.LibraryAdd, contentDescription = null) },
-                                enabled = savedBook != null,
+                                // Wait for the table of contents: shelving the draft saved before
+                                // it loads would leave the library with the placeholder title/cover.
+                                enabled = savedBook != null && totalCount > 0,
                                 onClick = {
                                     menuOpen = false
-                                    scope.launch {
-                                        val ok = webNovel.shelveBook(bookKey)
-                                        val msg = if (ok) {
-                                            resources.getString(R.string.webnovel_added_to_shelf)
-                                        } else {
-                                            resources.getString(R.string.webnovel_add_to_shelf_failed)
+                                    webNovel.scope.launch {
+                                        val ok = try {
+                                            webNovel.shelveBook(bookKey)
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            false
                                         }
-                                        snackbarHostState.showSnackbar(msg)
+                                        if (mounted.get()) {
+                                            scope.launch {
+                                                val msg = if (ok) {
+                                                    resources.getString(R.string.webnovel_added_to_shelf)
+                                                } else {
+                                                    resources.getString(R.string.webnovel_add_to_shelf_failed)
+                                                }
+                                                snackbarHostState.showSnackbar(msg)
+                                            }
+                                        }
                                     }
                                 },
                             )

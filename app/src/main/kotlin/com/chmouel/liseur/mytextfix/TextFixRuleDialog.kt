@@ -35,6 +35,7 @@ import com.chmouel.liseur.ui.Segment
 import com.chmouel.liseur.ui.settings.InfoButton
 import java.util.regex.PatternSyntaxException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -89,6 +90,8 @@ fun TextFixRuleDialog(
     } else {
         cleanFind.isNotEmpty() && cleanFind != cleanReplace
     }
+    // "Xóa chữ khớp" saves an empty replacement: it still needs a valid pattern and visible text.
+    val canRemove = if (regex) find.isNotBlank() && regexError == null else cleanFind.isNotEmpty()
     val disabledHint = when {
         find.isBlank() -> R.string.textfix_find_required
         regex -> null
@@ -102,18 +105,21 @@ fun TextFixRuleDialog(
             previewState = null
             return@LaunchedEffect
         }
+        // Settle while the reader is still typing before compiling and matching off the main thread.
+        delay(PREVIEW_DEBOUNCE_MS)
         val computed = withContext(Dispatchers.Default) {
             val engine = TextFixEngine.of(
                 listOf(TextFixRule(find = find, replace = replace, regex = regex, updatedAt = 0)),
                 null,
             )
-            PreviewResult(engine.findMatches(sample).size, engine.apply(sample))
+            val preview = engine.applyPreview(sample)
+            PreviewResult(preview.matches, preview.text)
         }
         previewState = previewKey to computed
     }
 
     fun save(replacement: String) {
-        if (find.isBlank()) return
+        if (find.isBlank() || (regex && regexError != null) || (!regex && cleanFind.isEmpty())) return
         // A global rule names no book: the manager shows "All books" for it.
         val title = if (scopedTo == null) null else bookScopeTitle
         if (existing != null) {
@@ -250,10 +256,10 @@ fun TextFixRuleDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { save("") }, enabled = find.isNotBlank()) {
+                TextButton(onClick = { save("") }, enabled = canRemove) {
                     Text(
                         stringResource(R.string.textfix_remove_it),
-                        color = if (find.isNotBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        color = if (canRemove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                     )
                 }
             }
@@ -274,3 +280,4 @@ fun TextFixRuleDialog(
 private data class PreviewResult(val count: Int, val text: String)
 
 private const val MAX_SAMPLE = 20_000
+private const val PREVIEW_DEBOUNCE_MS = 200L

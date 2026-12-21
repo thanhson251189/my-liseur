@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +48,6 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /**
  * Fork module: how fast reading aloud plays.
@@ -88,12 +88,14 @@ object MyReadAloudSpeed {
 }
 
 /** Fork hook: the read-aloud speed control, a slider from 0.5x to 3x in 0.1 steps. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MySpeedButton(feature: SpeechReadAloud) {
-    val scope = rememberCoroutineScope()
+internal fun MySpeedButton(feature: SpeechReadAloud, audiobook: Boolean = false) {
     val speed by feature.speed.collectAsStateWithLifecycle()
     val locale = LocalLocale.current.platformLocale
-    val description = stringResource(R.string.read_aloud_speed)
+    val description = stringResource(if (audiobook) R.string.audiobook_speed else R.string.read_aloud_speed)
+    val slowerLabel = stringResource(R.string.focus_reading_slower)
+    val fasterLabel = stringResource(R.string.focus_reading_faster)
     var open by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf<Float?>(null) }
     val shown = dragging ?: speed
@@ -131,7 +133,7 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                 open = false
                 dragging?.let { chosen ->
                     dragging = null
-                    scope.launch { feature.setSpeed(chosen) }
+                    feature.setSpeed(chosen)
                 }
             },
         ) {
@@ -158,11 +160,11 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                             val idx = MyReadAloudSpeed.STEPS.indexOf(MyReadAloudSpeed.of(shown))
                             if (idx > 0) {
                                 dragging = null
-                                scope.launch { feature.setSpeed(MyReadAloudSpeed.STEPS[idx - 1]) }
+                                feature.setSpeed(MyReadAloudSpeed.STEPS[idx - 1])
                             }
                         },
                     ) {
-                        Icon(Icons.Outlined.Remove, contentDescription = null)
+                        Icon(Icons.Outlined.Remove, contentDescription = slowerLabel)
                     }
                     Text(
                         shownLabel,
@@ -176,11 +178,11 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                             val idx = MyReadAloudSpeed.STEPS.indexOf(MyReadAloudSpeed.of(shown))
                             if (idx in 0 until MyReadAloudSpeed.STEPS.lastIndex) {
                                 dragging = null
-                                scope.launch { feature.setSpeed(MyReadAloudSpeed.STEPS[idx + 1]) }
+                                feature.setSpeed(MyReadAloudSpeed.STEPS[idx + 1])
                             }
                         },
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null)
+                        Icon(Icons.Outlined.Add, contentDescription = fasterLabel)
                     }
                 }
                 Slider(
@@ -189,7 +191,7 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                     onValueChangeFinished = {
                         dragging?.let { chosen ->
                             dragging = null
-                            scope.launch { feature.setSpeed(chosen) }
+                            feature.setSpeed(chosen)
                         }
                     },
                     valueRange = 5f..30f,
@@ -201,7 +203,8 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                             stateDescription = shownLabel
                         },
                 )
-                Row(
+                // FlowRow, so the four presets wrap instead of overflowing at large font scales.
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 ) {
@@ -215,7 +218,7 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                             FilledTonalButton(
                                 onClick = {
                                     dragging = null
-                                    scope.launch { feature.setSpeed(preset) }
+                                    feature.setSpeed(preset)
                                 },
                             ) {
                                 Text(label, maxLines = 1)
@@ -224,7 +227,7 @@ internal fun MySpeedButton(feature: SpeechReadAloud) {
                             TextButton(
                                 onClick = {
                                     dragging = null
-                                    scope.launch { feature.setSpeed(preset) }
+                                    feature.setSpeed(preset)
                                 },
                             ) {
                                 Text(label, maxLines = 1)

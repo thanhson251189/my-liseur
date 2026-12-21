@@ -127,3 +127,4 @@
 - `openOrRepairQtdb` tự xóa và giải nén lại cache `.bin` hỏng với mọi lỗi đọc/parse thông thường (kể cả `OutOfMemoryError` do dữ liệu hỏng) thay vì chỉ vài lớp ngoại lệ (`QtBinaryDict.kt`).
 - Mục tiêu nhập từ điển (`pendingKindName`) giữ qua xoay màn hình khi đang mở trình chọn file (`QtSettingsRows.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myqt.*"` pass.
+- 21/12/2026: `QtTranslationService.translate` ném `TranslationError.Empty()` khi câu chỉ gồm trợ từ (`的`/`了`/`着`) bị lược thành chuỗi rỗng, thay vì trả `""` (giống MoxhiMT).

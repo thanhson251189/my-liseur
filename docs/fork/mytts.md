@@ -94,3 +94,7 @@ vốn không bị sửa nên không cần làm gì.
 
 - `MySpeedButton` giữ state tạm khi kéo (`dragging`) và chỉ gọi `feature.setSpeed(...)` ghi DataStore ở `onValueChangeFinished`, khi bấm preset/`-`/`+` hoặc khi đóng menu còn `dragging` dở để thanh trượt vừa mượt vừa không rơi mất lựa chọn.
 - `MyReadAloudSpeed.of()` luôn chặn `!stored.isFinite()` trước khi làm tròn về `STEPS`, và dùng `LocalLocale.current.platformLocale` bên trong `@Composable`.
+
+## Vá lỗi rà soát 21/12/2026 (nhóm trung bình)
+
+- `MySpeedButton(feature, audiobook)` dùng `audiobook_speed` cho audiobook, `read_aloud_speed` cho đọc to (như upstream); `-`/`+` có `contentDescription` ("Giảm tốc độ"/"Tăng tốc độ"); 4 nút preset xếp trong `FlowRow` để tự xuống dòng ở cỡ chữ lớn; `setSpeed` là hàm đồng bộ nên gọi thẳng, bỏ `scope.launch` (kể cả `onDismissRequest`).

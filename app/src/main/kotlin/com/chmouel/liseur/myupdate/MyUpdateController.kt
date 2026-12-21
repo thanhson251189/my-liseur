@@ -232,11 +232,18 @@ internal class MyUpdateController private constructor(context: Context) {
             }
             latestRelease = release
             val asset = release.assetFor(BuildConfig.FLAVOR)
-            if (updateFile().isFile && prefs.pendingTag == release.tag &&
-                (prefs.pendingSha256 == null || asset?.sha256 == null || prefs.pendingSha256.equals(asset.sha256, ignoreCase = true))
-            ) {
+            val file = updateFile()
+            val pendingSha = prefs.pendingSha256
+            val expected = asset?.sha256?.takeIf { it.isNotEmpty() }
+            // The APK left on disk is re-hashed, never trusted by its file name: a pending file
+            // with no recorded hash, a changed digest or different bytes is discarded.
+            val ready = file.isFile && prefs.pendingTag == release.tag && pendingSha != null &&
+                (expected == null || pendingSha.equals(expected, ignoreCase = true)) &&
+                runCatching { sha256Of(file).equals(pendingSha, ignoreCase = true) }.getOrDefault(false)
+            if (ready) {
                 _state.value = MyUpdateState.ReadyToInstall
             } else {
+                if (file.isFile && prefs.pendingTag == release.tag) clearPendingFile()
                 _state.value = MyUpdateState.Available(release, asset)
             }
             // Automatic checks stay silent: the Settings row shows the result and
@@ -296,6 +303,7 @@ internal class MyUpdateController private constructor(context: Context) {
                 if (downloadJob !== myJob) return@launch
                 prefs.pendingTag = available.release.tag
                 prefs.pendingSha256 = actualSha256
+                prefs.pendingPageUrl = available.release.pageUrl.takeIf { it.isNotEmpty() }
                 _dialogVisible.value = true
                 _state.value = MyUpdateState.ReadyToInstall
             } catch (cancelled: CancellationException) {
@@ -379,7 +387,9 @@ internal class MyUpdateController private constructor(context: Context) {
                     }
                     val actual = digest.digest().joinToString("") { "%02x".format(it) }
                     val expected = asset.sha256
-                    if (expected != null && !actual.equals(expected, ignoreCase = true)) {
+                    // Every fork release carries a GitHub SHA-256 digest; no digest means the
+                    // APK cannot be verified, so it is refused rather than installed blind.
+                    if (expected == null || !actual.equals(expected, ignoreCase = true)) {
                         throw VerifyMismatch()
                     }
                     currentCoroutineContext().ensureActive()
@@ -427,6 +437,7 @@ internal class MyUpdateController private constructor(context: Context) {
         updateFile().takeIf { it.isFile }?.delete()
         prefs.pendingTag = null
         prefs.pendingSha256 = null
+        prefs.pendingPageUrl = null
         prefs.awaitingInstallPermission = false
     }
 
@@ -511,7 +522,13 @@ internal class MyUpdateController private constructor(context: Context) {
     fun refreshCanInstall() {
         val allowed = canRequestInstalls()
         _canInstall.value = allowed
-        if (allowed) prefs.awaitingInstallPermission = false
+        // Consume the awaiting flag only once the verified APK is Ready: a cold start may
+        // still be hashing it, and clearing the flag here would lose the reopen after the
+        // user comes back from granting the install permission.
+        if (allowed && prefs.awaitingInstallPermission && _state.value is MyUpdateState.ReadyToInstall) {
+            prefs.awaitingInstallPermission = false
+            _dialogVisible.value = true
+        }
     }
 
     private fun canRequestInstalls(): Boolean =
@@ -520,7 +537,9 @@ internal class MyUpdateController private constructor(context: Context) {
 
     /** Opens the release page in the reader's browser, for the manual route. */
     fun openReleasePage() {
-        val url = latestRelease?.pageUrl?.takeIf { it.startsWith("https://", ignoreCase = true) } ?: return
+        val url = latestRelease?.pageUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: prefs.pendingPageUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { appContext.startActivity(intent) }

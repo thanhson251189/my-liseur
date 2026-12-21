@@ -150,6 +150,23 @@ class FocusTranslatedReadingTest {
     }
 
     @Test
+    fun `focus holds the shared translations until its session ends`() = runBlocking {
+        val start = publication.locatorFromLink(publication.readingOrder.first())!!
+        val translations = SentenceTranslations(FakeTranslator { "VI:$it" }, MemoryPageTranslationCache())
+        val page = PageFocusTranslator(translations)
+        val controller = controller()
+        withContext(main) {
+            assertTrue(controller.start(publication, start, page))
+        }
+        // The page run may let go while Focus is open; the Focus hold keeps the translator alive.
+        translations.release()
+        assertTrue(translations.open)
+
+        withContext(main) { controller.stop() }
+        assertFalse(translations.open)
+    }
+
+    @Test
     fun `focus reading follows read aloud sentences and keeps the voice state`() = runBlocking {
         val start = publication.locatorFromLink(publication.readingOrder.first())!!
         val controller = controller()

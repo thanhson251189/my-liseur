@@ -29,6 +29,12 @@ interface FocusSentenceTranslator {
 
     /** The text Focus Reading shows for the book's sentence [original] at [locator]. */
     suspend fun display(original: String, locator: Locator): FocusDisplayText
+
+    /** Holds the shared translations open for the whole Focus session; false when already closed. */
+    fun acquire(): Boolean = true
+
+    /** Lets go of the hold taken by [acquire]. */
+    fun release() = Unit
 }
 
 /**
@@ -42,6 +48,11 @@ internal class PageFocusTranslator(
 ) : FocusSentenceTranslator {
     override val bilingual: Boolean
         get() = translations.translator.bilingual
+
+    // The page run may stop while Focus is open; this hold keeps the translator from closing under it.
+    override fun acquire(): Boolean = translations.acquire()
+
+    override fun release() = translations.release()
 
     override suspend fun display(original: String, locator: Locator): FocusDisplayText {
         val trimmed = original.trim()

@@ -5033,67 +5033,26 @@ internal fun ReaderScreen(
                 navigatorProgression = navigatorOverflow?.readingProgression,
                 publicationProgression = publication.metadata.readingProgression,
             )
-            if (activeFocusState.sentence.isNotBlank()) {
-                FocusReadingOverlay(
-                    sentence = activeFocusState.sentence,
-                    originalLength = activeFocusState.originalLength,
-                    theme = readingTheme,
-                    prefs = prefs,
-                    fontFamily = focusFontFamily,
-                    rtl = focusRtl,
-                    scrolling = effectiveScrolling,
-                    tapLayout = tapLayout,
-                    chromeVisible = focusHudVisible,
-                    onShowChrome = {
-                        if (!activeFocusState.followingReadAloud) onFocusReadingAction.pause()
-                        focusHudVisible = true
-                    },
-                    onHideChrome = { focusHudVisible = false },
-                    onPrevious = {
-                        if (activeFocusState.followingReadAloud) readAloudFeature.skipBackward()
-                        else onFocusReadingAction.step(false)
-                    },
-                    onNext = {
-                        if (activeFocusState.followingReadAloud) readAloudFeature.skipForward()
-                        else onFocusReadingAction.step(true)
-                    },
-                )
-            }
-            FocusReadingHud(
-                visible = focusHudVisible,
+            // Fork hook (MY_CHANGES.md, focus-translation): overlay + HUD live in FocusReadingHost
+            // so this composable stays under the JVM's 64 KB method limit.
+            com.chmouel.liseur.reader.focus.FocusReadingHost(
                 state = activeFocusState,
-                chapterTitle = progress?.chapterTitle ?: activeFocusState.locator.title,
-                bookTitle = publication.metadata.title,
-                progressPercent = progress?.percent
-                    ?: activeFocusState.locator.locations.totalProgression?.let { (it * 100).toInt().coerceIn(0, 100) },
+                focusHudVisible = focusHudVisible,
+                onFocusHudVisibleChange = { focusHudVisible = it },
                 theme = readingTheme,
+                prefs = prefs,
+                fontFamily = focusFontFamily,
+                rtl = focusRtl,
+                scrolling = effectiveScrolling,
+                tapLayout = tapLayout,
+                progress = progress,
+                bookTitle = publication.metadata.title,
+                actions = onFocusReadingAction,
+                readAloudFeature = readAloudFeature,
                 onExitFocus = ::exitFocusReading,
                 onOpenTypography = {
-                    if (!activeFocusState.followingReadAloud) onFocusReadingAction.pause()
                     advancedOpenedFromMore = false
                     sheet = ReaderSheet.TYPOGRAPHY
-                },
-                onAutoAdvanceChanged = { auto ->
-                    onFocusReadingAction.setAutoAdvance(auto)
-                },
-                onPlay = {
-                    focusHudVisible = false
-                    if (activeFocusState.followingReadAloud) readAloudFeature.resume()
-                    else onFocusReadingAction.play()
-                },
-                onPause = {
-                    if (activeFocusState.followingReadAloud) readAloudFeature.pause()
-                    else onFocusReadingAction.pause()
-                },
-                onSlower = { onFocusReadingAction.stepWpm(-1) },
-                onFaster = { onFocusReadingAction.stepWpm(1) },
-                onPrevious = {
-                    if (activeFocusState.followingReadAloud) readAloudFeature.skipBackward()
-                    else onFocusReadingAction.step(false)
-                },
-                onNext = {
-                    if (activeFocusState.followingReadAloud) readAloudFeature.skipForward()
-                    else onFocusReadingAction.step(true)
                 },
                 modifier = behindViewer,
             )

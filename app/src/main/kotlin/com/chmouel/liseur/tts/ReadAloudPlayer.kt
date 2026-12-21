@@ -677,7 +677,8 @@ internal fun VoiceChip(feature: SpeechReadAloud, bookId: String, modifier: Modif
 @Composable
 internal fun SpeedButton(feature: SpeechReadAloud, audio: AudioPlayback?) {
     // Fork hook (MY_CHANGES.md): mytts slider control instead of the upstream sheet/preset list.
-    MySpeedButton(feature)
+    // [audio] still picks the label: "Playback speed" for an audiobook, "Reading speed" otherwise.
+    MySpeedButton(feature, audiobook = audio != null)
 }
 
 @Composable

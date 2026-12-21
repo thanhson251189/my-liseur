@@ -195,7 +195,7 @@ internal class PreTranslateController internal constructor(context: Context) {
         }
     }
 
-    fun pause() {
+    fun pause(reason: PreTranslatePauseReason = PreTranslatePauseReason.UserPaused) {
         synchronized(stateLock) {
             val current = _state.value as? PreTranslateState.Running ?: return
             val spec = activeSpec ?: return
@@ -218,7 +218,7 @@ internal class PreTranslateController internal constructor(context: Context) {
                 cachedSentences = current.cachedSentences,
                 failedSentences = current.failedSentences,
                 skippedChapters = current.skippedChapters,
-                reason = PreTranslatePauseReason.UserPaused,
+                reason = reason,
             )
         }
     }
@@ -440,7 +440,7 @@ internal class PreTranslateController internal constructor(context: Context) {
                 val targetHref = ResourceAddress.canonicalPath(rawHref) ?: rawHref
                 val sentences = PublicationContext.sentences(publication, startLocator, spec.source)
 
-                preTranslateChapter(
+                val stats = preTranslateChapter(
                     sentences = sentences,
                     targetHref = targetHref,
                     translator = translator,
@@ -454,6 +454,13 @@ internal class PreTranslateController internal constructor(context: Context) {
                     if ((counters.translated + counters.cached + counters.failed) % PROGRESS_EMIT_EVERY == 0) {
                         updateStateIfOwner(ownerJob) { counters.toRunning(spec) }
                     }
+                }
+                if (stats.aborted) {
+                    // Model/settings changed mid-chapter: leave it uncounted and stay on it, so
+                    // the restarted job finishes it instead of reporting it as completed.
+                    counters.resumePosition = position
+                    currentCoroutineContext().ensureActive()
+                    return false
                 }
                 counters.completedChapters++
                 counters.resumePosition = position + 1

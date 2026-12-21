@@ -150,7 +150,10 @@ fun ImportScreen(onBack: () -> Unit) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) {
+                            OutlinedButton(onClick = {
+                                runCatching { picker.launch(arrayOf("*/*")) }
+                                    .onFailure { android.util.Log.w("MyImport", "No document picker available", it) }
+                            }) {
                                 Text(stringResource(R.string.myimport_choose_file))
                             }
                         }

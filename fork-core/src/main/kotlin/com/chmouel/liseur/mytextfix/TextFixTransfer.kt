@@ -64,7 +64,7 @@ object TextFixTransfer {
                 JSONArray(trimmed)
             } else {
                 val root = JSONObject(trimmed)
-                val format = root.optString("format", "")
+                val format = root.optText("format").orEmpty()
                 if (format.isNotEmpty() && format != FORMAT) throw TransferException(TransferError.NOT_RULES)
                 if (root.optInt("version", VERSION) > VERSION) {
                     throw TransferException(TransferError.UNSUPPORTED_VERSION)
@@ -81,13 +81,13 @@ object TextFixTransfer {
         val rules = ArrayList<TextFixRule>()
         for (index in 0 until array.length()) {
             val entry = array.optJSONObject(index) ?: continue
-            val find = entry.optString("find", "")
-            val replace = entry.optString("replace", "")
+            val find = entry.optText("find").orEmpty()
+            val replace = entry.optText("replace").orEmpty()
             if (find.isBlank() || find.length > MAX_FIND || replace.length > MAX_REPLACE) continue
-            val bookUrl = entry.optString("bookUrl", "")
-                .takeIf { it.isNotBlank() && it.length <= MAX_LABEL }
-            val bookTitle = entry.optString("bookTitle", "")
-                .takeIf { it.isNotBlank() && it.length <= MAX_LABEL }
+            val bookUrl = entry.optText("bookUrl")
+                ?.takeIf { it.isNotBlank() && it.length <= MAX_LABEL }
+            val bookTitle = entry.optText("bookTitle")
+                ?.takeIf { it.isNotBlank() && it.length <= MAX_LABEL }
             rules += TextFixRule(
                 find = find,
                 replace = replace,
@@ -141,6 +141,10 @@ object TextFixTransfer {
         }
         return MergeResult(added, updated, skipped, writes.values.toList())
     }
+
+    // org.json's optString turns a JSON null into the text "null"; a null bookUrl must stay global.
+    private fun JSONObject.optText(name: String): String? =
+        if (!has(name) || isNull(name)) null else optString(name, "")
 
     private fun keyOf(rule: TextFixRule): String {
         val find = if (rule.regex) rule.find.trim() else normalizeRuleInput(rule.find).lowercase()

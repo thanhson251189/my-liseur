@@ -172,4 +172,19 @@ class TextFixEngineTest {
         val engine = TextFixEngine.of(listOf(rule("""(\d)(\d)""", "$12", regex = true)), null)
         assertEquals("32", engine.apply("34"))
     }
+
+    @Test
+    fun `applyPreview returns the applied text and the match count together`() {
+        val literal = TextFixEngine.of(listOf(rule("hắn", "yêu tinh")), null)
+        val literalPreview = literal.applyPreview("hắn ta và HẮN")
+        assertEquals("yêu tinh ta và yêu tinh", literalPreview.text)
+        assertEquals(2, literalPreview.matches)
+
+        val regex = TextFixEngine.of(listOf(rule("a+", "x", regex = true)), null)
+        val regexPreview = regex.applyPreview("aa b aaa")
+        assertEquals("x b x", regexPreview.text)
+        assertEquals(2, regexPreview.matches)
+
+        assertEquals(TextFixPreview("same", 0), literal.applyPreview("same"))
+    }
 }

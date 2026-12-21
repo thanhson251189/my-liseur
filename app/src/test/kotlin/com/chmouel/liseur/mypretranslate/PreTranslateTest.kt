@@ -123,6 +123,7 @@ class PreTranslateTest {
         assertNotEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(base.copy(cacheClearRevision = 1)))
         assertNotEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(base.copy(target = "en")))
         assertNotEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(base.copy(context = TranslationContextSize.LARGE)))
+        assertNotEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(base.copy(qtRevision = 1)))
     }
 
     @Test
@@ -352,6 +353,6 @@ class PreTranslateTest {
             cache = cache,
             visiblePageBusy = MutableStateFlow(false),
         )
-        assertEquals(ChapterTranslateStats(translated = 0, cached = 0, failed = 0), stats)
+        assertEquals(ChapterTranslateStats(translated = 0, cached = 0, failed = 0, aborted = true), stats)
     }
 }

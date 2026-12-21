@@ -134,11 +134,13 @@ class TextFixFeature(context: Context) {
         }
     }
 
-    /** The chapter's sameness mark: whole-file size plus its leading text, normalized; enough for copies, cheap to read. */
+    /** The chapter's sameness mark: whole-file size plus its text, normalized; enough for copies, bounded to be cheap to read. */
     private fun chapterDigest(chapter: Link, container: Container<Resource>, job: Job?): String? =
         runBlocking(job ?: EmptyCoroutineContext) {
             container[chapterUrl(chapter)]?.use { resource ->
-                val headBytes = resource.read(0 until HEAD_BYTES).getOrNull() ?: return@use null
+                // A whole-chapter budget instead of the old 8 KB head: a long <style> block in the
+                // head used to fill the sample, making distinct chapters sharing that head look alike.
+                val headBytes = resource.read(0 until DIGEST_BYTES).getOrNull() ?: return@use null
                 val (head, _) = decodeHtmlBytes(headBytes)
                 val size = resource.length().getOrNull() ?: headBytes.size.toLong()
                 val strippedHead = HEAD_BLOCK.replace(head, " ")
@@ -162,7 +164,7 @@ class TextFixFeature(context: Context) {
         val HTML = setOf(MediaType.XHTML, MediaType.HTML)
         const val MAX_SAMPLE_FILES = 16
         const val MAX_DUP_GROUP = 150
-        const val HEAD_BYTES = 8_192L
+        const val DIGEST_BYTES = 1L * 1024 * 1024
         const val DIGEST_CHARS = 200_000
         val HEAD_BLOCK = Regex("(?is)<head\\b.*?</head>")
         val NOISE = Regex("(?is)<(script|style)\\b.*?</\\1>|<[^>]+>")

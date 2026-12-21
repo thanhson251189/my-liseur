@@ -195,7 +195,13 @@ internal object WebNovelQueryTranslator {
         var sawNeedsDownload = false
         var lastFailure: String? = null
         for (service in ordered) {
-            val ready = runCatching { service.configured.first() }.getOrDefault(false)
+            val ready = try {
+                service.configured.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
             if (!ready) continue
             val pairState = resolvePairState(service, inferredSource, target.bcp47)
             when (pairState) {

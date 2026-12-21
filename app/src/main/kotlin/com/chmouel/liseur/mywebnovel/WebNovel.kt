@@ -192,6 +192,9 @@ class WebNovel private constructor(context: Context) {
 
     suspend fun shelveBook(bookKey: String): Boolean = withContext(Dispatchers.IO) {
         epubLock(bookKey).withLock {
+            // No table of contents yet (detail still loading): a shelf copy would be an empty
+            // draft, so refuse instead of importing placeholder metadata.
+            if (dao.getChapters(bookKey).isEmpty()) return@withLock false
             rebuildEpubLocked(bookKey, addToShelf = true).second
         }
     }

@@ -1,6 +1,8 @@
 package com.chmouel.liseur.mywebnovel
 
 import java.nio.charset.Charset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
@@ -29,23 +31,23 @@ object PiaotiaSource : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         sectionId: String,
-    ): List<WebNovelSummary> {
+    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
         val path = when (sectionId) {
             "latest" -> "/booktoplastupdate/0/1.html"
             "completed" -> "/quanben/index.html"
             else -> "/booktopallvisit/0/1.html"
         }
         val resp = client.getHtml(resolveUrl(baseUrl, path), charset = gbk)
-        return parseGridList(resp.html, baseUrl)
+        parseGridList(resp.html, baseUrl)
     }
 
     override suspend fun search(
         client: WebNovelHttp,
         baseUrl: String,
         query: String,
-    ): List<WebNovelSummary> {
+    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
         val clean = query.trim()
-        if (clean.isEmpty()) return emptyList()
+        if (clean.isEmpty()) return@withContext emptyList()
         val body = "searchtype=articlename&searchkey=${WebNovelHttp.encodeGbk(clean)}&Submit=+%CB%D1+%CB%F7+"
         val resp = client.postForm(
             url = resolveUrl(baseUrl, "/modules/article/search.php"),
@@ -55,21 +57,22 @@ object PiaotiaSource : WebNovelSource {
         )
         if ("/bookinfo/" in resp.finalUrl) {
             val bookPath = toRelativePath(resp.finalUrl, baseUrl)
-            return listOfNotNull(parseBookInfoSummary(resp.html, baseUrl, bookPath))
+            listOfNotNull(parseBookInfoSummary(resp.html, baseUrl, bookPath))
+        } else {
+            parseGridList(resp.html, baseUrl)
         }
-        return parseGridList(resp.html, baseUrl)
     }
 
     override suspend fun detail(
         client: WebNovelHttp,
         baseUrl: String,
         bookPath: String,
-    ): WebNovelDetail {
+    ): WebNovelDetail = withContext(Dispatchers.IO) {
         val infoResp = client.getHtml(resolveUrl(baseUrl, bookPath), charset = gbk)
         val parsed = parseBookInfo(infoResp.html, baseUrl, bookPath)
         val tocResp = client.getHtml(resolveUrl(baseUrl, parsed.tocPath), charset = gbk)
         val chapters = parseToc(tocResp.html, parsed.tocPath)
-        return WebNovelDetail(
+        WebNovelDetail(
             sourceId = id,
             bookPath = bookPath,
             title = parsed.title,
@@ -85,9 +88,9 @@ object PiaotiaSource : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         chapterPath: String,
-    ): String {
+    ): String = withContext(Dispatchers.IO) {
         val resp = client.getHtml(resolveUrl(baseUrl, chapterPath), charset = gbk)
-        return parseChapterContent(resp.html)
+        parseChapterContent(resp.html)
     }
 
     override fun matchBookPath(url: String, effectiveBaseUrl: String): String? {

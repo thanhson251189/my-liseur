@@ -1,5 +1,7 @@
 package com.chmouel.liseur.mywebnovel
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 
 /**
@@ -24,33 +26,33 @@ object Sudugu520Source : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         sectionId: String,
-    ): List<WebNovelSummary> {
+    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
         val path = when (sectionId) {
             "ranking" -> "/paihang/"
             "completed" -> "/wanjie/"
             else -> "/zuixin/"
         }
         val resp = client.getHtml(resolveUrl(baseUrl, path))
-        return parseList(resp.html, baseUrl)
+        parseList(resp.html, baseUrl)
     }
 
     override suspend fun search(
         client: WebNovelHttp,
         baseUrl: String,
         query: String,
-    ): List<WebNovelSummary> {
+    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
         val clean = query.trim()
-        if (clean.isEmpty()) return emptyList()
+        if (clean.isEmpty()) return@withContext emptyList()
         val url = resolveUrl(baseUrl, "/i/sor.aspx?key=${WebNovelHttp.encodeUtf8(clean)}")
         val resp = client.getHtml(url, referer = resolveUrl(baseUrl, "/i/so.aspx"))
-        return parseList(resp.html, baseUrl)
+        parseList(resp.html, baseUrl)
     }
 
     override suspend fun detail(
         client: WebNovelHttp,
         baseUrl: String,
         bookPath: String,
-    ): WebNovelDetail {
+    ): WebNovelDetail = withContext(Dispatchers.IO) {
         val initialUrl = resolveUrl(baseUrl, bookPath)
         val firstResp = client.getHtml(initialUrl)
         val firstPageUrl = firstResp.finalUrl.ifBlank { initialUrl }
@@ -86,14 +88,14 @@ object Sudugu520Source : WebNovelSource {
             nextPath = tocPage.nextPagePath
         }
 
-        return baseDetail.copy(chapters = allChapters)
+        baseDetail.copy(chapters = allChapters)
     }
 
     override suspend fun chapterContent(
         client: WebNovelHttp,
         baseUrl: String,
         chapterPath: String,
-    ): String {
+    ): String = withContext(Dispatchers.IO) {
         val paragraphs = mutableListOf<String>()
         val visited = HashSet<String>()
         var currentPath: String? = chapterPath
@@ -108,7 +110,7 @@ object Sudugu520Source : WebNovelSource {
             paragraphs += page.paragraphs
             currentPath = page.nextPagePath
         }
-        return paragraphs.joinToString("\n\n")
+        paragraphs.joinToString("\n\n")
     }
 
     override fun matchBookPath(url: String, effectiveBaseUrl: String): String? {

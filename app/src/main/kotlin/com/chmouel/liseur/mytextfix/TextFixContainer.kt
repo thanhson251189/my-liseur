@@ -30,7 +30,7 @@ internal class TextFixContainer(
 
     private fun isHtml(url: Url): Boolean {
         val path = url.toString().substringBefore('?').substringBefore('#').lowercase()
-        return path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm")
+        return path.endsWith(".xhtml") || path.endsWith(".html") || path.endsWith(".htm") || path.endsWith(".xml")
     }
 }
 

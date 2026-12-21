@@ -1,5 +1,7 @@
 package com.chmouel.liseur.mywebnovel
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 
 /**
@@ -23,8 +25,8 @@ object Txt520Source : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         sectionId: String,
-    ): List<WebNovelSummary> {
-        return if (sectionId == "latest") {
+    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
+        if (sectionId == "latest") {
             val resp = client.getHtml(resolveUrl(baseUrl, "/"))
             parseHomeLatest(resp.html, baseUrl)
         } else {
@@ -37,34 +39,34 @@ object Txt520Source : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         query: String,
-    ): List<WebNovelSummary> {
+    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
         val clean = query.trim()
-        if (clean.isEmpty()) return emptyList()
+        if (clean.isEmpty()) return@withContext emptyList()
         val body = "show=${WebNovelHttp.encodeUtf8("title,fantitle")}&classid=0&keyboard=${WebNovelHttp.encodeUtf8(clean)}"
         val resp = client.postForm(
             url = resolveUrl(baseUrl, "/e/search/index.php"),
             encodedBody = body,
             referer = resolveUrl(baseUrl, "/"),
         )
-        return parseRankingOrSearch(resp.html, baseUrl)
+        parseRankingOrSearch(resp.html, baseUrl)
     }
 
     override suspend fun detail(
         client: WebNovelHttp,
         baseUrl: String,
         bookPath: String,
-    ): WebNovelDetail {
+    ): WebNovelDetail = withContext(Dispatchers.IO) {
         val resp = client.getHtml(resolveUrl(baseUrl, bookPath))
-        return parseDetail(resp.html, baseUrl, bookPath)
+        parseDetail(resp.html, baseUrl, bookPath)
     }
 
     override suspend fun chapterContent(
         client: WebNovelHttp,
         baseUrl: String,
         chapterPath: String,
-    ): String {
+    ): String = withContext(Dispatchers.IO) {
         val resp = client.getHtml(resolveUrl(baseUrl, chapterPath))
-        return parseChapterContent(resp.html)
+        parseChapterContent(resp.html)
     }
 
     override fun matchBookPath(url: String, effectiveBaseUrl: String): String? {

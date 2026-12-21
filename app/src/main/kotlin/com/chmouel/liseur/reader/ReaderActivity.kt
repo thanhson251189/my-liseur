@@ -1185,7 +1185,7 @@ class ReaderActivity : FragmentActivity() {
                 isVolumeDown = keyCode == KeyEvent.KEYCODE_VOLUME_DOWN,
             ) ?: return super.onKeyDown(keyCode, event)
             if (focusReadingActive) {
-                viewModel.stepFocusReading(forward)
+                stepFocusOrVoice(forward)
             } else {
                 turner.turn(forward)
             }
@@ -1199,7 +1199,7 @@ class ReaderActivity : FragmentActivity() {
         return when (keyCode) {
             in FORWARD_KEYS -> {
                 if (focusReadingActive) {
-                    viewModel.stepFocusReading(forward = true)
+                    stepFocusOrVoice(forward = true)
                 } else {
                     turner.turn(forward = true)
                 }
@@ -1208,7 +1208,7 @@ class ReaderActivity : FragmentActivity() {
 
             in BACK_KEYS -> {
                 if (focusReadingActive) {
-                    viewModel.stepFocusReading(forward = false)
+                    stepFocusOrVoice(forward = false)
                 } else {
                     turner.turn(forward = false)
                 }
@@ -1218,7 +1218,7 @@ class ReaderActivity : FragmentActivity() {
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 val forward = !isRtl
                 if (focusReadingActive) {
-                    viewModel.stepFocusReading(forward)
+                    stepFocusOrVoice(forward)
                 } else {
                     turner.turn(forward)
                 }
@@ -1228,7 +1228,7 @@ class ReaderActivity : FragmentActivity() {
             KeyEvent.KEYCODE_DPAD_LEFT -> {
                 val forward = isRtl
                 if (focusReadingActive) {
-                    viewModel.stepFocusReading(forward)
+                    stepFocusOrVoice(forward)
                 } else {
                     turner.turn(forward)
                 }
@@ -1236,6 +1236,17 @@ class ReaderActivity : FragmentActivity() {
             }
 
             else -> super.onKeyDown(keyCode, event)
+        }
+    }
+
+    // Fork fix (focus-translation): while Focus follows Read aloud its cursor is the voice,
+    // so page keys have to skip the voice instead of calling the no-op Focus stepping.
+    private fun stepFocusOrVoice(forward: Boolean) {
+        if (viewModel.focusReadingState.value?.followingReadAloud == true) {
+            val readAloud = container.readAloud
+            if (forward) readAloud.skipForward() else readAloud.skipBackward()
+        } else {
+            viewModel.stepFocusReading(forward)
         }
     }
 

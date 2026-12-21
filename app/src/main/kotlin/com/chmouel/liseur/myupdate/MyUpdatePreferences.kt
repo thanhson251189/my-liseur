@@ -86,6 +86,13 @@ internal class MyUpdatePreferences(context: Context) {
             prefs.edit().putString(KEY_PENDING_SHA256, value).apply()
         }
 
+    /** Release page of the pending APK, so "Open on GitHub" works after a restart. */
+    var pendingPageUrl: String?
+        get() = prefs.getString(KEY_PENDING_PAGE_URL, null)
+        set(value) {
+            prefs.edit().putString(KEY_PENDING_PAGE_URL, value).apply()
+        }
+
     /** True while waiting for the user to grant unknown-source install permission in Android settings. */
     var awaitingInstallPermission: Boolean
         get() = prefs.getBoolean(KEY_AWAITING_INSTALL_PERMISSION, false)
@@ -99,6 +106,7 @@ internal class MyUpdatePreferences(context: Context) {
         const val KEY_LAST_CHECK_AT = "last_check_at"
         const val KEY_PENDING_TAG = "pending_tag"
         const val KEY_PENDING_SHA256 = "pending_sha256"
+        const val KEY_PENDING_PAGE_URL = "pending_page_url"
         const val KEY_AWAITING_INSTALL_PERMISSION = "awaiting_install_permission"
     }
 }

@@ -63,16 +63,18 @@ class TextFixStore internal constructor(context: Context) {
                 seededFromDb = true
                 // The first emission repeats the seed; only real changes should stir the reader.
                 if (it != mutableRules.value) {
-                    cachedEngines.clear()
+                    // Publish the new rules before dropping engines: the other order lets a
+                    // caller pin an engine built from the old rules after the cache was cleared.
                     mutableRules.value = it
+                    cachedEngines.clear()
                     mutableRevision.update { rev -> rev + 1 }
                 }
             }
         }
         if (Looper.myLooper() != Looper.getMainLooper()) {
             runBlocking(Dispatchers.IO) {
-                cachedEngines.clear()
                 mutableRules.value = db.rules().all()
+                cachedEngines.clear()
                 seededFromDb = true
             }
         }
@@ -88,8 +90,8 @@ class TextFixStore internal constructor(context: Context) {
         if (seededFromDb || Looper.myLooper() == Looper.getMainLooper()) return
         runBlocking(Dispatchers.IO) {
             if (!seededFromDb) {
-                cachedEngines.clear()
                 mutableRules.value = db.rules().all()
+                cachedEngines.clear()
                 seededFromDb = true
             }
         }
@@ -113,14 +115,7 @@ class TextFixStore internal constructor(context: Context) {
         val now = System.currentTimeMillis()
         scope.launch {
             writeMutex.withLock {
-                val existing = db.rules().all().firstOrNull {
-                    it.bookUrl == bookUrl && it.regex == regex &&
-                        (if (regex) {
-                            it.find == cleanFind
-                        } else {
-                            normalizeRuleInput(it.find).equals(cleanFind, ignoreCase = true)
-                        })
-                }
+                val existing = db.rules().all().firstOrNull { sameKey(it, cleanFind, regex, bookUrl) }
                 val rule = existing?.copy(
                     find = cleanFind,
                     replace = cleanReplace,
@@ -145,7 +140,18 @@ class TextFixStore internal constructor(context: Context) {
     internal fun restore(rule: TextFixRule) {
         scope.launch {
             writeMutex.withLock {
-                db.rules().upsert(rule.copy(id = 0, updatedAt = System.currentTimeMillis()))
+                val cleaned = rule.copy(
+                    id = 0,
+                    find = if (rule.regex) rule.find.trim() else normalizeRuleInput(rule.find),
+                    replace = normalizeReplaceInput(rule.replace),
+                    updatedAt = System.currentTimeMillis(),
+                )
+                if (cleaned.find.isEmpty()) return@withLock
+                // One rule per (scope, kind, find): a rule added while this one was deleted gives way.
+                db.rules().all()
+                    .filter { sameKey(it, cleaned.find, cleaned.regex, cleaned.bookUrl) }
+                    .forEach { db.rules().delete(it.id) }
+                db.rules().upsert(cleaned)
             }
         }
     }
@@ -158,8 +164,19 @@ class TextFixStore internal constructor(context: Context) {
         )
         if (changed.find.isEmpty()) return
         scope.launch {
-            writeMutex.withLock { db.rules().upsert(changed) }
+            writeMutex.withLock {
+                // Editing a rule into another rule's key replaces that other rule instead of duplicating it.
+                db.rules().all()
+                    .filter { it.id != changed.id && sameKey(it, changed.find, changed.regex, changed.bookUrl) }
+                    .forEach { db.rules().delete(it.id) }
+                db.rules().upsert(changed)
+            }
         }
+    }
+
+    private fun sameKey(rule: TextFixRule, find: String, regex: Boolean, bookUrl: String?): Boolean {
+        if (rule.bookUrl != bookUrl || rule.regex != regex) return false
+        return if (regex) rule.find.trim() == find else normalizeRuleInput(rule.find).equals(find, ignoreCase = true)
     }
 
     /** Merges rules read from a file into the kept ones; returns what changed. */

@@ -142,3 +142,9 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 - `onAppStart` giữ trạng thái `Checking` trong lúc băm APK chờ cài để kiểm tra mạng lúc resume không chen ngang làm mất trạng thái `ReadyToInstall`; bắt buộc có `pendingSha256` mới chấp nhận file chờ cài (`MyUpdateController.kt`).
 - Bọc việc tạo URI/intent cài đặt trong `runCatching` để lỗi cấu hình không văng app (`MyUpdateController.kt`).
 - Đã kiểm tra: `testPlayDebugUnitTest --tests "com.chmouel.liseur.myupdate.*"` pass.
+
+## Vá lỗi rà soát 21/12/2026 (nhóm trung bình)
+
+- `refreshCanInstall()` chỉ tiêu `awaitingInstallPermission` khi state đã `ReadyToInstall` và quyền đã cấp → quay lại sau khi cấp quyền (kể cả khi tiến trình khởi động lại và đang băm APK) vẫn tự mở lại hộp thoại.
+- `runCheck` băm lại file đang chờ cài: thiếu `pendingSha256`, `pendingTag` khác hoặc digest lệch → xóa file + `Available`. Khi tải, `asset.sha256 == null` bị coi là `VerifyMismatch` (mọi bản phát hành fork đều có digest GitHub).
+- `pendingPageUrl` được lưu cùng tag/sha để nút "Mở trên GitHub" hoạt động sau khi khởi động lại (khi `latestRelease == null`).

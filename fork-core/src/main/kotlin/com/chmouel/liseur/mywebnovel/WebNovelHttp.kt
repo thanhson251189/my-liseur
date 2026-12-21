@@ -233,7 +233,7 @@ class WebNovelHttp constructor(
     }
 
     private fun detectCharset(headerCharset: Charset?, bytes: ByteArray, fallback: Charset): Charset {
-        if (headerCharset != null) return headerCharset
+        if (headerCharset != null) return promoteGb(headerCharset)
         // Inspect the first 4 KiB for <meta charset=...> or http-equiv Content-Type when headers omit charset.
         val head = bytes.copyOfRange(0, minOf(bytes.size, CHARSET_SCAN_BYTES))
             .toString(Charsets.ISO_8859_1)
@@ -242,9 +242,18 @@ class WebNovelHttp constructor(
         return when (declared) {
             "gb18030", "gbk", "gb2312" -> Charset.forName("GB18030")
             "utf-8", "utf8" -> Charsets.UTF_8
-            else -> fallback
+            else -> promoteGb(fallback)
         }
     }
+
+    // GB18030 is a strict superset of GBK and GB2312: reading as GB18030 never breaks those
+    // pages and also decodes the four-byte forms sites declare under a GBK header.
+    private fun promoteGb(charset: Charset): Charset =
+        if (charset.name().equals("GBK", ignoreCase = true) || charset.name().equals("GB2312", ignoreCase = true)) {
+            Charset.forName("GB18030")
+        } else {
+            charset
+        }
 
     companion object {
         private const val MAX_COVER_BYTES = 5 * 1024 * 1024

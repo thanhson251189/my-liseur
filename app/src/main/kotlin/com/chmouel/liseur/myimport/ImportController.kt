@@ -132,8 +132,10 @@ internal class ImportController(private val appContext: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ImportException) {
+                currentCoroutineContext().ensureActive()
                 _state.value = ImportState.Failed(e.error, e.detail)
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 _state.value = ImportState.Failed(ImportError.FAILED, e.message)
             }
         }
@@ -178,36 +180,54 @@ internal class ImportController(private val appContext: Context) {
         val previous = job
         job = scope.launch {
             previous?.cancelAndJoin()
+            // A reclean may have replaced the preview while we waited for the old job.
+            val latest = (_state.value as? ImportState.Preview) ?: lastPreviewState ?: preview
             _state.value = ImportState.Importing(ImportStep.BUILDING)
+            val self = currentCoroutineContext()[Job]
+            val cancelled = { self?.isActive == false }
+            val cleanTitle = title.trim().ifEmpty { latest.detectedTitle }
+            val directory = java.io.File(appContext.filesDir, "myimport").apply { mkdirs() }
+            var epub: java.io.File? = null
+            var existedBefore = false
+            var shelving = false
             try {
-                val self = currentCoroutineContext()[Job]
-                val cancelled = { self?.isActive == false }
-                val cleanTitle = title.trim().ifEmpty { preview.detectedTitle }
-                val digest = digestOf(cleanTitle, author.trim(), language.trim(), preview.chapters, cancelled)
+                val digest = digestOf(cleanTitle, author.trim(), language.trim(), latest.chapters, cancelled)
                 ensureActive()
-                val directory = java.io.File(appContext.filesDir, "myimport").apply { mkdirs() }
-                val epub = java.io.File(directory, "$digest.epub")
+                val output = java.io.File(directory, "$digest.epub")
+                existedBefore = output.isFile
+                epub = output
                 ImportEpubBuilder.build(
-                    outputFile = epub,
+                    outputFile = output,
                     identifier = "urn:myimport:$digest",
                     title = cleanTitle,
                     author = author.trim(),
                     language = language.trim(),
-                    chapters = preview.chapters,
+                    chapters = latest.chapters,
                 )
                 ensureActive()
+                shelving = true
                 _state.value = ImportState.Importing(ImportStep.SHELVING)
-                val book = appContext.container.libraryRepository.importExternalBook(Uri.fromFile(epub))
+                val book = appContext.container.libraryRepository.importExternalBook(Uri.fromFile(output))
                 ensureActive()
                 _state.value = if (book != null) ImportState.Done(cleanTitle) else ImportState.Failed(ImportError.FAILED)
             } catch (e: CancellationException) {
+                discardUnfinishedEpub(epub, existedBefore, shelving)
                 throw e
             } catch (e: ImportException) {
+                discardUnfinishedEpub(epub, existedBefore, shelving)
+                currentCoroutineContext().ensureActive()
                 _state.value = ImportState.Failed(e.error, e.detail)
             } catch (e: Exception) {
+                discardUnfinishedEpub(epub, existedBefore, shelving)
+                currentCoroutineContext().ensureActive()
                 _state.value = ImportState.Failed(ImportError.FAILED, e.message)
             }
         }
+    }
+
+    /** Drops an EPUB this run created when it is cancelled or fails before the library took it. */
+    private fun discardUnfinishedEpub(epub: java.io.File?, existedBefore: Boolean, shelving: Boolean) {
+        if (!shelving && !existedBefore) epub?.delete()
     }
 
     /** Retries whichever operation (preview or import) ended in [ImportState.Failed]. */

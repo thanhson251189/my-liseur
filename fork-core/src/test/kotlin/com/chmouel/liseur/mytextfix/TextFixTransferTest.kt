@@ -1,6 +1,7 @@
 package com.chmouel.liseur.mytextfix
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -111,6 +112,22 @@ class TextFixTransferTest {
         assertEquals(1, merged.toWrite.size)
         assertEquals(0, merged.toWrite.single().id)
         assertEquals("second", merged.toWrite.single().replace)
+    }
+
+    @Test
+    fun `json null fields stay null instead of the text null`() {
+        val decoded = TextFixTransfer.decode(
+            """[{"find":"a","replace":"b","bookUrl":null,"bookTitle":null}]""",
+        )
+        assertEquals(1, decoded.size)
+        assertNull(decoded[0].bookUrl)
+        assertNull(decoded[0].bookTitle)
+        assertEquals("a", decoded[0].find)
+
+        val error = assertThrows(TransferException::class.java) {
+            TextFixTransfer.decode("""[{"find":null,"replace":"b"}]""")
+        }
+        assertEquals(TransferError.NOT_RULES, error.error)
     }
 
     @Test

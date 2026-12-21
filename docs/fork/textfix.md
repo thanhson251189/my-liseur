@@ -252,3 +252,10 @@
 ## Vá lỗi rà soát 21/12/2026
 
 - **Charset**: `TextFixContainer` dùng `encodeHtmlBytes`: rule thay chữ Việt vào trang GBK/ISO-8859-1 không còn biến thành `?` — nếu charset gốc không mã hóa được thì ghi UTF-8 và đổi khai báo `encoding`/`charset` ở đầu file (`TextFixCharsetTest.kt`).
+
+## Vá lỗi rà soát 21/12/2026 (nhóm trung bình)
+
+- **Hộp thoại sửa từ**: nút "Xóa chữ khớp" dùng `canRemove` (regex phải hợp lệ, chuỗi thường phải còn chữ sau chuẩn hóa); `save` chặn cùng điều kiện. Xem trước chờ 200ms rồi mới chạy và dùng `TextFixEngine.applyPreview` (một lượt thay vì `findMatches` + `apply`).
+- **Store**: đặt `mutableRules.value` trước rồi mới `cachedEngines.clear()` (tránh ghim engine cũ); `update`/`restore` xóa bản ghi trùng khóa `(bookUrl, regex, find)` theo `sameKey`.
+- **Nhập/xuất JSON**: `optText` kiểm `isNull` — `"bookUrl": null` trở lại rule toàn cục thay vì chuỗi `"null"`.
+- **Container/manifest**: `TextFixContainer` nhận cả `.xml`; `chapterDigest` đọc tới 1 MiB thay vì 8 KB (tránh trùng digest khi `<style>` đầu trang lớn).

@@ -106,6 +106,9 @@ private fun normalizeWithOffsets(text: String): NormalizedSource {
 
 data class TextFixMatch(val start: Int, val end: Int, val replace: String)
 
+/** The text after the rules ran, and how many replacements were made. */
+data class TextFixPreview(val text: String, val matches: Int)
+
 /**
  * Applies the reader's word rules to plain text: every [TextFixRule.find]
  * that appears (ignoring letter case) becomes its replacement, empty for
@@ -185,12 +188,21 @@ class TextFixEngine private constructor(
     }
 
     /** [text] with every rule applied, in one left-to-right pass. */
-    fun apply(text: String, formatReplacement: (String) -> String = { it }): String {
-        if (empty || text.isEmpty()) return text
+    fun apply(text: String, formatReplacement: (String) -> String = { it }): String =
+        applyPreview(text, formatReplacement).text
+
+    /**
+     * [apply] together with how many replacements it made, in one pass: the
+     * rule dialog's sample preview needs both and matching twice per keystroke
+     * doubled the regex work.
+     */
+    fun applyPreview(text: String, formatReplacement: (String) -> String = { it }): TextFixPreview {
+        if (empty || text.isEmpty()) return TextFixPreview(text, 0)
         if (regexRules.isEmpty() && !needsSlowNormalization(text)) {
             val out = StringBuilder(text.length)
             var at = 0
             var changed = false
+            var matches = 0
             while (at < text.length) {
                 val hit = rules.firstOrNull { rule ->
                     text.regionMatches(at, rule.find, 0, rule.find.length, ignoreCase = true)
@@ -200,16 +212,17 @@ class TextFixEngine private constructor(
                     at++
                 } else {
                     changed = true
+                    matches++
                     out.append(formatReplacement(hit.replace))
                     at += hit.find.length
                 }
             }
-            return if (changed) out.toString() else text
+            return TextFixPreview(if (changed) out.toString() else text, matches)
         }
-        return applyGeneral(text, formatReplacement)
+        return applyGeneralPreview(text, formatReplacement)
     }
 
-    private fun applyGeneral(text: String, formatReplacement: (String) -> String): String {
+    private fun applyGeneralPreview(text: String, formatReplacement: (String) -> String): TextFixPreview {
         val mapped = if (needsSlowNormalization(text)) normalizeWithOffsets(text) else null
         val source = mapped?.normalized ?: text
         val candidates = regexCandidates(source)
@@ -217,6 +230,7 @@ class TextFixEngine private constructor(
         var at = 0
         var emittedUpTo = 0
         var changed = false
+        var matches = 0
         while (at < source.length) {
             val hit = bestAt(source, at, candidates)
             if (hit == null) {
@@ -228,6 +242,7 @@ class TextFixEngine private constructor(
                 at++
             } else {
                 changed = true
+                matches++
                 val start = if (mapped != null) mapped.origStarts[hit.start] else hit.start
                 if (start > emittedUpTo) {
                     out.append(text, emittedUpTo, start)
@@ -237,11 +252,11 @@ class TextFixEngine private constructor(
                 at = hit.end
             }
         }
-        if (!changed) return text
+        if (!changed) return TextFixPreview(text, 0)
         if (emittedUpTo < text.length) {
             out.append(text, emittedUpTo, text.length)
         }
-        return out.toString()
+        return TextFixPreview(out.toString(), matches)
     }
 
     /** The best rule match starting at [at]: the longest, then a book rule over a global one, then the newer. */

@@ -66,7 +66,7 @@ internal object MoxhiDialogueText {
  */
 @Composable
 fun moxhiDialogueItalicFamily(): FontFamily {
-    val assets = LocalContext.current.resources.assets
+    val assets = LocalContext.current.assets
     return remember(assets) {
         FontFamily(Font("fonts/Literata.ttf", assets))
     }

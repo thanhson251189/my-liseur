@@ -104,7 +104,12 @@ internal suspend fun preTranslateChapter(
                         resolved = true
                     } else {
                         // Settings or model changed mid-sentence: abort so controller restarts with the new config.
-                        return ChapterTranslateStats(translated = translated, cached = cached, failed = failed)
+                        return ChapterTranslateStats(
+                            translated = translated,
+                            cached = cached,
+                            failed = failed,
+                            aborted = true,
+                        )
                     }
                 }
             }

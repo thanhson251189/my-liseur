@@ -58,12 +58,19 @@ class FocusReadingController(
 
     private var cursor: FocusSentenceSource? = null
     private var followReadAloud = false
+    // Fork fix (focus-translation): hold on the shared page translations while Focus translates through them.
+    private var heldTranslator: FocusSentenceTranslator? = null
     private var timerJob: Job? = null
     private var stepJob: Job? = null
     private var sessionGeneration = 0L
     private var playRequested = false
     private var pendingWpmWrites = 0
     private var pendingAutoWrites = 0
+
+    private fun releaseHeldTranslator() {
+        heldTranslator?.release()
+        heldTranslator = null
+    }
 
     init {
         if (appSettings != null) {
@@ -121,6 +128,7 @@ class FocusReadingController(
         translator: FocusSentenceTranslator? = null,
     ): Boolean {
         val generation = ++sessionGeneration
+        releaseHeldTranslator()
         followReadAloud = false
         playRequested = false
         timerJob?.cancel()
@@ -129,19 +137,29 @@ class FocusReadingController(
         stepJob = null
 
         val raw = FocusReadingCursor.open(publication, startLocator)
+        var acquired = false
         val opened = if (raw == null) {
             null
         } else if (translator == null) {
             PlainFocusSource(raw)
-        } else {
+        } else if (translator.acquire()) {
+            acquired = true
             TranslatedFocusSource.open(raw, translator)
+        } else {
+            // The shared page translations closed meanwhile: show the book's own words.
+            PlainFocusSource(raw)
         }
-        if (generation != sessionGeneration) return false
+        if (generation != sessionGeneration) {
+            if (acquired) translator?.release()
+            return false
+        }
         val first = opened?.current() ?: run {
+            if (acquired) translator?.release()
             cursor = null
             mutableState.value = null
             return false
         }
+        if (acquired) heldTranslator = translator
         cursor = opened
         mutableState.value = FocusReadingState(
             sentence = first.text,
@@ -157,6 +175,7 @@ class FocusReadingController(
 
     fun startWithCursor(opened: FocusReadingCursor): Boolean {
         ++sessionGeneration
+        releaseHeldTranslator()
         followReadAloud = false
         playRequested = false
         timerJob?.cancel()
@@ -186,6 +205,7 @@ class FocusReadingController(
     // Fork hook (MY_CHANGES.md, focus-translation): follow Read aloud's current sentence.
     fun startFollowingReadAloud(sentence: String, locator: Locator, playing: Boolean, originalLength: Int? = null) {
         ++sessionGeneration
+        releaseHeldTranslator()
         playRequested = false
         timerJob?.cancel()
         timerJob = null
@@ -223,6 +243,7 @@ class FocusReadingController(
 
     fun stop(): Locator? {
         ++sessionGeneration
+        releaseHeldTranslator()
         followReadAloud = false
         playRequested = false
         timerJob?.cancel()

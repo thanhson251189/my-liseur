@@ -43,6 +43,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
 import com.chmouel.liseur.R
 import com.chmouel.liseur.bilingualcolors.BilingualColorPreferences
 import com.chmouel.liseur.data.settings.ReaderPrefs
@@ -163,11 +164,16 @@ internal fun FocusReadingOverlay(
             .padding(horizontal = 24.dp, vertical = if (chromeVisible) 96.dp else 40.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Hoisted out of the Crossfade so the old and new sentences share one measurer/density.
+        val textMeasurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        // Fork fix (bilingual-colors): pair the text with its own originalLength so the
+        // sentence fading out keeps its colors instead of using the incoming one's split.
         Crossfade(
-            targetState = sentence,
+            targetState = sentence to originalLength,
             animationSpec = if (eInk) snap() else tween(SENTENCE_FADE_MS),
             label = "focus-sentence",
-        ) { text ->
+        ) { (text, textOriginalLength) ->
             val scrollState = rememberScrollState()
             LaunchedEffect(text) { scrollState.scrollTo(0) }
             val lineHeightMultiplier = (prefs.lineHeight ?: DEFAULT_LINE_HEIGHT).toFloat().coerceIn(1.25f, 2.2f)
@@ -181,8 +187,6 @@ internal fun FocusReadingOverlay(
                 // Fork hook (MY_CHANGES.md, focus-translation): measure the sentence and shrink
                 // it until it fits the frame. Deliberate for every page, translated or not: a
                 // sentence already fitting keeps its size, so this only ever changes an overflow.
-                val textMeasurer = rememberTextMeasurer()
-                val density = LocalDensity.current
                 val measureWidth = if (maxWidth < MAX_MEASURE) maxWidth else MAX_MEASURE
                 val widthPx = with(density) { measureWidth.roundToPx() }
                 val heightPx = with(density) { maxHeight.roundToPx() }
@@ -218,8 +222,8 @@ internal fun FocusReadingOverlay(
                 }
                 // Fork hook (MY_CHANGES.md, bilingual-colors): paint the two lines of a bilingual
                 // sentence in their own colors; any other sentence comes back untouched.
-                val styled = remember(text, originalLength, originalColor, translationColor) {
-                    focusDisplayText(text, originalLength, originalColor, translationColor)
+                val styled = remember(text, textOriginalLength, originalColor, translationColor) {
+                    focusDisplayText(text, textOriginalLength, originalColor, translationColor)
                 }
                 Box(
                     modifier = Modifier
@@ -271,17 +275,30 @@ internal fun focusDisplayText(
 
 /**
  * Fork feature (MY_CHANGES.md, focus-translation): the largest size from [baseSp]
- * down to [minSp] whose measurement [fits]; if even [minSp] does not fit, the text
- * falls back to scrolling at [minSp].
+ * down to [minSp] (0.5sp steps) whose measurement [fits]; if even [minSp] does not
+ * fit, the text falls back to scrolling at [minSp]. Binary search keeps this to
+ * about log2(steps) measurements instead of up to 49 per frame.
  */
 internal fun fitFocusFontSizeSp(baseSp: Float, minSp: Float, fits: (Float) -> Boolean): Float {
+    if (baseSp <= minSp) return minSp
     if (fits(baseSp)) return baseSp
-    var candidate = baseSp
-    while (candidate > minSp) {
-        candidate = (candidate - 0.5f).coerceAtLeast(minSp)
-        if (fits(candidate)) return candidate
+    val steps = ceil((baseSp - minSp) / 0.5f).toInt().coerceAtLeast(1)
+    fun sizeAt(step: Int): Float = (baseSp - step * 0.5f).coerceAtLeast(minSp)
+    if (!fits(sizeAt(steps))) return minSp
+    // Sizes shrink as the step grows: find the smallest step that fits.
+    var lo = 1
+    var hi = steps
+    var best = steps
+    while (lo <= hi) {
+        val mid = (lo + hi) ushr 1
+        if (fits(sizeAt(mid))) {
+            best = mid
+            hi = mid - 1
+        } else {
+            lo = mid + 1
+        }
     }
-    return minSp
+    return sizeAt(best)
 }
 
 /**

@@ -113,10 +113,12 @@ object ImportChapterSplitter {
             val trimmed = line.trim()
             if (trimmed.isEmpty()) continue
             val title = when {
-                markdown && MD_HEADING.matches(trimmed) ->
-                    MD_HEADING.find(trimmed)!!.groupValues[2].trim()
+                // The reader's own pattern takes precedence over every built-in shape,
+                // Markdown `#` headings included (a .md/.html import can override them).
                 custom != null ->
                     if (trimmed.length <= 120 && customHeadingMatches(custom, trimmed)) trimmed else null
+                markdown && MD_HEADING.matches(trimmed) ->
+                    MD_HEADING.find(trimmed)!!.groupValues[2].trim()
                 trimmed.length <= 80 && AUTO_HEADINGS.any { it.matches(trimmed) } -> trimmed
                 else -> null
             }

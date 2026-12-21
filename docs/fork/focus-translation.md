@@ -184,3 +184,10 @@
 - **Nhãn dịch trang đè Focus**: `TranslatedPageMark`/`PageCredit` ở góc trên trái bị ẩn khi
   `focusReadingActive` để không che nút đóng của HUD/thanh trên và không bật `chromeVisible`
   (strip dịch trước/PageBar) đè lên Focus (`ReaderScreen.kt`).
+- **Nhóm trung bình (21/12/2026)**: `ReaderScreen` tách khối overlay/HUD sang file fork
+  `FocusReadingHost.kt` (giảm bytecode dưới trần 64 KB); `FocusReadingOverlay` dùng
+  `Crossfade(sentence to originalLength)` + hoist `rememberTextMeasurer`, `fitFocusFontSizeSp` tìm
+  nhị phân; `setForkPaused(true)` hạ `Translating` → `Ahead` (không chặn flush e-ink);
+  `FocusSentenceTranslator.acquire()/release()` giữ `SentenceTranslations` mở suốt phiên Focus
+  (`PageFocusTranslator`, `FocusReadingController`); phím cứng/âm lượng khi Focus đi theo Đọc to
+  gọi `readAloudFeature.skipForward()/skipBackward()` (`stepFocusOrVoice` trong `ReaderActivity.kt`).

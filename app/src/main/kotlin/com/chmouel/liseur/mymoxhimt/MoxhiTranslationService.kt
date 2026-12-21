@@ -249,6 +249,10 @@ internal class MoxhiTranslationService(
                     currentCoroutineContext().ensureActive()
                     if (!stores.getValue(set).isDownloaded()) throw TranslationError.NotDownloaded()
                     val owned: MoxhiOnnxTranslator? = if (set == selected.value) null else {
+                        // Never keep the selected set's session open while another one runs
+                        // (Compare/Speed test): two ONNX graphs at once cost hundreds of MB of
+                        // native memory. The held session reopens on the next translate().
+                        closeHeld()
                         try {
                             openTranslator(set)
                         } catch (cancelled: CancellationException) {

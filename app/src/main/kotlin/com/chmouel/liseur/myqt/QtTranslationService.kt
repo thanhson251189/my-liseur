@@ -93,7 +93,11 @@ internal class QtTranslationService(
                 currentCoroutineContext().ensureActive()
                 val simplified = t2sConverter?.convertText(passage) ?: passage
                 currentCoroutineContext().ensureActive()
-                engine().translate(simplified, preferences.options())
+                val output = engine().translate(simplified, preferences.options())
+                // Particle-only input ("的" / "了" / "着") can vanish under dropParticles;
+                // report it as Empty like MoxhiMT instead of handing back "".
+                if (simplified.isNotBlank() && output.isBlank()) throw TranslationError.Empty()
+                output
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

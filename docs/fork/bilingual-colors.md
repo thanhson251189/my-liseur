@@ -114,3 +114,6 @@
   đã gửi màu nên bỏ qua.
 - **`PageSwaps.setColors`** nhận thêm `url` và kiểm tra `here(url)` như `sync`/`mark`, trả `null`
   khi document đang hiển thị chưa phải trang được hỏi; test Rhino trong `PageSwapsForkTest`.
+- **Focus song ngữ (nhóm trung bình)**: `FocusReadingOverlay` `Crossfade(sentence to originalLength)`
+  để câu cũ đang mờ dần giữ đúng độ dài dòng gốc (không nháy màu), `rememberTextMeasurer()` hoist ra
+  ngoài Crossfade, `fitFocusFontSizeSp` tìm nhị phân (~8 lần đo thay vì tới 49).

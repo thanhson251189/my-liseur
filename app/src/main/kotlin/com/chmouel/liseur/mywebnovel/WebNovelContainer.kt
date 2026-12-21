@@ -76,7 +76,8 @@ class WebNovelContainer internal constructor(
     suspend fun isChapterCached(url: Url): Boolean {
         val chapterIndex = WebNovelEpubBuilder.parseChapterIndex(url.toString()) ?: return true
         if (getCachedBytes(chapterIndex) != null) return true
-        return webNovel.dao.getChapter(bookKey, chapterIndex)?.contentText != null
+        // Only the null flag, not SELECT *: opening a book asks this for every chapter.
+        return webNovel.dao.hasChapterContent(bookKey, chapterIndex) == true
     }
 
     override fun close() {

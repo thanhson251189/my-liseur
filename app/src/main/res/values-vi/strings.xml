@@ -1841,8 +1841,8 @@
     <string name="companion_failed_unreadable">Không thể đọc văn bản trước đó của cuốn sách này.</string>
     <string name="companion_failed_refused">Mô hình từ chối trả lời hoặc bộ lọc an toàn giữ lại câu trả lời.</string>
     <string name="companion_hint_malformed">Mô hình đã không trả lời theo định dạng mà người bạn đồng hành cần, ngay cả sau khi được thông báo điều gì sai. Các mô hình nhỏ hơn thường gặp rắc rối với điều này. Hãy thử một mô hình khác.</string>
-    <string name="companion_hint_refused">Một số người mẫu từ chối các câu hỏi về nội dung của một cuốn sách. Hãy thử một mô hình khác.</string>
-    <string name="companion_hint_limit">Người mẫu tiếp tục tìm kiếm cuốn sách mà không tìm được câu trả lời. Hãy thử một mô hình khác.</string>
+    <string name="companion_hint_refused">Một số mô hình từ chối trả lời câu hỏi về nội dung sách. Hãy thử mô hình khác.</string>
+    <string name="companion_hint_limit">Mô hình cứ tìm mãi trong sách mà không chốt được câu trả lời. Hãy thử mô hình khác.</string>
     <string name="companion_hint_too_long">Hãy thử một mô hình có thể đọc nhiều văn bản cùng một lúc.</string>
     <string name="companion_hint_server">Máy chủ đã trả lời bằng HTTP %1$d. Các chi tiết cho thấy những gì nó nói; một số kiểu máy từ chối các tùy chọn mà người bạn đồng hành gửi, vì vậy một kiểu máy khác có thể hoạt động.</string>
     <string name="companion_choose_model">Chọn mô hình khác</string>

@@ -123,7 +123,10 @@ class PreTranslateService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         observer?.cancel()
         observer = null
-        PreTranslate.get(applicationContext).pause()
+        // System timeout, not a reader tap.
+        PreTranslate.get(applicationContext).pause(
+            PreTranslatePauseReason.Error(PreTranslateErrorKind.Other),
+        )
         inForeground = false
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)

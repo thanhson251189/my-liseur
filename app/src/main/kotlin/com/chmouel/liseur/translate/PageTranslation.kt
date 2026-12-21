@@ -378,6 +378,11 @@ internal class PageTranslation<P>(
     // Fork hook (MY_CHANGES.md, focus-translation): pause/resume the page walk without closing translations.
     fun setForkPaused(paused: Boolean) {
         forkPaused = paused
+        if (paused && mutableState.value == PageTranslationState.Translating) {
+            // Nothing is being asked while Focus holds the walk: leave Translating so the
+            // e-ink follower is not blocked from flushing the swaps already placed.
+            mutableState.value = PageTranslationState.Ahead
+        }
         wake.trySend(Unit)
     }
 
@@ -467,6 +472,10 @@ internal class PageTranslation<P>(
             }
             // Fork hook (MY_CHANGES.md, focus-translation): stay put while Focus Reading asks the translator itself.
             if (forkPaused && !stopped) {
+                if (mutableState.value == PageTranslationState.Translating) {
+                    // A sentence just landed before the pause: the walk is not asking anything now.
+                    mutableState.value = PageTranslationState.Ahead
+                }
                 wake.receive()
                 continue
             }

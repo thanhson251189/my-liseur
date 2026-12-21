@@ -18,6 +18,8 @@ internal data class ChapterTranslateStats(
     val translated: Int = 0,
     val cached: Int = 0,
     val failed: Int = 0,
+    /** The chapter was cut short by a model/settings change and was not finished. */
+    val aborted: Boolean = false,
 )
 
 internal enum class PreTranslateErrorKind {
@@ -149,6 +151,7 @@ internal fun preTranslateIdentityKey(snapshot: PageTranslationSettingsSnapshot?)
         snapshot.contextWindow,
         snapshot.termsRevision,
         snapshot.cacheClearRevision,
+        snapshot.qtRevision,
         snapshot.provider,
         snapshot.server,
         snapshot.translationStates,
