@@ -144,7 +144,15 @@ class FocusReadingController(
             PlainFocusSource(raw)
         } else if (translator.acquire()) {
             acquired = true
-            TranslatedFocusSource.open(raw, translator)
+            try {
+                TranslatedFocusSource.open(raw, translator)
+            } catch (t: Throwable) {
+                // Cancelled while the first sentence was translating (e.g. reader closed):
+                // let go of the hold here, since heldTranslator is not assigned yet.
+                translator.release()
+                acquired = false
+                throw t
+            }
         } else {
             // The shared page translations closed meanwhile: show the book's own words.
             PlainFocusSource(raw)

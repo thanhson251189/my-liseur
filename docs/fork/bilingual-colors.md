@@ -117,3 +117,6 @@
 - **Focus song ngữ (nhóm trung bình)**: `FocusReadingOverlay` `Crossfade(sentence to originalLength)`
   để câu cũ đang mờ dần giữ đúng độ dài dòng gốc (không nháy màu), `rememberTextMeasurer()` hoist ra
   ngoài Crossfade, `fitFocusFontSizeSp` tìm nhị phân (~8 lần đo thay vì tới 49).
+- **Kiểm tra lại (21/12/2026)**: `evaluateJavascript` trả JS `null` thành chuỗi `"null"`, nên chỉ
+  ghi nhận `setColors` khi kết quả `== "true"`; `sentColors[web]` bị xóa khi `held < from` hoặc khi
+  `from == 0 && held == 0` (trang vừa reload/còn đang tải) để màu được gửi lại.

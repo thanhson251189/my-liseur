@@ -238,7 +238,8 @@ internal class MyUpdateController private constructor(context: Context) {
             // The APK left on disk is re-hashed, never trusted by its file name: a pending file
             // with no recorded hash, a changed digest or different bytes is discarded.
             val ready = file.isFile && prefs.pendingTag == release.tag && pendingSha != null &&
-                (expected == null || pendingSha.equals(expected, ignoreCase = true)) &&
+                // A release without a GitHub digest cannot be verified; downloadTo refuses one too.
+                expected != null && pendingSha.equals(expected, ignoreCase = true) &&
                 runCatching { sha256Of(file).equals(pendingSha, ignoreCase = true) }.getOrDefault(false)
             if (ready) {
                 _state.value = MyUpdateState.ReadyToInstall
@@ -478,6 +479,7 @@ internal class MyUpdateController private constructor(context: Context) {
         if (!file.isFile) {
             prefs.pendingTag = null
             prefs.pendingSha256 = null
+            prefs.pendingPageUrl = null
             val release = latestRelease
             _state.value = if (release != null) {
                 MyUpdateState.Available(release, release.assetFor(BuildConfig.FLAVOR))

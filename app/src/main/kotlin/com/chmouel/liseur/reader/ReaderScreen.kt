@@ -3260,7 +3260,13 @@ internal fun ReaderScreen(
         {
             autoScrollArmed = false
             val followingVoice = listening
-            if (followingVoice == null) readAloudFeature.stop()
+            val voiceBilingual = pageTranslated && pageTranslation?.translator?.bilingual == true
+            // Fork fix (focus-translation): a voice with nothing to show yet (audiobook
+            // without a transcript, TTS still preparing) cannot be followed; stop it instead
+            // of leaving it playing behind a Focus that fell back to the page's own words.
+            val voiceHasText = followingVoice != null &&
+                com.chmouel.liseur.reader.focus.focusReadAloudText(followingVoice, voiceBilingual).text.isNotBlank()
+            if (!voiceHasText) readAloudFeature.stop()
             returnRequested = false
             focusHudVisible = false
             chromeVisible = false
@@ -3291,8 +3297,8 @@ internal fun ReaderScreen(
                 // translated page's text, or the book's own words.
                 onFocusReadingAction.startFromPlace(
                     startLocator = startLocator,
-                    voice = followingVoice,
-                    bilingual = pageTranslated && pageTranslation?.translator?.bilingual == true,
+                    voice = followingVoice.takeIf { voiceHasText },
+                    bilingual = voiceBilingual,
                     pageTranslation = if (pageTranslated) pageTranslation else null,
                 )
             }
@@ -5212,30 +5218,34 @@ internal fun ReaderScreen(
                         )
                     }
                 }
-                // Fork hook (MY_CHANGES.md): compact background pre-translation status pill above PageBar.
-                com.chmouel.liseur.mypretranslate.PreTranslateReaderStrip(
-                    bookUrl = preTranslateBookUrl,
-                    theme = readingTheme,
-                    visible = chromeVisible,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-                pageTranslation?.let { run ->
-                    val state by run.state.collectAsStateWithLifecycle()
-                    translate.PageBar(
-                        translator = run.translator,
-                        state = state,
-                        answeredBy = translationsBy,
+                if (!focusReadingActive) {
+                    // Fork hook (MY_CHANGES.md): compact background pre-translation status pill above PageBar.
+                    com.chmouel.liseur.mypretranslate.PreTranslateReaderStrip(
+                        bookUrl = preTranslateBookUrl,
                         theme = readingTheme,
-                        controls = chromeVisible || translationResumedCue,
-                        onRetry = run::retry,
-                        onStop = ::stopTranslatingBook,
-                        onChange = ::changeTranslation,
+                        visible = chromeVisible,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
-                } ?: run {
-                    // Stopped with the controls up: the words are still being put back.
-                    if (chromeVisible && restoringPageTranslation != null) {
-                        translate.PageCredit(translationsBy, readingTheme, Modifier.align(Alignment.CenterHorizontally))
+                    // Fork hook (focus-translation): the page bars stay off the Focus overlay too
+                    // (PageBar shows on Halted/resumed cue even with chrome hidden).
+                    pageTranslation?.let { run ->
+                        val state by run.state.collectAsStateWithLifecycle()
+                        translate.PageBar(
+                            translator = run.translator,
+                            state = state,
+                            answeredBy = translationsBy,
+                            theme = readingTheme,
+                            controls = chromeVisible || translationResumedCue,
+                            onRetry = run::retry,
+                            onStop = ::stopTranslatingBook,
+                            onChange = ::changeTranslation,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                    } ?: run {
+                        // Stopped with the controls up: the words are still being put back.
+                        if (chromeVisible && restoringPageTranslation != null) {
+                            translate.PageCredit(translationsBy, readingTheme, Modifier.align(Alignment.CenterHorizontally))
+                        }
                     }
                 }
             }

@@ -8,6 +8,7 @@ import com.chmouel.liseur.translate.MemoryPageTranslationCache
 import com.chmouel.liseur.translate.SentenceTranslations
 import com.chmouel.liseur.translate.SentenceTranslator
 import com.chmouel.liseur.translate.Translated
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -163,6 +164,25 @@ class FocusTranslatedReadingTest {
         assertTrue(translations.open)
 
         withContext(main) { controller.stop() }
+        assertFalse(translations.open)
+    }
+
+    @Test
+    fun `a cancelled first sentence releases the translator hold`() = runBlocking {
+        val start = publication.locatorFromLink(publication.readingOrder.first())!!
+        val translations = SentenceTranslations(FakeTranslator { "VI:$it" }, MemoryPageTranslationCache())
+        val page = object : FocusSentenceTranslator by PageFocusTranslator(translations) {
+            override suspend fun display(original: String, locator: Locator): FocusDisplayText {
+                throw CancellationException("reader closed")
+            }
+        }
+        val controller = controller()
+        try {
+            withContext(main) { controller.start(publication, start, page) }
+        } catch (_: CancellationException) {
+        }
+        // The hold taken before the first sentence must be back to the page's own hold.
+        translations.release()
         assertFalse(translations.open)
     }
 

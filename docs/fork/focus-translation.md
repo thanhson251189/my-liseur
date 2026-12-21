@@ -191,3 +191,8 @@
   `FocusSentenceTranslator.acquire()/release()` giữ `SentenceTranslations` mở suốt phiên Focus
   (`PageFocusTranslator`, `FocusReadingController`); phím cứng/âm lượng khi Focus đi theo Đọc to
   gọi `readAloudFeature.skipForward()/skipBackward()` (`stepFocusOrVoice` trong `ReaderActivity.kt`).
+- **Kiểm tra lại (21/12/2026)**: `FocusReadingController.start` bọc `TranslatedFocusSource.open` trong
+  try/catch để nhả `translator.release()` nếu hủy giữa lúc dịch câu đầu; `PreTranslateReaderStrip` +
+  `PageBar` + `PageCredit` bọc trong `if (!focusReadingActive)`; khi `followingVoice` chưa có chữ
+  (`voiceHasText == false`), `focusReadingFromHere` gọi `readAloudFeature.stop()` và truyền
+  `voice = null` để không phát nền sau Focus thường.

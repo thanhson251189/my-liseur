@@ -384,7 +384,7 @@ class WebNovelDisplayTranslator internal constructor(
                     rememberSession(sessionKey, engineIdentity, cacheKey, res)
                     res
                 } finally {
-                    leaveFlight(existing)
+                    leaveFlight(cacheKey, existing)
                 }
             }
 
@@ -465,19 +465,18 @@ class WebNovelDisplayTranslator internal constructor(
                     inFlight.remove(cacheKey, flight)
                 }
             }
-            flight = Flight(deferred)
+            flight = Flight(deferred, waiters = 1)
             if (inFlight.putIfAbsent(cacheKey, flight) != null) {
                 deferred.cancel()
                 continue
             }
-            joinFlight(flight)
             deferred.start()
             return try {
                 val res = deferred.await()
                 rememberSession(sessionKey, engineIdentity, cacheKey, res)
                 res
             } finally {
-                leaveFlight(flight)
+                leaveFlight(cacheKey, flight)
             }
         }
     }
@@ -490,8 +489,8 @@ class WebNovelDisplayTranslator internal constructor(
         false
     }
 
-    private class Flight(val deferred: Deferred<String?>) {
-        var waiters = 0
+    private class Flight(val deferred: Deferred<String?>, waiters: Int = 0) {
+        var waiters = waiters
         var abandoned = false
     }
 
@@ -504,7 +503,7 @@ class WebNovelDisplayTranslator internal constructor(
         }
     }
 
-    private fun leaveFlight(flight: Flight) {
+    private fun leaveFlight(cacheKey: String, flight: Flight) {
         val cancel = synchronized(flight) {
             flight.waiters = (flight.waiters - 1).coerceAtLeast(0)
             if (flight.waiters == 0 && !flight.deferred.isCompleted) {
@@ -514,7 +513,11 @@ class WebNovelDisplayTranslator internal constructor(
                 false
             }
         }
-        if (cancel) flight.deferred.cancel()
+        if (cancel) {
+            // A cancelled LAZY flight never runs its body, so its finally cannot clean the map.
+            inFlight.remove(cacheKey, flight)
+            flight.deferred.cancel()
+        }
     }
 
     private fun rememberSession(sessionKey: String?, engineIdentity: String, cacheKey: String, result: String?) {

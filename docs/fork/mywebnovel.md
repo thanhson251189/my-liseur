@@ -208,3 +208,4 @@
 - **Chương đã cache**: thêm DAO `hasChapterContent` (`content_text IS NOT NULL`), `isChapterCached` không còn `SELECT *` kéo cả nội dung (`WebNovelData.kt`, `WebNovelContainer.kt`).
 - **Parse nền**: `browse/search/detail/chapterContent` của 3 nguồn bọc `withContext(Dispatchers.IO)` để Jsoup không chạy trên Main; `WebNovelHttp` nâng GBK/GB2312 (header/khai báo) lên GB18030.
 - **Chi tiết truyện**: "Thêm vào kệ" chỉ bật khi đã có mục lục (`totalCount > 0`) và `shelveBook` từ chối khi 0 chương → không còn bản nháp tên/bìa giả trong thư viện. Xóa cache/lưu kệ/xóa sách/chặn yêu thích chạy trên `webNovel.scope` (`launchPersistent`), sống qua xoay màn hình.
+- **Kiểm tra lại (21/12/2026)**: `Flight(deferred, waiters = 1)` được tạo trước `putIfAbsent` (creator giữ chỗ từ đầu, không còn khe hủy nhầm); `leaveFlight(cacheKey, flight)` gỡ `inFlight` ngay khi hủy để LAZY flight bị hủy không để lại entry chết.

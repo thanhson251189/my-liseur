@@ -463,6 +463,27 @@ Kiểm tra sau khi sửa:
 - `ReaderScreen(...)` sau khi tách `FocusReadingHost.kt`: 59.317/65.535 byte bytecode (90,5%, trước là 62.227).
 - Chưa chạy `assemble`/foss flavor/máy thật ở vòng này.
 
+## Vá 9 điểm Gemini kiểm tra lại 2 commit (21/12/2026)
+
+| Module | Lỗi / nguyên nhân kỹ thuật | Cách sửa & file |
+|---|---|---|
+| `mypretranslate` | `stats.aborted` trả `false` mà không đổi state: WHOLE_BOOK không có reader sync thì kẹt `Running` mãi → FGS + WakeLock 6h | Trong `startJobLocked` lặp lại `runWithPublication` sau abort (mở translator mới theo cấu hình hiện tại, chạy tiếp từ `resumePosition`); quá 3 lần thì `Paused(Error(Other))` (`PreTranslateController.kt`) |
+| `mywebnovel` | Flight tạo `waiters = 0` rồi `putIfAbsent` trước khi creator giữ chỗ → caller khác hủy xen giữa làm creator nhận `CancellationException`; hủy LAZY flight không chạy `finally` → sót entry `inFlight` | `Flight(deferred, waiters = 1)` trước `putIfAbsent`; `leaveFlight(cacheKey, flight)` gỡ `inFlight` khi hủy (`WebNovelDisplayTranslator.kt`) |
+| `focus-translation` | Hủy coroutine đúng lúc `TranslatedFocusSource.open` dịch câu đầu → `translator.release()` không được gọi (rò holders, không đóng được translator) | try/catch quanh `open`: nhả hold đã acquire rồi ném lại (`FocusReadingController.kt`) |
+| `bilingual-colors` | `evaluateJavascript` đổi JS `null` thành chuỗi `"null"` nên `!= null` luôn đúng, guard `here(url)` của `setColors` vô hiệu; trang reload lúc `from == 0 && held == 0` không gửi lại màu | Chỉ nhận `== "true"`; xóa `sentColors[web]` khi `held < from` hoặc `from == 0 && held == 0` (`TranslatedPages.kt`) |
+| `myimport` | Android ICU regex chuyển input thành `String` một lần nên deadline không cắt được backtracking; `find` quét tới 120 vị trí/dòng; ngân sách tính riêng từng dòng; còn nút "Chọn tệp khác" gọi `picker.launch` trực tiếp | `looksCatastrophic()` chặn trước quantifier lồng / quantifier trên group có alternation (`(a+)+$`, `(a|aa)+`, `(.*a){20}`); `matchAt(guarded, 0)`; ngân sách tổng 1s/file; `launchPicker` dùng chung cho cả 2 nút (`ImportChapterSplitter.kt`, `ImportScreen.kt`) |
+| `focus-translation` | `PreTranslateReaderStrip` + `PageBar` đáy vẫn vẽ đè Focus (PageBar hiện khi Halted/resumed cue); giọng chưa có chữ rơi về Focus thường nhưng không tắt Đọc to (âm thanh phát nền) | Bọc cả cụm trong `if (!focusReadingActive)`; tính `voiceHasText` trước, không có thì `readAloudFeature.stop()` + `voice = null` (`ReaderScreen.kt`) |
+| `mymoxhimt`, `mytextfix` | `encodeHtmlBytes` chưa kiểm `charset.canEncode()`, regex đổi khai báo quét cả thân bài; MoxhiMT nhận thẳng chữ phồn thể (web novel/Compare/tắt giản thể hóa) | `charset.canEncode() && newEncoder().canEncode(html)`; chỉ sửa khai báo trong 2048 ký tự đầu; `MoxhiTranslationService.simplifiedInput` chuyển phồn→giản passage + context ở cả `translate` và `withModelSession` (`MoxhiSimplifiedContainer.kt`, `TextFixContainer.kt`, `MoxhiTranslationService.kt`) |
+| `myupdate` | `runCheck` còn `expected == null ||` cho `ReadyToInstall` khi release thiếu digest; `install()` sót xóa `pendingPageUrl` | Bắt buộc `expected != null`; xóa `pendingPageUrl` cùng tag/sha (`MyUpdateController.kt`) |
+| FGS | Observer không tự dừng sau `stop*Foreground` (state kịp `Running` thì bắn lại notification) | Ném `CancellationException` sau khi dừng để observer one-shot (`PreTranslateService.kt`, `MoxhiDownloadService.kt`) |
+
+Kiểm tra sau khi sửa:
+- `:fork-core:testDebugUnitTest`: **BUILD SUCCESSFUL** — 194 test / 19 suite (thêm test `looksCatastrophic` cho các dạng ReDoS và pattern hợp lệ).
+- `testPlayDebugUnitTest` lọc 14 nhóm package của các module fork + `PageTranslation*`/`SentenceTranslations*`/`bilingualcolors`/`FocusReadingUiTest`: **BUILD SUCCESSFUL** — 198 test / 30 suite (thêm test nhả `translator` hold khi hủy câu đầu trong `FocusTranslatedReadingTest`).
+- `ReaderScreen(...)`: 59.367/65.535 byte (90,6%). Chưa chạy lại `lintPlayDebug`/`assemble`/máy thật ở vòng này.
+
+**Còn lại (ReDoS trên Android)**: `looksCatastrophic` chỉ bắt các dạng kinh điển; pattern lạ vẫn có thể quay lui trong ICU (deadline không cắt được native). Chặn tuyệt đối cần regex tuyến tính như RE2J (`com.google.re2j:re2j`, BSD-3, Maven Central) — chưa thêm dependency, chờ quyết định.
+
 ## Cách cập nhật từ repo gốc sau này
 
 1. Merge code gốc như bình thường; dò lại từng dòng trong bảng chỗ nối ở trên.

@@ -48,11 +48,19 @@ internal fun decodeHtmlBytes(bytes: ByteArray): Pair<String, Charset> {
  * with the declared encoding rewritten, so the text never turns into `?`.
  */
 internal fun encodeHtmlBytes(html: String, charset: Charset): ByteArray {
-    if (charset == Charsets.UTF_8 || charset.newEncoder().canEncode(html)) return html.toByteArray(charset)
-    var out = XML_ENCODING_DECL.replace(html) { "${it.groupValues[1]}UTF-8${it.groupValues[2]}" }
-    out = META_CHARSET_DECL.replace(out) { "${it.groupValues[1]}UTF-8" }
-    return out.toByteArray(Charsets.UTF_8)
+    val encodable = charset == Charsets.UTF_8 ||
+        (charset.canEncode() && charset.newEncoder().canEncode(html))
+    if (encodable) return html.toByteArray(charset)
+    // Only the declarations in the head are rewritten, never `encoding=` text in the body.
+    val cut = minOf(html.length, DECLARATION_SCAN)
+    val head = html.substring(0, cut)
+    var retagged = XML_ENCODING_DECL.replace(head) { "${it.groupValues[1]}UTF-8${it.groupValues[2]}" }
+    retagged = META_CHARSET_DECL.replace(retagged) { "${it.groupValues[1]}UTF-8" }
+    val text = if (retagged == head) html else retagged + html.substring(cut)
+    return text.toByteArray(Charsets.UTF_8)
 }
+
+private const val DECLARATION_SCAN = 2048
 
 private val XML_ENCODING_DECL = Regex("""(?i)(\bencoding\s*=\s*["'])[a-zA-Z0-9._-]+(["'])""")
 private val META_CHARSET_DECL = Regex("""(?i)(\bcharset\s*=\s*["']?\s*)[a-zA-Z0-9._-]+""")

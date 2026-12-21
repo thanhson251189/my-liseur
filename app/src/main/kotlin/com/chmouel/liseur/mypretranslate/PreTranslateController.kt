@@ -317,18 +317,38 @@ internal class PreTranslateController internal constructor(context: Context) {
         activeJob = scope.launch {
             val myJob = currentCoroutineContext()[Job]
             try {
-                val finished = if (readerPublication != null) {
-                    runWithPublication(myJob, spec, readerPublication, counters)
-                } else {
-                    var done = false
-                    openPublicationForPreTranslate(spec.bookUrl) { publication ->
-                        done = runWithPublication(myJob, spec, publication, counters)
+                var restarts = 0
+                while (true) {
+                    val finished = if (readerPublication != null) {
+                        runWithPublication(myJob, spec, readerPublication, counters)
+                    } else {
+                        var done = false
+                        openPublicationForPreTranslate(spec.bookUrl) { publication ->
+                            done = runWithPublication(myJob, spec, publication, counters)
+                        }
+                        done
                     }
-                    done
+                    currentCoroutineContext().ensureActive()
+                    if (finished) {
+                        updateStateIfOwner(myJob) { counters.toCompleted(spec) }
+                        break
+                    }
+                    // A run that paused itself (OnDeviceOnly) keeps its Paused state for the user.
+                    val stillRunning = synchronized(stateLock) {
+                        activeJob === myJob && _state.value is PreTranslateState.Running
+                    }
+                    if (!stillRunning) break
+                    // Model/settings changed mid-chapter: reopen the translator with the new
+                    // config and carry on from the aborted chapter. A whole-book job has no
+                    // reader sync to restart it, so leaving Running here would keep the FGS
+                    // and its wake lock alive with nothing translating.
+                    if (++restarts > MAX_ABORT_RESTARTS) {
+                        updateStateIfOwner(myJob) {
+                            counters.toPaused(spec, PreTranslatePauseReason.Error(PreTranslateErrorKind.Other))
+                        }
+                        break
+                    }
                 }
-                currentCoroutineContext().ensureActive()
-                // A run that paused itself (OnDeviceOnly) keeps its Paused state for the user.
-                if (finished) updateStateIfOwner(myJob) { counters.toCompleted(spec) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TranslationError) {
@@ -535,6 +555,7 @@ internal class PreTranslateController internal constructor(context: Context) {
     companion object {
         private const val TAG = "PreTranslate"
         private const val PROGRESS_EMIT_EVERY = 5
+        private const val MAX_ABORT_RESTARTS = 3
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import com.chmouel.liseur.MainActivity
 import com.chmouel.liseur.R
 import com.chmouel.liseur.ui.settings.AppLocales
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -111,6 +112,9 @@ class PreTranslateService : Service() {
                     } else if (startId == latestStartId) {
                         // An observer replaced by a newer start must not drop the new foreground.
                         stopPreTranslateForeground(startId)
+                        // One-shot observer: stop collecting, so a later Running state cannot post
+                        // another ongoing notification before onDestroy() runs.
+                        throw CancellationException("pre-translation stopped")
                     }
                 }
             } finally {

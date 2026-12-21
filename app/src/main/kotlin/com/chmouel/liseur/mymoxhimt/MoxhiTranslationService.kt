@@ -186,6 +186,7 @@ internal class MoxhiTranslationService(
         val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
             if (cause is CancellationException) cancelledFlag.set(true)
         }
+        var preparedPassage = passage
         val output = try {
             inference.withLock {
                 withContext(Dispatchers.IO) {
@@ -193,9 +194,11 @@ internal class MoxhiTranslationService(
                     if (!stores.getValue(selected.value).isDownloaded()) {
                         throw TranslationError.NotDownloaded()
                     }
+                    preparedPassage = simplifiedInput(passage)
+                    val preparedContext = context.takeIf { preferences.contextWindow.value }?.let(::simplifiedInput)
                     translator().translate(
-                        text = passage,
-                        context = context.takeIf { preferences.contextWindow.value },
+                        text = preparedPassage,
+                        context = preparedContext,
                         isCancelled = cancelledFlag::get,
                     )
                 }
@@ -209,8 +212,20 @@ internal class MoxhiTranslationService(
         } finally {
             cancelHandle?.dispose()
         }
-        return postProcess(passage, output)
+        return postProcess(preparedPassage, output)
     }
+
+    // Fork fix (review 21/12): the model only reads simplified Chinese; traditional input
+    // (web-novel text, Compare, or a reader with simplifyReading off) is converted first.
+    private val traditionalToSimplified: MoxhiTextConverter? by lazy {
+        runCatching {
+            val text = appContext.assets.open(TRAD_SIMP_ASSET).bufferedReader().use { it.readText() }
+            MoxhiTextConverter(MoxhiTextConverter.parseMap(text))
+        }.getOrNull()
+    }
+
+    private fun simplifiedInput(text: String): String =
+        traditionalToSimplified?.convertText(text) ?: text
 
     /** The sets whole on this phone, in picker order; comparing is worth it with two or more. */
     fun downloadedSets(): List<MoxhiModelSet> = MoxhiModelSet.entries.filter { stores.getValue(it).isDownloaded() }
@@ -271,14 +286,19 @@ internal class MoxhiTranslationService(
                     try {
                         block { passage, context ->
                             currentCoroutineContext().ensureActive()
+                            val prepared = simplifiedInput(passage)
                             val raw = try {
-                                session.translate(passage, context, isCancelled = cancelledFlag::get)
+                                session.translate(
+                                    prepared,
+                                    context?.let(::simplifiedInput),
+                                    isCancelled = cancelledFlag::get,
+                                )
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (error: Throwable) {
                                 throw moxhiFailure(error)
                             }
-                            postProcess(passage, raw, applyGlossary = applyGlossary)
+                            postProcess(prepared, raw, applyGlossary = applyGlossary)
                         }
                     } finally {
                         if (owned != null) runCatching { owned.close() }
@@ -512,6 +532,7 @@ internal class MoxhiTranslationService(
         // simplified (MoxhiSimplifiedContainer), so rejecting zh-Hant/zh-TW/zh-HK is wrong.
         const val SOURCE = "zh"
         const val TARGET = "vi"
+        private const val TRAD_SIMP_ASSET = "mymoxhimt/trad_simp.txt"
     }
 }
 

@@ -112,6 +112,10 @@ fun ImportScreen(onBack: () -> Unit) {
     LaunchedEffect(cleanOptions) {
         controller.reclean()
     }
+    val launchPicker: () -> Unit = {
+        runCatching { picker.launch(arrayOf("*/*")) }
+            .onFailure { android.util.Log.w("MyImport", "No document picker available", it) }
+    }
     // A rotation keeps the preview (the controller is a singleton); leaving the screen drops it.
     val activity = context.findActivity()
     DisposableEffect(Unit) {
@@ -150,10 +154,7 @@ fun ImportScreen(onBack: () -> Unit) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            OutlinedButton(onClick = {
-                                runCatching { picker.launch(arrayOf("*/*")) }
-                                    .onFailure { android.util.Log.w("MyImport", "No document picker available", it) }
-                            }) {
+                            OutlinedButton(onClick = launchPicker) {
                                 Text(stringResource(R.string.myimport_choose_file))
                             }
                         }
@@ -214,7 +215,7 @@ fun ImportScreen(onBack: () -> Unit) {
                             action = stringResource(R.string.catalog_retry),
                             onAction = { controller.retry() },
                             secondaryAction = stringResource(R.string.myimport_choose_other_file),
-                            onSecondaryAction = { picker.launch(arrayOf("*/*")) },
+                            onSecondaryAction = launchPicker,
                         )
                     }
                 }

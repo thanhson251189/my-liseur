@@ -155,6 +155,23 @@ class ImportTextParserTest {
     }
 
     @Test
+    fun `catastrophic shapes are refused before matching and ordinary patterns pass`() {
+        assertTrue(ImportChapterSplitter.looksCatastrophic("(a+)+$"))
+        assertTrue(ImportChapterSplitter.looksCatastrophic("(a|aa)+"))
+        assertTrue(ImportChapterSplitter.looksCatastrophic("(.*a){20}"))
+        assertTrue(ImportChapterSplitter.looksCatastrophic("((a|b))+"))
+        assertTrue(!ImportChapterSplitter.looksCatastrophic("^【\\d+】"))
+        assertTrue(!ImportChapterSplitter.looksCatastrophic("(?:Chapter|Chương)\\s*\\d+"))
+        assertTrue(!ImportChapterSplitter.looksCatastrophic("(?i)^chapter"))
+        assertTrue(!ImportChapterSplitter.looksCatastrophic("[a+]+"))
+
+        val error = org.junit.Assert.assertThrows(ImportException::class.java) {
+            ImportChapterSplitter.split("aaaa!\nbody", custom = Regex("(a+)+$"))
+        }
+        assertEquals(ImportError.BAD_PATTERN, error.error)
+    }
+
+    @Test
     fun `a custom pattern within its budget still matches a heading`() {
         assertTrue(ImportChapterSplitter.customHeadingMatches(Regex("^第\\d+章"), "第12章 起步"))
         assertTrue(!ImportChapterSplitter.customHeadingMatches(Regex("^第\\d+章"), "不是标题"))

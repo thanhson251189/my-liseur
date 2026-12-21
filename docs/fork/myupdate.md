@@ -148,3 +148,4 @@ Xóa package `myupdate/`, `res/xml/myupdate_paths.xml`, các test
 - `refreshCanInstall()` chỉ tiêu `awaitingInstallPermission` khi state đã `ReadyToInstall` và quyền đã cấp → quay lại sau khi cấp quyền (kể cả khi tiến trình khởi động lại và đang băm APK) vẫn tự mở lại hộp thoại.
 - `runCheck` băm lại file đang chờ cài: thiếu `pendingSha256`, `pendingTag` khác hoặc digest lệch → xóa file + `Available`. Khi tải, `asset.sha256 == null` bị coi là `VerifyMismatch` (mọi bản phát hành fork đều có digest GitHub).
 - `pendingPageUrl` được lưu cùng tag/sha để nút "Mở trên GitHub" hoạt động sau khi khởi động lại (khi `latestRelease == null`).
+- **Kiểm tra lại (21/12/2026)**: `runCheck` bắt buộc `expected != null` (thiếu digest GitHub thì không `ReadyToInstall`, đồng bộ với `downloadTo`); `install()` khi thiếu file xóa luôn `pendingPageUrl`.
