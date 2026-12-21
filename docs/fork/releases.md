@@ -16,6 +16,20 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.39.0-fork.19** (21/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.19`, `versionCode 142`,
+  `FORK_BUILD 19`, release kèm `app-play-release.apk` (234.0 MiB, SHA-256
+  `d70bb9ccc405347271a165a9728016a3c3d157bb779bf83efd289e56c2152212`) + `app-foss-release.apk`
+  (172.7 MiB, SHA-256 `57ce381236532fc4c2ee67f285baf0dbf9b9c20342eee3fd66dc882292b45d79`).
+  Nội dung: **vá toàn bộ rà soát Gemini** (11 lỗi nghiêm trọng + nhóm trung bình + 9 điểm
+  kiểm tra lại — chi tiết ở `MY_CHANGES.md` các mục "Sửa lỗi rà soát Gemini" và "Vá 9 điểm"):
+  Dịch trước không kẹt khi khóa màn hình/đổi model, màu song ngữ giữ qua chương, Focus trên
+  trang dịch/song ngữ gọn (không nhãn đè, giữ bộ dịch, phím cứng, dừng Đọc to khi giọng rỗng),
+  Nhập sách dùng RE2J (chặn dứt điểm treo regex), MoxhiMT/QT (1 phiên mô hình, charset UTF-8
+  khi cần, tự chuyển phồn→giản), Tự cập nhật xác minh chặt hơn, Truyện mạng hết race cuộn
+  nhanh/parse nền, Tốc độ đọc nhãn + mô tả TalkBack, `ReaderScreen` còn 59,3 KB bytecode.
+  Đã thử trên máy thật (Nhập sách RE2J, màu song ngữ chương 2–3, Focus, Dịch trước chạy nền,
+  hộp thoại tốc độ, Truyện mạng).
 - **v0.39.0-fork.18** (20/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.18`, `versionCode 141`,
   `FORK_BUILD 18`, release kèm `app-play-release.apk` (233.9 MiB, SHA-256
