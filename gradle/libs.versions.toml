@@ -23,6 +23,7 @@ glance = "1.2.0"
 desugar = "2.1.5"
 json = "20260814"
 jsoup = "1.24.1"
+re2j = "1.8"
 coroutines = "1.11.0"
 reorderable = "3.1.0"
 navigation3 = "1.2.0"
@@ -90,6 +91,8 @@ glance-material3 = { module = "androidx.glance:glance-material3", version.ref = 
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
 json = { module = "org.json:json", version.ref = "json" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+# Fork-only (MY_CHANGES.md): linear-time regex for the user's chapter pattern in myimport.
+re2j = { module = "com.google.re2j:re2j", version.ref = "re2j" }
 mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 # Fork hook (MY_CHANGES.md): coroutine core for :fork-core (WebNovelHttp).

@@ -8,7 +8,6 @@ import com.chmouel.liseur.R
 import com.chmouel.liseur.container
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
-import java.util.regex.PatternSyntaxException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,17 +65,18 @@ internal class ImportController(private val appContext: Context) {
         val previous = job
         job = scope.launch {
             previous?.cancelAndJoin()
-            val custom = try {
-                pattern?.takeIf { it.isNotBlank() }?.let { Regex(it) }
-            } catch (e: PatternSyntaxException) {
+            // The chapter pattern runs on RE2J (linear time); reject what it cannot compile
+            // before reading the whole file, so the preview keeps showing the pattern error.
+            val custom = pattern?.takeIf { it.isNotBlank() }
+            val patternError = custom?.let(ImportChapterSplitter::chapterPatternError)
+            if (patternError != null) {
                 ensureActive()
-                val detail = e.description ?: e.message
                 val stateNow = _state.value
                 reparseFallback = null
                 _state.value = if (stateNow is ImportState.Preview) {
-                    stateNow.copy(chapterPattern = pattern.orEmpty(), patternError = detail)
+                    stateNow.copy(chapterPattern = pattern.orEmpty(), patternError = patternError)
                 } else {
-                    ImportState.Failed(ImportError.BAD_PATTERN, detail)
+                    ImportState.Failed(ImportError.BAD_PATTERN, patternError)
                 }
                 return@launch
             }

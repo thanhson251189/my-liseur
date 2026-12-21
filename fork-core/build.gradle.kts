@@ -44,6 +44,8 @@ kotlin {
 
 dependencies {
     implementation(libs.jsoup)
+    // Fork-only: linear-time regex for the import chapter pattern (no backtracking).
+    implementation(libs.re2j)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.core)
     // Annotations on the TextFixRule entity; Room itself runs in :app.

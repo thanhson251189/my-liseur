@@ -44,11 +44,13 @@
 - **Cấu hình** (đều có comment `Fork hook`): `settings.gradle.kts`
   (`include(":app", ":fork-core")`), `build.gradle.kts` gốc
   (`alias(libs.plugins.android.library) apply false`), `gradle/libs.versions.toml`
-  (plugin `android-library` trỏ cùng bản `agp`; thêm `kotlinx-coroutines-core`),
+  (plugin `android-library` trỏ cùng bản `agp`; thêm `kotlinx-coroutines-core`,
+  `re2j`),
   `app/build.gradle.kts` (`implementation(project(":fork-core"))`),
   `fork-core/build.gradle.kts` (Android library, namespace
   `com.chmouel.liseur.forkcore`, compileSdk 37 / minSdk 26 / JVM 17 giống app;
-  phụ thuộc `jsoup`, `okhttp`, `kotlinx-coroutines-core`, `room-runtime` (chỉ
+  phụ thuộc `jsoup`, `okhttp`, `kotlinx-coroutines-core`, `re2j` (regex tuyến
+  tính cho biểu mẫu chia chương `myimport`), `room-runtime` (chỉ
   annotation của entity `TextFixRule`); test dùng `junit`, `coroutines-test`,
   `mockwebserver`, `json` (org.json thật cho JVM)).
 - **Sửa build 21/12/2026**: thêm `buildTypes` `dev` và `devOptimized` (initWith

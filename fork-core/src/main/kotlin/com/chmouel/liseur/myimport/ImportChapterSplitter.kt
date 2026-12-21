@@ -1,5 +1,6 @@
 package com.chmouel.liseur.myimport
 
+import com.google.re2j.Pattern
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -82,7 +83,7 @@ object ImportChapterSplitter {
 
     fun split(
         text: String,
-        custom: Regex? = null,
+        custom: String? = null,
         markdown: Boolean = false,
         maxPartChars: Int = DEFAULT_PART_CHARS,
         preambleLabel: String = "Introduction",
@@ -100,15 +101,15 @@ object ImportChapterSplitter {
 
     fun splitLines(
         lines: List<String>,
-        custom: Regex? = null,
+        custom: String? = null,
         markdown: Boolean = false,
         maxPartChars: Int = DEFAULT_PART_CHARS,
         preambleLabel: String = "Introduction",
         partLabel: (Int) -> String = { "Part ${it + 1}" },
         cancelled: () -> Boolean = { false },
     ): List<SplitChapter> {
+        val customPattern = custom?.let(::compileChapterPattern)
         val headings = ArrayList<Pair<Int, String>>()
-        var customBudgetNanos = CUSTOM_PATTERN_TOTAL_BUDGET_MS * 1_000_000L
         for ((index, line) in lines.withIndex()) {
             if (cancelled()) throw CancellationException()
             val trimmed = line.trim()
@@ -116,23 +117,8 @@ object ImportChapterSplitter {
             val title = when {
                 // The reader's own pattern takes precedence over every built-in shape,
                 // Markdown `#` headings included (a .md/.html import can override them).
-                custom != null -> {
-                    if (trimmed.length > 120) {
-                        null
-                    } else {
-                        val started = System.nanoTime()
-                        val matched = customHeadingMatches(
-                            custom,
-                            trimmed,
-                            customBudgetNanos.coerceAtMost(CUSTOM_PATTERN_BUDGET_MS * 1_000_000L),
-                        )
-                        customBudgetNanos -= System.nanoTime() - started
-                        if (customBudgetNanos <= 0L) {
-                            throw ImportException(ImportError.BAD_PATTERN, custom.pattern)
-                        }
-                        if (matched) trimmed else null
-                    }
-                }
+                customPattern != null ->
+                    if (trimmed.length <= 120 && customPattern.matcher(trimmed).lookingAt()) trimmed else null
                 markdown && MD_HEADING.matches(trimmed) ->
                     MD_HEADING.find(trimmed)!!.groupValues[2].trim()
                 trimmed.length <= 80 && AUTO_HEADINGS.any { it.matches(trimmed) } -> trimmed
@@ -181,208 +167,26 @@ object ImportChapterSplitter {
         }
     }
 
-    /**
-     * Whether [regex] matches at the start of [line], giving up after a short
-     * budget so a user pattern with catastrophic backtracking (e.g. `(a+)+$`)
-     * cannot wedge the import thread: Java regex cannot be cancelled mid-match,
-     * so the input it reads through checks a deadline.
-     */
-    internal fun customHeadingMatches(
-        regex: Regex,
-        line: String,
-        budgetNanos: Long = CUSTOM_PATTERN_BUDGET_MS * 1_000_000L,
-    ): Boolean {
-        // Android's ICU regex converts its input to a plain String once, so the deadline
-        // below cannot interrupt it there; reject the classic backtracking shapes first.
-        if (looksCatastrophic(regex.pattern)) {
-            throw ImportException(ImportError.BAD_PATTERN, regex.pattern)
-        }
-        return try {
-            val guarded = DeadlineCharSequence(line, System.nanoTime() + budgetNanos)
-            // Anchored at the start: same answer as find()?.range?.first == 0 without scanning.
-            regex.matchAt(guarded, 0) != null
-        } catch (_: CustomRegexTimeout) {
-            throw ImportException(ImportError.BAD_PATTERN, regex.pattern)
-        }
+    /** Null when [pattern] is a valid chapter pattern for the linear-time engine, else its error. */
+    fun chapterPatternError(pattern: String): String? = try {
+        compileChapterPattern(pattern)
+        null
+    } catch (e: ImportException) {
+        e.detail ?: e.message ?: "invalid"
     }
 
     /**
-     * Whether [pattern] has the classic catastrophic-backtracking shapes: a quantifier
-     * applied to a group that itself contains a quantifier or a top-level alternation
-     * (`(a+)+$`, `(a|aa)+`, `(.*a){20}`). Deliberately conservative: an unusual safe
-     * pattern like `(\d+\.)+` is refused too, which beats wedging the import thread.
+     * Compiles the reader's chapter pattern with RE2J, which matches in linear time and
+     * never backtracks: `(a+)+$` cannot wedge the import thread on Android, where ICU
+     * regex backtracks inside native code and ignores any deadline on the input.
+     * Lookaround, backreferences and other RE2-unsupported syntax are refused as BAD_PATTERN.
      */
-    internal fun looksCatastrophic(pattern: String): Boolean {
-        class Group {
-            var hasQuantifier = false
-            var hasAlternation = false
-        }
-        val stack = ArrayDeque<Group>()
-        stack.addLast(Group())
-        var lastClosed: Group? = null
-        var lastWasQuantifier = false
-        var i = 0
-        while (i < pattern.length) {
-            val c = pattern[i]
-            when {
-                c == '\\' -> {
-                    i += 2
-                    lastClosed = null
-                    lastWasQuantifier = false
-                }
-                c == '[' -> {
-                    i = skipCharClass(pattern, i)
-                    lastClosed = null
-                    lastWasQuantifier = false
-                }
-                c == '(' -> {
-                    val header = groupHeader(pattern, i + 1)
-                    i = header.end
-                    if (header.opensGroup) stack.addLast(Group())
-                    lastClosed = null
-                    lastWasQuantifier = false
-                }
-                c == '|' -> {
-                    stack.last().hasAlternation = true
-                    lastClosed = null
-                    lastWasQuantifier = false
-                    i++
-                }
-                c == ')' -> {
-                    val closed = stack.removeLastOrNull() ?: return false
-                    if (stack.isEmpty()) stack.addLast(Group())
-                    if (closed.hasQuantifier || closed.hasAlternation) stack.last().hasQuantifier = true
-                    lastClosed = closed
-                    lastWasQuantifier = false
-                    i++
-                }
-                c == '*' || c == '+' || c == '?' -> {
-                    if (c == '?' && lastWasQuantifier) {
-                        // Lazy modifier (`+?`, `*?`), not a new quantifier.
-                        i++
-                        continue
-                    }
-                    i++
-                    if (lastClosed?.let { it.hasQuantifier || it.hasAlternation } == true) return true
-                    stack.last().hasQuantifier = true
-                    lastClosed = null
-                    lastWasQuantifier = true
-                }
-                c == '{' -> {
-                    val end = braceQuantifierEnd(pattern, i)
-                    if (end < 0) {
-                        i++
-                        lastClosed = null
-                        lastWasQuantifier = false
-                        continue
-                    }
-                    i = end
-                    if (lastClosed?.let { it.hasQuantifier || it.hasAlternation } == true) return true
-                    stack.last().hasQuantifier = true
-                    lastClosed = null
-                    lastWasQuantifier = true
-                }
-                else -> {
-                    i++
-                    lastClosed = null
-                    lastWasQuantifier = false
-                }
-            }
-        }
-        return false
+    private fun compileChapterPattern(pattern: String): Pattern = try {
+        Pattern.compile(pattern)
+    } catch (e: com.google.re2j.PatternSyntaxException) {
+        throw ImportException(ImportError.BAD_PATTERN, e.message ?: pattern)
     }
 
-    private class GroupHeader(val end: Int, val opensGroup: Boolean)
-
-    /** End of a group's opening header: `(`, `(?:`, `(?=`, `(?<name>`, `(?i)`, `(?i:`... */
-    private fun groupHeader(pattern: String, afterParen: Int): GroupHeader {
-        if (afterParen >= pattern.length || pattern[afterParen] != '?') return GroupHeader(afterParen, true)
-        val i = afterParen + 1
-        if (i >= pattern.length) return GroupHeader(pattern.length, true)
-        return when (pattern[i]) {
-            ':', '=', '!', '>' -> GroupHeader(i + 1, true)
-            '<' -> {
-                if (i + 1 < pattern.length && (pattern[i + 1] == '=' || pattern[i + 1] == '!')) {
-                    GroupHeader(i + 2, true)
-                } else {
-                    val close = pattern.indexOf('>', i + 1)
-                    GroupHeader(if (close >= 0) close + 1 else pattern.length, true)
-                }
-            }
-            'P' -> {
-                val close = pattern.indexOf('>', i + 1)
-                GroupHeader(if (close >= 0) close + 1 else pattern.length, true)
-            }
-            else -> {
-                // Inline flags: (?i) closes the group itself, (?i:...) opens one.
-                var j = i
-                while (j < pattern.length && pattern[j] != ':' && pattern[j] != ')') j++
-                when {
-                    j >= pattern.length -> GroupHeader(pattern.length, false)
-                    pattern[j] == ')' -> GroupHeader(j + 1, false)
-                    else -> GroupHeader(j + 1, true)
-                }
-            }
-        }
-    }
-
-    private fun skipCharClass(pattern: String, start: Int): Int {
-        var i = start + 1
-        if (i < pattern.length && pattern[i] == '^') i++
-        if (i < pattern.length && pattern[i] == ']') i++
-        while (i < pattern.length) {
-            when (pattern[i]) {
-                '\\' -> i += 2
-                ']' -> return i + 1
-                else -> i++
-            }
-        }
-        return pattern.length
-    }
-
-    /** Index after a `{m}` / `{m,}` / `{m,n}` quantifier at [start], or -1 for a literal brace. */
-    private fun braceQuantifierEnd(pattern: String, start: Int): Int {
-        var i = start + 1
-        val digitsStart = i
-        while (i < pattern.length && pattern[i].isDigit()) i++
-        if (i == digitsStart) return -1
-        if (i < pattern.length && pattern[i] == ',') {
-            i++
-            while (i < pattern.length && pattern[i].isDigit()) i++
-        }
-        return if (i < pattern.length && pattern[i] == '}') i + 1 else -1
-    }
-
-    private class CustomRegexTimeout : RuntimeException()
-
-    private class DeadlineCharSequence(
-        private val text: String,
-        private val deadlineNanos: Long,
-    ) : CharSequence {
-        private var calls = 0
-
-        override val length: Int
-            get() {
-                check()
-                return text.length
-            }
-
-        override fun get(index: Int): Char {
-            if ((++calls and 0x3FF) == 0) check()
-            return text[index]
-        }
-
-        override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = text.subSequence(startIndex, endIndex)
-
-        override fun toString(): String = text
-
-        private fun check() {
-            if (System.nanoTime() - deadlineNanos > 0) throw CustomRegexTimeout()
-        }
-    }
-
-    private const val CUSTOM_PATTERN_BUDGET_MS = 100L
-    private const val CUSTOM_PATTERN_TOTAL_BUDGET_MS = 1_000L
 
     private fun splitLong(
         chapter: SplitChapter,

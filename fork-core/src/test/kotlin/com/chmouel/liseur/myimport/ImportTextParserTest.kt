@@ -6,6 +6,7 @@ import java.util.zip.ZipFile
 import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -139,42 +140,51 @@ class ImportTextParserTest {
             【2】 next
             b
         """.trimIndent()
-        val chapters = ImportChapterSplitter.split(text, custom = Regex("^【\\d+】"))
+        val chapters = ImportChapterSplitter.split(text, custom = "^【\\d+】")
         assertEquals(2, chapters.size)
         assertEquals("【2】 next", chapters[1].title)
     }
 
     @Test
-    fun `a custom pattern that runs out of time is reported as a bad pattern`() {
-        // Android's regex engine backtracks catastrophically on patterns like (a+)+$; the
-        // deadline check is what stops it. A zero budget forces that path on any JVM.
+    fun `unsupported regex features are reported as a bad pattern`() {
+        assertTrue(ImportChapterSplitter.chapterPatternError("(?=a)a") != null)
+        assertTrue(ImportChapterSplitter.chapterPatternError("(a)\\1") != null)
+        assertNull(ImportChapterSplitter.chapterPatternError("^【\\d+】"))
+        assertNull(ImportChapterSplitter.chapterPatternError("(?i)^chapter \\d+"))
         val error = org.junit.Assert.assertThrows(ImportException::class.java) {
-            ImportChapterSplitter.customHeadingMatches(Regex("(a+)+$"), "a".repeat(28) + "!", budgetNanos = -1_000_000L)
+            ImportChapterSplitter.split("aaa\nbody", custom = "(?=a)a")
         }
         assertEquals(ImportError.BAD_PATTERN, error.error)
     }
 
     @Test
-    fun `catastrophic shapes are refused before matching and ordinary patterns pass`() {
-        assertTrue(ImportChapterSplitter.looksCatastrophic("(a+)+$"))
-        assertTrue(ImportChapterSplitter.looksCatastrophic("(a|aa)+"))
-        assertTrue(ImportChapterSplitter.looksCatastrophic("(.*a){20}"))
-        assertTrue(ImportChapterSplitter.looksCatastrophic("((a|b))+"))
-        assertTrue(!ImportChapterSplitter.looksCatastrophic("^【\\d+】"))
-        assertTrue(!ImportChapterSplitter.looksCatastrophic("(?:Chapter|Chương)\\s*\\d+"))
-        assertTrue(!ImportChapterSplitter.looksCatastrophic("(?i)^chapter"))
-        assertTrue(!ImportChapterSplitter.looksCatastrophic("[a+]+"))
-
-        val error = org.junit.Assert.assertThrows(ImportException::class.java) {
-            ImportChapterSplitter.split("aaaa!\nbody", custom = Regex("(a+)+$"))
+    fun `the linear engine finishes catastrophic-looking patterns immediately`() {
+        val started = System.nanoTime()
+        val first = runCatching {
+            ImportChapterSplitter.split("a".repeat(28) + "!\nbody", custom = "(a+)+$")
         }
-        assertEquals(ImportError.BAD_PATTERN, error.error)
+        val second = runCatching {
+            ImportChapterSplitter.split("a".repeat(28) + "!\nbody", custom = "(a|aa)+$")
+        }
+        assertTrue(System.nanoTime() - started < 2_000_000_000L)
+        // Either RE2 runs them linearly or refuses them outright; neither may hang.
+        for (outcome in listOf(first, second)) {
+            val failure = outcome.exceptionOrNull()
+            assertTrue(failure == null || (failure is ImportException && failure.error == ImportError.BAD_PATTERN))
+        }
     }
 
     @Test
-    fun `a custom pattern within its budget still matches a heading`() {
-        assertTrue(ImportChapterSplitter.customHeadingMatches(Regex("^第\\d+章"), "第12章 起步"))
-        assertTrue(!ImportChapterSplitter.customHeadingMatches(Regex("^第\\d+章"), "不是标题"))
+    fun `a custom pattern matches only at the start of a heading`() {
+        val text = """
+            前言 第1章 起步
+            a
+            第12章 后续
+            b
+        """.trimIndent()
+        val chapters = ImportChapterSplitter.split(text, custom = "^第\\d+章")
+        assertEquals(2, chapters.size)
+        assertEquals("第12章 后续", chapters[1].title)
     }
 
     @Test
@@ -194,7 +204,7 @@ class ImportTextParserTest {
             【1】 start
             a
         """.trimIndent()
-        val chapters = ImportChapterSplitter.split(text, custom = Regex("^【\\d+】"), markdown = true)
+        val chapters = ImportChapterSplitter.split(text, custom = "^【\\d+】", markdown = true)
         assertEquals(2, chapters.size)
         assertEquals("【1】 start", chapters[1].title)
         assertTrue(chapters[0].text.contains("# Hash heading"))
