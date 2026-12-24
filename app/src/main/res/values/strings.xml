@@ -239,6 +239,7 @@
     <string name="go_to_printed_page_range">This book lists printed pages from %1$s to %2$s.</string>
     <string name="go_to_page_confirm">Go</string>
     <string name="go_to_title">Go to</string>
+    <string name="mychaptertitles_toggle">Translate chapter titles</string>
     <string name="go_to_field_label" formatted="false">Page, 45%, +10 or chapter</string>
     <string name="go_to_invalid">Nothing in this book matches that.</string>
     <string name="go_to_chapters">Chapters</string>

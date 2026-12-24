@@ -226,6 +226,7 @@
     <string name="go_to_printed_page_range">Questo libro elenca pagine stampate da %1$s a %2$s.</string>
     <string name="go_to_page_confirm">Vai</string>
     <string name="go_to_title">Vai a</string>
+    <string name="mychaptertitles_toggle">Traduci i titoli dei capitoli</string>
     <string name="go_to_field_label" formatted="false">Pagina, 45%, +10 o capitolo</string>
     <string name="go_to_invalid">Niente in questo libro corrisponde.</string>
     <string name="go_to_chapters">Capitoli</string>

@@ -345,6 +345,7 @@
     <string name="go_to_printed_page_range">本书列出的印刷页码从 %1$s 到 %2$s。</string>
     <string name="go_to_page_confirm">跳转</string>
     <string name="go_to_title">跳转</string>
+    <string name="mychaptertitles_toggle">翻译章节标题</string>
     <string name="go_to_field_label" formatted="false">页码、45%、+10 或章节</string>
     <string name="go_to_invalid">本书中没有匹配的内容。</string>
     <string name="go_to_chapters">章节</string>

@@ -24,7 +24,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +59,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
+import com.chmouel.liseur.mychaptertitles.rememberChapterTitleTranslation
+import com.chmouel.liseur.mychaptertitles.rememberTranslatedChapterTitle
+import com.chmouel.liseur.myqt.QtTranslationService
+import com.chmouel.liseur.mywebnovel.SourceLanguage
 import com.chmouel.liseur.reader.progress.BookChapter
 import com.chmouel.liseur.reader.progress.GoToDestination
 import com.chmouel.liseur.reader.progress.GoToQuestions
@@ -65,6 +72,9 @@ import com.chmouel.liseur.ui.Segment
 import com.chmouel.liseur.ui.SegmentedChoiceRow
 import com.chmouel.liseur.ui.contentWidthCap
 import com.chmouel.liseur.ui.windowWidth
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 
 /** What opened the go-to sheet, which decides what it starts with. */
 enum class GoToOpening {
@@ -168,7 +178,82 @@ private fun ColumnScope.ChaptersTab(
     onConfirm: (GoToDestination) -> Unit,
 ) {
     val allChapters = remember(questions) { questions.chaptersFor("") }
-    val chapters = allChapters.filter { it.title.orEmpty().contains(query.trim(), ignoreCase = true) }
+    // Fork hook (MY_CHANGES.md, mychaptertitles): translate chapter titles lazily and search both titles.
+    val chapterTitles = rememberChapterTitleTranslation(questions.bookLanguage)
+    // Local per-session map so long books keep their searchable titles past the shared translator cache limit.
+    val searchTitles = remember(allChapters, chapterTitles.snapshot, chapterTitles.textFixRevision) {
+        HashMap<Int, String>()
+    }
+    var searchRevision by remember { mutableIntStateOf(0) }
+    val hasForeignTitles = remember(allChapters, chapterTitles) {
+        allChapters.any { chapterTitles.needsTranslation(it.title.orEmpty()) }
+    }
+    val queryTrimmed = query.trim()
+    val chapters = remember(
+        allChapters,
+        queryTrimmed,
+        chapterTitles.enabled,
+        chapterTitles.snapshot,
+        chapterTitles.textFixRevision,
+        searchTitles,
+        searchRevision,
+    ) {
+        if (queryTrimmed.isEmpty()) {
+            allChapters
+        } else {
+            allChapters.filter { chapter ->
+                val title = chapter.title.orEmpty()
+                if (title.contains(queryTrimmed, ignoreCase = true)) return@filter true
+                if (!chapterTitles.enabled) return@filter false
+                val translated = searchTitles[chapter.firstPosition]
+                if (translated != null) return@filter translated.contains(queryTrimmed, ignoreCase = true)
+                val lang = chapterTitles.sourceLanguage(title) ?: return@filter false
+                val key = chapterTitles.snapshot.sessionKey(title, lang, multiline = false)
+                chapterTitles.webNovel.displayTranslator.peekSession(key)
+                    ?.let(chapterTitles.correct)
+                    ?.contains(queryTrimmed, ignoreCase = true) == true
+            }
+        }
+    }
+    LaunchedEffect(
+        chapterTitles.enabled,
+        queryTrimmed,
+        allChapters,
+        chapterTitles.snapshot,
+        chapterTitles.textFixRevision,
+    ) {
+        if (!chapterTitles.enabled || queryTrimmed.length < 2 || !chapterTitles.snapshot.appSettingsLoaded) {
+            return@LaunchedEffect
+        }
+        // Only an instant on-device engine (Quick Translator) may translate the whole TOC in the
+        // background; paid APIs and ONNX models stay lazy on the rows the reader scrolls to.
+        val service = chapterTitles.webNovel.displayTranslator.effectiveService(
+            chapterTitles.context,
+            SourceLanguage.ZH,
+        )
+        if (service?.id != QtTranslationService.ID) return@LaunchedEffect
+        delay(250)
+        var processed = 0
+        for (chapter in allChapters) {
+            currentCoroutineContext().ensureActive()
+            if (searchTitles.containsKey(chapter.firstPosition)) continue
+            val title = chapter.title.orEmpty()
+            val lang = chapterTitles.sourceLanguage(title) ?: continue
+            if (lang != SourceLanguage.ZH) continue
+            val key = chapterTitles.snapshot.sessionKey(title, lang, multiline = false)
+            val result = chapterTitles.webNovel.displayTranslator.translate(
+                context = chapterTitles.context,
+                text = title,
+                sourceLang = lang,
+                multiline = false,
+                sessionKey = key,
+            ) ?: continue
+            searchTitles[chapter.firstPosition] = chapterTitles.correct(result)
+            processed++
+            if (processed % 16 == 0) searchRevision++
+        }
+        searchRevision++
+    }
     val list = rememberLazyListState()
     LaunchedEffect(Unit) {
         val current = chapters.indexOfLast { it.firstPosition <= questions.currentPosition }
@@ -184,10 +269,37 @@ private fun ColumnScope.ChaptersTab(
         shape = RoundedCornerShape(12.dp),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     )
+    if (hasForeignTitles) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilterChip(
+                selected = chapterTitles.enabled,
+                onClick = { chapterTitles.setEnabled(!chapterTitles.enabled) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                label = { Text(stringResource(R.string.mychaptertitles_toggle)) },
+            )
+        }
+    }
     LazyColumn(state = list, modifier = Modifier.weight(1f, fill = false)) {
         itemsIndexed(chapters, key = { _, chapter -> chapter.firstPosition }) { _, chapter ->
+            val originalTitle = chapter.title.orEmpty()
+            val translatedTitle = rememberTranslatedChapterTitle(chapterTitles, originalTitle)
+            LaunchedEffect(translatedTitle, queryTrimmed, searchTitles) {
+                if (translatedTitle == null) return@LaunchedEffect
+                val previous = searchTitles.put(chapter.firstPosition, translatedTitle)
+                if (previous != translatedTitle && queryTrimmed.isNotEmpty()) searchRevision++
+            }
             ChapterRow(
-                title = chapter.title.orEmpty(),
+                title = translatedTitle ?: originalTitle,
+                originalTitle = originalTitle.takeIf { translatedTitle != null && translatedTitle != originalTitle },
                 page = questions.pageLabelAt(chapter.firstPosition),
                 current = questions.currentPosition in chapter.firstPosition..chapter.lastPosition,
                 onClick = { questions.chapterDestination(chapter)?.let(onConfirm) },
@@ -284,7 +396,13 @@ private fun landing(destination: GoToDestination, total: Int): String {
 }
 
 @Composable
-private fun ChapterRow(title: String, page: String, current: Boolean, onClick: () -> Unit) {
+private fun ChapterRow(
+    title: String,
+    originalTitle: String?,
+    page: String,
+    current: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -302,14 +420,27 @@ private fun ChapterRow(title: String, page: String, current: Boolean, onClick: (
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (current) FontWeight.SemiBold else null,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier.weight(1f),
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (current) FontWeight.SemiBold else null,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!originalTitle.isNullOrBlank()) {
+                Text(
+                    text = originalTitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Text(
             text = page,
             style = MaterialTheme.typography.bodySmall,

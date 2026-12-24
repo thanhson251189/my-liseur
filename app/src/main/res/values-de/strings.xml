@@ -229,6 +229,7 @@
     <string name="go_to_printed_page_range">Dieses Buch listet gedruckte Seiten von %1$s bis %2$s.</string>
     <string name="go_to_page_confirm">Los</string>
     <string name="go_to_title">Gehe zu</string>
+    <string name="mychaptertitles_toggle">Kapitelüberschriften übersetzen</string>
     <string name="go_to_field_label" formatted="false">Seite, 45 %, +10 oder Kapitel</string>
     <string name="go_to_invalid">Nichts in diesem Buch passt dazu.</string>
     <string name="go_to_chapters">Kapitel</string>

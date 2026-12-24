@@ -314,6 +314,37 @@ class WebNovelDisplayTranslator internal constructor(
         _cacheEpoch.value = _cacheEpoch.value + 1
     }
 
+    internal suspend fun effectiveService(
+        context: Context,
+        sourceLang: SourceLanguage,
+    ): TranslationService? = selectedService(context, effectiveTargetTag(context), sourceLang)
+
+    private suspend fun selectedService(
+        context: Context,
+        targetTag: String,
+        sourceLang: SourceLanguage,
+    ): TranslationService? {
+        if (TranslationLanguages.same(sourceLang.bcp47, targetTag)) return null
+        val feature = context.container.translate as? ServiceTranslate ?: return null
+        val orderedIds = selectDisplayServiceIds(
+            sourceLang = sourceLang,
+            targetTag = targetTag,
+            chosenZhProvider = webNovel.prefs.zhDisplayProvider.value,
+            chosenOtherProvider = webNovel.prefs.otherDisplayProvider.value,
+            availableIds = feature.services.map { it.id },
+        )
+        val byId = feature.services.associateBy { it.id }
+        return orderedIds.firstNotNullOfOrNull { id ->
+            val candidate = byId[id] ?: return@firstNotNullOfOrNull null
+            val ready = serviceReady(candidate)
+            if (ready && resolvePairState(candidate, sourceLang.bcp47, targetTag) == PairState.Ready) {
+                candidate
+            } else {
+                null
+            }
+        }
+    }
+
     internal suspend fun translate(
         context: Context,
         text: String,
@@ -325,25 +356,8 @@ class WebNovelDisplayTranslator internal constructor(
         if (!needsDisplayTranslation(text, sourceLang, targetTag)) return null
 
         val feature = context.container.translate as? ServiceTranslate ?: return null
+        val service = selectedService(context, targetTag, sourceLang) ?: return null
         val appSettings = context.container.appSettings.settings.first()
-        val orderedIds = selectDisplayServiceIds(
-            sourceLang = sourceLang,
-            targetTag = targetTag,
-            chosenZhProvider = webNovel.prefs.zhDisplayProvider.value,
-            chosenOtherProvider = webNovel.prefs.otherDisplayProvider.value,
-            availableIds = feature.services.map { it.id },
-        )
-        val byId = feature.services.associateBy { it.id }
-        val service = orderedIds.firstNotNullOfOrNull { id ->
-            val candidate = byId[id] ?: return@firstNotNullOfOrNull null
-            val ready = serviceReady(candidate)
-            if (ready && resolvePairState(candidate, sourceLang.bcp47, targetTag) == PairState.Ready) {
-                candidate
-            } else {
-                null
-            }
-        } ?: return null
-
         val moxhiSuffix = if (service.id == MoxhiTranslationService.ID) {
             ":ctx=${moxhiPrefs.contextWindow.value}:terms=${moxhiPrefs.termsRevision.value}"
         } else {

@@ -254,6 +254,7 @@
     <string name="go_to_printed_page_range">В этой книге печатные страницы от %1$s до %2$s.</string>
     <string name="go_to_page_confirm">Перейти</string>
     <string name="go_to_title">Перейти</string>
+    <string name="mychaptertitles_toggle">Переводить названия глав</string>
     <string name="go_to_field_label" formatted="false">Страница, 45%, +10 или глава</string>
     <string name="go_to_invalid">В этой книге ничего такого нет.</string>
     <string name="go_to_chapters">Главы</string>

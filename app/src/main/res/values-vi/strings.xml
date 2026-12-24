@@ -212,6 +212,7 @@
     <string name="go_to_printed_page_range">Cuốn sách này liệt kê các trang được in từ %1$s đến %2$s.</string>
     <string name="go_to_page_confirm">Đến</string>
     <string name="go_to_title">Chuyển đến</string>
+    <string name="mychaptertitles_toggle">Dịch tên chương</string>
     <string name="go_to_field_label" formatted="false">Trang, 45%, +10 hoặc chương</string>
     <string name="go_to_invalid">Không có gì trong cuốn sách này phù hợp với điều đó.</string>
     <string name="go_to_chapters">Chương</string>

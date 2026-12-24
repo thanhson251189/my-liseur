@@ -2846,6 +2846,8 @@ class ReaderViewModel(
             chaptersFor = resolver::chaptersFor,
             chapterDestination = resolver::destinationOf,
             pageLabelAt = resolver::labelAt,
+            // Fork hook (MY_CHANGES.md, mychaptertitles): book language hint for chapter title detection.
+            bookLanguage = publication?.metadata?.language?.code,
         )
     }
 

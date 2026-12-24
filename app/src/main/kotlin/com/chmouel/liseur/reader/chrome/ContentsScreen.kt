@@ -48,6 +48,7 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -92,6 +93,9 @@ import com.chmouel.liseur.R
 import com.chmouel.liseur.data.db.AnnotationKind
 import com.chmouel.liseur.data.db.BookAnnotation
 import com.chmouel.liseur.data.settings.ReaderTheme
+import com.chmouel.liseur.mychaptertitles.ChapterTitleTranslation
+import com.chmouel.liseur.mychaptertitles.rememberChapterTitleTranslation
+import com.chmouel.liseur.mychaptertitles.rememberTranslatedChapterTitle
 import com.chmouel.liseur.readaloud.audioTime
 import com.chmouel.liseur.reader.annotations.locator
 import com.chmouel.liseur.reader.annotations.HighlightTint
@@ -157,6 +161,11 @@ fun ContentsScreen(
     val toggleExpanded: (BookAnnotation) -> Unit = { annotation ->
         if (!expandedIds.remove(annotation.id)) expandedIds.add(annotation.id)
     }
+    // Fork hook (MY_CHANGES.md, mychaptertitles): translate contents titles with the shared toggle.
+    val chapterTitles = rememberChapterTitleTranslation(publication.metadata.language?.code)
+    val hasForeignTitles = remember(publication, chapterTitles) {
+        chapterTitles.hasTranslatableTitles(publication.tableOfContents)
+    }
 
     PredictiveBackHandler { progress ->
         try {
@@ -206,6 +215,29 @@ fun ContentsScreen(
                         }
                     },
                     actions = {
+                        if (tab == ContentsTab.CONTENTS && hasForeignTitles) {
+                            IconButton(onClick = { chapterTitles.setEnabled(!chapterTitles.enabled) }) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (chapterTitles.enabled) {
+                                                theme.chromeForeground.copy(alpha = 0.14f)
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Translate,
+                                        contentDescription = stringResource(R.string.mychaptertitles_toggle),
+                                        tint = theme.chromeForeground,
+                                    )
+                                }
+                            }
+                        }
                         if (onSyncBook != null) {
                             IconButton(onClick = onSyncBook) {
                                 Icon(
@@ -309,6 +341,7 @@ fun ContentsScreen(
                         publication = publication,
                         theme = theme,
                         currentHref = currentHref,
+                        chapterTitles = chapterTitles,
                         onEntrySelected = onEntrySelected,
                         bottomInset = bottomInset,
                     )
@@ -376,6 +409,7 @@ private fun ContentsList(
     publication: Publication,
     theme: ReaderTheme,
     currentHref: String?,
+    chapterTitles: ChapterTitleTranslation,
     onEntrySelected: (Link) -> Unit,
     bottomInset: Dp,
 ) {
@@ -416,6 +450,7 @@ private fun ContentsList(
                 entry = entry,
                 theme = theme,
                 current = index == currentIndex,
+                chapterTitles = chapterTitles,
                 onClick = { onEntrySelected(entry.link) },
             )
             HorizontalDivider(color = theme.chromeForeground.copy(alpha = 0.08f))
@@ -642,8 +677,11 @@ private fun ContentsRow(
     entry: ContentsEntry,
     theme: ReaderTheme,
     current: Boolean,
+    chapterTitles: ChapterTitleTranslation,
     onClick: () -> Unit,
 ) {
+    val originalTitle = entry.link.title.orEmpty()
+    val translatedTitle = rememberTranslatedChapterTitle(chapterTitles, originalTitle)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -669,9 +707,9 @@ private fun ContentsRow(
                 .clip(RoundedCornerShape(50))
                 .background(if (current) theme.chromeForeground else Color.Transparent),
         )
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = entry.link.title.orEmpty().ifBlank {
+                text = translatedTitle ?: originalTitle.ifBlank {
                     stringResource(R.string.reader_untitled_section)
                 },
                 style = if (entry.depth == 0) {
@@ -684,6 +722,15 @@ private fun ContentsRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (translatedTitle != null && originalTitle.isNotBlank() && translatedTitle != originalTitle) {
+                Text(
+                    text = originalTitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = theme.faded(0.65f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

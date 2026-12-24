@@ -35,6 +35,8 @@ class GoToQuestions(
     val chaptersFor: (String) -> List<BookChapter>,
     val chapterDestination: (BookChapter) -> GoToDestination?,
     val pageLabelAt: (Int) -> String,
+    // Fork hook (MY_CHANGES.md, mychaptertitles): book language hint for chapter title detection.
+    val bookLanguage: String? = null,
 )
 
 /**

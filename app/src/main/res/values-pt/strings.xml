@@ -241,6 +241,7 @@
     <string name="go_to_printed_page_range">Este livro indica páginas impressas de %1$s a %2$s.</string>
     <string name="go_to_page_confirm">Ir</string>
     <string name="go_to_title">Ir para</string>
+    <string name="mychaptertitles_toggle">Traduzir títulos dos capítulos</string>
     <string name="go_to_field_label" formatted="false">Página, 45%, +10 ou capítulo</string>
     <string name="go_to_invalid">Nada neste livro corresponde a isso.</string>
     <string name="go_to_chapters">Capítulos</string>
