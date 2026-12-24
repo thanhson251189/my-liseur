@@ -16,6 +16,20 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.39.0-fork.21** (24/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.21`, `versionCode 144`,
+  `FORK_BUILD 21`, release kèm `app-play-release.apk` (234.0 MiB, SHA-256
+  `32b4c838309ad6bdf3dd7e2af5bcf2bbee19cab591af88cbddab25e2fef39ef6`) + `app-foss-release.apk`
+  (172.8 MiB, SHA-256 `20792f74b3afad4834de78e3e9c96c26b95ea3e3ce25a7bf30b92611f1230e18`).
+  Nội dung: thêm module `mychaptertitles` — nút/chip **Dịch tên chương** trong **Chuyển đến**
+  (tab Chương) và nút dịch ở **Mục lục** (mặc định tắt, nhớ lựa chọn): hiện bản dịch tiếng Việt
+  dòng chính + tên gốc nhỏ bên dưới, dịch lười theo dòng đang xem qua đường Dịch hiển thị
+  (QT → MoxhiMT → ML Kit/Hệ thống) + cache + `TextFix`; so theo ngôn ngữ đích thực tế và mã
+  ngôn ngữ sách; tìm kiếm khớp tên gốc + bản dịch (map cục bộ không mất khi >2.000 chương),
+  chỉ QT dịch nền toàn mục lục khi tìm kiếm; nút Mục lục theo theme trang; đủ 10 bộ chuỗi dịch;
+  cập nhật `MY_CHANGES.md`, `docs/fork/mychaptertitles.md`, wiki `fork-features`/`reader` và
+  `WebNovelDisplayTranslator.effectiveService`. Test `ChapterTitleTranslationTest` (3 test),
+  `lintPlayDebug`, `assemblePlayDev` đều pass; chưa kiểm tra trên máy thật ở đợt này.
 - **v0.39.0-fork.20** (24/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.20`, `versionCode 143`,
   `FORK_BUILD 20`, release kèm `app-play-release.apk` (234.0 MiB, SHA-256
