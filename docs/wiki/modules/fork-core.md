@@ -1,0 +1,41 @@
+# Fork Core (engine thuần)
+
+Module thư viện `:fork-core` của fork: chứa engine thuần Kotlin của các tính năng fork để test JVM độc lập với Android — từ điển QT, sửa chữ, nhập văn bản thành EPUB, nguồn truyện mạng và phần thuần của MoxhiMT.
+
+## File chính
+
+- [fork-core/build.gradle.kts:3-9](../../../fork-core/build.gradle.kts#L3-L9) — khai báo fork-owned: engine thuần của fork (QT, myimport), vẫn là Android library để chứa mảnh gắn asset.
+- [QtEngine.kt:51-71](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt#L51-L71) — `QtEngine.translate` thuần Kotlin, xử lý theo dòng và theo mode HAN_VIET/VIETPHRASE.
+- [TextFixEngine.kt:11-25](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixEngine.kt#L11-L25) — chuẩn hoá input luật sửa chữ (NFC) trước khi biên dịch regex tuyến tính (RE2J).
+- [ImportEpubBuilder.kt:25-59](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myimport/ImportEpubBuilder.kt#L25-L59) — dựng EPUB từ các chương đã tách, đặt tên chương `ch_%05d.xhtml`.
+- [WebNovelSourceRegistry.kt:3-21](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourceRegistry.kt#L3-L21) — registry nguồn truyện mạng dựng sẵn và khớp URL trực tiếp.
+
+## Ranh giới và luồng
+
+- Phụ thuộc tối giản: jsoup, RE2J, OkHttp, coroutines core, Room runtime chỉ cho annotation entity ([fork-core/build.gradle.kts:45-58](../../../fork-core/build.gradle.kts#L45-L58)); UI/context/Compose ở lại lớp `:app` ([fork-features.md](fork-features.md)).
+- Cùng package Kotlin với phía `:app` (`com.chmouel.liseur.myqt`, `.mytextfix`...): một tính năng tách hai nửa thuần/Android nhưng chung package, module `:app` phụ thuộc qua Gradle ([app/build.gradle.kts:257-258](../../../app/build.gradle.kts#L257-L258)).
+- Build type `dev`/`devOptimized` được khai khớp với app để `assemblePlayDev` resolve ([fork-core/build.gradle.kts:22-31](../../../fork-core/build.gradle.kts#L22-L31)); minSdk/compileSdk khớp app ([fork-core/build.gradle.kts:18-20](../../../fork-core/build.gradle.kts#L18-L20)).
+- Dữ liệu từ điển QT đóng gói bằng script ở thư mục `QT Translator/` gốc repo; engine đọc dữ liệu đã đóng gói qua `QtDictionarySource` ([QtEngine.kt:22-35](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt#L22-L35)).
+
+## Quy ước riêng
+
+- Giữ engine thuần: không import Android UI, không giữ Context; mảnh cần asset tách qua interface nguồn dữ liệu.
+- Test của module nằm ở `fork-core/src/test/` (JUnit, MockWebServer cho nguồn mạng) — chạy cùng lệnh test của app ([build-tooling.md](build-tooling.md)).
+- Thêm engine mới: đặt ở đây trước, lớp Android bọc sau ở fork-features; sửa code gốc không nằm trong phạm vi module này.
+
+## Khi nào cần đụng module này
+
+- Thuật toán fork mới (biến đổi chữ, tách chương, khớp nguồn): viết ở đây trước để test JVM độc lập.
+- Cần thêm thư viện ngoài: xét kỹ whitelist FOSS của repo và khai trong catalog dùng chung,
+  không tự thêm repository lạ vào file build của module.
+- Đổi dữ liệu từ điển QT: đóng gói lại bằng script trong `QT Translator/` rồi engine đọc qua
+  `QtDictionarySource` ([QtEngine.kt:22-35](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt#L22-L35)).
+- Sửa phần cần Android (UI, Context, Room): sang nửa `:app` ở [fork-features.md](fork-features.md).
+
+- Sửa nguồn truyện mạng có tải trang: giữ engine thuần không phụ thuộc Android; phần HTTP/throttle đặt cùng module
+  này khi thuần, còn UI tải xuống ở [fork-features.md](fork-features.md).
+- Kiểm chứng nhanh: chạy test của module này cùng lệnh test chuẩn ở [build-tooling.md](build-tooling.md).
+
+## Module liên quan
+
+- [fork-features.md](fork-features.md), [build-tooling.md](build-tooling.md)

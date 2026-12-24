@@ -10,6 +10,8 @@ This file holds only what you need before changing code.
 protocols, sync invariants, reader behavior, testing, releases, F-Droid);
 `docs/adr/` has the reasoning behind decisions. Read the relevant
 DEVELOPER.md section before touching that area.
+- Before grepping the whole repo, read [docs/wiki/ARCHITECTURE.md](docs/wiki/ARCHITECTURE.md) and [docs/wiki/SUMMARY.md](docs/wiki/SUMMARY.md); for a specific area open `docs/wiki/modules/<slug>.md` first.
+- After a significant change, refresh the affected wiki modules with the `repo-wiki-builder` skill in incremental mode instead of editing `SUMMARY.md` by hand.
 
 ## Fork rules
 

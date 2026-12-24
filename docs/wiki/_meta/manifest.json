@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "repo_root": ".",
+  "locale": "vi",
+  "mode": "lite",
+  "baseline_commit": "828c727dd00bdfeccba34dd90767d34b5b7982f8",
+  "repo": {
+    "name": "my-liseur"
+  },
+  "modules": [
+    {
+      "slug": "app-shell",
+      "title": "Vỏ ứng dụng và UI chính",
+      "summary": "Điểm vào Android, composition root thủ công và vỏ UI Compose (thư viện, cài đặt, điều hướng).",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/LiseurApplication.kt",
+        "app/src/main/kotlin/com/chmouel/liseur/MainActivity.kt",
+        "app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt",
+        "app/src/main/kotlin/com/chmouel/liseur/ui/"
+      ],
+      "depends_on": [
+        "reader",
+        "domain-data",
+        "data-remote-sync",
+        "companion",
+        "read-aloud",
+        "translate",
+        "vocabulary",
+        "fork-features",
+        "flavors"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "reader",
+      "title": "Trình đọc EPUB",
+      "summary": "Mở EPUB bằng Readium, hiển thị trang, chrome đọc, chú thích, từ điển, Focus Reading và tiến độ đọc.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/reader/"
+      ],
+      "depends_on": [
+        "domain-data",
+        "data-remote-sync",
+        "companion",
+        "translate",
+        "read-aloud",
+        "fork-features"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "companion",
+      "title": "Reading Companion",
+      "summary": "Hỏi đáp nhân vật/sự kiện, tóm tắt chương và Codex quan hệ nhân vật từ các đoạn đã đọc.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/companion/"
+      ],
+      "depends_on": [
+        "domain-data",
+        "translate",
+        "flavors"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "read-aloud",
+      "title": "Đọc to và audiobook",
+      "summary": "Text-to-speech theo câu, dịch vụ giọng đọc, MediaSession phát nền và audiobook đồng bộ theo bản ghi.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/tts/",
+        "app/src/main/kotlin/com/chmouel/liseur/readaloud/",
+        "app/src/main/kotlin/com/chmouel/liseur/audiobook/"
+      ],
+      "depends_on": [
+        "reader",
+        "domain-data",
+        "data-remote-sync",
+        "flavors"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "translate",
+      "title": "Dịch thuật",
+      "summary": "Dịch đoạn chọn và cả trang/cả cuốn qua translator hệ thống, server OpenAI-compatible hoặc Gemini ở bản Play.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/translate/"
+      ],
+      "depends_on": [
+        "domain-data",
+        "data-remote-sync",
+        "fork-features",
+        "flavors"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "vocabulary",
+      "title": "Vocabulary Builder",
+      "summary": "Lưu từ đã tra kèm đoạn nguồn và ôn tập lặp lại ngắt quãng (spaced repetition) ngoại tuyến.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/vocabulary/"
+      ],
+      "depends_on": [
+        "domain-data",
+        "data-remote-sync"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "domain-data",
+      "title": "Domain và dữ liệu cục bộ",
+      "summary": "Logic hợp nhất trạng thái đọc thuần và tầng lưu cục bộ: Room, DataStore settings, thư viện trên máy, backup.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/domain/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/db/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/settings/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/library/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/quotes/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/security/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/CanonicalJson.kt",
+        "app/schemas/"
+      ],
+      "depends_on": [],
+      "status": "done"
+    },
+    {
+      "slug": "data-remote-sync",
+      "title": "Kết nối máy chủ và đồng bộ",
+      "summary": "Client calibre-web/Komga/BookOrbit/liseur-sync/OPDS/KOReader sau RemoteRouter, cùng điều phối đồng bộ vị trí.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/data/remote/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/calibre/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/komga/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/bookorbit/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/liseursync/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/opds/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/kosync/",
+        "app/src/main/kotlin/com/chmouel/liseur/sync/",
+        "app/src/main/kotlin/com/chmouel/liseur/data/DownloadWork.kt",
+        "app/src/main/kotlin/com/chmouel/liseur/data/DownloadNotification.kt",
+        "app/src/main/kotlin/com/chmouel/liseur/data/NetworkAvailability.kt",
+        "app/src/main/kotlin/com/chmouel/liseur/data/MobileDownloadPrompt.kt"
+      ],
+      "depends_on": [
+        "domain-data"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "fork-core",
+      "title": "Fork Core (engine thuần)",
+      "summary": "Module :fork-core của fork: engine QT, sửa chữ, nhập TXT/Markdown thành EPUB, nguồn truyện mạng và MoxhiMT thuần Kotlin.",
+      "sources": [
+        "fork-core/src/main/",
+        "fork-core/build.gradle.kts"
+      ],
+      "depends_on": [],
+      "status": "done"
+    },
+    {
+      "slug": "fork-features",
+      "title": "Tính năng fork trong :app",
+      "summary": "Lớp Android/UI của fork trong :app: truyện mạng, dịch trước, Moxhi ONNX, QT, sửa chữ, màu song ngữ và tự cập nhật.",
+      "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/myimport/",
+        "app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/",
+        "app/src/main/kotlin/com/chmouel/liseur/mypretranslate/",
+        "app/src/main/kotlin/com/chmouel/liseur/myqt/",
+        "app/src/main/kotlin/com/chmouel/liseur/mytextfix/",
+        "app/src/main/kotlin/com/chmouel/liseur/mytts/",
+        "app/src/main/kotlin/com/chmouel/liseur/myupdate/",
+        "app/src/main/kotlin/com/chmouel/liseur/mywebnovel/",
+        "app/src/main/kotlin/com/chmouel/liseur/bilingualcolors/"
+      ],
+      "depends_on": [
+        "fork-core",
+        "translate",
+        "reader",
+        "domain-data"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "flavors",
+      "title": "Flavor play/foss và báo cáo",
+      "summary": "Impl riêng theo flavor: Play có Gemini/ML Kit/PostHog/Drive/Hardcover, foss là stub/no-op để F-Droid không chứa code độc quyền.",
+      "sources": [
+        "app/src/play/",
+        "app/src/foss/",
+        "app/src/dev/",
+        "app/src/main/kotlin/com/chmouel/liseur/providers/",
+        "app/src/main/kotlin/com/chmouel/liseur/insights/"
+      ],
+      "depends_on": [
+        "domain-data",
+        "data-remote-sync"
+      ],
+      "status": "done"
+    },
+    {
+      "slug": "build-tooling",
+      "title": "Build, CI và công cụ",
+      "summary": "Gradle hai module, hai flavor, Makefile thiết bị, GitHub Actions, hack/ và kịch bản thiết bị tests/.",
+      "sources": [
+        "build.gradle.kts",
+        "settings.gradle.kts",
+        "app/build.gradle.kts",
+        "gradle/",
+        "Makefile",
+        ".github/workflows/",
+        "hack/",
+        "tests/",
+        "promo/package.json"
+      ],
+      "depends_on": [],
+      "status": "done"
+    }
+  ],
+  "pages": []
+}
