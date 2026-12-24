@@ -8,6 +8,7 @@ Dịch đoạn đã chọn, dịch cả trang theo câu và dịch cả cuốn t
 - [TranslationService.kt:22-48](../../../app/src/main/kotlin/com/chmouel/liseur/translate/TranslationService.kt#L22-L48) — interface một cách dịch: device, Gemini hoặc server; chưa gọi `translate` thì không gửi gì đi.
 - [DeviceTranslationService.kt:81-93](../../../app/src/main/kotlin/com/chmouel/liseur/translate/DeviceTranslationService.kt#L81-L93) — translator hệ thống Android 12+, không rời máy, cặp ngôn ngữ có thể cần tải trước.
 - [ServerTranslationService.kt:47-55](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServerTranslationService.kt#L47-L55) — impl gọi server OpenAI-compatible đã cấu hình.
+- [PageTranslation.kt:223-249](../../../app/src/main/kotlin/com/chmouel/liseur/translate/PageTranslation.kt#L223-L249) — lớp dịch trang fork: cờ song ngữ/in nghiêng lời thoại cho `PageSwap`, `backfillSkipped` lấp câu bị nhảy cóc và `forkPaused`/`setForkPaused` ([PageTranslation.kt:378-381](../../../app/src/main/kotlin/com/chmouel/liseur/translate/PageTranslation.kt#L378-L381)) để Focus Reading tạm dừng lượt dịch trang.
 
 ## Ranh giới và luồng
 
