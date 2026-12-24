@@ -1,6 +1,7 @@
 package com.chmouel.liseur.mywebnovel
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -459,7 +460,8 @@ class WebNovelDisplayTranslator internal constructor(
                     result
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.w(TAG, "Display translation failed; showing the original", e)
                     null
                 } finally {
                     inFlight.remove(cacheKey, flight)
@@ -583,6 +585,7 @@ class WebNovelDisplayTranslator internal constructor(
     )
 
     companion object {
+        private const val TAG = "WebNovelDisplay"
         private const val TRAD_SIMP_ASSET = "mymoxhimt/trad_simp.txt"
         private const val TRANSLATE_TIMEOUT_MS = 12_000L
         private const val MAX_MEM_ENTRIES = 2_000

@@ -78,7 +78,7 @@ class TextFixFeature(context: Context) {
         }
         if (hidden.isEmpty()) return manifest
 
-        val tableOfContents = dropLinks(manifest.tableOfContents, hidden)
+        val tableOfContents = dropHiddenLinks(manifest.tableOfContents, hidden)
         var readingOrder = manifest.readingOrder
         if (copies.isNotEmpty() && store.prefs.skipCopies.value) {
             val kept = readingOrder.filterNot { it.mediaType in HTML && keyOf(it) in copies }
@@ -152,9 +152,6 @@ class TextFixFeature(context: Context) {
 
     private fun keyOf(link: Link): String = chapterKey(chapterUrl(link).toString())
 
-    private fun dropLinks(links: List<Link>, hidden: Set<String>): List<Link> =
-        dropHiddenLinks(links, hidden)
-
     private fun <T> spread(items: List<T>, wanted: Int): List<T> {
         if (items.size <= wanted) return items
         return (0 until wanted).map { items[it * items.size / wanted] }
@@ -170,8 +167,6 @@ class TextFixFeature(context: Context) {
         val NOISE = Regex("(?is)<(script|style)\\b.*?</\\1>|<[^>]+>")
     }
 }
-
-private fun List<Link>.flattenLinks(): List<Link> = flatMap { listOf(it) + it.children.flattenLinks() }
 
 internal fun dropHiddenLinks(links: List<Link>, hidden: Set<String>): List<Link> =
     links.flatMap { link ->

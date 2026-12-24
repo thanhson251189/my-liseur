@@ -66,7 +66,8 @@ internal fun QtSettingsRows(service: QtTranslationService) {
 
     val scope = rememberCoroutineScope()
     var pendingKindName by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingClear by remember { mutableStateOf<QtOverrideKind?>(null) }
+    var pendingClearName by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingClear = pendingClearName?.let { name -> runCatching { QtOverrideKind.valueOf(name) }.getOrNull() }
     var importStatus by remember { mutableStateOf<QtImportStatus?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -221,14 +222,14 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                         importStatus = QtImportStatus.Failed(QtImportError.READ)
                     }
                 },
-                onClear = { pendingClear = kind },
+                onClear = { pendingClearName = kind.name },
             )
         }
 
         pendingClear?.let { kind ->
             val count = overrideCounts[kind] ?: 0
             AlertDialog(
-                onDismissRequest = { pendingClear = null },
+                onDismissRequest = { pendingClearName = null },
                 title = {
                     Text(
                         stringResource(
@@ -241,7 +242,7 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            pendingClear = null
+                            pendingClearName = null
                             scope.launch {
                                 service.clearOverride(kind)
                                 if (importStatus is QtImportStatus.Imported &&
@@ -256,7 +257,7 @@ internal fun QtSettingsRows(service: QtTranslationService) {
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { pendingClear = null }) {
+                    TextButton(onClick = { pendingClearName = null }) {
                         Text(stringResource(R.string.cancel))
                     }
                 },

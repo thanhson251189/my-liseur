@@ -599,7 +599,9 @@ internal class PageTranslation<P>(
         // translation; a paragraph's first sentence also indents its translation,
         // mirroring the original's first-line indent.
         val bilingual = translations.translator.bilingual
-        val paragraphStart = predecessor == null || !sentence.follows(predecessor)
+        // A run can start mid-paragraph: with no predecessor on hand, the sentence's own
+        // text before it is what says it does not open the paragraph.
+        val paragraphStart = predecessor?.let { !sentence.follows(it) } ?: sentence.before.isNullOrBlank()
         val shown = if (bilingual) {
             // Fork hook (MY_CHANGES.md): one uniform first-line indent for both
             // languages — strip whatever leading blanks each side brought.

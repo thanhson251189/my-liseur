@@ -2,6 +2,7 @@ package com.chmouel.liseur.mywebnovel
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +87,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+private const val TAG = "WebNovelDetail"
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun WebNovelDetailScreen(
@@ -112,7 +115,8 @@ internal fun WebNovelDetailScreen(
                 work()
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "Background book action failed", e)
                 return@launch
             }
             if (mounted.get()) scope.launch { after() }
@@ -166,7 +170,8 @@ internal fun WebNovelDetailScreen(
                 webNovel.ensureBookSaved(source.id, bookPath, initialSummary)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "Saving the web novel book failed", e)
             }
             val hasCached = webNovel.dao.getChapters(bookKey).isNotEmpty()
             refreshDetail(silent = hasCached)

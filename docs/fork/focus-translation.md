@@ -31,7 +31,7 @@
 
 - **File mới** (`app/src/main/kotlin/com/chmouel/liseur/reader/focus/`):
   - `FocusTranslatedReading.kt`:
-    - `FocusSentenceTranslator` (public): `bilingual: Boolean`, `suspend fun display(original, locator): String`.
+    - `FocusSentenceTranslator` (public): `bilingual: Boolean`, `suspend fun display(original, locator): FocusDisplayText` (`text` + `originalLength` khi song ngữ).
     - `PageFocusTranslator`: dùng `SentenceTranslations.resolve(SpeechKey.sentenceAt(trimmed, locator), null)`;
       lỗi dịch (trừ hủy coroutine) trả lại câu gốc; ghép `nguyên văn\nbản dịch` khi song ngữ.
     - `FocusSentenceSource` + `PlainFocusSource` + `TranslatedFocusSource`: bọc
@@ -108,8 +108,10 @@
   `FocusReadAloudFollowEffect` — logic nằm ở `FocusReadAloud.kt`, callback overlay/HUD,
   bỏ qua effect đồng bộ trang khi follow, thêm field `startFollowing`/
   `updateFollowing` vào `ReaderFocusReadingActions`); `ReaderActivity`
-  (wire 2 action); `ReaderViewModel` (2 method mới, không gọi
-  `readAloud.stop()`).
+  (wire 3 action: `startTranslated`, `startFollowing`, `updateFollowing`);
+  `ReaderViewModel` (3 method mới: overload `startFocusReading(selection,
+  translator)`, `startFollowingFocusReading`, `updateFollowingFocusReading`;
+  overload không gọi `readAloud.stop()`).
 - **Đã kiểm tra**: unit test mới trong `FocusTranslatedReadingTest.kt` (follow
   câu đọc, giữ playing, không tự step/pause, thoát trả locator; `focusReadAloudText`
   thường/song ngữ) + toàn bộ test focus (Play + FOSS) pass; `lintPlayDebug` +
@@ -163,6 +165,8 @@
     tránh dịch trùng; thoát Focus là chạy tiếp.
 
 - **Lưu ý / giới hạn**:
+  - **Không có công tắc riêng** (ngoại lệ có chủ đích với quy tắc toggle trong `AGENTS.md`): tính năng chỉ mở rộng Focus Reading sẵn có khi trang đã dịch hoặc đang Đọc to; tắt bằng cách bỏ các hook trong bảng chỗ nối `MY_CHANGES.md`.
+  - `startFromPlace` gọi `startTranslated` khi có trang dịch và action được nối, còn lại gọi `start` thường; controller đã tự lùi về `PlainFocusSource` khi không giữ được translator nên không có nhánh fallback chết (24/12/2026).
   - Focus Reading dịch theo **một câu nhỏ** (tokenizer `minLength=1`), còn bản
     thân trang dịch theo cụm câu tối thiểu 40 ký tự của Readium; vì vậy một
     câu trong Focus có thể được dịch riêng (đúng 1 câu) thay vì lấy đúng đoạn

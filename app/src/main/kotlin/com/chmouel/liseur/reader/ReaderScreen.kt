@@ -2920,7 +2920,7 @@ internal fun ReaderScreen(
         val nav = navigator ?: return@LaunchedEffect
         val utterance = currentFocusLocator ?: return@LaunchedEffect
         if (!focusReadingActive || followBlocked) return@LaunchedEffect
-        // Following Read aloud: its own follow effect already moves the page.
+        // Fork hook (MY_CHANGES.md, focus-translation): following Read aloud: its own follow effect already moves the page.
         if (focusReadingStateFlow.value?.followingReadAloud == true) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (gate.isGated || reflow.active) {
@@ -3133,6 +3133,8 @@ internal fun ReaderScreen(
         if (listeningTranslatedNow) readAloudFeature.stop()
         readAloud?.bookId?.let(readAloudFeature::cancelChoice)
         stopTranslatingPage()
+        // Fork hook (MY_CHANGES.md, mypretranslate): the stopped book has no applied settings
+        // any more, and its pre-translation job ends with it.
         appliedTranslationSettings = null
         com.chmouel.liseur.mypretranslate.PreTranslate.get(context.applicationContext)
             .stopForBook(bookUrl ?: readAloud?.bookId)
@@ -3407,6 +3409,9 @@ internal fun ReaderScreen(
      */
     fun changeTranslation(source: String?, target: String, save: suspend () -> Unit) {
         val asked = pageTranslationStarts.get()
+        // Fork hook (MY_CHANGES.md, mymoxhimt/mypretranslate): count the change before save() so the
+        // settings watcher does not retranslate on its own mid-change, and settle the layout before
+        // capturing the place when it has not been measured yet.
         effectScope.launch(start = CoroutineStart.UNDISPATCHED) {
             explicitPageChanges++
             try {

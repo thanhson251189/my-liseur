@@ -863,7 +863,7 @@ private fun WebNovelHomeScreen(
                                     webNovel = webNovel,
                                     translateDisplay = translateDisplay,
                                     onToggleFavorite = {
-                                        scope.launch {
+                                        webNovel.scope.launch {
                                             webNovel.setBookFavorite(book.bookKey, !book.favorite)
                                         }
                                     },

@@ -18,7 +18,7 @@ class PageTranslationTest {
         override suspend fun next() = book.getOrNull(at++)
     }
 
-    private class FakeRun : SentenceTranslator {
+    private class FakeRun(override val bilingual: Boolean = false) : SentenceTranslator {
         override val source = "fr"
         override val target = "en"
         var identity = "svc"
@@ -62,6 +62,25 @@ class PageTranslationTest {
         page.retry()
         runCurrent()
         assertEquals(listOf(true, false), outcomes)
+    }
+
+    @Test
+    fun `bilingual run starting mid-paragraph indents only real paragraph starts`(): Unit = runTest {
+        val sentences = listOf(
+            PageSentence("mid", "ch1.xhtml", "#p", "Earlier text in this paragraph "),
+            PageSentence("next", "ch1.xhtml", "#p", "Earlier text in this paragraph mid"),
+            PageSentence("fresh", "ch1.xhtml", "#p2", null),
+        )
+        val run = FakeRun(bilingual = true)
+        val page = PageTranslation(backgroundScope, run, MemoryPageTranslationCache(), { start: Int ->
+            var at = start
+            PageSentences { sentences.getOrNull(at++) }
+        }, 4)
+        page.start(0, "start")
+        runCurrent()
+
+        val texts = page.swaps.value["ch1.xhtml"].orEmpty().map { it.translation }
+        assertEquals(listOf("mid\nMID", "next\nNEXT", "fresh\n\u2003\u2003FRESH"), texts)
     }
 
     @Test

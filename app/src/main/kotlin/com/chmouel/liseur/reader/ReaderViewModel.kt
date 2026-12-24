@@ -3870,6 +3870,7 @@ class ReaderViewModel(
                     readAloud = container.readAloud,
                     pausedListening = container.pausedListening,
                     listening = listening,
+                    // Fork hook (MY_CHANGES.md, mymoxhimt): traditional-to-simplified conversion while reading.
                     scriptConversion = MoxhiScriptConversion(application),
                     // Fork hook (MY_CHANGES.md): word rules and junk cleaning.
                     textFix = com.chmouel.liseur.mytextfix.TextFixFeature(application),

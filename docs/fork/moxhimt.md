@@ -289,7 +289,10 @@ File: `MoxhiTranslationService.kt`, `MoxhiSettingsRows.kt`, `MoxhiPreferences.kt
   `model-60` (một lần, lúc mở app).
 - **Đổi bộ mô hình (12/2026)**: chọn bộ khác mở hộp thoại xác nhận; bấm
   Switch thì `switchModel()` đổi `modelChoice`, đóng phiên đang giữ, và dọn
-  cache câu dịch bằng `SavedTranslations.clear()`. Lý do xóa rộng hơn một bộ:
+  cache câu dịch bằng `SavedTranslations.clear()`. Ngoại lệ: khi máy chưa
+  tải bộ mô hình nào (`downloadedSizes` rỗng) thì chọn là đổi ngay, không
+  mở hộp thoại (không có gì để dịch/mất cục bộ), nhưng vẫn đi qua đúng
+  `switchModel()` nên cache câu dịch vẫn được xóa. Lý do xóa rộng hơn một bộ:
   mỗi câu lưu theo SHA-256 của định danh đã dịch nó, **không thể lần ngược**
   row nào của bộ nào trong shared cache — nên đổi bộ là xóa toàn bộ cache câu
   (không đụng bản dịch cả cuốn đã "kept"). Định danh đã tự đổi theo bộ nên
@@ -424,13 +427,15 @@ người đọc và vá sau khi dịch.
   Đã kiểm tra trên điện thoại thật: câu Trung ở trên, tiếng Việt ở dưới
   ngay trong trang và mạch lạc.
 - **Sửa sau kiểm tra thật (3 điểm)**: (1) thụt đầu dòng thống nhất khi
-  song ngữ: bỏ dấu trống đầu câu ở cả hai bên rồi chèn đúng `　　` (2 dấu
-  cách toàn khổ) vào đầu câu Trung lẫn câu Việt của câu mở đầu đoạn, và
-  phía JS đặt `text-indent: 0` cho đoạn văn song ngữ để CSS riêng của sách
-  không cộng thêm — mọi đoạn thụt đều nhau và hai thứ tiếng khớp nhau.
-  Nhận diện "mở đầu đoạn" dùng `PageSentence.follows(câu trước)` (cùng phần tử
-  và văn bản trước nối tiếp câu trước), không chỉ so selector/href — cách cũ
-  hụt ở đoạn có selector null khiến thụt không đều;
+  song ngữ: bỏ dấu trống đầu câu ở cả hai bên (`trimStart`), phía JS
+  (`PageSwaps`) đặt `white-space: pre-wrap; text-indent: 2em` cho đoạn văn
+  song ngữ (trừ `H1..H6`/đoạn căn giữa) — câu gốc thụt theo CSS, còn dòng
+  dịch chèn hai dấu cách toàn khổ `　　` khi là câu mở đầu đoạn. Nhận diện
+  "mở đầu đoạn" dùng `PageSentence.follows(câu trước)` (cùng phần tử và văn
+  bản trước nối tiếp câu trước), không chỉ so selector/href — cách cũ hụt ở
+  đoạn có selector null khiến thụt không đều; khi lượt dịch bắt đầu giữa
+  đoạn (chưa có câu trước trong lượt, nhưng `sentence.before` không rỗng)
+  thì không thụt thêm (24/12/2026);
   (2) đổi công tắc song ngữ/nghiêng thoại/mô hình/thuật ngữ/ngữ cảnh hoặc cài đặt dịch
   gốc (provider/model/ngôn ngữ đích/xóa cache) thì `ReaderScreen` đợi người dùng đóng
   màn hình `TranslationSettingsScreen` (`TranslationSettingsTracker`) để khỏi làm rụng
@@ -659,7 +664,15 @@ Chuyển đổi (`MoxhiTextConverter.convertHtml`):
 - `MoxhiGlossary`: luôn kiểm tra ranh giới từ cho chữ Latin/Việt; không cho thêm thuật ngữ khi mô hình chưa tải, `learnTerm` bỏ qua bước áp glossary để đọc đúng bản dịch thô của mô hình.
 - `MoxhiOnnxTranslator`: mọi `OnnxTensor` (kể cả `decoder_attention_mask`) và `OrtSession` phải đóng trong `finally`/`catch`; chọn `MoxhiBeamSearch.best(finished.ifEmpty { live })`, kiểm tra `isCancelled()` ở mỗi bước giải mã, và luôn bọc `Debug.getPss()` trong `BuildConfig.DEBUG`.
 - `WholeBookPublication.kt` & `MoxhiSimplifiedContainer`: giữ `scriptConversion.wrapIfTraditional` (nhận `webNovelContainer`) trước `textFix.wrap`, lọc sạch `<head>`/`<script>`/`<style>` trước khi dò Phồn/Giản và bọc ngay sách `WebNovelContainer` tiếng Trung chưa cache.
-- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: không làm I/O trong `init` của `MoxhiModelStore`, dọn `.bak`/`.meta.part` mồ côi đầu `downloadMissing` và backup cả `.meta` khi swap, giữ `WAKE_LOCK_TIMEOUT_MS = 6h`, dùng `CoroutineStart.LAZY` với `@Volatile downloadJob`, kiểm tra `inForeground` trước `promote()` trong `MoxhiDownloadService`, tách `Ẩn, vẫn tải tiếp` vs `Cancel download`, xóa độc lập từng mô hình không chạm cache khi không phải mô hình đang dùng, và hỏi xác nhận đổi/xóa mô hình & xóa thuật ngữ.
+- `MoxhiSettingsRows` / `MoxhiModelStore` / `MoxhiDownloadService`: không làm I/O trong `init` của `MoxhiModelStore`, dọn `.bak`/`.meta.part` mồ côi đầu `downloadMissing` và backup cả `.meta` khi swap, giữ `WAKE_LOCK_TIMEOUT_MS = 6h`, dùng `CoroutineStart.LAZY` với `@Volatile downloadJob`, kiểm tra `inForeground` trước `promote()` trong `MoxhiDownloadService`, tách `Ẩn, vẫn tải tiếp` vs `Cancel download`, xóa độc lập từng mô hình không chạm cache khi không phải mô hình đang dùng, và hỏi xác nhận đổi/xóa mô hình (trừ đổi khi chưa tải bộ nào) & xóa thuật ngữ.
+
+## Cách gỡ bỏ
+
+Xóa `app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/`, test
+`app/src/test/.../mymoxhimt/`, phần thuần `fork-core/.../mymoxhimt/`, asset
+`app/src/main/assets/mymoxhimt/trad_simp.txt`, các chuỗi `moxhi_*` ở 11 file
+`strings.xml`, và gỡ các khối `Fork hook` ghi trong bảng chỗ nối của
+`MY_CHANGES.md` (dòng `moxhimt`/`onnxruntime`/`MoxhiDownloadService`).
 
 ## 10. Kiểm tra sau khi kéo code gốc
 

@@ -106,6 +106,10 @@
   - Đổi màu chỉ áp cho chữ song ngữ Focus/trang dịch; các chỗ khác (Read aloud
     highlight, TranslationSheet) giữ màu mặc định của app.
 
+## Vá lỗi rà soát 24/12/2026
+
+- Thanh trượt R/G/B trong hộp chọn màu có `contentDescription` (ký hiệu kênh) và `stateDescription` (`"<giá trị> / 255"`) cho TalkBack (`BilingualColorSettings.kt`).
+
 ## Vá lỗi rà soát 21/12/2026
 
 - **Mất màu sau vài chương**: `TranslatedPages.follow` khóa `sentColors` theo `(href, màu)` và

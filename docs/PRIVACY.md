@@ -6,7 +6,7 @@ title: Liseur Privacy Policy
 
 **App:** Liseur (`com.chmouel.liseur`)
 **Developer:** Chmouel Boudjnah
-**Last updated:** 16 December 2026
+**Last updated:** 24 December 2026
 
 Liseur is an open-source ebook reader with no advertising or Liseur account.
 F-Droid and GitHub builds include no PostHog SDK or usage reporting. They keep
@@ -213,6 +213,33 @@ before Android's installer opens. Choose **Daily** or **Off** under
 **Automatic check** in that dialog to reduce or stop automatic checks;
 the manual check then remains available in Settings. This check exists
 only in this fork's builds.
+
+### On-device model downloads (fork builds)
+
+The fork's on-device Chinese–Vietnamese translation (MoxhiMT) ships no model
+inside the app. When you download, update or check a model set in Translation
+settings, the app sends ordinary HTTPS requests to `huggingface.co` (the
+pinned model repository's file list and model files, roughly 57–234 MB per
+set) and to its CDN for the file bytes. Hugging Face sees the connection
+metadata (such as your IP address), the model repository and file requested,
+and the request's User-Agent; nothing about your books, reading or library is
+sent, and there is no account or device identifier. The downloaded files stay
+in the app's private storage and the feature works offline afterwards. The
+app contacts Hugging Face only for this feature.
+
+### Web novels (fork builds)
+
+Web novels fetch catalog pages, chapter text and covers from the sources you
+pick: by default `www.sudugu520.com`, `www.piaotia.com` and `txt520.com`
+(over HTTPS), or a fallback address you set for a source. The chosen site
+sees the connection metadata (such as your IP address), the book, chapter,
+search query or cover you asked for, and the request's User-Agent; Liseur
+sends no account, no identifier of the app or the device, and nothing about
+the rest of your library. A search sends your query to every enabled source
+at once, and translating the query into the source's language uses the
+search query translator described below (Google Translate online by
+default). Saved chapters, covers and built EPUB files stay on this phone in
+the app's private storage.
 
 ### Web novel search query translation (fork builds)
 

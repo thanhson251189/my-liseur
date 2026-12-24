@@ -2,6 +2,7 @@ package com.chmouel.liseur.mywebnovel
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.room.Room
 import com.chmouel.liseur.R
 import com.chmouel.liseur.container
@@ -225,8 +226,9 @@ class WebNovel private constructor(context: Context) {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // Keep the built EPUB even if library indexing fails.
+                Log.w(TAG, "Adding the web novel to the library failed", e)
             }
         }
         return epubFile to shelved
@@ -294,6 +296,7 @@ class WebNovel private constructor(context: Context) {
     }
 
     companion object {
+        private const val TAG = "WebNovel"
         internal const val EPUB_DIR = "mywebnovel"
         private const val COVER_DIR = "mywebnovel_covers"
 

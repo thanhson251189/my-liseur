@@ -4,7 +4,7 @@ Lớp Android/UI của fork nằm trong `:app`: truyện mạng, dịch trước
 
 ## File chính
 
-- [WebNovelFeature.kt:9-24](../../../app/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelFeature.kt#L9-L24) — hook mở sách: sách thường (hoặc module tắt) trả `null` ngay, hành vi gốc nguyên vẹn.
+- [WebNovelFeature.kt:9-24](../../../app/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelFeature.kt#L9-L24) — hook mở sách: chỉ bọc sách trong `files/mywebnovel/` có trong `mywebnovel.db`; sách thường trả `null` ngay (không kiểm cờ bật/tắt — sách web chỉ tồn tại khi người dùng mở/tải truyện mạng).
 - [TextFixFeature.kt:27-48](../../../app/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixFeature.kt#L27-L48) — `wrap` bọc container khi mở sách: áp luật từ và bóc rác lặp, file sách gốc không bị chạm.
 - [BilingualColors.kt:24-34](../../../app/src/main/kotlin/com/chmouel/liseur/bilingualcolors/BilingualColors.kt#L24-L34) — tuỳ chọn màu cho phần gốc/bản dịch trong chế độ song ngữ.
 - [MyUpdateController.kt:68-80](../../../app/src/main/kotlin/com/chmouel/liseur/myupdate/MyUpdateController.kt#L68-L80) — controller tự cập nhật fork (phân loại lỗi CHECK/DOWNLOAD/VERIFY/INSTALL ở [MyUpdateController.kt:54-67](../../../app/src/main/kotlin/com/chmouel/liseur/myupdate/MyUpdateController.kt#L54-L67)).
@@ -19,7 +19,7 @@ Lớp Android/UI của fork nằm trong `:app`: truyện mạng, dịch trước
 ## Quy ước riêng
 
 - Mọi điểm nối vào code gốc có comment `Fork hook (MY_CHANGES.md)`; khi merge upstream phải rà bảng chỗ nối trong `MY_CHANGES.md`.
-- Route fork duy nhất khai trong sealed route dùng chung ([Routes.kt:44-49](../../../app/src/main/kotlin/com/chmouel/liseur/ui/navigation/Routes.kt#L44-L49)).
+- Các route fork (`TextFix`, `WebNovel`, `MyImport`) khai trong sealed route dùng chung ([Routes.kt:44-49](../../../app/src/main/kotlin/com/chmouel/liseur/ui/navigation/Routes.kt#L44-L49)).
 - DB riêng cho module lớn (web novel, textfix) với schema export; xoá sách phải dọn theo sách ở `BookRemoval` (đã nối TextFix/PreTranslate tại [AppContainer.kt:234-240](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L234-L240)).
 - Chuỗi UI mới thêm đủ các bản dịch values (10 gốc + `values-vi`) theo ghi chú trong `MY_CHANGES.md`.
 

@@ -24,7 +24,7 @@ internal class MoxhiPreferences(context: Context) {
     private val termsState = sharedTerms(prefs)
     private val termsRevisionState = sharedTermsRevision(prefs)
 
-    /** Whether the translation sheet shows the original sentence above the translation. */
+    /** Whether the page translation shows the original sentence above the translation (the translation sheet always shows both). */
     val bilingual: StateFlow<Boolean> get() = bilingualState.asStateFlow()
 
     fun setBilingual(value: Boolean) {

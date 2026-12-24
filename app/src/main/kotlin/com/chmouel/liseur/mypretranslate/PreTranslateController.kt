@@ -442,7 +442,8 @@ internal class PreTranslateController internal constructor(context: Context) {
                                 webNovel.fetchAndCacheChapter(webKey, webChapterIndex)
                             } catch (e: CancellationException) {
                                 throw e
-                            } catch (_: Exception) {
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Fetching web chapter $webChapterIndex failed", e)
                                 null
                             }
                         } else {

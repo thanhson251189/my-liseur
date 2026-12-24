@@ -92,11 +92,13 @@ vào code gốc. Chi tiết kỹ thuật của từng tính năng nằm trong fi
         `7C:F5:48:26:C8:66:D3:AF:16:75:E8:00:77:23:B6:75:CF:36:0A:CD`.
         Phải tạo thêm Android OAuth client cho đúng gói này + SHA-1 này,
         nếu không sẽ báo "Could not authorize/reach Google Drive".
-    - `ReaderScreen.kt` **chỉ được nhận thêm 1 lời gọi hàm cho mỗi tính năng**
-      (logic và `remember`/state gom vào file hook riêng như
-      `mypretranslate/PreTranslateReaderHooks.kt`, `mymoxhimt/MoxhiReaderHooks.kt`):
-      file này đã sát giới hạn 64 KB method của JVM, thêm vài dòng inline là
-      build gãy (`MethodTooLargeException`).
+    - `ReaderScreen.kt` giữ dưới trần 64 KB method của JVM (hiện ~59,3 KB,
+      ~90,5%): mỗi tính năng mới chỉ thêm **1 lời gọi hàm** và gom logic/
+      `remember`/state vào file hook riêng như
+      `mypretranslate/PreTranslateReaderHooks.kt`, `mymoxhimt/MoxhiReaderHooks.kt`;
+      các hook hiện có (textfix, bilingual-colors, focus…) là ngoại lệ đã ổn
+      định — trước khi thêm inline mới, tách bớt một khối cũ rồi đo lại
+      bytecode, tránh `MethodTooLargeException`.
     - Chuỗi mới thêm đủ 10 file gốc + `values-vi` (11 file); lint
       `MissingTranslation` đã bật lại để nhắc.
     - Chi tiết bất biến của từng module ghi ở mục "Bất biến cần giữ"
@@ -126,7 +128,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 | MoxhiMT — dịch Trung→Việt trên máy | Đang dùng, đã xác nhận trên máy thật | Cách dịch chạy mô hình ONNX ngay trên điện thoại (không cần mạng/khóa API), **chọn được 4 mô hình** trong Cài đặt: MoxhiMT-60 int8 ~87 MB (mặc định), MoxhiMT-30 FP32 ~234 MB, HachimiMT-30 int8 ~57 MB, HachimiMT-60-QT fp16 ~150 MB — tải/cài/xóa độc lập (xóa mô hình không dùng mà không mất cache); đổi mô hình có hộp thoại xác nhận và **xóa cache câu dịch cũ** để mô hình mới dịch lại. Nút **"So sánh mô hình"** trong khung dịch: bôi đen câu → cùng đoạn gửi mọi mô hình đã tải kèm nút **Dùng** chuyển thẳng mô hình. Nút **"Speed test"** ở Cài đặt: đo ms/câu và MB của từng bộ ngay trên máy. Sửa chọn beam (`finished.ifEmpty { live }`), hỗ trợ hủy giải mã ONNX tức thì theo coroutine, giữ FGS tải nền an toàn trên Android 12+, **Sửa dấu câu** (`MoxhiPolish`), **Bảng thuật ngữ** (`MoxhiGlossary`), đọc song ngữ Trung–Việt, lời thoại in nghiêng giữ highlight đọc to, giản thể hóa sách phồn thể và dịch đủ `values-vi`. UX 18/12/2026: xóa mô hình/ thuật ngữ có xác nhận kèm dung lượng, nút tải ghi MB, nhãn "Ẩn, vẫn tải tiếp", gợi ý So sánh khi chưa đủ 2 mô hình, chú thích Đo tốc độ. | [`docs/fork/moxhimt.md`](docs/fork/moxhimt.md) |
 | Sửa từ & Dọn rác (`mytextfix`) | Đã nối, đã xác nhận trên máy thật | Bôi đen từ/câu (trong sách hoặc bản dịch) → "Sửa từ" (mặc định phạm vi *"Sách này"* khi đang đọc, tách nút xóa sạch/hủy, nút xóa nhanh ô thay) → quy tắc toàn cục hoặc riêng sách, tách chuẩn hóa tìm/thay có ánh xạ khoảng trắng/ký tự ẩn & HTML entity. Quản lý quy tắc bằng `LazyColumn` có ô tìm kiếm, Snackbar hoàn tác khi xóa và tự dọn rule khi xóa sách. Dọn rác: bỏ dòng tiêu đề chương lặp trong trang, sửa tag `<p/>`/`<p>` hỏng, xóa đoạn quảng cáo lặp, ẩn chương trùng tên cùng cấp TOC khỏi mục lục và bỏ qua khi lật trang (bảo vệ truyện mạng chưa tải). File EPUB gốc không bị sửa. DB riêng `mytextfix.db`, công tắc riêng. Thêm 12/2026: **regex**, **xem trước** trong hộp thoại, **nhập/xuất** bộ luật JSON (DB v2, cột `is_regex`). UX 18/12/2026: gợi ý lý do khóa Lưu, nhãn nút Xóa từ rõ nghĩa. UX 21/12/2026: ô Thay bằng điền sẵn chữ bôi đen như bản đầu (bấm × để xóa nhanh), hàng Mọi sách/Sách này giãn full chiều ngang + chia đều, nút thông tin cho Biểu thức chính quy và công tắc Sửa từ trong bản dịch. | [`docs/fork/textfix.md`](docs/fork/textfix.md) |
 | Hy-MT3 — dịch trên máy, đa ngôn ngữ | **Đã gỡ (12/2026)** | Model 1.8B chạy trên máy dịch quá chậm (~6 chữ/giây trên chip MediaTek), không cứu được bằng cấu hình. Bài học còn giữ trong file chi tiết. | [`docs/fork/hyllm.md`](docs/fork/hyllm.md) |
-| mytts — tốc độ đọc 0,5×–3× bước 0,1 | Đang dùng, đã xác nhận trên máy thật; khôi phục 20/12/2026 sau khi thử bản gốc | Nút tốc độ đọc to/audiobook thay bằng **thanh trượt 0,5×–3× bước 0,1** (26 mức, nút `-`/`+` `0,1×`, 4 nút nhanh `0,8×`/`1×`/`1,5×`/`2×`, TalkBack `stateDescription`, lưu khi nhả tay/đóng menu) và nút chu kỳ tai nghe 7 mức `0,8×–2,5×`. Gộp upstream 20/12/2026 từng bỏ tạm để dùng thanh trượt 0,75×–3× bước 0,05 của bản gốc (`AudiobookSpeedSheet`), nhưng dùng thật thấy không hợp nên đã khôi phục module `mytts/`, test, chuỗi `read_aloud_speed_button` (10 locale) và gắn lại 4 hook lên trình nghe hợp nhất (`SpeedButton` gọi `MySpeedButton(feature)` cho cả đọc to lẫn audiobook). | [`docs/fork/mytts.md`](docs/fork/mytts.md) |
+| mytts — tốc độ đọc 0,5×–3× bước 0,1 | Đang dùng, đã xác nhận trên máy thật; khôi phục 20/12/2026 sau khi thử bản gốc | Nút tốc độ đọc to/audiobook thay bằng **thanh trượt 0,5×–3× bước 0,1** (26 mức, nút `-`/`+` `0,1×`, 4 nút nhanh `0,8×`/`1×`/`1,5×`/`2×`, TalkBack `stateDescription`, lưu khi nhả tay/đóng menu) và nút chu kỳ tai nghe 7 mức `0,8×–2,5×`. Gộp upstream 20/12/2026 từng bỏ tạm để dùng thanh trượt 0,75×–3× bước 0,05 của bản gốc (`AudiobookSpeedSheet`), nhưng dùng thật thấy không hợp nên đã khôi phục module `mytts/`, test, chuỗi `read_aloud_speed_button` (10 locale) và gắn lại 4 hook lên trình nghe hợp nhất (`SpeedButton` gọi `MySpeedButton(feature, audiobook = audio != null)` cho cả đọc to lẫn audiobook). Không có công tắc riêng (ngoại lệ có chủ đích ghi ở `docs/fork/mytts.md`). | [`docs/fork/mytts.md`](docs/fork/mytts.md) |
 | Tiếng Việt đủ chuỗi + chọn ngôn ngữ (`vietnamese`) | Đã nối, đã rà bản dịch máy; chưa kiểm tra trên máy thật | `values-vi` dịch đủ 2673 khoá (toàn bộ chuỗi app gốc + chuỗi fork, plurals chỉ dạng `other`), thêm **Tiếng Việt** vào danh sách chọn ngôn ngữ (`AppLanguage.VIETNAMESE`), bật lại lint `MissingTranslation` (gỡ khối tắt trong `app/build.gradle.kts`); bản dịch nền dịch máy đã chuẩn hoá thuật ngữ, giữ nguyên tên riêng và placeholder; rà 20/12/2026 sửa 98 chuỗi (tô sáng, xếp hạng/nhận xét, ôn tập, Calibre, liseur-sync, tệp, Chạm…). | [`docs/fork/vietnamese.md`](docs/fork/vietnamese.md) |
 | Tự cập nhật (`myupdate`) — cập nhật từ GitHub Release của fork | Đã nối, chưa kiểm tra trên máy thật | Chọn 3 chế độ tự kiểm tra (**Khi mở app** [mặc định] / **Mỗi ngày** / **Tắt**), kèm kiểm tra khi quay lại app từ nền sau 60s; hiện hộp thoại kèm **ghi chú phát hành cuộn được**, tải APK đúng flavor qua file `.part` tạm + đổi tên nguyên tử, đối chiếu HTTPS & SHA-256 64-hex (kể cả khi `digest: null`), **giữ lại APK đã tải** qua bước xin quyền `REQUEST_INSTALL_PACKAGES` rồi mở cài đặt hệ thống. Chỉ chạy ở bản release của fork. UX 18/12/2026: tự kiểm tra ngầm không tự mở hộp thoại, trạng thái hiện ở hàng Cài đặt, giải thích bước "Cho phép cài". | [`docs/fork/myupdate.md`](docs/fork/myupdate.md) |
 | Nguồn truyện mạng (`mywebnovel`) — đọc online & tải EPUB | Đã nối, đã xác nhận trên máy thật (riêng tab Nhật ký/Đã lưu mới pass test + build, chưa kiểm tra máy thật) | Module riêng kéo truyện từ web (`sudugu520`, `piaotia`, `txt520`) có công tắc bật/tắt từng nguồn, sửa domain dự phòng, bộ lọc thông minh & ẩn nguồn 18+, **tìm kiếm gộp song song** (giữ nguyên kết quả & vị trí duyệt khi xem chi tiết rồi quay lại), **công cụ dịch từ khóa tìm kiếm riêng** (mặc định **Google Dịch trực tuyến** tự nhận diện ngôn ngữ gõ và dịch sang ngôn ngữ của nguồn truyện, tự dự phòng sang công cụ trong app, cho đổi trong Cài đặt), dán link bỏ `?`/`#`, **dịch hiển thị tách độc lập hoàn toàn khỏi `translationProvider` của trình đọc** (Trung→Việt tự động ưu tiên **QT Translator** → **MoxhiMT** → ML Kit, tối ưu bằng `DisplayTranslateSnapshot` qua `CompositionLocal` + lọc chương cả tên gốc lẫn tên dịch), dịch mô tả từng đoạn độc lập (bỏ qua dòng dấu câu `……`, timeout riêng từng đoạn, giữ ngắt đoạn `\n\n`, không cache bản dịch dở) + xem trước 6 dòng kèm nút **Xem thêm/Thu gọn**, tiêu đề màn hình 1 dòng. **3 tab Nguồn / Nhật ký / Đã lưu**: Nhật ký tự ghi mọi truyện đã mở/tải, Đã lưu chỉ chứa truyện người dùng bấm bookmark (nút ở chi tiết & từng dòng; bỏ lưu không xóa cache/chương). Đọc online qua Readium (kể cả khi ẩn nút thư viện) kèm LRU 20 chương, tải offline EPUB khóa `Mutex` theo sách + kiểm tra ảnh bìa thật (JPEG/PNG/GIF/WebP). DB riêng `mywebnovel.db` (v3, `MIGRATION_1_2` + `MIGRATION_2_3` thêm cột `favorite`). UX 18/12/2026: lối vào nằm trong menu ⋮ Thư viện, lưu sớm dòng truyện để bookmark/kệ sách dùng ngay, gợi ý mục lục rỗng, tìm kiếm gợi ý bật dịch từ khóa, danh sách nguồn mô tả + gợi ý nguồn tắt, dialog tải có tóm tắt/tùy chọn nâng cao, thay lỗi kỹ thuật thô, tiêu đề dự phòng. | [`docs/fork/mywebnovel.md`](docs/fork/mywebnovel.md) |
@@ -134,7 +136,7 @@ Khuôn cho file chi tiết `docs/fork/<tên>.md`:
 | QT Translator (`myqt`) — dịch nhanh theo từ điển trên máy | Đã nối, đã xác nhận trên máy thật | Dịch tức thì Trung→Việt (<1 ms/câu) thuần Kotlin/FOSS trên cả `play` và `foss`, dùng từ điển nhị phân `QTDB` mmap từ gộp Google Drive + vBook (~828k VietPhrase, 175k+2.6k Names, 16.7k Phiên âm, 693 luật số/`{0}`), hỗ trợ chế độ **VietPhrase / Hán–Việt**, văn phong **Cổ điển / Hiện đại**, kho Name mở rộng, lược `的/了/着`, song ngữ, in nghiêng lời thoại, nhập file `.txt` đè và đặt làm ưu tiên #1 cho dịch hiển thị `mywebnovel`. UX 18/12/2026: xác nhận trước khi xóa override, chú thích định dạng + mô tả 3 file, báo lỗi nhập cụ thể (rỗng/quá lớn/đọc lỗi). 21/12/2026: nút thông tin cho Chế độ dịch + Văn phong. | [`docs/fork/myqt.md`](docs/fork/myqt.md) |
 | Nhập sách văn bản (`myimport`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Nhập TXT/Markdown/HTML (tối đa 64 MB) → tự nhận mã hóa (BOM, UTF-8, GB18030, Big5, UTF-16), đọc metadata `书名/作者`, chia chương (`第X章`, `序章`, `Chapter N`, `# heading` hoặc regex riêng), chương quá dài cắt theo đoạn ≤20k ký tự, dựng EPUB 3 nội bộ tại `files/myimport/<sha256>.epub` rồi đưa lên kệ qua `importExternalBook`. UX 18/12/2026: hủy giữa chừng, Thử lại đúng request/Chọn file khác, hiện chi tiết lỗi, gom mã hóa/mẫu chia chương vào Tùy chọn nâng cao. **Tự dọn rác khi nhập** (18/12/2026, mặc định bật, 4 tùy chọn con bật/tắt riêng): chương trùng tên + nội dung giống hệt (giữ bản đầu, cùng tên khác nội dung giữ cả hai), dòng tiêu đề lặp đầu chương, quảng cáo theo mẫu đa ngôn ngữ (Trung/Việt/Anh/Nhật/Hàn + URL/tên miền + dòng lỗi font `??`), quảng cáo lặp ≥ nửa số chương (dòng ≥12 ký tự, ≥3 chương); hiện tóm tắt số đã bỏ, đổi tùy chọn tự dọn lại bản xem trước; file mẫu 5.27 MB giảm 489→485 chương, bỏ 369 dòng quảng cáo. 21/12/2026: nút thông tin cho Tự dọn rác khi nhập. | [`docs/fork/myimport.md`](docs/fork/myimport.md) |
 | Màu chữ song ngữ (`bilingual-colors`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Trong Cài đặt MoxhiMT/QT Translator, bật Song ngữ có thêm 2 hàng **Màu chữ bản gốc** / **Màu chữ bản dịch** (dùng chung một bộ màu cho cả 2 mô hình): mặc định theo giao diện sáng/tối của app (`null` = `theme.foreground`), hoặc tự chọn bằng 3 thanh R/G/B + mã Hex, có nút Mặc định và xem trước; ấn Song ngữ tắt thì ẩn màu. Màu thể hiện trên trang dịch song ngữ (tô 2 span trong `PageSwaps`, đổi màu cập nhật tại chỗ không dịch lại) và trong Focus Reading song ngữ (kể cả Focus đi theo Đọc to). | [`docs/fork/bilingual-colors.md`](docs/fork/bilingual-colors.md) |
-| Focus Reading trên trang đã dịch + đi theo Đọc to (`focus-translation`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Mở Focus Reading ngay trên trang đang dịch (trước bị tắt vì đọc XHTML gốc thay vì bản dịch): câu hiện trong Focus là bản dịch tiếng Việt, giữ locator câu gốc để đồng bộ trang/lưu vị trí/thoát đúng chỗ; **song ngữ** hiện `nguyên văn\nbản dịch`; dùng chung `SentenceTranslations` (dịch vụ/model/cache/TextFix) của lượt dịch trang và tạm dừng lượt dịch trang khi Focus mở để tránh dịch trùng; lỗi dịch quay về nguyên văn. Khi đang **Đọc to** (kể cả đọc bản dịch), bật Focus Reading không làm mất giọng đọc: Focus nhảy theo câu đang đọc (song ngữ ghép nguyên văn + bản dịch), HUD chỉ còn play/pause + câu trước/sau điều khiển thẳng giọng đọc; hết phiên đọc thì tự thoát Focus. Chữ trong Focus tự thu cỡ bằng `TextMeasurer` để câu dài/song ngữ không bị cắt (tối thiểu 12sp, bớt padding dọc còn 40dp khi HUD ẩn). | [`docs/fork/focus-translation.md`](docs/fork/focus-translation.md) |
+| Focus Reading trên trang đã dịch + đi theo Đọc to (`focus-translation`) | Đã nối, đã pass unit test JVM; chưa kiểm tra trên máy thật | Mở Focus Reading ngay trên trang đang dịch (trước bị tắt vì đọc XHTML gốc thay vì bản dịch): câu hiện trong Focus là bản dịch tiếng Việt, giữ locator câu gốc để đồng bộ trang/lưu vị trí/thoát đúng chỗ; **song ngữ** hiện `nguyên văn\nbản dịch`; dùng chung `SentenceTranslations` (dịch vụ/model/cache/TextFix) của lượt dịch trang và tạm dừng lượt dịch trang khi Focus mở để tránh dịch trùng; lỗi dịch quay về nguyên văn. Khi đang **Đọc to** (kể cả đọc bản dịch), bật Focus Reading không làm mất giọng đọc: Focus nhảy theo câu đang đọc (song ngữ ghép nguyên văn + bản dịch), HUD chỉ còn play/pause + câu trước/sau điều khiển thẳng giọng đọc; hết phiên đọc thì tự thoát Focus. Chữ trong Focus tự thu cỡ bằng `TextMeasurer` để câu dài/song ngữ không bị cắt (tối thiểu 12sp, bớt padding dọc còn 40dp khi HUD ẩn). Không có công tắc riêng (ngoại lệ có chủ đích ghi ở `docs/fork/focus-translation.md`). | [`docs/fork/focus-translation.md`](docs/fork/focus-translation.md) |
 
 ## Bảng chỗ nối vào code gốc
 
@@ -153,7 +155,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/build.gradle.kts` | (fork-core) 1 dòng `implementation(project(":fork-core"))` | xóa dòng + comment |
 | `fork-core/` (thư mục mới) | (fork-core) Android library chứa engine thuần: `myqt` (4 file), `myimport` (6 file), `mywebnovel` (7 file), `mytextfix` (4 engine + entity `TextFixRule` tách khỏi `TextFixData.kt`), `myupdate` (`MyForkVersion.kt`), `mymoxhimt` (8 file) + test trong module (186 test); bỏ `internal` thành public API; 21/12/2026 thêm buildType `dev`/`devOptimized` để `assemblePlayDev` khớp variant | xóa thư mục + các dòng trên (chi tiết ở `docs/fork/fork-core.md`) |
 | `app/src/main/.../tts/SpeechReadAloud.kt` | (mytts) `speed` (nhánh settings) + `setSpeed` dùng `MyReadAloudSpeed.of` (giữ `pendingSpeed` của upstream) | xóa import + khôi phục 2 dòng `ReadAloudSpeed.of` |
-| `app/src/main/.../tts/ReadAloudPlayer.kt` | (mytts) thân `SpeedButton` (1 định nghĩa, dùng chung `ListeningPlayer` + đọc to) gọi `MySpeedButton(feature)` | xóa import + khôi phục thân `SpeedButton` gốc |
+| `app/src/main/.../tts/ReadAloudPlayer.kt` | (mytts) thân `SpeedButton` (1 định nghĩa, dùng chung `ListeningPlayer` + đọc to) gọi `MySpeedButton(feature, audiobook = audio != null)` | xóa import + khôi phục thân `SpeedButton` gốc |
 | `app/src/main/.../tts/ReadAloudService.kt` | (mytts) nút chu kỳ `MyReadAloudSpeed.next`, nhãn MediaSession `commandLabel` | xóa import + khôi phục `nextReadAloudSpeed`/`formatSpeedCommandLabel` |
 | `app/src/main/.../tts/PcmOutput.kt` | (mytts) ngân sách stall chia theo `MyReadAloudSpeed.minimum()` | xóa import + khôi phục `ReadAloudSpeed.MIN` |
 | `app/src/main/.../tts/DeviceSpeechService.kt` | (vietnamese/layout) khối ghi chú + nút mở cài đặt TTS xếp dọc (`Column` thay `Row` có `weight`) để chữ tiếng Việt/font lớn không bị ép còn 1 ký tự/dòng | trả lại `Row` như gốc |
@@ -199,7 +201,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/kotlin/com/chmouel/liseur/MainActivity.kt` | (myupdate) 2 import + `LaunchedEffect` gọi `onAppStart()` + `MyUpdateHost()` ngay sau `LiseurApp` | xóa 2 import + khối Fork hook |
 | `app/src/main/kotlin/com/chmouel/liseur/ui/settings/SettingsScreen.kt` | (myupdate) 1 import + hàng `MyUpdateSettingsRow()` trong nhóm About (tự vẽ `RowDivider()` khi bật) | xóa import + các dòng Fork hook |
 | 10 file `res/values*/strings.xml` | (myupdate) chuỗi `myupdate_*` (33 chuỗi) | xóa các dòng `myupdate_` |
-| `docs/PRIVACY.md` | (myupdate) mục "App updates from GitHub (fork builds)"; (mywebnovel) mục "Web novel search query translation (fork builds)" cho `translate.googleapis.com` | xóa hai mục đó |
+| `docs/PRIVACY.md` | (myupdate) mục "App updates from GitHub (fork builds)"; (mymoxhimt) mục "On-device model downloads (fork builds)" cho `huggingface.co`; (mywebnovel) mục "Web novels (fork builds)" cho 3 domain nguồn (`www.sudugu520.com`, `www.piaotia.com`, `txt520.com` + domain dự phòng người dùng) và mục "Web novel search query translation (fork builds)" cho `translate.googleapis.com` | xóa bốn mục đó |
 | `app/src/main/kotlin/.../ui/navigation/Routes.kt` | (mywebnovel) thêm `Route.WebNovel` (5 dòng) | xóa `WebNovel` khỏi `Route`, `tag`, `objectRoutes` |
 | `app/src/main/kotlin/.../MainActivity.kt` | (mywebnovel) truyền `onOpenWebNovel` vào `LibraryRoute`/`SettingsScreen`, thêm nhánh `Route.WebNovel` | xóa các dòng `Fork hook` `onOpenWebNovel` và nhánh `Route.WebNovel` |
 | `app/src/main/kotlin/.../ui/library/LibraryScreen.kt` | (mywebnovel) tham số `onOpenWebNovel` + 1 mục "Truyện mạng" trong menu ⋮ của thư viện khi module bật (lối vào nhanh trên TopAppBar đã bỏ, thay bằng menu) | xóa import `Public`, tham số và khối mục `Fork hook` |
@@ -217,7 +219,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../mymoxhimt/PageTranslationRefresh.kt` & `reader/ReaderScreen.kt` | (myqt) thêm `qtRevision` và quan sát `QtPreferences.settingsRevision` | xóa `qtRevision` + `qtSwitches` |
 | `app/src/main/.../mywebnovel/` (`WebNovelDisplayTranslator.kt`, `WebNovelQueryTranslator.kt`, `WebNovelScreen.kt`) | (myqt) ưu tiên #1 `myqt` cho Trung→Việt hiển thị, bỏ qua `concurrencyGate`, gắn `qtRevision`, loại `myqt` khỏi dịch từ khóa | gỡ `QtTranslationService.ID` & `qtRevision` |
 | 10 file `res/values*/strings.xml` | (myqt) thêm chuỗi `myqt_*` + cập nhật `webnovel_display_zh_provider_auto` | xóa các dòng `myqt_` |
-| `.gitignore` | (myqt) bỏ qua 3 thư mục dữ liệu `.txt` nguồn nặng trong `QT Translator/` (`QT Translator/QT Translator_*/`) | xóa 2 dòng comment + ignore đó |
+| `.gitignore` | (myqt) bỏ qua 3 thư mục dữ liệu `.txt` nguồn nặng trong `QT Translator/` (`QT Translator/QT Translator_*/`); (chung) bỏ qua `.qoder/` (trạng thái cục bộ Qoder) | xóa các dòng ignore + comment đó |
 | `app/src/main/kotlin/.../ui/navigation/Routes.kt` | (myimport) thêm `Route.MyImport` (3 dòng) | xóa `MyImport` khỏi `Route`, `tag`, `objectRoutes` |
 | `app/src/main/kotlin/.../MainActivity.kt` | (myimport) `onOpenImport` vào `LibraryRoute`/`SettingsScreen`, nhánh `Route.MyImport` | xóa các dòng `Fork hook` `onOpenImport` và nhánh `Route.MyImport` |
 | `app/src/main/kotlin/.../ui/library/LibraryScreen.kt` | (myimport) tham số `onOpenImport` + 1 mục trong menu "+" | xóa tham số + khối `Fork hook` |
@@ -238,6 +240,7 @@ repo gốc thì kiểm tra đúng các chỗ này:
 | `app/src/main/.../reader/PageSwaps.kt` | (bilingual-colors) `setColors(url, ...)`/`colorLiteral`, `textColors`, JS `unwrapStyled`/`styleSwaps` thay `unwrapDialogue`/`italiciseDialogue`, API `setColors` (kiểm tra `here(url)` như các lệnh khác) | xóa các khối Fork hook, khôi phục `unwrapDialogue`/`italiciseDialogue` |
 | `app/src/main/.../reader/TranslatedPages.kt` | (bilingual-colors) tham số `colors`, `sentColors` khóa theo `(href, màu)` + gửi lại màu khi trang tải lại, merge `colors.map {}`, gọi `PageSwaps.setColors(url, ...)` | xóa tham số/khối Fork hook |
 | `app/src/main/.../reader/ReaderScreen.kt` | (bilingual-colors) `bilingualColorFlow` truyền vào `TranslatedPages.follow`; truyền `originalLength` qua `focusReadAloudText`/action/overlay | xóa import, `bilingualColorFlow` và tham số `originalLength` |
+| `app/src/main/.../reader/ReaderScreen.kt` | (moxhimt/mypretranslate/focus) `changeTranslation` bọc `try/finally` + `explicitPageChanges++/--` + `CoroutineStart.UNDISPATCHED` + fallback `settleLayout()`/`capture(...)` khi lấy chỗ; `stopTranslatingBook` thêm `appliedTranslationSettings = null` + `PreTranslate.stopForBook(...)`; effect đồng bộ trang Focus bỏ qua khi `followingReadAloud == true` | xóa các khối `Fork hook` tương ứng, trả `changeTranslation` về thân gốc, bỏ 3 dòng thêm |
 | `app/src/main/.../reader/ReaderViewModel.kt` & `ReaderActivity.kt` | (bilingual-colors) thêm tham số `originalLength` cho follow action | bỏ tham số `originalLength` |
 | `app/src/main/.../reader/focus/FocusTranslatedReading.kt`, `FocusReadAloud.kt`, `FocusReadingCursor.kt`, `FocusReadingController.kt` | (bilingual-colors) `FocusDisplayText`, `originalLength` trong `FocusSentence`/state, truyền qua `display`/`focusReadAloudText`/start-update follow | xóa `FocusDisplayText`/`originalLength` và trả kiểu String như cũ |
 | 10 file `res/values*/strings.xml` | (bilingual-colors) 6 chuỗi `bilingual_color_*` | xóa các dòng `bilingual_color_` |
@@ -491,6 +494,51 @@ Kiểm tra sau khi sửa:
 - `ImportChapterSplitter`: `custom` đổi từ `Regex?` sang `String?`; bỏ heuristic `looksCatastrophic`/`DeadlineCharSequence`/ngân sách thời gian; thêm `chapterPatternError(pattern)` để controller báo lỗi ngay trước khi đọc file; `splitLines` dùng `Pattern.compile(pattern).matcher(trimmed).lookingAt()` (khớp đầu dòng, không quét).
 - `ImportController`: bỏ `Regex(it)`/`PatternSyntaxException`, dùng `chapterPatternError`.
 - Kiểm tra sau khi sửa: `:fork-core:testDebugUnitTest` **BUILD SUCCESSFUL** (194 test / 19 suite, gồm test RE2: từ chối lookaround/backreference, `(a+)+$`/`(a|aa)+$` xong ngay, pattern chỉ khớp đầu dòng); `testPlayDebugUnitTest` lọc 14 nhóm **BUILD SUCCESSFUL** (198 test / 30 suite). Chưa chạy `lintPlayDebug`/`assemble`/máy thật sau khi thêm RE2J.
+
+## Rà soát lại toàn bộ fork (24/12/2026)
+
+Rà 2 trục (chuẩn repo + spec `MY_CHANGES.md`/`docs/fork/`) trên toàn bộ diff
+fork so với upstream `26394c1b`:
+
+- `mytextfix`: hai nút Nhập/Xuất bọc `runCatching` quanh `launcher.launch(...)`
+  + `Log.w`; khối đọc/ghi file không còn `runCatching` nuốt
+  `CancellationException`; `adding`/`editingId` dùng `rememberSaveable`; bỏ
+  `flattenLinks`/`dropLinks` chết (`TextFixManagerScreen.kt`, `TextFixFeature.kt`).
+- `bilingual-colors`: slider R/G/B có `contentDescription`/`stateDescription`
+  (`BilingualColorSettings.kt`).
+- `focus-translation`: `startFromPlace` bỏ nhánh fallback chết (`!= null` trên
+  hàm trả `Unit`), gọi `startTranslated` khi có trang dịch + action, còn lại
+  `start`; test mới ở `FocusReadAloudTest.kt`.
+- `PageTranslation` song ngữ: lượt dịch bắt đầu giữa đoạn không thụt `　　` nữa
+  (`paragraphStart` dùng `sentence.before` khi chưa có `predecessor`); test
+  trong `PageTranslationTest.kt`.
+- `myimport`: hoist 6 `Regex` của `stripInlineMarkdown` ra hằng
+  (`ImportDocumentParser.kt`).
+- `mywebnovel`/`mypretranslate`/`focus-translation`: thêm `Log.w` cho nhánh bắt
+  lỗi im lặng (`WebNovelDetailScreen.kt` `launchPersistent`/`ensureBookSaved`,
+  `WebNovel.kt` nhập kệ, `WebNovelDisplayTranslator.kt` flight dịch,
+  `PreTranslateController.kt` tải chương web, `FocusTranslatedReading.kt`);
+  yêu thích ở danh sách chạy trên `webNovel.scope`; hộp thoại `rememberSaveable`
+  (`QtSettingsRows.kt`, `MoxhiSettingsRows.kt`, `WebNovelDialogs.kt`).
+- Comment `Fork hook` còn thiếu (`ReaderScreen.kt` `changeTranslation`/
+  `stopTranslatingBook`/effect Focus, `ReaderViewModel.kt` `scriptConversion`);
+  sửa docs lệch code (`moxhimt.md` §6 + thêm "Cách gỡ bỏ", `myqt.md` `model()`,
+  `focus-translation.md`, `mywebnovel.md`, `mytts.md`, `textfix.md` bất biến
+  `revision`, wiki `fork-core.md`/`fork-features.md`) và KDoc lệch
+  (`MyForkVersion.kt`, `MoxhiTranslationService.kt`, `MoxhiPreferences.kt`).
+- `docs/PRIVACY.md`: thêm mục "On-device model downloads (fork builds)"
+  (`huggingface.co`) và "Web novels (fork builds)" (3 domain nguồn + domain dự phòng).
+- Ngoại lệ có chủ đích ghi vào docs: `mytts`/`focus-translation` không có công
+  tắc riêng; đổi mô hình khi chưa tải bộ nào không hỏi xác nhận;
+  `setFixTranslation` tăng `revision`; quy tắc 11 `ReaderScreen` là ngưỡng
+  bytecode chứ không cứng 1 lời gọi.
+- Kiểm tra (24/12/2026): `:fork-core:testDebugUnitTest` **BUILD SUCCESSFUL**;
+  `testPlayDebugUnitTest` lọc 9 nhóm module fork (`mytextfix`, `myimport`,
+  `bilingualcolors`, `mywebnovel`, `mymoxhimt`, `myqt`, `mypretranslate`,
+  `reader.focus`, `translate.PageTranslationTest`) **BUILD SUCCESSFUL**
+  (`FocusReadAloudTest` 4 test, `PageTranslationTest` 34 test, 0 lỗi);
+  `lintPlayDebug` **BUILD SUCCESSFUL** (11m; 0 lỗi). Chưa chạy `foss`,
+  `assemble` và máy thật ở vòng này.
 
 ## Cách cập nhật từ repo gốc sau này
 

@@ -3,6 +3,16 @@ package com.chmouel.liseur.reader.focus
 import android.app.Application
 import com.chmouel.liseur.readaloud.ReadAloudUi
 import com.chmouel.liseur.reader.ReaderFocusReadingActions
+import com.chmouel.liseur.translate.BookFacts
+import com.chmouel.liseur.translate.MemoryPageTranslationCache
+import com.chmouel.liseur.translate.PageSentences
+import com.chmouel.liseur.translate.PageTranslation
+import com.chmouel.liseur.translate.SentenceTranslator
+import com.chmouel.liseur.translate.Translated
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -56,4 +66,54 @@ class FocusReadAloudTest {
         assertEquals("Xin chào.", followed)
         assertNull(started)
     }
+
+    @Test
+    fun `a translated page starts from its translator when one is wired`() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            var translatedStart: Locator? = null
+            var started: Locator? = null
+            val actions = ReaderFocusReadingActions(
+                start = { started = it },
+                startTranslated = { locator, _ -> translatedStart = locator },
+            )
+
+            actions.startFromPlace(place, voice = null, bilingual = false, pageTranslation = translatedPage(scope))
+
+            assertSame(place, translatedStart)
+            assertNull(started)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `a translated page without a translated starter falls back to the book's own words`() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            var started: Locator? = null
+            val actions = ReaderFocusReadingActions(start = { started = it })
+
+            actions.startFromPlace(place, voice = null, bilingual = false, pageTranslation = translatedPage(scope))
+
+            assertSame(place, started)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun translatedPage(scope: CoroutineScope): PageTranslation<Locator> = PageTranslation(
+        scope = scope,
+        translator = object : SentenceTranslator {
+            override val source: String? = "zh"
+            override val target: String = "vi"
+            override val destination: String? = null
+            override suspend fun answering(): String = "fake"
+            override suspend fun translate(sentence: String, context: String?, identity: String, book: BookFacts?): Translated =
+                Translated(sentence, answering())
+            override fun close() = Unit
+        },
+        cache = MemoryPageTranslationCache(),
+        sentencesFrom = { PageSentences { null } },
+    )
 }

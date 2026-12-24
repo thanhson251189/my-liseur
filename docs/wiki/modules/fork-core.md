@@ -6,7 +6,7 @@ Module thư viện `:fork-core` của fork: chứa engine thuần Kotlin của c
 
 - [fork-core/build.gradle.kts:3-9](../../../fork-core/build.gradle.kts#L3-L9) — khai báo fork-owned: engine thuần của fork (QT, myimport), vẫn là Android library để chứa mảnh gắn asset.
 - [QtEngine.kt:51-71](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt#L51-L71) — `QtEngine.translate` thuần Kotlin, xử lý theo dòng và theo mode HAN_VIET/VIETPHRASE.
-- [TextFixEngine.kt:11-25](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixEngine.kt#L11-L25) — chuẩn hoá input luật sửa chữ (NFC) trước khi biên dịch regex tuyến tính (RE2J).
+- [TextFixEngine.kt:11-25](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixEngine.kt#L11-L25) — chuẩn hoá input luật sửa chữ (NFC) trước khi khớp bằng `java.util.regex.Pattern` (luật người dùng; RE2J tuyến tính chỉ dùng ở `ImportChapterSplitter.kt`).
 - [ImportEpubBuilder.kt:25-59](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myimport/ImportEpubBuilder.kt#L25-L59) — dựng EPUB từ các chương đã tách, đặt tên chương `ch_%05d.xhtml`.
 - [WebNovelSourceRegistry.kt:3-21](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourceRegistry.kt#L3-L21) — registry nguồn truyện mạng dựng sẵn và khớp URL trực tiếp.
 

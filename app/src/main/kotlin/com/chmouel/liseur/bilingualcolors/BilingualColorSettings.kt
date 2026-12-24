@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import java.util.Locale
@@ -218,7 +221,12 @@ private fun ColorChannelSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = 0f..255f,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics {
+                    contentDescription = label
+                    stateDescription = "${value.toInt()} / 255"
+                },
         )
         Text(
             value.toInt().toString(),

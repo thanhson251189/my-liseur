@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
  * chosen model set is downloaded it reports the pair as needing a
  * download, which the translation sheet turns into a download button.
  *
- * Three model sets exist (see [MoxhiModelSet]) and [MoxhiPreferences]
+ * Four model sets exist (see [MoxhiModelSet]) and [MoxhiPreferences]
  * picks which one runs; all can live on the phone side by side.
  */
 internal class MoxhiTranslationService(
@@ -93,7 +93,7 @@ internal class MoxhiTranslationService(
 
     /** The set this phone translates with right now. */
     val selected: StateFlow<MoxhiModelSet> get() = preferences.modelChoice
-    /** Whether the sheet shows the original above the translation (see the fork hook there). */
+    /** Whether the page translation shows the original above the translation (the translation sheet always shows both). */
     val bilingual: StateFlow<Boolean> get() = preferences.bilingual
 
     /** Whether translated pages wrap quoted dialogue in real italics (see the fork hook there). */

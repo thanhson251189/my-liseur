@@ -2,6 +2,7 @@ package com.chmouel.liseur.mytextfix
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -64,9 +65,12 @@ import com.chmouel.liseur.ui.settings.SettingsGroup
 import com.chmouel.liseur.ui.settings.SwitchRow
 import com.chmouel.liseur.ui.windowWidth
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val TAG = "TextFixManager"
 
 /**
  * This fork's manager for the word rules: the four switches, every rule
@@ -85,8 +89,9 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
     val fixTranslation by store.prefs.fixTranslation.collectAsState()
     val cleanJunk by store.prefs.cleanJunk.collectAsState()
     val skipCopies by store.prefs.skipCopies.collectAsState()
-    var editing by remember { mutableStateOf<TextFixRule?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editing = editingId?.let { id -> rules.firstOrNull { it.id == id } }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -95,12 +100,15 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                val message = runCatching {
+                val message = try {
                     val bytes = withContext(Dispatchers.IO) { readTransferFile(context, uri) }
                     val parsed = TextFixTransfer.decode(String(bytes, Charsets.UTF_8))
                     val merged = store.importRules(parsed)
                     resources.getString(R.string.textfix_imported, merged.added, merged.updated, merged.skipped)
-                }.getOrElse { error ->
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(TAG, "Rule import failed", error)
                     if ((error as? TransferException)?.error == TransferError.TOO_MANY) {
                         resources.getString(R.string.textfix_transfer_too_many)
                     } else {
@@ -114,13 +122,18 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             scope.launch {
-                val ok = runCatching {
+                val ok = try {
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { output ->
                             output.write(TextFixTransfer.encode(rules).toByteArray(Charsets.UTF_8))
                         } != null
                     }
-                }.getOrDefault(false)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(TAG, "Rule export failed", error)
+                    false
+                }
                 snackbarHostState.showSnackbar(
                     resources.getString(if (ok) R.string.textfix_exported else R.string.textfix_transfer_failed),
                 )
@@ -225,12 +238,18 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(
-                                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                                onClick = {
+                                    runCatching { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                                        .onFailure { Log.w(TAG, "No document picker available", it) }
+                                },
                             ) {
                                 Text(stringResource(R.string.textfix_import))
                             }
                             TextButton(
-                                onClick = { exportLauncher.launch("textfix-rules.json") },
+                                onClick = {
+                                    runCatching { exportLauncher.launch("textfix-rules.json") }
+                                        .onFailure { Log.w(TAG, "No document creator available", it) }
+                                },
                                 enabled = rules.isNotEmpty(),
                             ) {
                                 Text(stringResource(R.string.textfix_export))
@@ -275,7 +294,7 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
                             TextFixRuleRow(
                                 rule = rule,
                                 onToggle = { store.setEnabled(rule.id, it) },
-                                onEdit = { editing = rule },
+                                onEdit = { editingId = rule.id },
                                 onDelete = {
                                     store.delete(rule.id)
                                     scope.launch {
@@ -304,7 +323,7 @@ fun TextFixManagerScreen(onBack: () -> Unit) {
             bookUrl = rule.bookUrl,
             bookTitle = rule.bookTitle,
             existing = rule,
-            onDismiss = { editing = null },
+            onDismiss = { editingId = null },
         )
     }
     if (adding) {

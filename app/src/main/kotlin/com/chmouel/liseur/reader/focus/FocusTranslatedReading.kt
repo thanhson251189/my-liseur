@@ -1,9 +1,12 @@
 package com.chmouel.liseur.reader.focus
 
+import android.util.Log
 import com.chmouel.liseur.translate.SentenceTranslations
 import com.chmouel.liseur.tts.SpeechKey
 import kotlinx.coroutines.CancellationException
 import org.readium.r2.shared.publication.Locator
+
+private const val TAG = "FocusTranslated"
 
 /**
  * Fork feature (MY_CHANGES.md, docs/fork/focus-translation.md): the text
@@ -61,7 +64,8 @@ internal class PageFocusTranslator(
             translations.resolve(sentence, null).text.trim()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Focus sentence translation failed; showing the original", e)
             return FocusDisplayText(original)
         }
         if (translated.isEmpty()) return FocusDisplayText(original)
@@ -121,7 +125,8 @@ internal class TranslatedFocusSource private constructor(
             translator.display(sentence.text, sentence.locator)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Focus sentence translation failed; showing the original", e)
             FocusDisplayText(sentence.text)
         }
         return sentence.copy(text = display.text, originalLength = display.originalLength).also { shown = it }

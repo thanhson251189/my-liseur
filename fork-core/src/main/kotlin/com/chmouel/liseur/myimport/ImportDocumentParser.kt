@@ -120,12 +120,12 @@ object ImportDocumentParser {
         var out = line
         out = IMAGE.replace(out, "$1")
         out = LINK.replace(out, "$1")
-        out = out.replace(Regex("""`([^`]*)`"""), "$1")
-        out = out.replace(Regex("""\*\*([^*]+)\*\*"""), "$1")
-        out = out.replace(Regex("""__([^_]+)__"""), "$1")
-        out = out.replace(Regex("""(?<!\w)\*([^*\n]+)\*(?!\w)"""), "$1")
-        out = out.replace(Regex("""(?<!\w)_([^_\n]+)_(?!\w)"""), "$1")
-        out = out.replace(Regex("""~~([^~]+)~~"""), "$1")
+        out = CODE_SPAN.replace(out, "$1")
+        out = BOLD_STARS.replace(out, "$1")
+        out = BOLD_UNDERSCORES.replace(out, "$1")
+        out = EM_STARS.replace(out, "$1")
+        out = EM_UNDERSCORES.replace(out, "$1")
+        out = STRIKE.replace(out, "$1")
         if (out.startsWith(">")) out = out.trimStart('>', ' ')
         if (out.startsWith("- ") || out.startsWith("* ")) out = "• " + out.substring(2)
         return out
@@ -163,6 +163,12 @@ object ImportDocumentParser {
 
     private val IMAGE = Regex("""!\[([^]]*)]\([^)]*\)""")
     private val LINK = Regex("""\[([^]]*)]\([^)]*\)""")
+    private val CODE_SPAN = Regex("""`([^`]*)`""")
+    private val BOLD_STARS = Regex("""\*\*([^*]+)\*\*""")
+    private val BOLD_UNDERSCORES = Regex("""__([^_]+)__""")
+    private val EM_STARS = Regex("""(?<!\w)\*([^*\n]+)\*(?!\w)""")
+    private val EM_UNDERSCORES = Regex("""(?<!\w)_([^_\n]+)_(?!\w)""")
+    private val STRIKE = Regex("""~~([^~]+)~~""")
     private val SKIPPED_TAGS = setOf("script", "style", "head", "noscript", "template")
     private val HEADING_TAGS = setOf("h1", "h2", "h3")
     private val BLOCK_TAGS = setOf(

@@ -20,7 +20,7 @@
   Library → menu ⋮ → "Truyện mạng" (hoặc Cài đặt → Nguồn truyện mạng)
     └─ WebNovelHost (Route.WebNovel, giữ trạng thái tìm kiếm/duyệt & DisplayTranslateSnapshot)
          ├─ WebNovelHomeScreen: Tìm kiếm gộp song song (+ dịch từ khóa độc lập sang ngôn ngữ nguồn)
-         │    ├─ Lọc động theo ContentType / SourceLanguage / SourceTag đang có + nút Ẩn nguồn 18+ (ẩn ở tab Đã lưu)
+         │    ├─ Lọc động theo ContentType / SourceLanguage / SourceTag đang có + nút Ẩn nguồn 18+ (ẩn khi không tìm kiếm, ở tab Nhật ký và Đã lưu)
          │    ├─ Chỉ hiện nguồn có kết quả (≥ 1) với header thu gọn/mở rộng
          │    ├─ Tab Nguồn: bật/tắt từng nguồn, sửa domain dự phòng (tự đè khi app cập nhật URL mới),
          │    │    kiểm tra kết nối, reset toàn bộ nguồn, dán link trực tiếp, duyệt từng nguồn (có dịch từ khóa)
@@ -207,5 +207,5 @@
 - **Dịch hiển thị**: `inFlight` là `Flight` đếm waiter; waiter cuối bị hủy thì `deferred.cancel()` → cuộn nhanh không còn xếp hàng trăm request chờ `Semaphore(2)` hay đốt quota. `runCatching` quanh `configured.first()`/`targets()` được thay bằng try/catch giữ `CancellationException` (`WebNovelDisplayTranslator.kt`, `WebNovelQueryTranslator.kt`).
 - **Chương đã cache**: thêm DAO `hasChapterContent` (`content_text IS NOT NULL`), `isChapterCached` không còn `SELECT *` kéo cả nội dung (`WebNovelData.kt`, `WebNovelContainer.kt`).
 - **Parse nền**: `browse/search/detail/chapterContent` của 3 nguồn bọc `withContext(Dispatchers.IO)` để Jsoup không chạy trên Main; `WebNovelHttp` nâng GBK/GB2312 (header/khai báo) lên GB18030.
-- **Chi tiết truyện**: "Thêm vào kệ" chỉ bật khi đã có mục lục (`totalCount > 0`) và `shelveBook` từ chối khi 0 chương → không còn bản nháp tên/bìa giả trong thư viện. Xóa cache/lưu kệ/xóa sách/chặn yêu thích chạy trên `webNovel.scope` (`launchPersistent`), sống qua xoay màn hình.
+- **Chi tiết truyện**: "Thêm vào kệ" chỉ bật khi đã có mục lục (`totalCount > 0`) và `shelveBook` từ chối khi 0 chương → không còn bản nháp tên/bìa giả trong thư viện. Xóa cache/lưu kệ/xóa sách/chặn yêu thích (cả ở chi tiết lẫn danh sách) chạy trên `webNovel.scope` (`launchPersistent`), sống qua xoay màn hình.
 - **Kiểm tra lại (21/12/2026)**: `Flight(deferred, waiters = 1)` được tạo trước `putIfAbsent` (creator giữ chỗ từ đầu, không còn khe hủy nhầm); `leaveFlight(cacheKey, flight)` gỡ `inFlight` ngay khi hủy để LAZY flight bị hủy không để lại entry chết.

@@ -79,7 +79,11 @@ internal fun ReaderFocusReadingActions.startFromPlace(
             return
         }
     }
-    val startedTranslated = pageTranslation != null &&
-        startTranslated?.invoke(startLocator, PageFocusTranslator(pageTranslation.translations)) != null
-    if (!startedTranslated) start(startLocator)
+    val translator = pageTranslation?.let { PageFocusTranslator(it.translations) }
+    val translatedStart = startTranslated
+    if (translator != null && translatedStart != null) {
+        translatedStart(startLocator, translator)
+    } else {
+        start(startLocator)
+    }
 }

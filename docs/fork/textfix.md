@@ -175,7 +175,7 @@
   - `stripRepeats`: chỉ xóa lặp tiêu đề trong vài block đầu chương và chỉ xóa lặp liền kề với dòng đủ dài (≥ 8 ký tự) để không mất lời thoại ngắn hay dấu phân cảnh.
   - `TextFixEngine.of`: sắp xếp ưu tiên độ dài từ → quy tắc riêng sách (`bookUrl != null`) → mới hơn (`updatedAt`, `id`), và cache engine theo `bookUrl`.
   - `cleanManifest`: luôn nhận container gốc chưa bọc (`rawForManifest`) để bỏ qua `WebNovelContainer`, chỉ nhóm trùng theo cùng cấp sibling của TOC, và không làm mất `children` trong `dropHiddenLinks`.
-  - Chỉ tăng `revision` khi dữ liệu rule thực sự đổi (thêm/sửa/xóa/bật/tắt rule), không tăng khi chỉ gạt công tắc chế độ khiến `ReaderScreen` dịch lại thừa.
+  - Chỉ tăng `revision` khi dữ liệu rule thực sự đổi (thêm/sửa/xóa/bật/tắt rule); các công tắc chế độ (`setFixReading`/`setCleanJunk`/`setSkipCopies`) không tăng để `ReaderScreen` khỏi dịch lại thừa. Ngoại lệ: `setFixTranslation` (công tắc "Sửa từ trong bản dịch") chủ động tăng `revision` để trang đang dịch vẽ lại ngay với/không bản sửa — cờ này là hiển thị thuần, bị loại khỏi khoá `preTranslateIdentityKey` nên không làm dịch trước chạy lại.
   - `WholeBookPublication.kt` & `ReaderViewModel.kt`: truyền `webNovelContainer` cho `textFix.wrap` và `bookUrl` (định danh sách) thay vì file URI cục bộ; dọn rule theo sách trong `AppContainer` khi xóa sách.
   - `TextFixRuleDialog`: giữ `rememberSaveable` qua xoay màn hình, mặc định `"This book"` khi đang đọc, chặn lưu khi `find == replace`, tách riêng nút "Xóa sạch", điền sẵn chữ bôi đen vào cả hai ô (21/12/2026), và luôn truyền `fillMaxWidth()` + `weight(1f)` cho hàng phạm vi để chữ font lớn không bị cắt (21/12/2026).
 
@@ -259,3 +259,8 @@
 - **Store**: đặt `mutableRules.value` trước rồi mới `cachedEngines.clear()` (tránh ghim engine cũ); `update`/`restore` xóa bản ghi trùng khóa `(bookUrl, regex, find)` theo `sameKey`.
 - **Nhập/xuất JSON**: `optText` kiểm `isNull` — `"bookUrl": null` trở lại rule toàn cục thay vì chuỗi `"null"`.
 - **Container/manifest**: `TextFixContainer` nhận cả `.xml`; `chapterDigest` đọc tới 1 MiB thay vì 8 KB (tránh trùng digest khi `<style>` đầu trang lớn).
+
+## Vá lỗi rà soát 24/12/2026
+
+- `TextFixManagerScreen`: hai nút Nhập/Xuất bọc `runCatching` quanh `launcher.launch(...)` (máy thiếu app quản lý tệp không văng app, ghi `Log.w`); khối đọc/ghi file không còn dùng `runCatching` nuốt `CancellationException` (rời màn giữa lúc nhập không báo "thất bại" oan); hộp thêm/sửa rule lưu `adding`/`editingId` bằng `rememberSaveable` nên xoay màn hình không mất hộp thoại.
+- `TextFixFeature`: bỏ hàm chết `flattenLinks()` và wrapper `dropLinks` (gọi thẳng `dropHiddenLinks`).

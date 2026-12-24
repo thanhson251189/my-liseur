@@ -2,6 +2,10 @@
 
 Tính năng fork: nút tốc độ trong trình đọc to thành tiếng (và audiobook).
 
+> **Không có công tắc bật/tắt riêng** (ngoại lệ có chủ đích với quy tắc toggle
+> trong `AGENTS.md`): mytts thay trực tiếp nút/thanh tốc độ của upstream bằng
+> trải nghiệm người dùng chọn; gỡ bằng cách xóa `mytts/` + 4 hook (mục Gỡ bỏ).
+
 > **20/12/2026 — đã khôi phục sau khi dùng thử bản gốc.** Gộp upstream 20/12/2026
 > bỏ tạm `mytts` để dùng thanh trượt 0,75×–3× bước 0,05 của upstream
 > (`AudiobookSpeedSheet`), nhưng dùng thật trên `v0.39.0-fork.17` thấy không hợp:
@@ -47,7 +51,7 @@ khác nối lại về phía module, tổng 6 dòng đổi hướng:
 | File | Nối gì |
 |---|---|
 | `tts/SpeechReadAloud.kt` | `speed` (nhánh đọc từ settings) và `setSpeed` dùng `MyReadAloudSpeed.of`; giữ nguyên `pendingSpeed` chống ghi đè của upstream |
-| `tts/ReadAloudPlayer.kt` | thân `SpeedButton` (1 định nghĩa duy nhất, dùng chung cho `ListeningPlayer` lẫn hàng công cụ đọc to) gọi `MySpeedButton(feature)`, thay cả sheet/menu tốc độ của upstream |
+| `tts/ReadAloudPlayer.kt` | thân `SpeedButton` (1 định nghĩa duy nhất, dùng chung cho `ListeningPlayer` lẫn hàng công cụ đọc to) gọi `MySpeedButton(feature, audiobook = audio != null)`, thay cả sheet/menu tốc độ của upstream |
 | `tts/ReadAloudService.kt` | nút chu kỳ tốc độ: `MyReadAloudSpeed.next` (thay `nextReadAloudSpeed`); nhãn MediaSession: `commandLabel` (thay `formatSpeedCommandLabel`) |
 | `tts/PcmOutput.kt` | ngân sách thời gian stall chia theo `minimum()` (0,5 thay `ReadAloudSpeed.MIN`) |
 

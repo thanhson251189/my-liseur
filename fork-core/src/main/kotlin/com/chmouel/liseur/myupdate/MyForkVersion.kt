@@ -9,8 +9,8 @@ import org.json.JSONObject
  * `v0.37.0-fork.2`, … on top of the same versionName, so ordering needs the
  * fork number next to the upstream triple. A build counts as
  * `(versionName, FORK_BUILD)`: fork.1 shipped before FORK_BUILD existed,
- * and the release rule in MY_CHANGES.md bumps it with every fork release,
- * so this build is fork.2.
+ * and the release rule in MY_CHANGES.md bumps FORK_BUILD with every fork
+ * release (its current value sits in app/build.gradle.kts).
  */
 data class MyForkVersion(
     val major: Int,

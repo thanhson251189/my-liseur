@@ -99,13 +99,15 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
     val scope = rememberCoroutineScope()
     var updateState by remember(set) { mutableStateOf<MoxhiUpdateCheckState>(MoxhiUpdateCheckState.Idle) }
     var benchmarking by rememberSaveable(set) { mutableStateOf(false) }
-    var confirmDelete by remember(set) { mutableStateOf<MoxhiModelSet?>(null) }
+    var confirmDeleteName by rememberSaveable(set) { mutableStateOf<String?>(null) }
+    val confirmDelete = confirmDeleteName?.let { name -> MoxhiModelSet.entries.firstOrNull { it.name == name } }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         // Fork-only model picker: which downloadable set translates now.
         // A dropdown rather than a segmented row: four brand names do not
         // fit side by side once translations are considered.
-        var menuOpen by remember { mutableStateOf(false) }
-        var pendingSwitch by remember { mutableStateOf<MoxhiModelSet?>(null) }
+        var menuOpen by rememberSaveable { mutableStateOf(false) }
+        var pendingSwitchName by rememberSaveable { mutableStateOf<String?>(null) }
+        val pendingSwitch = pendingSwitchName?.let { name -> MoxhiModelSet.entries.firstOrNull { it.name == name } }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.moxhi_model),
@@ -138,7 +140,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                                     if (downloadedSizes.isEmpty()) {
                                         service.switchModelAsync(option)
                                     } else {
-                                        pendingSwitch = option
+                                        pendingSwitchName = option.name
                                     }
                                 }
                             },
@@ -150,20 +152,20 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
         // Fork: switching models re-translates, so the reader says it on purpose, not by accident.
         pendingSwitch?.let { wanted ->
             AlertDialog(
-                onDismissRequest = { pendingSwitch = null },
+                onDismissRequest = { pendingSwitchName = null },
                 title = { Text(stringResource(R.string.moxhi_switch_title)) },
                 text = { Text(stringResource(R.string.moxhi_switch_body)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            pendingSwitch = null
+                            pendingSwitchName = null
                             service.switchModelAsync(wanted)
                         },
                     ) {
                         Text(stringResource(R.string.moxhi_switch_confirm))
                     }
                 },
-                dismissButton = { TextButton(onClick = { pendingSwitch = null }) { Text(stringResource(R.string.cancel)) } },
+                dismissButton = { TextButton(onClick = { pendingSwitchName = null }) { Text(stringResource(R.string.cancel)) } },
             )
         }
         Text(
@@ -205,7 +207,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                     Text(stringResource(R.string.moxhi_check_updates))
                 }
                 TextButton(
-                    onClick = { confirmDelete = set },
+                    onClick = { confirmDeleteName = set.name },
                 ) {
                     Text(stringResource(R.string.moxhi_delete))
                 }
@@ -259,7 +261,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { confirmDelete = otherSet }) {
+                    IconButton(onClick = { confirmDeleteName = otherSet.name }) {
                         Icon(
                             Icons.Outlined.Delete,
                             contentDescription = stringResource(R.string.moxhi_delete),
@@ -271,7 +273,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
         confirmDelete?.let { targetSet ->
             val targetSize = downloadedSizes[targetSet]
             AlertDialog(
-                onDismissRequest = { confirmDelete = null },
+                onDismissRequest = { confirmDeleteName = null },
                 title = { Text(stringResource(R.string.moxhi_delete)) },
                 text = {
                     Text(
@@ -289,7 +291,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            confirmDelete = null
+                            confirmDeleteName = null
                             if (targetSet == set) updateState = MoxhiUpdateCheckState.Idle
                             service.deleteModelAsync(targetSet)
                         },
@@ -298,7 +300,7 @@ internal fun MoxhiSettingsRows(service: MoxhiTranslationService) {
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmDelete = null }) {
+                    TextButton(onClick = { confirmDeleteName = null }) {
                         Text(stringResource(R.string.cancel))
                     }
                 },

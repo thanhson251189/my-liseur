@@ -65,7 +65,7 @@
    - (4) Longest-Match phân tầng: `User Names > Names cốt lõi > Names mở rộng vBook` & `Pronouns` đấu với `User VietPhrase > ModernOverride > Base VietPhrase`.
    - (5) `16.737` chữ phiên âm Hán–Việt đơn âm tiết, lược trợ từ 1 chữ `的/了/着` tùy chọn, chuẩn hóa dấu câu và viết hoa đầu câu/lời thoại.
 4. **Khóa cache phiên bản & tự động dịch lại (`QtTranslationService` & `QtPreferences`)**:
-   - `QtTranslationService.model(s)` gắn tiền tố `v2-` kèm toàn bộ cờ chế độ/văn phong/lược trợ từ/song ngữ và `overrideRevision` để tự vô hiệu hóa cache câu dịch cũ khi thuật toán hoặc cấu hình QT thay đổi.
+   - `QtTranslationService.model(s)` gắn tiền tố `v2-` kèm fingerprint bộ từ điển, chế độ, văn phong, cờ Name mở rộng, lược trợ từ và `overrideRevision` để tự vô hiệu hóa cache câu dịch cũ khi thuật toán hoặc cấu hình dịch thay đổi (cờ hiển thị `bilingual`/`italicDialogue` không nằm trong khoá).
    - Mọi setter của `QtPreferences` và thao tác nạp/xóa override SAF đều tăng `settingsRevision` để `ReaderScreen` (`PageTranslationRefresh`) và `WebNovelDisplayTranslator` (`DisplayTranslateSnapshot`) tự dịch lại ngay.
 5. **Tách biệt công cụ tìm kiếm & không nghẽn ONNX (`mywebnovel`)**:
    - `WebNovelDisplayTranslator` đặt `QtTranslationService.ID` ở vị trí #1 của `ZH_VI_AUTO_DISPLAY_ORDER` và bỏ qua `concurrencyGate` của mô hình ONNX.

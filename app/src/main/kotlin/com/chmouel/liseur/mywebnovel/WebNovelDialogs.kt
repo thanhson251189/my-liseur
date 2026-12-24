@@ -179,7 +179,7 @@ internal fun PasteLinkDialog(
     onMatched: (WebNovelSource, String) -> Unit,
 ) {
     var linkInput by rememberSaveable { mutableStateOf("") }
-    var noMatchError by remember { mutableStateOf(false) }
+    var noMatchError by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
