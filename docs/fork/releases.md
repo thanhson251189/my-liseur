@@ -16,6 +16,21 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.39.0-fork.20** (24/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.20`, `versionCode 143`,
+  `FORK_BUILD 20`, release kèm `app-play-release.apk` (234.0 MiB, SHA-256
+  `3bd7fa424af3456e0a9d1ceb5159f68b3be46c26e7df7b7078748c3437ebdb24`) + `app-foss-release.apk`
+  (172.8 MiB, SHA-256 `60cc056baabf60851875a7a1bd7eef6058a98d83f8dced877f64023b73aff2d5`).
+  Nội dung: thêm nguồn truyện mạng `xszj.org` (duyệt Mới/Xếp hạng, mục lục phân trang, chương
+  nhiều trang); danh sách duyệt nguồn tự tải tiếp trang kế khi cuộn (`sudugu520`, `piaotia`,
+  `txt520`) kèm chống lặp trang; thêm dạng xem lưới bìa lớn cho tìm kiếm/duyệt nguồn/Nhật ký/Đã
+  lưu; tải file TXT từ `sudugu520`/`txt520` (lưu UTF-8 vào Tải về + tự chuyển thành EPUB chia
+  chương trên kệ, có nút mở trong trình đọc, chặn HTML/archive giả mạo); sửa lỗi đọc trực tuyến +
+  dịch trang + nghe bản dịch bị đứng ở chỗ cũ sau khi tắt/bật lại màn hình (tự quay về câu đang
+  đọc); vá các điểm rà soát Gemini (khóa job TXT, chống lặp phân trang, lọc link TXT theo id
+  truyện, mở đúng URI sách TXT, kiểm `Content-Type`, parse HTML một lần, ẩn nút lưới ở tab Nguồn,
+  đủ 10 bộ chuỗi dịch) và cập nhật `MY_CHANGES.md`/`docs/fork/mywebnovel.md`/wiki. Chưa thử lại
+  trên máy thật ở đợt này.
 - **v0.39.0-fork.19** (21/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.19`, `versionCode 142`,
   `FORK_BUILD 19`, release kèm `app-play-release.apk` (234.0 MiB, SHA-256
