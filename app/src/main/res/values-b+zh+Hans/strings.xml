@@ -2661,6 +2661,16 @@
     <string name="webnovel_refresh_toc">更新目录</string>
     <string name="webnovel_read_online">在线阅读</string>
     <string name="webnovel_download_offline">下载</string>
+    <string name="webnovel_view_grid">网格视图</string>
+    <string name="webnovel_view_list">列表视图</string>
+    <string name="webnovel_load_more_failed">无法加载更多</string>
+    <string name="webnovel_download_txt">下载 TXT</string>
+    <string name="webnovel_txt_downloading">正在下载 TXT… %1$d/%2$d</string>
+    <string name="webnovel_txt_downloading_wait">正在准备下载 TXT…</string>
+    <string name="webnovel_txt_download_done_title">已保存 TXT 文件</string>
+    <string name="webnovel_txt_download_done_body">已保存到 %1$s，并以 EPUB 格式添加到书架。</string>
+    <string name="webnovel_txt_download_failed">无法下载 TXT 文件，请检查网络连接后重试。</string>
+    <string name="webnovel_txt_open_reader">在阅读器中打开</string>
     <string name="webnovel_open_reader_failed">无法打开阅读器</string>
     <string name="webnovel_add_to_shelf">加入主书架</string>
     <string name="webnovel_added_to_shelf">已加入主书架</string>

@@ -2921,6 +2921,16 @@
     <string name="webnovel_refresh_toc">Обновить главы</string>
     <string name="webnovel_read_online">Читать онлайн</string>
     <string name="webnovel_download_offline">Скачать</string>
+    <string name="webnovel_view_grid">Вид сеткой</string>
+    <string name="webnovel_view_list">Вид списком</string>
+    <string name="webnovel_load_more_failed">Не удалось загрузить ещё</string>
+    <string name="webnovel_download_txt">Скачать TXT</string>
+    <string name="webnovel_txt_downloading">Загрузка TXT… %1$d/%2$d</string>
+    <string name="webnovel_txt_downloading_wait">Подготовка загрузки TXT…</string>
+    <string name="webnovel_txt_download_done_title">Файл TXT сохранён</string>
+    <string name="webnovel_txt_download_done_body">Сохранено в %1$s и добавлено на полку в формате EPUB.</string>
+    <string name="webnovel_txt_download_failed">Не удалось скачать файл TXT. Проверьте соединение и повторите попытку.</string>
+    <string name="webnovel_txt_open_reader">Открыть в программе чтения</string>
     <string name="webnovel_open_reader_failed">Не удалось открыть читалку</string>
     <string name="webnovel_add_to_shelf">Добавить на полку</string>
     <string name="webnovel_added_to_shelf">Добавлено в библиотеку</string>

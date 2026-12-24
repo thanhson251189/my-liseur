@@ -2748,6 +2748,16 @@
     <string name="webnovel_refresh_toc">Aggiorna indice</string>
     <string name="webnovel_read_online">Leggi online</string>
     <string name="webnovel_download_offline">Scarica</string>
+    <string name="webnovel_view_grid">Vista griglia</string>
+    <string name="webnovel_view_list">Vista elenco</string>
+    <string name="webnovel_load_more_failed">Impossibile caricare altri elementi</string>
+    <string name="webnovel_download_txt">Scarica TXT</string>
+    <string name="webnovel_txt_downloading">Download TXT… %1$d/%2$d</string>
+    <string name="webnovel_txt_downloading_wait">Preparazione del download TXT…</string>
+    <string name="webnovel_txt_download_done_title">File TXT salvato</string>
+    <string name="webnovel_txt_download_done_body">Salvato in %1$s e aggiunto allo scaffale come EPUB.</string>
+    <string name="webnovel_txt_download_failed">Impossibile scaricare il file TXT. Controlla la connessione e riprova.</string>
+    <string name="webnovel_txt_open_reader">Apri nel lettore</string>
     <string name="webnovel_open_reader_failed">Impossibile aprire il lettore</string>
     <string name="webnovel_add_to_shelf">Aggiungi alla libreria</string>
     <string name="webnovel_added_to_shelf">Aggiunto alla libreria</string>

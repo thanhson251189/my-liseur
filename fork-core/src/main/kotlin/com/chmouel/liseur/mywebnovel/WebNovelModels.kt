@@ -69,6 +69,24 @@ data class WebNovelSummary(
     val description: String? = null,
 )
 
+/** One page of a source's browse listing; [nextPagePath] is relative to the source base URL. */
+data class WebNovelBrowsePage(
+    val items: List<WebNovelSummary>,
+    val nextPagePath: String? = null,
+)
+
+/** One downloadable plain-text part of a book, with the page that must be sent as its Referer. */
+data class WebNovelTxtPart(
+    val url: String,
+    val referer: String? = null,
+)
+
+/** A downloadable plain-text edition found on the book's page. */
+data class WebNovelTxtDownload(
+    val parts: List<WebNovelTxtPart>,
+    val fileName: String? = null,
+)
+
 /** Chapter entry inside [WebNovelDetail]; [chapterPath] is relative to the source base URL. */
 data class WebNovelChapterRef(
     val index: Int,
@@ -110,13 +128,21 @@ interface WebNovelSource {
     val tags: Set<SourceTag>
     val browseSections: List<WebNovelBrowseSection>
 
-    suspend fun browse(client: WebNovelHttp, baseUrl: String, sectionId: String): List<WebNovelSummary>
+    suspend fun browse(
+        client: WebNovelHttp,
+        baseUrl: String,
+        sectionId: String,
+        pagePath: String? = null,
+    ): WebNovelBrowsePage
 
     suspend fun search(client: WebNovelHttp, baseUrl: String, query: String): List<WebNovelSummary>
 
     suspend fun detail(client: WebNovelHttp, baseUrl: String, bookPath: String): WebNovelDetail
 
     suspend fun chapterContent(client: WebNovelHttp, baseUrl: String, chapterPath: String): String
+
+    /** Finds the book's plain-text download parts, or null when the source offers none. */
+    suspend fun txtDownload(client: WebNovelHttp, baseUrl: String, bookPath: String): WebNovelTxtDownload? = null
 
     /** Extracts a relative [bookPath] when a pasted URL targets this source; null otherwise. */
     fun matchBookPath(url: String, effectiveBaseUrl: String): String?

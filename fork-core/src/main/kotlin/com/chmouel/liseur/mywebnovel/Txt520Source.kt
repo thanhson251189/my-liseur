@@ -25,14 +25,81 @@ object Txt520Source : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         sectionId: String,
-    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
-        if (sectionId == "latest") {
-            val resp = client.getHtml(resolveUrl(baseUrl, "/"))
-            parseHomeLatest(resp.html, baseUrl)
-        } else {
-            val resp = client.getHtml(resolveUrl(baseUrl, "/ranking/"))
-            parseRankingOrSearch(resp.html, baseUrl)
+        pagePath: String?,
+    ): WebNovelBrowsePage = withContext(Dispatchers.IO) {
+        val firstPath = if (sectionId == "latest") "/latest/" else "/ranking/"
+        val path = pagePath?.takeIf { it.isNotBlank() } ?: firstPath
+        val url = resolveUrl(baseUrl, path)
+        val resp = client.getHtml(url)
+        parseBrowsePage(resp.html, baseUrl, resp.finalUrl.ifBlank { url })
+    }
+
+    fun parseBrowsePage(html: String, baseUrl: String, pageUrl: String = baseUrl): WebNovelBrowsePage {
+        val doc = Jsoup.parse(html, pageUrl)
+        val nextAnchor = doc.select(".page a").firstOrNull { it.text().trim() == "下一页" }
+        val nextPagePath = nextAnchor?.let { anchor ->
+            val raw = anchor.attr("href").trim()
+            if (raw.isEmpty() || raw.startsWith("javascript", ignoreCase = true) || raw.startsWith("#")) {
+                null
+            } else {
+                val resolved = anchor.absUrl("href").ifBlank { resolveUrl(pageUrl, raw) }
+                toRelativePath(resolved.substringBefore('#'), baseUrl)
+            }
         }
+        return WebNovelBrowsePage(
+            items = parseRankingOrSearch(doc, baseUrl),
+            nextPagePath = nextPagePath,
+        )
+    }
+
+    override suspend fun txtDownload(
+        client: WebNovelHttp,
+        baseUrl: String,
+        bookPath: String,
+    ): WebNovelTxtDownload? = withContext(Dispatchers.IO) {
+        val detailUrl = resolveUrl(baseUrl, bookPath)
+        val detailResp = client.getHtml(detailUrl)
+        val detailPageUrl = detailResp.finalUrl.ifBlank { detailUrl }
+        val detailDoc = Jsoup.parse(detailResp.html, detailPageUrl)
+        val downloadAnchor = detailDoc.select("a[href]").firstOrNull { anchor ->
+            val href = anchor.attr("href")
+            href.contains("DownSys", ignoreCase = true) ||
+                (anchor.text().contains("txt", ignoreCase = true) &&
+                    (anchor.text().contains("下载") || anchor.text().contains("下載")))
+        } ?: return@withContext null
+        val downloadPageUrl = downloadAnchor.absUrl("href").ifBlank {
+            resolveUrl(detailPageUrl, downloadAnchor.attr("href").trim())
+        }
+        val downloadResp = client.getHtml(downloadPageUrl, referer = detailUrl)
+        val downloadHtmlPageUrl = downloadResp.finalUrl.ifBlank { downloadPageUrl }
+        parseTxtDownload(downloadResp.html, baseUrl, downloadHtmlPageUrl, referer = downloadHtmlPageUrl)
+    }
+
+    fun parseTxtDownload(
+        html: String,
+        baseUrl: String,
+        pageUrl: String,
+        referer: String = pageUrl,
+    ): WebNovelTxtDownload? {
+        val doc = Jsoup.parse(html, pageUrl)
+        val anchor = doc.selectFirst("a#downurl")
+            ?: doc.select("a[href]").firstOrNull { it.attr("href").contains("DownSoft", ignoreCase = true) }
+            ?: return null
+        val raw = anchor.attr("href").trim()
+        if (raw.isEmpty()) return null
+        val resolved = anchor.absUrl("href").ifBlank { resolveUrl(pageUrl, raw) }
+        val fileName = anchor.attr("download").trim()
+            .substringAfterLast('/')
+            .takeIf { it.isNotBlank() }
+        return WebNovelTxtDownload(
+            parts = listOf(
+                WebNovelTxtPart(
+                    url = toRelativePath(resolved, baseUrl),
+                    referer = toRelativePath(referer, baseUrl),
+                ),
+            ),
+            fileName = fileName,
+        )
     }
 
     override suspend fun search(
@@ -74,8 +141,10 @@ object Txt520Source : WebNovelSource {
         return BOOK_PATH_REGEX.find(rel)?.value
     }
 
-    fun parseRankingOrSearch(html: String, baseUrl: String): List<WebNovelSummary> {
-        val doc = Jsoup.parse(html, baseUrl)
+    fun parseRankingOrSearch(html: String, baseUrl: String): List<WebNovelSummary> =
+        parseRankingOrSearch(Jsoup.parse(html, baseUrl), baseUrl)
+
+    private fun parseRankingOrSearch(doc: org.jsoup.nodes.Document, baseUrl: String): List<WebNovelSummary> {
         val seen = HashSet<String>()
         val results = mutableListOf<WebNovelSummary>()
         for (li in doc.select(".box ul.list li")) {

@@ -4,7 +4,7 @@
 
 > **20/12/2026**: engine thuần đã chuyển sang module `:fork-core`
 > (`docs/fork/fork-core.md`): `WebNovelModels`, `WebNovelHttp`, `Sudugu520Source`,
-> `PiaotiaSource`, `Txt520Source`, `WebNovelThrottle`, `WebNovelSourceRegistry`.
+> `PiaotiaSource`, `Txt520Source`, `XszjSource`, `WebNovelThrottle`, `WebNovelSourceRegistry`.
 > Test engine nằm trong module (`WebNovelModelsTest`, `WebNovelEngineLogicTest`,
 > `WebNovelSourcesTest` — chạy `./gradlew :fork-core:testDebugUnitTest --tests
 > "com.chmouel.liseur.mywebnovel.*"`); test phần app (`WebNovelLogicTest`,
@@ -47,6 +47,7 @@
   | `Sudugu520Source.kt` | Adapter `sudugu520.com` (UTF-8, tự nối các trang con `-2.html`, `-3.html`) |
   | `PiaotiaSource.kt` | Adapter `piaotia.com` (GBK, search POST GBK, xử lý cả redirect 1 kết quả lẫn bảng kết quả) |
   | `Txt520Source.kt` | Adapter `txt520.com` (UTF-8, search POST EmpireCMS) |
+  | `XszjSource.kt` | Adapter `xszj.org` (UTF-8; mục lục phân trang `/b/{id}/cs/N`, chương chia trang `?page=N`, tìm kiếm `/s` bị captcha → trả rỗng) |
   | `WebNovelSourceRegistry.kt` | Danh sách nguồn cài sẵn và khớp URL dán trực tiếp |
   | `WebNovelPreferences.kt` | `SharedPreferences("mywebnovel")` + logic `resolveEffectiveBaseUrl` (tự đè domain tùy chỉnh khi app cập nhật `defaultBaseUrl`) |
   | `WebNovelData.kt` | Entities `WebBookEntity`/`WebChapterEntity`/`WebTranslationEntity`, DAO và Room DB riêng `mywebnovel.db` (v3, `MIGRATION_1_2` + `MIGRATION_2_3` thêm cột `favorite`) |
@@ -54,13 +55,14 @@
   | `WebNovelContainer.kt` | `Container<Resource>` cho Readium: chặn mạng lúc `open()`, `length()` trả ước lượng không chặn, tải on-demand + sliding window prefetch |
   | `WebNovelFeature.kt` | Điểm nối gọi từ `ReaderViewModel`, chỉ bọc sách nằm trong `files/mywebnovel/` |
   | `WebNovelDownloader.kt` | Bộ tải offline phạm vi app (50 chương kế / từ X→Y / toàn bộ), giữ tiến độ qua xoay màn hình & rời màn hình |
+  | `WebNovelTxtExport.kt` | Tải bản TXT từ nguồn (sudugu520/txt520), lưu UTF-8 vào Tải về và chuyển thành EPUB trên kệ qua engine `myimport` |
   | `WebNovel.kt` | Singleton `WebNovel.get(context)` quản lý DB (kèm `MIGRATION_1_2`), tải/gộp mục lục không làm dịch `href` cũ, dọn cache |
   | `WebNovelQueryTranslator.kt` | Dịch từ khóa tìm kiếm độc lập với mô hình đọc sách: mặc định **Google Dịch trực tuyến** (`sl=auto`, tự chọn `tl` theo nguồn, tự dự phòng sang app), hoặc chọn thủ công công cụ đa chiều trong app; nhận diện đầy đủ nguyên âm tiếng Việt có dấu |
   | `WebNovelDisplayTranslator.kt` | Dịch hiển thị tên truyện, mô tả và tên chương cuốn chiếu (`Semaphore(2)`), bỏ qua dòng chỉ có dấu câu (`……`), cấp timeout riêng từng đoạn văn, giữ ngắt đoạn `\n\n`, không lưu cache bản dịch dở, tách chọn công cụ tiếng Trung vs tiếng Anh/khác |
   | `WebNovelDialogs.kt` | Hộp thoại Sửa nguồn (test kết nối/khôi phục), Dán link, Reset nguồn, Xác nhận xóa cache, Chọn khoảng tải |
   | `WebNovelSettingsSheet.kt` | `WebNovelSettingsRow` (trong Cài đặt) và hộp thoại Cài đặt nhanh (⚙) |
-  | `WebNovelDetailScreen.kt` | Trang Chi tiết truyện + tóm tắt 6 dòng kèm nút Xem thêm/Thu gọn + mục lục lọc nhanh/đảo thứ tự + thanh tiến độ tải + mở trình đọc |
-  | `WebNovelScreen.kt` | `WebNovelHost`, Tìm kiếm gộp song song (chỉ hiện nguồn ≥1 kết quả, thu gọn/mở rộng), Duyệt nguồn, 3 tab Nguồn/Nhật ký/Đã lưu; tiêu đề TopAppBar 1 dòng (`titleMedium`, `maxLines = 1`, ellipsis) |
+  | `WebNovelDetailScreen.kt` | Trang Chi tiết truyện + tóm tắt 6 dòng kèm nút Xem thêm/Thu gọn + mục lục lọc nhanh/đảo thứ tự + thanh tiến độ tải + nút tải file TXT + mở trình đọc |
+  | `WebNovelScreen.kt` | `WebNovelHost`, Tìm kiếm gộp song song (chỉ hiện nguồn ≥1 kết quả, thu gọn/mở rộng), Duyệt nguồn (tự tải tiếp khi cuộn), dạng danh sách/lưới dùng chung, 3 tab Nguồn/Nhật ký/Đã lưu; tiêu đề TopAppBar 1 dòng (`titleMedium`, `maxLines = 1`, ellipsis) |
 
 - **Bất biến cần giữ**:
   - `WebNovelContainer` tuyệt đối **không** gọi mạng trong `length()` hoặc trước khi `enableNetwork()` được gọi sau `publicationOpener.open(...)`.
@@ -96,7 +98,7 @@
 7. **HTTP, Cookie & Charset (`WebNovelHttp`)**:
    - `InMemoryCookieJar` hỗ trợ khớp cookie theo cả domain cha để redirect/tìm kiếm hoạt động ổn định.
    - `detectCharset(...)` ưu tiên `Content-Type` → quét **4 KiB đầu** bằng regex tìm `gb18030`/`gbk`/`gb2312` (map sang `GB18030`) hoặc `utf-8`; giới hạn stream đọc qua `readBoundedBytes` cho ảnh bìa (`5 MB`), HTML (`8 MB`) và JSON (`256 KB`), chặn OOM kể cả khi server gửi chunked (`contentLength() == -1`).
-   - `toRelativePath` giữ nguyên URL tuyệt đối khi ảnh bìa nằm ở CDN khác host; 3 adapter nguồn dùng chung helper `matchedRelativePath(...)` trong `WebNovelModels.kt`.
+   - `toRelativePath` giữ nguyên URL tuyệt đối khi ảnh bìa nằm ở CDN khác host; 4 adapter nguồn dùng chung helper `matchedRelativePath(...)` trong `WebNovelModels.kt`.
 8. **Dịch hiển thị giao diện nguồn truyện (`WebNovelDisplayTranslator` & `web_translations`)**:
    - Hai bộ chọn công cụ tách biệt (`zhDisplayProvider` cho nguồn tiếng Trung và `otherDisplayProvider` cho tiếng Anh & nguồn khác) + `displayTargetLang` (`""` = theo `AppSettings.translationTarget`).
    - Chính sách ưu tiên (`selectDisplayServiceIds`) tách hoàn toàn khỏi `AppSettings.translationProvider`: nguồn Trung → Việt ở chế độ Tự động chỉ thử các công cụ trên máy (`myqt` → `moxhimt` → `"mlkit"` → `"device"`; riêng `myqt` chạy trực tiếp không qua `concurrencyGate`); nguồn khác tự loại `ZH_TO_VI_ONLY_DISPLAY_PROVIDERS` và chỉ thử `"mlkit"` → `"device"`. Chỉ khi người dùng chọn tường minh mới dùng Gemini/Server AI. Cả hiển thị và dịch tìm kiếm dùng chung `resolvePairState` (có fallback cắt mã vùng `substringBefore('-')`).
@@ -112,8 +114,8 @@
 2. Khai báo đủ `contentType`, `language`, `tags` và `isNsfw` (để bộ lọc tag và công tắc `Ẩn nguồn 18+` tự hoạt động đúng).
 3. Chuẩn hóa mọi URL sách/chương qua `toRelativePath(...)` và `resolveUrl(...)`, đồng thời cài `matchBookPath(url, effectiveBaseUrl)` sao cho khớp **cả** `effectiveBaseUrl` (domain người dùng sửa) **lẫn** `defaultBaseUrl`.
 4. Kiểm tra cấu trúc mục lục và trang chương trên truyện dài (>1.000 chương):
-   - Nếu web **phân trang mục lục** (`p-2.html#dir` như `sudugu520`), lặp lấy đủ mọi trang mục lục, resolve link tương đối theo URL thư mục sách (không phải gốc domain) và khử trùng theo `chapterPath`.
-   - Nếu web chia 1 chương thành nhiều trang con (`-2.html`, `-3.html` như `sudugu520`), nối vòng lặp lấy đủ các trang trước khi trả text sạch.
+   - Nếu web **phân trang mục lục** (`p-2.html#dir` như `sudugu520`, `/b/{id}/cs/2` như `xszj.org`), lặp lấy đủ mọi trang mục lục, resolve link tương đối theo URL thư mục sách (không phải gốc domain) và khử trùng theo `chapterPath`.
+   - Nếu web chia 1 chương thành nhiều trang con (`-2.html`, `-3.html` như `sudugu520`, `?page=2` như `xszj.org`), nối vòng lặp lấy đủ các trang trước khi trả text sạch.
 5. Kiểm tra trực tiếp HTML thật của trang chủ/xếp hạng/tìm kiếm/chi tiết/chương bằng request thực tế để xác nhận encoding (`UTF-8` hay `GBK`) và phát hiện sớm WAF/Cloudflare trả `403`.
 6. Đăng ký nguồn mới vào `WebNovelSourceRegistry` (và cập nhật tên/chuỗi nếu cần).
 7. Lưu HTML mẫu tối giản vào test và bổ sung unit test parser trong `app/src/test/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourcesParserTest.kt`.
@@ -128,6 +130,8 @@
 - **Tách flavor `foss` / `play` & ID dịch vụ dịch**: `WebNovelQueryTranslator` và `WebNovelDisplayTranslator` bắt buộc chỉ gọi qua interface `ServiceTranslate`/`TranslationService` trong `src/main/` (không tham chiếu trực tiếp ML Kit/Gemini của `src/play/`), lọc bỏ `MoxhiTranslationService.ID` cho cặp không phải Trung→Việt vì MoxhiMT chỉ dịch một chiều `Trung → Việt`, và lưu ý ID của Server AI là `ServerSettings.SERVER_PROVIDER` (`"openai"`, không phải `"server"`).
 - **Escape dấu nháy trong `strings.xml`**: Android AAPT bắt buộc escape `\'` trong chuỗi tiếng Pháp/Ý (`values-fr`, `values-it`); tránh để script sinh XML nuốt mất dấu `\`.
 - **Mục lục phân trang trên `sudugu520`**: truyện dài (~>968 chương, như `/14/`) chia mục lục sang `p-2.html#dir`, `p-3.html#dir`… trong `#pages a` (`"下一页"`). Khi parse phải resolve link tương đối theo URL thư mục sách (`/14/`) thay vì gốc domain và cắt bỏ `#dir`, đồng thời khử trùng theo `chapterPath`. (Đã kiểm tra trực tiếp 2 nguồn tiếng Trung còn lại trên truyện dài: `piaotia` `/html/1/1705/` trả đủ 2.694 chương và `txt520` `/kehuan/43947.html` trả đủ 1.479 chương trên một trang duy nhất, không phân trang mục lục.)
+- **Mục lục phân trang & chương nhiều trang trên `xszj.org`** (kiểm tra trực tiếp 24/12/2026): sách dài `/b/347269` (`大爱仙尊`) có mục lục `/b/{id}/cs/1…12` (200 chương/trang, trang hiện `第 1/12 页`); `nav[aria-label="目录分页"] a[rel=next]` ("下一页") trỏ trang kế — resolve theo URL trang hiện tại (không theo gốc domain), khử trùng theo `chapterPath`. Chương dài chia trang `?page=2…` (chương `/b/347269/c/4000024` 3 trang): chỉ nối tiếp khi `nav[aria-label="章节翻页"] a[rel=next]` vẫn trỏ cùng path `/b/{id}/c/{id}` (trang cuối `rel=next` đã là chương kế tiếp). Nội dung chương trong `#booktxt` có `<script>` và `<canvas class="sec-last">` chèn giữa các `<p>` — phải xoá `script/style/canvas/ins/iframe/noscript/.sec-last` trước khi lấy chữ; bìa lấy `meta[property=og:image]` (CDN `cdn.tongjiba.top`), bỏ ảnh mặc định `/static/default/`.
+- **Tìm kiếm `xszj.org` bị captcha**: `/s?keyword=…` trả trang "搜索验证" (`input[name=code]`, `#captcha-img`, `POST /code` lấy ảnh) khi gọi tự động — `XszjSource.search` trả danh sách rỗng khi gặp trang này; parser kết quả bám khuôn card của site (`section.card a[href]` có `h2/h3`). Trang kết quả thật chưa xác minh trực tiếp được vì captcha.
 - **Xóa cache dịch khi đổi mô hình (`WebNovelDisplayTranslator` & `MoxhiTranslationService`)**:
   - `displaySessionKey(...)` trong `rememberTranslatedText` và `DisplayTranslateBar` phải đưa đủ `zhDisplayProvider`, `otherDisplayProvider`, `moxhiModel`, `moxhiContext`, `moxhiTermsRevision`, `qtRevision`, `appTarget` và `cacheEpoch` vào key để Compose tự hủy cache phiên và dịch lại ngay khi đổi mô hình/thuật ngữ/công cụ.
   - `WebNovel` theo dõi `MoxhiPreferences.modelChoice` (cả lúc khởi tạo qua `lastMoxhiModel` lẫn khi đang chạy) để gọi `dao.clearTranslations()` và `displayTranslator.clearMemoryCache()`.
@@ -206,6 +210,35 @@
 
 - **Dịch hiển thị**: `inFlight` là `Flight` đếm waiter; waiter cuối bị hủy thì `deferred.cancel()` → cuộn nhanh không còn xếp hàng trăm request chờ `Semaphore(2)` hay đốt quota. `runCatching` quanh `configured.first()`/`targets()` được thay bằng try/catch giữ `CancellationException` (`WebNovelDisplayTranslator.kt`, `WebNovelQueryTranslator.kt`).
 - **Chương đã cache**: thêm DAO `hasChapterContent` (`content_text IS NOT NULL`), `isChapterCached` không còn `SELECT *` kéo cả nội dung (`WebNovelData.kt`, `WebNovelContainer.kt`).
-- **Parse nền**: `browse/search/detail/chapterContent` của 3 nguồn bọc `withContext(Dispatchers.IO)` để Jsoup không chạy trên Main; `WebNovelHttp` nâng GBK/GB2312 (header/khai báo) lên GB18030.
+- **Parse nền**: `browse/search/detail/chapterContent` của 4 nguồn bọc `withContext(Dispatchers.IO)` để Jsoup không chạy trên Main; `WebNovelHttp` nâng GBK/GB2312 (header/khai báo) lên GB18030.
 - **Chi tiết truyện**: "Thêm vào kệ" chỉ bật khi đã có mục lục (`totalCount > 0`) và `shelveBook` từ chối khi 0 chương → không còn bản nháp tên/bìa giả trong thư viện. Xóa cache/lưu kệ/xóa sách/chặn yêu thích (cả ở chi tiết lẫn danh sách) chạy trên `webNovel.scope` (`launchPersistent`), sống qua xoay màn hình.
 - **Kiểm tra lại (21/12/2026)**: `Flight(deferred, waiters = 1)` được tạo trước `putIfAbsent` (creator giữ chỗ từ đầu, không còn khe hủy nhầm); `leaveFlight(cacheKey, flight)` gỡ `inFlight` ngay khi hủy để LAZY flight bị hủy không để lại entry chết.
+## Phân trang, dạng lưới, tải TXT & lỗi màn hình tắt (24/12/2026)
+
+- **Phân trang danh sách duyệt**: `WebNovelSource.browse(client, baseUrl, sectionId, pagePath)` trả `WebNovelBrowsePage(items, nextPagePath)`; `nextPagePath` tương đối theo `baseUrl` (hoặc URL tuyệt đối khác host), `null` khi hết trang.
+  - `sudugu520`: `.page a` có chữ `下一页` (`/zuixin/2.html`…), trang cuối là `<li>下一页</li>` không có `a` → dừng.
+  - `piaotia`: `#pagelink a.next` (xếp hạng/mới `/booktop*/0/N.html`, hoàn thành `/modules/article/index.php?fullflag=1&page=N`); page sâu có thể bị site trả 404 → footer báo lỗi + Thử lại.
+  - `txt520`: `.page a` "下一页" (`/ranking/index_2.html`, `/latest/index_2.html`); tab **Mới** giờ dùng `/latest/` thay trang chủ.
+  - `xszj`: trang chủ 20 sách và `/t/week` 102 sách không phân trang → `nextPagePath = null`.
+  - `WebNovelScreen`: `loadBrowse` đặt lại `nextPagePath`/`loadingMore`/`loadMoreError`, hủy `loadMoreJob`; `loadMore()` khử trùng theo `bookPath`, dừng nếu `nextPagePath` lặp lại; `derivedStateOf` trên `LazyListState`/`LazyGridState` gọi khi còn ≤ 4 mục cuối; lỗi không tự thử lại cho tới khi bấm **Thử lại**.
+- **Dạng xem lưới**: `WebNovelPreferences.gridView` (`grid_view`, mặc định `false`) − nút `Dashboard`/`ViewAgenda` trên TopAppBar màn chính và màn duyệt; `LazyVerticalGrid(Adaptive(104.dp))` dùng `NovelSummaryCard` / `SavedBookCard` cho kết quả tìm kiếm gộp, duyệt nguồn, Nhật ký, Đã lưu. Hộp thoại/nút thao tác từng sách (bookmark, hủy tải…) vẫn ở dạng danh sách.
+- **Tải TXT**:
+  - `WebNovelSource.txtDownload(...)` mặc định `null`; `sudugu520` (tag `TXT_DOWNLOAD`) đọc `/…/txt.html` lấy các phần `/txt/?id=…&p=…`; `txt520` đọc trang chi tiết tìm link `DownSys`, trang tải tìm `a#downurl` (`../doaction.php?...`, cần đúng Referer trang tải).
+  - `WebNovelHttp.getFileBytes(url, maxBytes, referer)` (tối đa `MAX_DOWNLOAD_BYTES = 64 MB`) trả bytes hoặc ném `WebNovelHttpException`, dùng chung `executeWithCancel`.
+  - `WebNovelTxtExport.kt`: `WebNovelTxtExporter` tải tuần tự (nghỉ `offlineDelaySeconds` giữa các phần), giải mã `ImportTextDecoder`, với sudugu bỏ header `《…》/作者/来源/网址` lặp mỗi phần rồi ghép `\n\n`, lưu UTF-8 vào thư mục Tải về (`MediaStore.Downloads` API 29+, `getExternalFilesDir(DOWNLOADS)` API 26–28), chia chương bằng `ImportChapterSplitter` (pattern `N.Tên`/`第…章` cho sudugu), dọn bằng `ImportCleaner` theo `MyImport.prefs.cleanOptions`, dựng EPUB `files/myimport/<sha256>.epub` (`urn:myimport:<sha256>`) và `importExternalBook` lên kệ.
+  - State `TxtExportState`/`TxtExportStatus` giữ ở `WebNovel.txtExports` (job theo `bookKey`, xoá khi xóa sách); `WebNovelDetailScreen` hiện nút **Tải file TXT** khi nguồn có tag `TXT_DOWNLOAD`, thẻ tiến độ/hủy, thẻ lỗi + Thử lại, hộp thoại xong có **Mở trong trình đọc** (`ReaderActivity.intent(url = bookUrl, id = bookUrl)`).
+- **Sửa trang đứng ở chỗ cũ sau khi tắt màn hình nghe bản dịch**: nguyên nhân là khi `TranslatedPages.follow` áp swap trên trang dịch (nhất là lúc thức dậy với nhiều swap tồn), DOM reflow/scroll làm `nav.currentLocator` phát vị trí mới không có marker → bị phân loại `READER_MOVEMENT` → `followDetached = true`; effect follow kiểm tra `followDetached` sau các truy vấn JS nên bỏ lượt di chuyển, trang ở nguyên chỗ cũ.
+  - `TranslatedPages.follow` thêm `onRewritten` gọi ngay khi `rewritten` khác rỗng.
+  - `ReaderScreen` ghi `translationRewrittenAt` lúc `onRewritten`; trong vòng collect vị trí, `seenReaderMoves` đếm `moves.generation() - appMoves` đã thấy, coi một emission không marker là của người đọc chỉ khi số này tăng (lật trang/kéo/link); bộ lọc `shouldDetachFollow` (`ReadAloudAway.kt`) bỏ qua emission `READER_MOVEMENT/LOCAL_JUMP` không marker trong 1,5s sau rewrite nếu không có lượt người đọc mới (vẫn tách khi người đọc lật trang/kéo chạm thật, kể cả khi rewrite xen giữa lúc phát move và lúc emission về).
+  - `ON_START` vẫn đặt `followDetached = false`, đồng thời gọi `requestReturn()` khi phiên đang phát và có utterance để effect "quay về giọng đọc" (bỏ qua cờ detached) kéo trang về đúng câu hiện tại, kể cả khi giọng đã sang chương khác trong lúc tắt màn hình.
+- Test: `WebNovelSourcesTest` (next page + parse TXT + `getFileBytes`), `WebNovelTxtExportTest`, `ReadAloudAwayTest`. Chưa kiểm tra trên máy thật.
+
+## Vá lỗi rà soát 24/12/2026 (sau đợt phân trang/lưới/TXT)
+
+- **Lọc nội dung TXT**: `WebNovelHttp.getFileBytes` từ chối ngay `Content-Type` HTML/XML/archive (`text/html`, `application/xhtml+xml`, `application/zip`…); `WebNovelTxtExporter.isTxtPayload(bytes)` tiếp tục chặn theo nội dung (`<!doctype html`, `<html`, `<?xml`, `<script`, `PK`, `Rar!`, gzip, 7z) trước khi giải mã — tránh lưu trang chống hotlink/ZIP rác thành `.txt` và dựng EPUB hỏng khi server trả HTTP 200.
+- **Hủy/xóa giữa chừng**: `WebNovel.startTxtExport` chỉ cập nhật `txtExports` khi `txtExportJobs[bookKey] === self` (dưới `txtExportLock`, tuần tự với `cancelTxtExport`/`clearTxtExport`); `export` kiểm `ensureActive()` trước/sau mỗi phần, trước khi ghi TXT và trước/sau dựng EPUB.
+- **Chống lặp trang**: `BrowseSourceState.visitedPagePaths` (reset ở `loadBrowse`) chặn `nextPagePath` đã thăm, dừng nếu trang trả toàn trùng (`appended.isEmpty()`); cả 3 nguồn bỏ qua `href` rỗng, `javascript:` và `#`; thanh trên màn chính ẩn nút Lưới/Danh sách ở tab Nguồn.
+- **Tải TXT đúng truyện**: `Sudugu520Source.parseTxtDownload(..., bookId)` lọc link `/txt/?...id=<bookId>` theo id sách; `Txt520Source` nhận cả nút `TXT下載` (phồn thể) trong fallback.
+- **Mở sách TXT đã nhập**: `TxtExportState` tách `bookUrl` (`imported.openableUri() ?: fileEpub`) và `bookId` (`imported.url`) để `ReaderActivity.intent` mở đúng khi `importExternalBook` khớp sách đã có trên kệ; nút **Tải file TXT** khóa tới khi `savedBook != null`.
+- **Tối ưu nhỏ**: `parseBrowsePage` của `sudugu520`/`piaotia`/`txt520` dùng lại `Document` đã parse thay vì parse HTML hai lần.
+- Test bổ sung: `isTxtPayload` (HTML/XML/ZIP/RAR/gzip/UTF-8/GB18030/BOM), lọc id ở `sudugu520`, next link `javascript:`. Chạy `:fork-core:testDebugUnitTest` + `testPlayDebugUnitTest --tests "com.chmouel.liseur.mywebnovel.*" --tests "com.chmouel.liseur.reader.ReadAloudAwayTest"` — BUILD SUCCESSFUL.

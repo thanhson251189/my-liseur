@@ -6,6 +6,7 @@ object WebNovelSourceRegistry {
         Sudugu520Source,
         PiaotiaSource,
         Txt520Source,
+        XszjSource,
     )
 
     private val byId: Map<String, WebNovelSource> = sources.associateBy { it.id }

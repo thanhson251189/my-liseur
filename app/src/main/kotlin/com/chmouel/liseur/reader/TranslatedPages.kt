@@ -163,6 +163,8 @@ internal object TranslatedPages {
         unmarked: MutableStateFlow<Pair<PageSentence, Locator.Text>?> = MutableStateFlow(null),
         // Fork hook (MY_CHANGES.md, bilingual-colors): live original/translation colors.
         colors: StateFlow<BilingualColors> = MutableStateFlow(BilingualColors()),
+        // Called when translation swaps rewrote a page, whose reflow can publish a position on its own.
+        onRewritten: () -> Unit = {},
     ) {
         val root = nav.publicationViewOrNull ?: return
         val id = ++follows
@@ -206,6 +208,7 @@ internal object TranslatedPages {
                     }
                 }
             }
+            if (rewritten.isNotEmpty()) onRewritten()
             markSpoken(root, spoken.value, marked, rewritten, unmarked)
             measure(nav, run)
         }

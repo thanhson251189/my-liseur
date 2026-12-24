@@ -230,8 +230,8 @@ app contacts Hugging Face only for this feature.
 ### Web novels (fork builds)
 
 Web novels fetch catalog pages, chapter text and covers from the sources you
-pick: by default `www.sudugu520.com`, `www.piaotia.com` and `txt520.com`
-(over HTTPS), or a fallback address you set for a source. The chosen site
+pick: by default `www.sudugu520.com`, `www.piaotia.com`, `txt520.com` and
+`xszj.org` (over HTTPS), or a fallback address you set for a source. The chosen site
 sees the connection metadata (such as your IP address), the book, chapter,
 search query or cover you asked for, and the request's User-Agent; Liseur
 sends no account, no identifier of the app or the device, and nothing about

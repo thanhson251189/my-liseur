@@ -31,14 +31,35 @@ object PiaotiaSource : WebNovelSource {
         client: WebNovelHttp,
         baseUrl: String,
         sectionId: String,
-    ): List<WebNovelSummary> = withContext(Dispatchers.IO) {
-        val path = when (sectionId) {
+        pagePath: String?,
+    ): WebNovelBrowsePage = withContext(Dispatchers.IO) {
+        val firstPath = when (sectionId) {
             "latest" -> "/booktoplastupdate/0/1.html"
             "completed" -> "/quanben/index.html"
             else -> "/booktopallvisit/0/1.html"
         }
-        val resp = client.getHtml(resolveUrl(baseUrl, path), charset = gbk)
-        parseGridList(resp.html, baseUrl)
+        val path = pagePath?.takeIf { it.isNotBlank() } ?: firstPath
+        val url = resolveUrl(baseUrl, path)
+        val resp = client.getHtml(url, charset = gbk)
+        parseBrowsePage(resp.html, baseUrl, resp.finalUrl.ifBlank { url })
+    }
+
+    fun parseBrowsePage(html: String, baseUrl: String, pageUrl: String = baseUrl): WebNovelBrowsePage {
+        val doc = Jsoup.parse(html, pageUrl)
+        val nextAnchor = doc.selectFirst("#pagelink a.next")
+        val nextPagePath = nextAnchor?.let { anchor ->
+            val raw = anchor.attr("href").trim()
+            if (raw.isEmpty() || raw.startsWith("javascript", ignoreCase = true) || raw.startsWith("#")) {
+                null
+            } else {
+                val resolved = anchor.absUrl("href").ifBlank { resolveUrl(pageUrl, raw) }
+                toRelativePath(resolved.substringBefore('#'), baseUrl)
+            }
+        }
+        return WebNovelBrowsePage(
+            items = parseGridList(doc, baseUrl),
+            nextPagePath = nextPagePath,
+        )
     }
 
     override suspend fun search(
@@ -109,8 +130,10 @@ object PiaotiaSource : WebNovelSource {
         val tocPath: String,
     )
 
-    fun parseGridList(html: String, baseUrl: String): List<WebNovelSummary> {
-        val doc = Jsoup.parse(html, baseUrl)
+    fun parseGridList(html: String, baseUrl: String): List<WebNovelSummary> =
+        parseGridList(Jsoup.parse(html, baseUrl), baseUrl)
+
+    private fun parseGridList(doc: Document, baseUrl: String): List<WebNovelSummary> {
         val seen = HashSet<String>()
         val results = mutableListOf<WebNovelSummary>()
         for (row in doc.select("table.grid tr")) {

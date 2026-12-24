@@ -2833,6 +2833,16 @@
     <string name="webnovel_refresh_toc">Update chapters</string>
     <string name="webnovel_read_online">Read online</string>
     <string name="webnovel_download_offline">Download</string>
+    <string name="webnovel_view_grid">Grid view</string>
+    <string name="webnovel_view_list">List view</string>
+    <string name="webnovel_load_more_failed">Couldn\'t load more</string>
+    <string name="webnovel_download_txt">Download TXT</string>
+    <string name="webnovel_txt_downloading">Downloading TXT… %1$d/%2$d</string>
+    <string name="webnovel_txt_downloading_wait">Preparing TXT download…</string>
+    <string name="webnovel_txt_download_done_title">TXT file saved</string>
+    <string name="webnovel_txt_download_done_body">Saved to %1$s and added to your shelf as an EPUB.</string>
+    <string name="webnovel_txt_download_failed">Couldn\'t download the TXT file. Check the connection and try again.</string>
+    <string name="webnovel_txt_open_reader">Open in reader</string>
     <string name="webnovel_open_reader_failed">Could not open reader</string>
     <string name="webnovel_add_to_shelf">Add to Library shelf</string>
     <string name="webnovel_added_to_shelf">Added to Library shelf</string>

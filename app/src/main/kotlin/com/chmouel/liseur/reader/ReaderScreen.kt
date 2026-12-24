@@ -747,6 +747,9 @@ internal fun ReaderScreen(
     // to the book from elsewhere (the screen woken, say), or they ask for
     // the voice's page from the player.
     var followDetached by remember { mutableStateOf(false) }
+    // Fork hook (MY_CHANGES.md): page translation rewrites reflow the page; this tells their
+    // navigator emissions apart from the reader moving away while the voice plays.
+    var translationRewrittenAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
     // The reader asked for the voice's page while a move was still in the
     // air. Kept until the page can go there, rather than dropped with the
     // wait that the move forced.
@@ -1711,6 +1714,9 @@ internal fun ReaderScreen(
         onNavigatorChanged(navigator)
         val nav = navigator ?: return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Fork hook (MY_CHANGES.md): reader moves counted so far; an unmarked emission is
+            // the reader's own only while this count grows (page turns, drags, links/notes).
+            var seenReaderMoves = moves.generation() - appMoves
             // The navigator replays its current locator on subscription.
             // Subscribe afresh on every resume so a layout/restoration
             // emission is discarded too: merely bringing the reader back
@@ -1750,11 +1756,22 @@ internal fun ReaderScreen(
                 // Anywhere the reader actually goes ends the run of
                 // preference changes the held anchor was covering.
                 if (event != NavigatorPositionEvent.PREFERENCE_REFLOW) reflowAnchor = null
-                if (listeningPlayingNow && (
-                        event == NavigatorPositionEvent.READER_MOVEMENT ||
-                            event == NavigatorPositionEvent.LOCAL_JUMP
-                        )
+                val readerMovesNow = moves.generation() - appMoves
+                val readerMoved = readerMovesNow > seenReaderMoves
+                if (!listeningPlayingNow) {
+                    seenReaderMoves = readerMovesNow
+                } else if (shouldDetachFollow(
+                        listeningPlaying = listeningPlayingNow,
+                        event = event,
+                        requested = requested,
+                        pageTranslated = pageTranslated,
+                        msSinceTranslationRewrite = translationRewrittenAt
+                            .takeIf { it != Long.MIN_VALUE }
+                            ?.let { SystemClock.elapsedRealtime() - it },
+                        readerMovedSinceRewrite = readerMoved,
+                    )
                 ) {
+                    if (readerMoved) seenReaderMoves = readerMovesNow
                     // A locator emission can be a move issued before the
                     // ask arriving now, not a new reader action: cancel
                     // only when the reader issued something after the ask.
@@ -3017,7 +3034,18 @@ internal fun ReaderScreen(
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> followDetached = false
+                Lifecycle.Event.ON_START -> {
+                    followDetached = false
+                    // Fork fix (MY_CHANGES.md): a translated page reflowing on wake can publish a
+                    // position on its own; ask for the voice's page explicitly so the page never
+                    // stays at the place it held when the screen went off.
+                    val voice = readAloudFeature.session.value
+                    if (voice != null && voice.bookId == readAloud?.bookId &&
+                        voice.playing && voice.utterance != null
+                    ) {
+                        requestReturn()
+                    }
+                }
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     onFocusReadingActionNow.pauseForBackground()
                 }
@@ -3569,7 +3597,13 @@ internal fun ReaderScreen(
             val run = pageTranslation
             if (run != null) {
                 // Fork hook (MY_CHANGES.md, bilingual-colors): live original/translation colors.
-                TranslatedPages.follow(nav, run, translatedViews, eInkPage, spokenOnPage, spokenUnmarked, colors = bilingualColorFlow)
+                TranslatedPages.follow(
+                    nav, run, translatedViews, eInkPage, spokenOnPage, spokenUnmarked,
+                    colors = bilingualColorFlow,
+                    onRewritten = {
+                        translationRewrittenAt = SystemClock.elapsedRealtime()
+                    },
+                )
             } else if (pageTranslated) {
                 TranslatedPages.restore(nav, translatedViews) {
                     // Measured on translated words, and maybe still in flight.

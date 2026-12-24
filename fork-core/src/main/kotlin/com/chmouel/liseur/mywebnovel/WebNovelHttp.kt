@@ -131,6 +131,48 @@ class WebNovelHttp constructor(
         }
     }
 
+    /** Downloads a binary/plain-text file (e.g. a TXT edition) bounded to [maxBytes], throwing on HTTP errors. */
+    suspend fun getFileBytes(
+        url: String,
+        maxBytes: Int = MAX_DOWNLOAD_BYTES,
+        referer: String? = null,
+    ): ByteArray = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "text/plain, application/octet-stream, */*")
+                .apply { if (referer != null) header("Referer", referer) }
+                .get()
+                .build()
+            executeWithCancel(req) { resp ->
+                if (!resp.isSuccessful) {
+                    throw WebNovelHttpException(
+                        statusCode = resp.code,
+                        retryAfterSeconds = parseRetryAfter(resp.header("Retry-After")),
+                        message = "HTTP ${resp.code}",
+                    )
+                }
+                // Some EmpireCMS/WAF error pages answer 200 with an HTML/XML body: refuse them before reading.
+                val contentType = resp.body.contentType()
+                if (contentType != null && isRejectedFileContentType(contentType.type, contentType.subtype)) {
+                    throw WebNovelHttpException(
+                        statusCode = resp.code,
+                        message = "Unexpected content type: $contentType",
+                    )
+                }
+                readBoundedBytes(resp.body, maxBytes)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: WebNovelHttpException) {
+            throw e
+        } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
+            throw WebNovelHttpException(message = e.message ?: "Network error", cause = e)
+        }
+    }
+
     /** Probes [baseUrl] with a short request to verify reachability from the Edit Source dialog. */
     suspend fun ping(baseUrl: String): Result<Int> = withContext(Dispatchers.IO) {
         try {
@@ -259,6 +301,18 @@ class WebNovelHttp constructor(
         private const val MAX_COVER_BYTES = 5 * 1024 * 1024
         private const val MAX_HTML_BYTES = 8 * 1024 * 1024
         private const val MAX_JSON_BYTES = 256 * 1024
+        const val MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024
+
+        private val REJECTED_FILE_SUBTYPES = setOf(
+            "html", "xml", "xhtml+xml", "zip", "x-rar-compressed", "vnd.rar",
+            "x-7z-compressed", "gzip", "x-gzip",
+        )
+
+        internal fun isRejectedFileContentType(type: String, subtype: String): Boolean {
+            val t = type.lowercase()
+            val s = subtype.lowercase()
+            return (t == "text" || t == "application") && s in REJECTED_FILE_SUBTYPES
+        }
         private const val CHARSET_SCAN_BYTES = 4096
         private val CHARSET_META_REGEX = Regex("""charset\s*=\s*["']?([a-z0-9_-]+)""")
         private const val USER_AGENT =

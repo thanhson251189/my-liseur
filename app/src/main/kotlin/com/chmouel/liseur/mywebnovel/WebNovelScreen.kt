@@ -1,6 +1,8 @@
 package com.chmouel.liseur.mywebnovel
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -8,9 +10,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +23,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,6 +40,7 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -39,6 +50,7 @@ import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,6 +78,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -109,6 +122,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
+private const val TAG = "WebNovelScreen"
+private val GridMinCellSize = 104.dp
+
 private sealed interface WebNovelNavState {
     data object Home : WebNovelNavState
     data class BrowseSource(val sourceId: String) : WebNovelNavState
@@ -150,6 +166,11 @@ private class BrowseSourceState {
     var translateNoticeRes by mutableStateOf<Int?>(null)
     var loadedSectionIndex by mutableIntStateOf(-1)
     var loadJob: Job? = null
+    var nextPagePath by mutableStateOf<String?>(null)
+    val visitedPagePaths = HashSet<String>()
+    var loadingMore by mutableStateOf(false)
+    var loadMoreError by mutableStateOf(false)
+    var loadMoreJob: Job? = null
 }
 
 /** Activity-scoped UI state so rotation keeps search progress and browse state. */
@@ -300,6 +321,7 @@ private fun WebNovelHomeScreen(
     val historyBooks by webNovel.observeHistoryBooks().collectAsState(initial = emptyList())
     val favoriteBooks by webNovel.observeFavoriteBooks().collectAsState(initial = emptyList())
     val downloadMap by webNovel.downloader.progress.collectAsState()
+    val gridView by webNovel.prefs.gridView.collectAsState()
 
     val supportedTypes = remember { WebNovelSourceRegistry.sources.map { it.contentType }.toSet() }
     val supportedLangs = remember { WebNovelSourceRegistry.sources.map { it.language }.toSet() }
@@ -512,6 +534,20 @@ private fun WebNovelHomeScreen(
                     }
                 },
                 actions = {
+                    if (state.activeSearchQuery != null || state.selectedTab != 0) {
+                        IconButton(onClick = { webNovel.prefs.setGridView(!gridView) }) {
+                            Icon(
+                                imageVector = if (gridView) {
+                                    Icons.Outlined.ViewAgenda
+                                } else {
+                                    Icons.Outlined.Dashboard
+                                },
+                                contentDescription = stringResource(
+                                    if (gridView) R.string.webnovel_view_list else R.string.webnovel_view_grid,
+                                ),
+                            )
+                        }
+                    }
                     Box {
                         IconButton(onClick = { homeMenuOpen = true }) {
                             Icon(
@@ -766,6 +802,7 @@ private fun WebNovelHomeScreen(
                     results = state.searchResults,
                     translateDisplay = translateDisplay,
                     translateQuery = translateQuery,
+                    gridView = gridView,
                     collapsedIds = state.collapsedGroupIds,
                     onToggleCollapse = { id ->
                         state.collapsedGroupIds = if (id in state.collapsedGroupIds) {
@@ -851,41 +888,67 @@ private fun WebNovelHomeScreen(
                             )
                         }
                     } else {
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(listedBooks, key = { it.bookKey }) { book ->
-                                val source = WebNovelSourceRegistry.findById(book.sourceId)
-                                val prog = downloadMap[book.bookKey]
-                                SavedBookRow(
-                                    book = book,
-                                    source = source,
-                                    coverUrl = webNovel.resolveCoverUrl(book.sourceId, book.coverPath),
-                                    progress = prog,
-                                    webNovel = webNovel,
-                                    translateDisplay = translateDisplay,
-                                    onToggleFavorite = {
-                                        webNovel.scope.launch {
-                                            webNovel.setBookFavorite(book.bookKey, !book.favorite)
-                                        }
-                                    },
-                                    onClick = {
-                                        if (source != null) {
-                                            onOpenBook(
-                                                source,
-                                                book.bookPath,
-                                                WebNovelSummary(
-                                                    sourceId = book.sourceId,
-                                                    bookPath = book.bookPath,
-                                                    title = book.title,
-                                                    author = book.author,
-                                                    coverPath = book.coverPath,
-                                                    status = book.status,
-                                                    description = book.description,
-                                                ),
-                                            )
-                                        }
-                                    },
+                        val openSaved: (WebBookEntity) -> Unit = { book ->
+                            val source = WebNovelSourceRegistry.findById(book.sourceId)
+                            if (source != null) {
+                                onOpenBook(
+                                    source,
+                                    book.bookPath,
+                                    WebNovelSummary(
+                                        sourceId = book.sourceId,
+                                        bookPath = book.bookPath,
+                                        title = book.title,
+                                        author = book.author,
+                                        coverPath = book.coverPath,
+                                        status = book.status,
+                                        description = book.description,
+                                    ),
                                 )
-                                HorizontalDivider(thickness = 0.5.dp)
+                            }
+                        }
+                        if (gridView) {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(GridMinCellSize),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                gridItems(listedBooks, key = { it.bookKey }) { book ->
+                                    val source = WebNovelSourceRegistry.findById(book.sourceId)
+                                    val prog = downloadMap[book.bookKey]
+                                    SavedBookCard(
+                                        book = book,
+                                        source = source,
+                                        coverUrl = webNovel.resolveCoverUrl(book.sourceId, book.coverPath),
+                                        progress = prog,
+                                        webNovel = webNovel,
+                                        translateDisplay = translateDisplay,
+                                        onClick = { openSaved(book) },
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                items(listedBooks, key = { it.bookKey }) { book ->
+                                    val source = WebNovelSourceRegistry.findById(book.sourceId)
+                                    val prog = downloadMap[book.bookKey]
+                                    SavedBookRow(
+                                        book = book,
+                                        source = source,
+                                        coverUrl = webNovel.resolveCoverUrl(book.sourceId, book.coverPath),
+                                        progress = prog,
+                                        webNovel = webNovel,
+                                        translateDisplay = translateDisplay,
+                                        onToggleFavorite = {
+                                            webNovel.scope.launch {
+                                                webNovel.setBookFavorite(book.bookKey, !book.favorite)
+                                            }
+                                        },
+                                        onClick = { openSaved(book) },
+                                    )
+                                    HorizontalDivider(thickness = 0.5.dp)
+                                }
                             }
                         }
                     }
@@ -905,6 +968,7 @@ private fun FederatedSearchContent(
     results: List<FederatedSourceResult>,
     translateDisplay: Boolean,
     translateQuery: Boolean,
+    gridView: Boolean,
     collapsedIds: Set<String>,
     onToggleCollapse: (String) -> Unit,
     onEnableTranslateQuery: () -> Unit,
@@ -977,36 +1041,55 @@ private fun FederatedSearchContent(
                     }
                 }
             }
+        } else if (gridView) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(GridMinCellSize),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                for (group in nonEmptyGroups) {
+                    val collapsed = group.source.id in collapsedIds
+                    item(
+                        key = "hdr_${group.source.id}",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        SearchGroupHeader(
+                            sourceName = group.source.name,
+                            count = group.items.size,
+                            collapsed = collapsed,
+                            onClick = { onToggleCollapse(group.source.id) },
+                        )
+                    }
+                    if (!collapsed) {
+                        gridItems(
+                            items = group.items,
+                            key = { "${group.source.id}|${it.bookPath}" },
+                        ) { item ->
+                            NovelSummaryCard(
+                                summary = item,
+                                sourceLang = group.source.language,
+                                coverUrl = webNovel.resolveCoverUrl(group.source.id, item.coverPath),
+                                webNovel = webNovel,
+                                translateDisplay = translateDisplay,
+                                onClick = { onOpenBook(group.source, item) },
+                            )
+                        }
+                    }
+                }
+            }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 for (group in nonEmptyGroups) {
                     val collapsed = group.source.id in collapsedIds
                     item(key = "hdr_${group.source.id}") {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggleCollapse(group.source.id) },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "${group.source.name} (${group.items.size})",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Icon(
-                                    imageVector = if (collapsed) {
-                                        Icons.Outlined.ExpandMore
-                                    } else {
-                                        Icons.Outlined.ExpandLess
-                                    },
-                                    contentDescription = stringResource(R.string.webnovel_toggle_group),
-                                )
-                            }
-                        }
+                        SearchGroupHeader(
+                            sourceName = group.source.name,
+                            count = group.items.size,
+                            collapsed = collapsed,
+                            onClick = { onToggleCollapse(group.source.id) },
+                        )
                     }
                     if (!collapsed) {
                         items(
@@ -1030,6 +1113,40 @@ private fun FederatedSearchContent(
     }
 }
 
+@Composable
+private fun SearchGroupHeader(
+    sourceName: String,
+    count: Int,
+    collapsed: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "$sourceName ($count)",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = if (collapsed) {
+                    Icons.Outlined.ExpandMore
+                } else {
+                    Icons.Outlined.ExpandLess
+                },
+                contentDescription = stringResource(R.string.webnovel_toggle_group),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WebNovelBrowseSourceScreen(
@@ -1048,6 +1165,7 @@ private fun WebNovelBrowseSourceScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
     val translateQuery by webNovel.prefs.translateSearchQuery.collectAsState()
+    val gridView by webNovel.prefs.gridView.collectAsState()
     var editing by rememberSaveable { mutableStateOf(false) }
     var showQuickSettings by rememberSaveable { mutableStateOf(false) }
 
@@ -1057,16 +1175,29 @@ private fun WebNovelBrowseSourceScreen(
             return
         }
         state.loadJob?.cancel()
+        state.loadMoreJob?.cancel()
+        state.loadingMore = false
+        state.loadMoreError = false
+        state.nextPagePath = null
+        state.visitedPagePaths.clear()
         state.loading = true
         state.error = null
         val launched = stateScope.launch(start = CoroutineStart.LAZY) {
             val myJob = currentCoroutineContext()[Job]
             try {
-                state.items = source.browse(webNovel.http, webNovel.effectiveBaseUrl(source), section.id)
+                val page = source.browse(
+                    client = webNovel.http,
+                    baseUrl = webNovel.effectiveBaseUrl(source),
+                    sectionId = section.id,
+                    pagePath = null,
+                )
+                state.items = page.items
+                state.nextPagePath = page.nextPagePath
                 state.loadedSectionIndex = idx
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.w(TAG, "Browse failed for ${source.id}/${section.id}", e)
                 if (state.loadJob === myJob) {
                     state.error = appContext.getString(R.string.webnovel_load_failed)
                 }
@@ -1080,13 +1211,70 @@ private fun WebNovelBrowseSourceScreen(
         launched.start()
     }
 
+    fun loadMore() {
+        val next = state.nextPagePath ?: return
+        if (state.searchMode || state.loading || state.loadingMore) return
+        if (next in state.visitedPagePaths) {
+            state.nextPagePath = null
+            return
+        }
+        val section = source.browseSections.getOrNull(state.sectionIndex) ?: return
+        state.loadingMore = true
+        state.loadMoreError = false
+        state.loadMoreJob?.cancel()
+        val sectionIndex = state.sectionIndex
+        val launched = stateScope.launch(start = CoroutineStart.LAZY) {
+            val myJob = currentCoroutineContext()[Job]
+            try {
+                val page = source.browse(
+                    client = webNovel.http,
+                    baseUrl = webNovel.effectiveBaseUrl(source),
+                    sectionId = section.id,
+                    pagePath = next,
+                )
+                if (state.searchMode || state.sectionIndex != sectionIndex ||
+                    state.loadedSectionIndex != sectionIndex
+                ) {
+                    return@launch
+                }
+                val seen = state.items.mapTo(HashSet(state.items.size * 2)) { it.bookPath }
+                val appended = page.items.filter { seen.add(it.bookPath) }
+                state.items = state.items + appended
+                state.visitedPagePaths += next
+                val nextPath = page.nextPagePath
+                state.nextPagePath = when {
+                    nextPath == null || nextPath == next || nextPath in state.visitedPagePaths -> null
+                    appended.isEmpty() -> null
+                    else -> nextPath
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Loading more books failed for ${source.id}/${section.id}", e)
+                if (state.loadMoreJob === myJob) {
+                    state.loadMoreError = true
+                }
+            } finally {
+                if (state.loadMoreJob === myJob) {
+                    state.loadingMore = false
+                }
+            }
+        }
+        state.loadMoreJob = launched
+        launched.start()
+    }
+
     fun runSearch() {
         val clean = state.query.trim()
         if (clean.isEmpty()) return
         keyboard?.hide()
         state.loadJob?.cancel()
+        state.loadMoreJob?.cancel()
         state.searchMode = true
         state.loadedSectionIndex = -1
+        state.nextPagePath = null
+        state.loadingMore = false
+        state.loadMoreError = false
         state.items = emptyList()
         state.loading = true
         state.error = null
@@ -1134,6 +1322,27 @@ private fun WebNovelBrowseSourceScreen(
         launched.start()
     }
 
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    val nearEnd by remember(gridView) {
+        derivedStateOf {
+            if (state.searchMode || state.loading || state.loadingMore || state.loadMoreError ||
+                state.nextPagePath == null
+            ) {
+                return@derivedStateOf false
+            }
+            val lastVisible = if (gridView) {
+                gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+            } else {
+                listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+            } ?: return@derivedStateOf false
+            lastVisible >= state.items.size - 4
+        }
+    }
+    LaunchedEffect(nearEnd) {
+        if (nearEnd) loadMore()
+    }
+
     LaunchedEffect(source.id, state.sectionIndex, state.searchMode) {
         if (!state.searchMode) loadBrowse(state.sectionIndex)
     }
@@ -1177,6 +1386,18 @@ private fun WebNovelBrowseSourceScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { webNovel.prefs.setGridView(!gridView) }) {
+                        Icon(
+                            imageVector = if (gridView) {
+                                Icons.Outlined.ViewAgenda
+                            } else {
+                                Icons.Outlined.Dashboard
+                            },
+                            contentDescription = stringResource(
+                                if (gridView) R.string.webnovel_view_list else R.string.webnovel_view_grid,
+                            ),
+                        )
+                    }
                     IconButton(onClick = { editing = true }) {
                         Icon(
                             Icons.Outlined.Edit,
@@ -1350,8 +1571,31 @@ private fun WebNovelBrowseSourceScreen(
                         }
                     }
                 }
+            } else if (gridView) {
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Adaptive(GridMinCellSize),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    gridItems(state.items, key = { it.bookPath }) { item ->
+                        NovelSummaryCard(
+                            summary = item,
+                            sourceLang = source.language,
+                            coverUrl = webNovel.resolveCoverUrl(source.id, item.coverPath),
+                            webNovel = webNovel,
+                            translateDisplay = translateDisplay,
+                            onClick = { onOpenBook(item) },
+                        )
+                    }
+                    item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
+                        BrowseLoadMoreFooter(state = state, onRetry = ::loadMore)
+                    }
+                }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(state.items, key = { it.bookPath }) { item ->
                         NovelSummaryRow(
                             summary = item,
@@ -1363,6 +1607,9 @@ private fun WebNovelBrowseSourceScreen(
                         )
                         HorizontalDivider(thickness = 0.5.dp)
                     }
+                    item(key = "footer") {
+                        BrowseLoadMoreFooter(state = state, onRetry = ::loadMore)
+                    }
                 }
             }
         }
@@ -1370,6 +1617,198 @@ private fun WebNovelBrowseSourceScreen(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BrowseLoadMoreFooter(
+    state: BrowseSourceState,
+    onRetry: () -> Unit,
+) {
+    when {
+        state.loadingMore -> Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        }
+        state.loadMoreError -> Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.webnovel_load_more_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.myupdate_retry))
+            }
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun CoverImage(
+    coverUrl: String?,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (coverUrl != null) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                Icons.AutoMirrored.Outlined.MenuBook,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NovelSummaryCard(
+    summary: WebNovelSummary,
+    sourceLang: SourceLanguage,
+    coverUrl: String?,
+    webNovel: WebNovel,
+    translateDisplay: Boolean,
+    onClick: () -> Unit,
+) {
+    val translatedTitle = rememberTranslatedText(
+        webNovel = webNovel,
+        text = summary.title,
+        sourceLang = sourceLang,
+        enabled = translateDisplay,
+    )
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        CoverImage(
+            coverUrl = coverUrl,
+            title = summary.title,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f),
+        )
+        Text(
+            text = translatedTitle ?: summary.title,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val meta = listOfNotNull(
+            summary.author.takeIf { it.isNotBlank() },
+            summary.status?.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
+        if (meta.isNotEmpty()) {
+            Text(
+                text = meta,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SavedBookCard(
+    book: WebBookEntity,
+    source: WebNovelSource?,
+    coverUrl: String?,
+    progress: BookDownloadProgress?,
+    webNovel: WebNovel,
+    translateDisplay: Boolean,
+    onClick: () -> Unit,
+) {
+    val sourceLang = source?.language ?: SourceLanguage.ZH
+    val translatedTitle = rememberTranslatedText(
+        webNovel = webNovel,
+        text = book.title,
+        sourceLang = sourceLang,
+        enabled = translateDisplay,
+    )
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box {
+            CoverImage(
+                coverUrl = coverUrl,
+                title = book.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(2f / 3f),
+            )
+            if (progress != null && progress.status == DownloadStatus.RUNNING) {
+                LinearProgressIndicator(
+                    progress = { progress.fraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .padding(4.dp),
+                )
+            }
+        }
+        Text(
+            text = translatedTitle ?: book.title,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            minLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val meta = listOfNotNull(
+            book.author.takeIf { it.isNotBlank() },
+            source?.name,
+        ).joinToString(" · ")
+        if (meta.isNotEmpty()) {
+            Text(
+                text = meta,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (book.totalChapters > 0) {
+            Text(
+                text = stringResource(
+                    R.string.webnovel_cached_progress,
+                    book.downloadedChapters,
+                    book.totalChapters,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 @Composable
 private fun SourceRow(
     source: WebNovelSource,

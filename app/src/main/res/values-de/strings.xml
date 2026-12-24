@@ -2759,6 +2759,16 @@
     <string name="webnovel_refresh_toc">Aktualisieren</string>
     <string name="webnovel_read_online">Online lesen</string>
     <string name="webnovel_download_offline">Herunterladen</string>
+    <string name="webnovel_view_grid">Rasteransicht</string>
+    <string name="webnovel_view_list">Listenansicht</string>
+    <string name="webnovel_load_more_failed">Weitere konnten nicht geladen werden</string>
+    <string name="webnovel_download_txt">TXT herunterladen</string>
+    <string name="webnovel_txt_downloading">TXT wird heruntergeladen… %1$d/%2$d</string>
+    <string name="webnovel_txt_downloading_wait">TXT-Download wird vorbereitet…</string>
+    <string name="webnovel_txt_download_done_title">TXT-Datei gespeichert</string>
+    <string name="webnovel_txt_download_done_body">In %1$s gespeichert und als EPUB zum Regal hinzugefügt.</string>
+    <string name="webnovel_txt_download_failed">Die TXT-Datei konnte nicht heruntergeladen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="webnovel_txt_open_reader">Im Reader öffnen</string>
     <string name="webnovel_open_reader_failed">Reader konnte nicht geöffnet werden</string>
     <string name="webnovel_add_to_shelf">Ins Regal legen</string>
     <string name="webnovel_added_to_shelf">Zur Bibliothek hinzugefügt</string>

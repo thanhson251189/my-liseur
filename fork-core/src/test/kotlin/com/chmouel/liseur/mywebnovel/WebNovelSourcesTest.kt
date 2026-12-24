@@ -326,6 +326,416 @@ class WebNovelSourcesTest {
     }
 
     @Test
+    fun `xszj parses latest, ranking, paginated toc, and multi-page chapters`() = runTest {
+        val latestHtml = """
+            <section class="card" aria-labelledby="sec-update">
+              <div class="section-head"><h2 id="sec-update" class="section-title">最近更新</h2></div>
+              <ul>
+                <li class="flex items-center gap-2.5">
+                  <span class="badge hidden sm:inline-flex">历史军事</span>
+                  <a href="/b/484050" title="三国：季汉大相师">三国：季汉大相师</a>
+                  <span class="max-w-24 shrink-0 truncate text-xs text-muted">千金散去不复回</span>
+                  <time datetime="2026-12-24">12-24</time>
+                </li>
+              </ul>
+            </section>
+        """.trimIndent()
+        val latest = XszjSource.parseLatest(latestHtml, "https://xszj.org")
+        assertEquals(1, latest.size)
+        assertEquals("/b/484050", latest[0].bookPath)
+        assertEquals("三国：季汉大相师", latest[0].title)
+        assertEquals("千金散去不复回", latest[0].author)
+
+        val rankingHtml = """
+            <section class="card">
+              <ol class="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
+                <li class="flex min-w-0 items-start gap-3">
+                  <span>1</span>
+                  <a href="/b/480384" title="从变身少女开始斩妖除魔" class="group flex min-w-0 flex-1 gap-3.5">
+                    <img src="https://cdn.tongjiba.top/image/202604/c.jpg" alt="从变身少女开始斩妖除魔" width="90" height="120"/>
+                    <div class="flex min-w-0 flex-1 flex-col">
+                      <h2 class="truncate font-semibold">从变身少女开始斩妖除魔</h2>
+                      <p class="mt-1 line-clamp-2 text-sm">评分刚出</p>
+                      <p class="mt-auto flex min-w-0 items-center gap-2 pt-2 text-xs text-muted">
+                        <span class="min-w-0 truncate">12w+ 人读过</span>
+                        <span class="badge">连载</span>
+                        <time class="ml-auto shrink-0" datetime="2026-12-24">
+                          <span class="sm:hidden">26-12-24</span>
+                          <span class="hidden sm:inline">2026-12-24 更新</span>
+                        </time>
+                      </p>
+                    </div>
+                  </a>
+                </li>
+              </ol>
+            </section>
+        """.trimIndent()
+        val ranking = XszjSource.parseRanking(rankingHtml, "https://xszj.org")
+        assertEquals(1, ranking.size)
+        assertEquals("/b/480384", ranking[0].bookPath)
+        assertEquals("从变身少女开始斩妖除魔", ranking[0].title)
+        assertEquals("评分刚出", ranking[0].description)
+        assertEquals("连载", ranking[0].status)
+        assertEquals("https://cdn.tongjiba.top/image/202604/c.jpg", ranking[0].coverPath)
+        assertEquals("", ranking[0].author)
+
+        val bookHtml = """
+            <html><body>
+              <article class="card">
+                <img src="https://cdn.tongjiba.top/image/202604/c.jpg" alt="大爱仙尊" width="160" height="213"/>
+                <h1>大爱仙尊</h1>
+                <p>作者：<a href="/z/author">蛊真人</a></p>
+                <p class="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  <a href="/c/9" class="badge">武侠仙侠</a>
+                  <span class="badge">连载</span>
+                  <span class="badge">35w+ 人读过</span>
+                </p>
+                <p class="mt-2 truncate">最新：<a href="/b/347269/c/4000032">第2章</a></p>
+              </article>
+              <section class="card" aria-labelledby="sec-intro">
+                <h2 id="sec-intro">作品简介</h2>
+                <p class="whitespace-pre-line">第一行简介。第二行简介。</p>
+              </section>
+            </body></html>
+        """.trimIndent()
+        val tocPage1 = """
+            <section class="card" aria-labelledby="toc-title">
+              <nav aria-label="目录分页">
+                <span>上一页</span>
+                <a href="/b/347269/cs/2" rel="next">下一页</a>
+              </nav>
+              <ol class="mt-2 grid">
+                <li><a href="/b/347269/c/4000024">第1章</a></li>
+                <li><a href="/b/347269/c/4000032">第2章</a></li>
+              </ol>
+            </section>
+        """.trimIndent()
+        val tocPage2 = """
+            <section class="card" aria-labelledby="toc-title">
+              <nav aria-label="目录分页">
+                <a href="/b/347269/cs/1">上一页</a>
+              </nav>
+              <ol class="mt-2 grid">
+                <li><a href="/b/347269/c/4000032">第2章</a></li>
+                <li><a href="/b/347269/c/4000034">第3章</a></li>
+              </ol>
+            </section>
+        """.trimIndent()
+        val server = MockWebServer()
+        server.enqueue(MockResponse(body = bookHtml))
+        server.enqueue(MockResponse(body = tocPage1))
+        server.enqueue(MockResponse(body = tocPage2))
+        server.start()
+        try {
+            val baseUrl = server.url("/").toString().trimEnd('/')
+            val detail = XszjSource.detail(WebNovelHttp(), baseUrl, "/b/347269")
+            assertEquals("大爱仙尊", detail.title)
+            assertEquals("蛊真人", detail.author)
+            assertEquals("连载", detail.status)
+            assertEquals("https://cdn.tongjiba.top/image/202604/c.jpg", detail.coverPath)
+            assertTrue(detail.description.contains("第一行简介"))
+            assertEquals(
+                listOf("/b/347269/c/4000024", "/b/347269/c/4000032", "/b/347269/c/4000034"),
+                detail.chapters.map { it.chapterPath },
+            )
+            assertEquals(listOf(0, 1, 2), detail.chapters.map { it.index })
+            assertEquals(3, server.requestCount)
+            assertEquals("/b/347269", server.takeRequest().url.encodedPath)
+            assertEquals("/b/347269/cs/1", server.takeRequest().url.encodedPath)
+            assertEquals("/b/347269/cs/2", server.takeRequest().url.encodedPath)
+        } finally {
+            server.close()
+        }
+
+        val chapterPage1 = """
+            <article class="reader">
+              <div id="booktxt" class="chapter-content">
+                <div><script>try {t();} catch (err) {}</script></div>
+                <p>第一页正文。</p>
+                <p><canvas class="sec-last" data-c="++Y"></canvas></p>
+              </div>
+              <nav aria-label="章节翻页">
+                <span>没有了</span>
+                <a href="/b/347269/cs/1" rel="index">目录</a>
+                <a href="/b/347269/c/4000024?page=2" rel="next">下一页</a>
+              </nav>
+            </article>
+        """.trimIndent()
+        val chapterPage2 = """
+            <article class="reader">
+              <div id="booktxt" class="chapter-content"><p>第二页正文。</p></div>
+              <nav aria-label="章节翻页">
+                <a href="/b/347269/c/4000024" rel="prev">上一页</a>
+                <a href="/b/347269/cs/1" rel="index">目录</a>
+                <a href="/b/347269/c/4000024?page=3" rel="next">下一页</a>
+              </nav>
+            </article>
+        """.trimIndent()
+        val chapterPage3 = """
+            <article class="reader">
+              <div id="booktxt" class="chapter-content"><p>第三页正文。</p></div>
+              <nav aria-label="章节翻页">
+                <a href="/b/347269/c/4000024?page=2" rel="prev">上一页</a>
+                <a href="/b/347269/cs/1" rel="index">目录</a>
+                <a href="/b/347269/c/4000032" rel="next">下一章</a>
+              </nav>
+            </article>
+        """.trimIndent()
+        val chapterServer = MockWebServer()
+        chapterServer.enqueue(MockResponse(body = chapterPage1))
+        chapterServer.enqueue(MockResponse(body = chapterPage2))
+        chapterServer.enqueue(MockResponse(body = chapterPage3))
+        chapterServer.start()
+        try {
+            val baseUrl = chapterServer.url("/").toString().trimEnd('/')
+            val content = XszjSource.chapterContent(WebNovelHttp(), baseUrl, "/b/347269/c/4000024")
+            assertEquals("第一页正文。\n\n第二页正文。\n\n第三页正文。", content)
+            assertEquals(3, chapterServer.requestCount)
+            val first = chapterServer.takeRequest()
+            assertEquals("/b/347269/c/4000024", first.url.encodedPath)
+            assertNull(first.url.queryParameter("page"))
+            assertEquals("2", chapterServer.takeRequest().url.queryParameter("page"))
+            assertEquals("3", chapterServer.takeRequest().url.queryParameter("page"))
+        } finally {
+            chapterServer.close()
+        }
+
+        val captchaHtml = """<html><head><title>搜索验证-小说之家</title></head><body>
+            <h1>请输入验证码</h1><input type="text" name="code"/><img id="captcha-img"/>
+        </body></html>""".trimIndent()
+        assertEquals(emptyList<WebNovelSummary>(), XszjSource.parseSearchResults(captchaHtml, "https://xszj.org"))
+        val resultsHtml = """
+            <section class="card">
+              <ul>
+                <li>
+                  <a href="/b/361933" title="情靡" class="group flex gap-3.5">
+                    <img src="/static/default/img/nocover.jpg" alt="情靡" width="90" height="120"/>
+                    <div>
+                      <h3>情靡</h3>
+                      <p class="mt-1 line-clamp-2">简介内容</p>
+                      <p class="mt-auto"><span class="mr-auto truncate">二喜</span><span class="badge">连载</span></p>
+                    </div>
+                  </a>
+                </li>
+              </ul>
+            </section>
+        """.trimIndent()
+        val results = XszjSource.parseSearchResults(resultsHtml, "https://xszj.org")
+        assertEquals(1, results.size)
+        assertEquals("/b/361933", results[0].bookPath)
+        assertEquals("情靡", results[0].title)
+        assertEquals("二喜", results[0].author)
+        assertNull(results[0].coverPath)
+
+        val searchServer = MockWebServer()
+        searchServer.enqueue(MockResponse(body = captchaHtml))
+        searchServer.start()
+        try {
+            val baseUrl = searchServer.url("/").toString().trimEnd('/')
+            assertTrue(XszjSource.search(WebNovelHttp(), baseUrl, "大爱仙尊").isEmpty())
+            val req = searchServer.takeRequest()
+            assertEquals("/s", req.url.encodedPath)
+            assertEquals("大爱仙尊", req.url.queryParameter("keyword"))
+        } finally {
+            searchServer.close()
+        }
+
+        assertEquals("/b/510576", XszjSource.matchBookPath("https://xszj.org/b/510576", "https://xszj.org"))
+        assertEquals("/b/510576", XszjSource.matchBookPath("https://xszj.org/b/510576/c/5964009?page=2#top", "https://xszj.org"))
+        assertEquals("/b/510576", XszjSource.matchBookPath("https://xszj.org/b/510576/cs/2", "https://xszj.org"))
+        assertEquals("/b/510576", XszjSource.matchBookPath("https://mirror.example.org/b/510576/", "https://mirror.example.org"))
+        assertNull(XszjSource.matchBookPath("https://other.com/b/510576", "https://xszj.org"))
+    }
+
+    @Test
+    fun `browse pages expose the next page link for paginated sources`() {
+        val suduguPage = """
+            <div class="container">
+              <div class="item">
+                <a href="/14/"><img src="/files/cover/c1.jpg" /></a>
+                <div class="itemtxt">
+                  <h3><a href="/14/">没钱修什么仙？</a></h3>
+                  <p><span>连载中</span></p>
+                  <p><a href="/zuozhe/">作者：熊狼狗</a></p>
+                </div>
+              </div>
+            </div>
+            <div class="page"><ul>
+              <li><span>1/253</span></li>
+              <li><a href="/zuixin/2.html">下一页</a></li>
+            </ul></div>
+        """.trimIndent()
+        val sudugu = Sudugu520Source.parseBrowsePage(
+            suduguPage,
+            "https://www.sudugu520.com",
+            "https://www.sudugu520.com/zuixin/",
+        )
+        assertEquals(1, sudugu.items.size)
+        assertEquals("/zuixin/2.html", sudugu.nextPagePath)
+        val suduguLast = Sudugu520Source.parseBrowsePage(
+            """<div class="page"><ul><li><span>253/253</span><span>下一页</span></li></ul></div>""",
+            "https://www.sudugu520.com",
+            "https://www.sudugu520.com/zuixin/253.html",
+        )
+        assertNull(suduguLast.nextPagePath)
+        val suduguScript = Sudugu520Source.parseBrowsePage(
+            """<div class="page"><a href="javascript:void(0)">下一页</a></div>""",
+            "https://www.sudugu520.com",
+            "https://www.sudugu520.com/zuixin/1.html",
+        )
+        assertNull(suduguScript.nextPagePath)
+
+        val piaotiaPage = """
+            <table class="grid">
+              <tr>
+                <td><a href="/bookinfo/1/1705.html">傲世九重天</a></td>
+                <td><a href="/html/1/1705/7991076.html">大结局</a></td>
+                <td>风凌天下</td>
+                <td>22849K</td>
+                <td>20-05-04</td>
+                <td>完成</td>
+              </tr>
+            </table>
+            <div id="pagelink"><em id="pagestats">1/502</em>
+              <a class="next" href="/booktopallvisit/0/2.html">&gt;</a>
+            </div>
+        """.trimIndent()
+        val piaotia = PiaotiaSource.parseBrowsePage(
+            piaotiaPage,
+            "https://www.piaotia.com",
+            "https://www.piaotia.com/booktopallvisit/0/1.html",
+        )
+        assertEquals(1, piaotia.items.size)
+        assertEquals("/booktopallvisit/0/2.html", piaotia.nextPagePath)
+        val piaotiaCompleted = PiaotiaSource.parseBrowsePage(
+            """<div id="pagelink"><a class="next" href="/modules/article/index.php?fullflag=1&amp;page=2">&gt;</a></div>""",
+            "https://www.piaotia.com",
+            "https://www.piaotia.com/quanben/index.html",
+        )
+        assertEquals(
+            "/modules/article/index.php?fullflag=1&page=2",
+            piaotiaCompleted.nextPagePath,
+        )
+
+        val txt520Page = """
+            <div class="box">
+              <ul class="list">
+                <li>
+                  <a href="/xiuzhen/52661.html" class="title">
+                    <b>修仙從賺取靈石開始</b>
+                    <div class="bookWriter"><span>作者:絃動清風</span></div>
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <ul class="page"><b>1</b><a href="/ranking/index_2.html">下一页</a></ul>
+        """.trimIndent()
+        val txt520 = Txt520Source.parseBrowsePage(
+            txt520Page,
+            "https://txt520.com",
+            "https://txt520.com/ranking/",
+        )
+        assertEquals(1, txt520.items.size)
+        assertEquals("/ranking/index_2.html", txt520.nextPagePath)
+    }
+
+    @Test
+    fun `txt download links are parsed for sudugu520 and txt520`() {
+        val suduguHtml = """
+            <ul>
+              <li><a href="/txt/?id=869&amp;p=1">太尊！(1-500章).txt</a></li>
+              <li><a href="/txt/?id=869&amp;p=2">太尊！(501-597章).txt</a></li>
+              <li><a href="/txt/?id=999&amp;p=1">Truyện khác.txt</a></li>
+            </ul>
+        """.trimIndent()
+        val sudugu = Sudugu520Source.parseTxtDownload(
+            suduguHtml,
+            "https://www.sudugu520.com",
+            "https://www.sudugu520.com/869/txt.html",
+            bookId = "869",
+        )
+        assertEquals(
+            listOf("/txt/?id=869&p=1", "/txt/?id=869&p=2"),
+            sudugu?.parts?.map { it.url },
+        )
+        assertEquals("/869/txt.html", sudugu?.parts?.firstOrNull()?.referer)
+        assertNull(
+            Sudugu520Source.parseTxtDownload(
+                suduguHtml,
+                "https://www.sudugu520.com",
+                "https://www.sudugu520.com/869/txt.html",
+                bookId = "1234",
+            ),
+        )
+
+        val txt520Html = """
+            <a href="../doaction.php?enews=DownSoft&amp;classid=11&amp;id=44402&amp;pathid=0&amp;pass=abc&amp;p=::::::"
+               title="诸天万界.txt" download="诸天万界.txt" id="downurl">TXT下載</a>
+        """.trimIndent()
+        val txt520 = Txt520Source.parseTxtDownload(
+            txt520Html,
+            "https://txt520.com",
+            "https://txt520.com/e/DownSys/page/11-44402.html",
+        )
+        assertEquals(
+            "/e/DownSys/doaction.php?enews=DownSoft&classid=11&id=44402&pathid=0&pass=abc&p=::::::",
+            txt520?.parts?.firstOrNull()?.url,
+        )
+        assertEquals("/e/DownSys/page/11-44402.html", txt520?.parts?.firstOrNull()?.referer)
+        assertEquals("诸天万界.txt", txt520?.fileName)
+        assertNull(
+            Sudugu520Source.parseTxtDownload(
+                """<div>没有链接</div>""",
+                "https://www.sudugu520.com",
+                "https://www.sudugu520.com/869/txt.html",
+            ),
+        )
+    }
+
+    @Test
+    fun `WebNovelHttp getFileBytes sends the referer and rejects HTTP errors`() = runTest {
+        val server = MockWebServer()
+        server.enqueue(MockResponse(body = "第一段"))
+        server.enqueue(MockResponse(code = 404, body = "<html>404</html>"))
+        server.enqueue(
+            MockResponse(
+                code = 200,
+                headers = okhttp3.Headers.headersOf("Content-Type", "text/html; charset=utf-8"),
+                body = """<meta charset="utf-8"><script>alert(1)</script>""",
+            ),
+        )
+        server.start()
+        try {
+            val http = WebNovelHttp()
+            val url = server.url("/e/DownSys/doaction.php").toString()
+            val bytes = http.getFileBytes(url, maxBytes = 1024, referer = "https://txt520.com/down")
+            assertEquals("第一段", bytes.toString(Charsets.UTF_8))
+            val req = server.takeRequest()
+            assertEquals("https://txt520.com/down", req.headers["Referer"])
+            var failed: WebNovelHttpException? = null
+            try {
+                http.getFileBytes(url, maxBytes = 1024)
+            } catch (e: WebNovelHttpException) {
+                failed = e
+            }
+            assertEquals(404, failed?.statusCode)
+            var htmlBody: WebNovelHttpException? = null
+            try {
+                http.getFileBytes(url, maxBytes = 1024)
+            } catch (e: WebNovelHttpException) {
+                htmlBody = e
+            }
+            assertTrue(htmlBody?.message?.contains("Unexpected content type") == true)
+            assertTrue(WebNovelHttp.isRejectedFileContentType("text", "html"))
+            assertTrue(WebNovelHttp.isRejectedFileContentType("application", "zip"))
+            assertFalse(WebNovelHttp.isRejectedFileContentType("text", "plain"))
+            assertFalse(WebNovelHttp.isRejectedFileContentType("application", "octet-stream"))
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun `WebNovelHttp detects GB18030 charset meta beyond 1 KiB`() = runTest {
         val padding = " ".repeat(1400)
         val htmlText = "<html><head>$padding<meta charset=\"gbk\"/></head><body><p>测试中文编码</p></body></html>"

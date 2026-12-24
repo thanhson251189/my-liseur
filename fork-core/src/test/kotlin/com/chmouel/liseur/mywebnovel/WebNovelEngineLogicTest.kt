@@ -30,7 +30,8 @@ class WebNovelEngineLogicTest {
         override val language = lang
         override val tags = tags
         override val browseSections = emptyList<WebNovelBrowseSection>()
-        override suspend fun browse(client: WebNovelHttp, baseUrl: String, sectionId: String) = emptyList<WebNovelSummary>()
+        override suspend fun browse(client: WebNovelHttp, baseUrl: String, sectionId: String, pagePath: String?) =
+            WebNovelBrowsePage(emptyList())
         override suspend fun search(client: WebNovelHttp, baseUrl: String, query: String) = emptyList<WebNovelSummary>()
         override suspend fun detail(client: WebNovelHttp, baseUrl: String, bookPath: String) =
             WebNovelDetail(id, bookPath, id, chapters = emptyList())

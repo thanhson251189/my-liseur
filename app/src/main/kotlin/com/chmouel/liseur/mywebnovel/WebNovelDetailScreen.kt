@@ -130,6 +130,8 @@ internal fun WebNovelDetailScreen(
     val chapterStatuses by webNovel.dao.observeChapterStatuses(bookKey).collectAsState(initial = emptyList())
     val downloadMap by webNovel.downloader.progress.collectAsState()
     val downloadProgress = downloadMap[bookKey]
+    val txtExports by webNovel.txtExports.collectAsState()
+    val txtExport = txtExports[bookKey]
     val translateDisplay by webNovel.prefs.translateDisplay.collectAsState()
 
     var loading by remember(bookKey) { mutableStateOf(false) }
@@ -250,6 +252,43 @@ internal fun WebNovelDetailScreen(
     val totalCount = chapterStatuses.size
     val downloadedCount = chapterStatuses.count { it.isDownloaded }
     val firstUndownloaded = chapterStatuses.firstOrNull { !it.isDownloaded }?.chapterIndex ?: 0
+    val supportsTxt = source != null && SourceTag.TXT_DOWNLOAD in source.tags
+
+    txtExport?.takeIf { it.status == TxtExportStatus.DONE }?.let { export ->
+        val saved = export.savedLocation ?: export.savedFileName ?: displayTitle
+        AlertDialog(
+            onDismissRequest = { webNovel.clearTxtExport(bookKey) },
+            title = { Text(stringResource(R.string.webnovel_txt_download_done_title)) },
+            text = { Text(stringResource(R.string.webnovel_txt_download_done_body, saved)) },
+            dismissButton = {
+                TextButton(onClick = { webNovel.clearTxtExport(bookKey) }) {
+                    Text(stringResource(R.string.close))
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = export.bookUrl != null,
+                    onClick = {
+                        val url = export.bookUrl ?: return@Button
+                        val id = export.bookId ?: url
+                        webNovel.clearTxtExport(bookKey)
+                        val opened = runCatching {
+                            context.startActivity(ReaderActivity.intent(context = context, url = url, id = id))
+                        }.isSuccess
+                        if (!opened) {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    resources.getString(R.string.webnovel_open_reader_failed),
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.webnovel_txt_open_reader))
+                }
+            },
+        )
+    }
 
     if (showDownloadDialog) {
         DownloadRangeDialog(
@@ -666,6 +705,99 @@ internal fun WebNovelDetailScreen(
                             Icon(Icons.Outlined.Download, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.webnovel_download_offline))
+                        }
+                    }
+
+                    if (supportsTxt) {
+                        OutlinedButton(
+                            enabled = savedBook != null && txtExport?.status != TxtExportStatus.RUNNING,
+                            onClick = { webNovel.startTxtExport(bookKey) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Outlined.Download, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.webnovel_download_txt))
+                        }
+                    }
+
+                    txtExport?.takeIf { it.status == TxtExportStatus.RUNNING }?.let { export ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            tonalElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = if (export.partsTotal > 0) {
+                                            stringResource(
+                                                R.string.webnovel_txt_downloading,
+                                                export.partsDone,
+                                                export.partsTotal,
+                                            )
+                                        } else {
+                                            stringResource(R.string.webnovel_txt_downloading_wait)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(onClick = { webNovel.cancelTxtExport(bookKey) }) {
+                                        Icon(
+                                            Icons.Outlined.Close,
+                                            contentDescription = stringResource(R.string.cancel),
+                                        )
+                                    }
+                                }
+                                if (export.partsTotal > 0) {
+                                    LinearProgressIndicator(
+                                        progress = {
+                                            export.partsDone.toFloat() / export.partsTotal.coerceAtLeast(1)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                        }
+                    }
+
+                    txtExport?.takeIf { it.status == TxtExportStatus.FAILED }?.let { export ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            tonalElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        export.errorRes ?: R.string.webnovel_txt_download_failed,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { webNovel.startTxtExport(bookKey) }) {
+                                    Text(stringResource(R.string.myupdate_retry))
+                                }
+                                IconButton(onClick = { webNovel.clearTxtExport(bookKey) }) {
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = stringResource(R.string.close),
+                                    )
+                                }
+                            }
                         }
                     }
 

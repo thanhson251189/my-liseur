@@ -8,7 +8,8 @@ Module thư viện `:fork-core` của fork: chứa engine thuần Kotlin của c
 - [QtEngine.kt:51-71](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myqt/QtEngine.kt#L51-L71) — `QtEngine.translate` thuần Kotlin, xử lý theo dòng và theo mode HAN_VIET/VIETPHRASE.
 - [TextFixEngine.kt:11-25](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixEngine.kt#L11-L25) — chuẩn hoá input luật sửa chữ (NFC) trước khi khớp bằng `java.util.regex.Pattern` (luật người dùng; RE2J tuyến tính chỉ dùng ở `ImportChapterSplitter.kt`).
 - [ImportEpubBuilder.kt:25-59](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myimport/ImportEpubBuilder.kt#L25-L59) — dựng EPUB từ các chương đã tách, đặt tên chương `ch_%05d.xhtml`.
-- [WebNovelSourceRegistry.kt:3-21](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourceRegistry.kt#L3-L21) — registry nguồn truyện mạng dựng sẵn và khớp URL trực tiếp.
+- [WebNovelSourceRegistry.kt:3-29](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourceRegistry.kt#L3-L29) — registry nguồn truyện mạng dựng sẵn và khớp URL trực tiếp.
+- [WebNovelModels.kt:73-90](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelModels.kt#L73-L90) — `WebNovelBrowsePage(items, nextPagePath)` và `WebNovelTxtDownload(parts, fileName)`; `WebNovelSource.browse` nhận `pagePath`, `txtDownload` mặc định `null` ([WebNovelModels.kt:131-145](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelModels.kt#L131-L145)). `WebNovelHttp.getFileBytes` tải file TXT lớn kèm Referer ([WebNovelHttp.kt:135-160](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelHttp.kt#L135-L160)).
 
 ## Ranh giới và luồng
 

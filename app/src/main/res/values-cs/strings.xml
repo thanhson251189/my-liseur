@@ -2953,6 +2953,16 @@
     <string name="webnovel_refresh_toc">Aktualizovat</string>
     <string name="webnovel_read_online">Číst online</string>
     <string name="webnovel_download_offline">Stáhnout</string>
+    <string name="webnovel_view_grid">Zobrazení mřížky</string>
+    <string name="webnovel_view_list">Zobrazení seznamu</string>
+    <string name="webnovel_load_more_failed">Nepodařilo se načíst další</string>
+    <string name="webnovel_download_txt">Stáhnout TXT</string>
+    <string name="webnovel_txt_downloading">Stahování TXT… %1$d/%2$d</string>
+    <string name="webnovel_txt_downloading_wait">Příprava stahování TXT…</string>
+    <string name="webnovel_txt_download_done_title">Soubor TXT uložen</string>
+    <string name="webnovel_txt_download_done_body">Uloženo do %1$s a přidáno na polici jako EPUB.</string>
+    <string name="webnovel_txt_download_failed">Nepodařilo se stáhnout soubor TXT. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="webnovel_txt_open_reader">Otevřít v čtečce</string>
     <string name="webnovel_open_reader_failed">Čtečku nelze otevřít</string>
     <string name="webnovel_add_to_shelf">Přidat do knihovny</string>
     <string name="webnovel_added_to_shelf">Přidáno do knihovny</string>

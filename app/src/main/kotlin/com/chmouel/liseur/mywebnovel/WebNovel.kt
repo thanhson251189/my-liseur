@@ -11,10 +11,17 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,6 +52,72 @@ class WebNovel private constructor(context: Context) {
 
     val downloader: WebNovelDownloader by lazy { WebNovelDownloader(scope, this) }
     val displayTranslator: WebNovelDisplayTranslator by lazy { WebNovelDisplayTranslator(this) }
+
+    private val _txtExports = MutableStateFlow<Map<String, TxtExportState>>(emptyMap())
+    val txtExports: StateFlow<Map<String, TxtExportState>> = _txtExports.asStateFlow()
+    private val txtExportJobs = ConcurrentHashMap<String, Job>()
+    private val txtExportLock = Any()
+
+    /** Downloads the source's TXT edition, saves it in Downloads and shelves it as an EPUB. */
+    fun startTxtExport(bookKey: String) {
+        synchronized(txtExportLock) {
+            if (txtExportJobs[bookKey]?.isActive == true) return
+            updateTxtExport(bookKey, TxtExportState(status = TxtExportStatus.RUNNING))
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                val self = currentCoroutineContext()[Job]
+                fun publish(state: TxtExportState) {
+                    synchronized(txtExportLock) {
+                        if (txtExportJobs[bookKey] === self) updateTxtExport(bookKey, state)
+                    }
+                }
+                try {
+                    val done = WebNovelTxtExporter.export(appContext, this@WebNovel, bookKey) { done, total ->
+                        publish(
+                            TxtExportState(
+                                status = TxtExportStatus.RUNNING,
+                                partsDone = done,
+                                partsTotal = total,
+                            ),
+                        )
+                    }
+                    publish(done)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: TxtExportException) {
+                    Log.w(TAG, "TXT export failed for $bookKey", e)
+                    publish(TxtExportState(status = TxtExportStatus.FAILED, errorRes = e.errorRes))
+                } catch (e: Exception) {
+                    Log.w(TAG, "TXT export failed for $bookKey", e)
+                    publish(
+                        TxtExportState(status = TxtExportStatus.FAILED, errorRes = R.string.webnovel_txt_download_failed),
+                    )
+                }
+            }
+            txtExportJobs[bookKey] = job
+            job.invokeOnCompletion {
+                synchronized(txtExportLock) { txtExportJobs.remove(bookKey, job) }
+            }
+            job.start()
+        }
+    }
+
+    fun cancelTxtExport(bookKey: String) {
+        synchronized(txtExportLock) {
+            txtExportJobs.remove(bookKey)?.cancel()
+            _txtExports.update { it - bookKey }
+        }
+    }
+
+    fun clearTxtExport(bookKey: String) {
+        synchronized(txtExportLock) {
+            if (txtExportJobs[bookKey]?.isActive == true) return
+            _txtExports.update { it - bookKey }
+        }
+    }
+
+    private fun updateTxtExport(bookKey: String, state: TxtExportState) {
+        _txtExports.update { it + (bookKey to state) }
+    }
 
     init {
         val moxhiPrefs = MoxhiPreferences(appContext)
@@ -282,6 +355,7 @@ class WebNovel private constructor(context: Context) {
     }
 
     suspend fun deleteSavedBook(bookKey: String) = withContext(Dispatchers.IO) {
+        cancelTxtExport(bookKey)
         downloader.clearStatus(bookKey)
         epubLock(bookKey).withLock {
             val book = dao.getBook(bookKey)

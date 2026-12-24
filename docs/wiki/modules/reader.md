@@ -17,6 +17,7 @@ Mở EPUB bằng Readium, hiển thị trang, chrome đọc (thanh/khu vực đi
 - Hook fork được gom vào file riêng gọi một lần từ reader — ví dụ `WebNovelFeature.wrap` trả `null` ngay cho sách thường để hành vi gốc nguyên vẹn ([WebNovelFeature.kt:9-24](../../../app/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelFeature.kt#L9-L24)), còn sửa chữ bọc container khi mở sách ([TextFixFeature.kt:30-48](../../../app/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixFeature.kt#L30-L48)).
 - **Không** gọi mạng trực tiếp trong các bước đo/length của container tùy chỉnh; xem bẫy đã ghi trong `MY_CHANGES.md`.
 - Thư mục con bám theo việc: `chrome/`, `annotations/`, `dictionary/`, `focus/`, `footnotes/`, `progress/` — thêm tính năng đọc mới đặt vào đúng thư mục việc đó thay vì phình `ReaderScreen.kt`.
+- Trang dịch + nghe bản dịch: `shouldDetachFollow` bỏ qua emission reflow của trang dịch ngay sau `TranslatedPages.follow` rewrite ([ReadAloudAway.kt:12-28](../../../app/src/main/kotlin/com/chmouel/liseur/reader/ReadAloudAway.kt#L12-L28), [ReaderScreen.kt:1763-1780](../../../app/src/main/kotlin/com/chmouel/liseur/reader/ReaderScreen.kt#L1763-L1780)); khi `ON_START` và giọng đang phát, reader gọi `requestReturn()` để trang quay về câu hiện tại ([ReaderScreen.kt:3037-3050](../../../app/src/main/kotlin/com/chmouel/liseur/reader/ReaderScreen.kt#L3037-L3050)).
 
 ## Quy ước riêng
 

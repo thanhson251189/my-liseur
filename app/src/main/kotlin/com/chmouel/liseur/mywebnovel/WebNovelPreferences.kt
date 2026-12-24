@@ -66,6 +66,7 @@ class WebNovelPreferences internal constructor(context: Context) {
     private val onlineDelayState = sharedInt(prefs, KEY_ONLINE_DELAY_SEC, DEFAULT_ONLINE_DELAY_SEC, 0..MAX_DELAY_SEC)
     private val offlineDelayState = sharedInt(prefs, KEY_OFFLINE_DELAY_SEC, DEFAULT_OFFLINE_DELAY_SEC, 0..MAX_DELAY_SEC)
     private val offlineSmartState = sharedBool(prefs, KEY_OFFLINE_SMART, true)
+    private val gridViewState = sharedBool(prefs, KEY_GRID_VIEW, false)
     private val sourceConfigsState = sharedSourceConfigs(prefs)
 
     val enabled: StateFlow<Boolean> get() = enabledState.asStateFlow()
@@ -80,6 +81,7 @@ class WebNovelPreferences internal constructor(context: Context) {
     val onlineDelaySeconds: StateFlow<Int> get() = onlineDelayState.asStateFlow()
     val offlineDelaySeconds: StateFlow<Int> get() = offlineDelayState.asStateFlow()
     val offlineSmartThrottle: StateFlow<Boolean> get() = offlineSmartState.asStateFlow()
+    val gridView: StateFlow<Boolean> get() = gridViewState.asStateFlow()
     internal val sourceConfigs: StateFlow<Map<String, SourceOverrideConfig>> get() = sourceConfigsState.asStateFlow()
 
     fun setEnabled(value: Boolean) = writeBool(enabledState, KEY_ENABLED, value)
@@ -108,6 +110,8 @@ class WebNovelPreferences internal constructor(context: Context) {
         writeInt(offlineDelayState, KEY_OFFLINE_DELAY_SEC, value.coerceIn(0, MAX_DELAY_SEC))
 
     fun setOfflineSmartThrottle(value: Boolean) = writeBool(offlineSmartState, KEY_OFFLINE_SMART, value)
+
+    fun setGridView(value: Boolean) = writeBool(gridViewState, KEY_GRID_VIEW, value)
 
     fun setSourceEnabled(sourceId: String, enabled: Boolean) {
         updateSourceConfig(sourceId) { existing ->
@@ -217,6 +221,7 @@ class WebNovelPreferences internal constructor(context: Context) {
         private const val KEY_ONLINE_DELAY_SEC = "online_delay_seconds"
         private const val KEY_OFFLINE_DELAY_SEC = "offline_delay_seconds"
         private const val KEY_OFFLINE_SMART = "offline_smart_throttle"
+        private const val KEY_GRID_VIEW = "grid_view"
         private const val KEY_SOURCE_CONFIGS = "source_configs"
         private const val KEY_LAST_MOXHI_MODEL = "last_moxhi_model"
 

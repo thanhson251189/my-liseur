@@ -34,4 +34,82 @@ class ReadAloudAwayTest {
         assertFalse(readAloudAway(voice = true, playing = false, followDetached = false, pausedShowing = null))
         assertFalse(readAloudAway(voice = true, playing = false, followDetached = true, pausedShowing = null))
     }
+
+    @Test
+    fun `translation reflow does not detach the page while the voice plays`() {
+        assertFalse(
+            shouldDetachFollow(
+                listeningPlaying = true,
+                event = NavigatorPositionEvent.READER_MOVEMENT,
+                requested = null,
+                pageTranslated = true,
+                msSinceTranslationRewrite = 120L,
+                readerMovedSinceRewrite = false,
+            ),
+        )
+        assertTrue(
+            shouldDetachFollow(
+                listeningPlaying = true,
+                event = NavigatorPositionEvent.READER_MOVEMENT,
+                requested = null,
+                pageTranslated = true,
+                msSinceTranslationRewrite = 120L,
+                readerMovedSinceRewrite = true,
+            ),
+        )
+        assertTrue(
+            shouldDetachFollow(
+                listeningPlaying = true,
+                event = NavigatorPositionEvent.READER_MOVEMENT,
+                requested = null,
+                pageTranslated = true,
+                msSinceTranslationRewrite = 4_000L,
+                readerMovedSinceRewrite = false,
+            ),
+        )
+        assertTrue(
+            shouldDetachFollow(
+                listeningPlaying = true,
+                event = NavigatorPositionEvent.READER_MOVEMENT,
+                requested = null,
+                pageTranslated = false,
+                msSinceTranslationRewrite = 120L,
+                readerMovedSinceRewrite = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `a marked app move or a paused voice never detaches as a reader move`() {
+        assertFalse(
+            shouldDetachFollow(
+                listeningPlaying = true,
+                event = NavigatorPositionEvent.TTS_FOLLOW,
+                requested = null,
+                pageTranslated = true,
+                msSinceTranslationRewrite = 120L,
+                readerMovedSinceRewrite = false,
+            ),
+        )
+        assertTrue(
+            shouldDetachFollow(
+                listeningPlaying = true,
+                event = NavigatorPositionEvent.LOCAL_JUMP,
+                requested = NavigatorPositionEvent.LOCAL_JUMP,
+                pageTranslated = true,
+                msSinceTranslationRewrite = 120L,
+                readerMovedSinceRewrite = false,
+            ),
+        )
+        assertFalse(
+            shouldDetachFollow(
+                listeningPlaying = false,
+                event = NavigatorPositionEvent.READER_MOVEMENT,
+                requested = null,
+                pageTranslated = false,
+                msSinceTranslationRewrite = null,
+                readerMovedSinceRewrite = false,
+            ),
+        )
+    }
 }
