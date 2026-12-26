@@ -240,7 +240,7 @@ class AppSettingsRepositoryTest {
         assertEquals(VolumeKeyMode.OFF, AppSettings().volumeKeyMode)
         assertEquals(VolumeKeyMode.OFF, AppSettingsRepository(store()).settings.first().volumeKeyMode)
         assertTrue(AppSettings().scrollMode)
-        assertTrue(AppSettingsRepository(store()).settings.first().scrollMode)
+        assertTrue(AppSettingsRepository(store("scroll.preferences_pb")).settings.first().scrollMode)
     }
 
     @Test
