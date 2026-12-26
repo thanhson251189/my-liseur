@@ -4,9 +4,17 @@ import android.content.Context
 import android.util.Log
 import androidx.room.Room
 import androidx.room.withTransaction
+import com.chmouel.liseur.audiobook.CompiledNarrations
+import com.chmouel.liseur.audiobook.NarrationOptions
+import com.chmouel.liseur.audiobook.NarrationStore
+import com.chmouel.liseur.audiobook.OverlayCache
+import com.chmouel.liseur.audiobook.OverlayState
+import com.chmouel.liseur.audiobook.audioEdition
+import com.chmouel.liseur.audiobook.embeddedNarration
 import com.chmouel.liseur.companion.CompanionDatabase
 import com.chmouel.liseur.companion.CompanionStore
 import com.chmouel.liseur.data.AndroidNetworkAvailability
+import com.chmouel.liseur.data.DownloadNetwork
 import com.chmouel.liseur.data.DownloadWork
 import com.chmouel.liseur.data.MobileDownloadPrompt
 import com.chmouel.liseur.data.onCellular
@@ -120,14 +128,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEmpty
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.readium.r2.shared.util.AbsoluteUrl
+import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
@@ -229,14 +241,46 @@ class AppContainer(
             onBooksForgotten = { urls, committed ->
                 readingTracker.forgotBooks(urls, committed)
                 if (committed) {
-                    withContext(NonCancellable + Dispatchers.IO) { audioStorage.files.forgetBooks(urls) }
-                }
-                // Fork hook (MY_CHANGES.md): drop per-book word rules, the session translation
-                // fallback and any background pre-translation once a book leaves the library.
-                if (committed) urls.forEach {
-                    com.chmouel.liseur.mytextfix.TextFix.get(context).deleteBook(it)
-                    sessionFallbackCaches.remove(it)
-                    com.chmouel.liseur.mypretranslate.PreTranslate.get(context).stopForBook(it)
+                    // Non-cancellable: the database commit already happened, so splitting the cleanup risks resurrecting the book.
+                    withContext(NonCancellable) {
+                        // Each step is isolated: one failure must not strand the others, and the commit already happened.
+                        // Anyone mid-listen on a forgotten book goes with it, so no late playback callback can re-mark it.
+                        runCatching {
+                            // Stops happen on the main thread: the audio session talks to ExoPlayer there, and the place heard is not saved.
+                            openedReadAloud.value?.let { feature ->
+                                withContext(Dispatchers.Main.immediate) { feature.stopWithoutSavingIfReading(urls) }
+                            }
+                        }.onFailure { android.util.Log.e("book-removal", "Could not stop listening session", it) }
+                        // Queued behind any checkpoint save the stop made, so a late save cannot resurrect the book.
+                        try {
+                            readingPositions.inOrder {
+                                withContext(Dispatchers.IO) { audioStorage.forgetBooks(urls) }
+                                // After queued pause writes have drained, so a stale pause cannot survive the forget.
+                                urls.forEach { pausedListening.forgetNow(it) }
+                            }
+                        } catch (e: Exception) {
+                            // The publisher went away, or the clear failed; nothing will run later, so clearing directly is the safest left.
+                            android.util.Log.e("book-removal", "Ordered cleanup failed, clearing directly", e)
+                            runCatching { withContext(Dispatchers.IO) { audioStorage.forgetBooks(urls) } }
+                                .onFailure { android.util.Log.e("book-removal", "Could not forget the audio history", it) }
+                            urls.forEach { url ->
+                                runCatching { pausedListening.forgetNow(url) }
+                                    .onFailure { android.util.Log.e("book-removal", "Could not forget the paused read-aloud", it) }
+                            }
+                        }
+                        // Fork hook (MY_CHANGES.md): drop per-book word rules, the session translation
+                        // fallback and any background pre-translation once a book leaves the library.
+                        withContext(Dispatchers.IO) {
+                            urls.forEach { url ->
+                                runCatching { com.chmouel.liseur.mytextfix.TextFix.get(context).deleteBook(url) }
+                                    .onFailure { android.util.Log.e("book-removal", "Could not delete textfix rules", it) }
+                                runCatching { sessionFallbackCaches.remove(url) }
+                                    .onFailure { android.util.Log.e("book-removal", "Could not drop session translation cache", it) }
+                                runCatching { com.chmouel.liseur.mypretranslate.PreTranslate.get(context).stopForBook(url) }
+                                    .onFailure { android.util.Log.e("book-removal", "Could not stop pre-translation", it) }
+                            }
+                        }
+                    }
                 }
             },
             trackerKeeps = { readingTracker.keeps(it) },
@@ -512,6 +556,10 @@ class AppContainer(
             bookRemoval = bookRemoval,
             fingerprints = bookFingerprints,
             scope = applicationScope,
+            onAudiobookNetwork = { transfer ->
+                if (mobileDownloadPrompt.forRequest() == DownloadNetwork.ONCE) transfer()
+                else appContext.onPreferredNetwork(transfer)
+            },
         )
 
     /** Highlights and notes written to a file, and read back on another device. */
@@ -1245,7 +1293,7 @@ class AppContainer(
             onError = { message, error -> Log.e("position-sync", message, error) },
         )
 
-    fun requestBookSync(bookId: String) = latestPositionSync.signal(bookId)
+    fun requestBookSync(bookId: String): Unit = latestPositionSync.signal(bookId)
 
     /** A full sync, for work that is not one book's: an account-wide clear, a book that has left the shelf. */
     suspend fun requestFullSync() {
@@ -1312,8 +1360,51 @@ class AppContainer(
             onError = { message, error -> Log.e("reading-position", message, error) },
         )
 
+    private val overlayCache by lazy { OverlayCache(File(appContext.cacheDir, "epub-audio")) }
+    private val compiledNarrations = CompiledNarrations(NarrationStore(File(appContext.cacheDir, "epub-narration")))
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun recordings(bookId: String, playback: Boolean): Flow<List<Recording>> =
+    fun recordings(bookId: String, playback: Boolean): Flow<NarrationOptions> {
+        val rows = database.bookDao().observeByUrl(bookId)
+        val local = rows.distinctUntilChangedBy { it?.audioEdition() }.flatMapLatest { book ->
+            val url = book?.openableUri()?.let { AbsoluteUrl(it) }
+                ?: return@flatMapLatest flowOf(NarrationOptions(OverlayState.ABSENT))
+            // Nothing comes before the outcome or slow work, so a resume keeps the last recording on screen.
+            flow {
+                bookRemoval.awaitCleanup(bookId)
+                val handle = openBookHandles.acquire(bookId)
+                val publication = handle?.publication ?: run {
+                    emit(NarrationOptions(OverlayState.CHECKING))
+                    val asset = assetRetriever.retrieve(url).getOrElse { error("Unavailable EPUB") }
+                    publicationOpener.open(asset, allowUserInteraction = false).getOrElse {
+                        asset.close()
+                        error("Cannot open EPUB")
+                    }
+                }
+                try {
+                    val recording = publication.embeddedNarration(
+                        book, rows, bookFingerprints, handle, playback, compiledNarrations, overlayCache,
+                        appContext.getString(R.string.audio_included),
+                    ) { emit(NarrationOptions(OverlayState.PREPARING)) }
+                    if (recording == null) emit(NarrationOptions(OverlayState.ABSENT))
+                    else emit(NarrationOptions(OverlayState.READY, listOf(recording)))
+                } finally {
+                    if (handle != null) handle.release() else publication.close()
+                }
+            }.catch {
+                if (it is CancellationException) throw it
+                emit(NarrationOptions(OverlayState.FAILED))
+            }
+        }
+        val remote = remoteRecordings(bookId, playback)
+            .map<List<Recording>, List<Recording>?> { it }.onStart { emit(null) }
+        return local.combine(remote) { embedded, recordings ->
+            embedded.copy(recordings = embedded.recordings + recordings.orEmpty(), remotePending = recordings == null)
+        }.flowOn(Dispatchers.IO)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun remoteRecordings(bookId: String, playback: Boolean): Flow<List<Recording>> =
         database.remoteServerDao().observe()
             .distinctUntilChangedBy { it?.let { row -> Triple(LiveIdentity.from(row), row.addedAt, row.canDownload) } }
             .combine(audioStorage.files.changes) { server, _ -> server }
@@ -1342,10 +1433,14 @@ class AppContainer(
             .firstOrNull { list -> list.any { it.downloadKey == key } }?.first { it.downloadKey == key }
     }
 
-    suspend fun restoreRecording(bookId: String, recording: com.chmouel.liseur.data.remote.Recording): Long? {
+    internal suspend fun restoreRecording(
+        bookId: String,
+        recording: Recording,
+        pull: com.chmouel.liseur.audiobook.AudioPull?,
+    ): Long? {
         var time: Long? = null
         readingPositions.inOrder {
-            time = audioStorage.restore(recording, database.readingProgressDao().get(bookId)?.positionRevision)
+            time = audioStorage.restore(recording, database.readingProgressDao().get(bookId)?.positionRevision, pull)
         }
         return time
     }

@@ -2,6 +2,7 @@ package com.chmouel.liseur.audiobook
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.chmouel.liseur.data.db.ReadingProgress
 import com.chmouel.liseur.data.remote.Recording
 import java.io.File
 import java.security.MessageDigest
@@ -16,6 +17,9 @@ import org.json.JSONObject
 internal fun audioKey(vararg parts: String): String =
     MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\u0000").toByteArray())
         .toHexString()
+
+// Valid only for the reader opening that observed this remote move.
+data class AudioPull(val bookId: String, val before: Long?, val adopted: Long)
 
 class AudioStorage(context: Context) {
     internal val files = AudioFiles(context)
@@ -35,6 +39,60 @@ class AudioStorage(context: Context) {
     }
 
     internal data class ActiveRecording(val bookId: String, val revision: Long?)
+
+    // Speech and recordings share this history even after their exact resume points expire.
+    private fun heardKey(bookId: String) = "heard_" + audioKey(bookId)
+
+    private val pullLock = Any()
+
+    private fun checkpointRevisionKey(bookId: String) = "checkpoint_revision_" + audioKey(bookId)
+
+    internal fun pendingRemotePull(progress: ReadingProgress): AudioPull? = synchronized(pullLock) {
+        val from = progress.remotePullFrom ?: return null
+        // Saving audio partway through a chain consumes only the pulls up to that checkpoint.
+        val checkpoint = positions.getLong(checkpointRevisionKey(progress.bookUrl), -1L)
+        val before = maxOf(from, checkpoint)
+        if (before >= progress.positionRevision) return null
+        AudioPull(progress.bookUrl, before.takeIf { it >= 0 }, progress.positionRevision)
+    }
+
+    internal fun markListened(bookId: String) {
+        positions.edit().putLong(heardKey(bookId), System.currentTimeMillis()).apply()
+    }
+
+    internal fun hasListened(bookId: String): Boolean = markerTime(bookId) != null
+
+    /**
+     * Playback time from the listen marker, or null when the book never played here.
+     * A saved checkpoint is not proof of listening: seeking while paused can write one.
+     */
+    internal fun markerTime(bookId: String): Long? {
+        if (!positions.contains(heardKey(bookId))) return null
+        // Older builds wrote a boolean here; a book with one counts as listened, time unknown.
+        return try {
+            positions.getLong(heardKey(bookId), 0L)
+        } catch (_: ClassCastException) {
+            0L
+        }
+    }
+
+    internal fun forgetBooks(urls: List<String>) {
+        val forgotten = urls.toSet()
+        val active = positions.getString("active", null)
+        val edit = positions.edit()
+        urls.forEach {
+            edit.remove(heardKey(it))
+            edit.remove(checkpointRevisionKey(it))
+        }
+        positions.all.forEach { (key, value) ->
+            if (value is String && key != "active" && record(key)?.optString("book") in forgotten) {
+                edit.remove(key)
+                if (key == active) edit.remove("active")
+            }
+        }
+        edit.apply()
+        files.forgetBooks(urls)
+    }
 
     internal val activeRecording = callbackFlow {
         fun current(): ActiveRecording? {
@@ -60,29 +118,42 @@ class AudioStorage(context: Context) {
         return saved.firstOrNull { it.checkpointKey == active }
     }
 
-    fun restore(recording: Recording, revision: Long?): Long? {
+    internal fun restore(recording: Recording, revision: Long?, pull: AudioPull? = null): Long? {
         if (positions.getString("active", null) != recording.checkpointKey) return null
         val last = record(recording.checkpointKey) ?: return null
-        if (last.optLong("revision", -1) != (revision ?: -1L) || last.optString("snapshot") != recording.snapshot) return null
+        if (last.optString("snapshot") != recording.snapshot) return null
+        val saved = last.optLong("revision", -1)
+        if (saved != (revision ?: -1L)) {
+            if (pull == null || !recording.aligned || last.optString("book") != pull.bookId ||
+                revision != pull.adopted || saved != (pull.before ?: -1L)
+            ) return null
+        }
         return resume(recording)
     }
 
-    fun dismiss() {
+    fun dismiss() = synchronized(pullLock) {
         positions.edit().remove("active").apply()
     }
 
     fun captured(recording: Recording, revision: Long) {
-        val key = recording.checkpointKey
-        if (positions.getString("active", null) != key) return
-        val last = record(key) ?: return
-        positions.edit().putString(key, last.put("revision", revision).toString()).apply()
+        synchronized(pullLock) {
+            val key = recording.checkpointKey
+            if (positions.getString("active", null) != key) return
+            val last = record(key) ?: return
+            val book = last.optString("book").takeIf { it.isNotBlank() }
+            val edit = positions.edit().putString(key, last.put("revision", revision).toString())
+            if (book != null) edit.putLong(checkpointRevisionKey(book), revision)
+            edit.apply()
+        }
     }
 
-    fun save(recording: Recording, time: Long, revision: Long?, locator: String?, bookId: String) {
+    fun save(recording: Recording, time: Long, revision: Long?, locator: String?, bookId: String) = synchronized(pullLock) {
         val record = JSONObject().put("time", time).put("revision", revision)
             .put("locator", locator).put("snapshot", recording.snapshot).put("book", bookId)
         positions.edit().putString(recording.checkpointKey, record.toString())
-            .putString("active", recording.checkpointKey).apply()
+            .putString("active", recording.checkpointKey)
+            .putLong(checkpointRevisionKey(bookId), revision ?: -1L)
+            .apply()
     }
 
     suspend fun forget(account: String) {

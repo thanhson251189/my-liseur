@@ -12,7 +12,8 @@ Client cho từng loại máy chủ (calibre-web, Komga, BookOrbit, liseur-sync,
 ## Ranh giới và luồng
 
 - `data/remote/` giữ contract dùng chung (`CatalogSource`, `FileSource`, `PositionSync`, `RemoteResult`); impl thật nằm theo thư mục con `calibre/`, `komga/`, `bookorbit/`, `liseursync/`, `opds/`, `kosync/`.
-- `AppContainer` lắp các impl vào `RemoteRouter` theo kind ([AppContainer.kt:1010-1048](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L1010-L1048)); custom OPDS không có position sync riêng mà đi kèm peer kosync.
+- [UploadSpools.kt:7-33](../../../app/src/main/kotlin/com/chmouel/liseur/data/remote/UploadSpools.kt#L7-L33) — dọn các bản sao tệp tạm khi upload sách bị bỏ dở.
+- `AppContainer` lắp các impl vào `RemoteRouter` theo kind ([AppContainer.kt:1058](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L1058)); custom OPDS không có position sync riêng mà đi kèm peer kosync.
 - liseur-sync là log chỉ-append: di chuyển cursor và áp dụng trang trong cùng transaction, payload suy ra từ trạng thái đã lưu để retry giống hệt từng byte.
 - Vị trí cục bộ là locator Readium; hợp nhất về `domain/ReadingStateMerge.kt` ở [domain-data.md](domain-data.md), module này chỉ thi hành quyết định Push/Pull.
 - Đồng bộ nền ngoài `sync/` còn có `PositionSyncWorker` (WorkManager) được lên lịch từ Application ([LiseurApplication.kt:72-76](../../../app/src/main/kotlin/com/chmouel/liseur/LiseurApplication.kt#L72-L76)).

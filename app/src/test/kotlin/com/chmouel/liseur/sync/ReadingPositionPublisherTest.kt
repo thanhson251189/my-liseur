@@ -4,6 +4,8 @@ import com.chmouel.liseur.data.remote.BookSyncMode
 import com.chmouel.liseur.data.remote.SyncFailure
 import com.chmouel.liseur.data.remote.SyncOutcome
 import com.chmouel.liseur.domain.FinishedOverride
+import com.chmouel.liseur.domain.NarrativeCoverage
+import com.chmouel.liseur.domain.ReadingStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +25,20 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReadingPositionPublisherTest {
+
+    @Test
+    fun `partial narration near the end cannot complete a book`() = runTest {
+        var status: String? = null
+        val publisher = ReadingPositionPublisher(
+            scope = backgroundScope, overrideFor = { FinishedOverride.NONE },
+            persist = { _, value -> status = value }, refreshFinished = {}, markFinished = {},
+            latestSync = LatestPositionSync(backgroundScope, { SyncOutcome.Success }, {}, { _, _ -> }),
+            scheduleClose = {}, onError = { _, error -> throw error },
+        )
+        publisher.publish(update(0.99).copy(coverage = NarrativeCoverage.PARTIAL))
+        runCurrent()
+        assertEquals(ReadingStatus.READING.wireName, status)
+    }
 
     @Test
     fun `queued completion uses reporting state when it was accepted`() = runTest {

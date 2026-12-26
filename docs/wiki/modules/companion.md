@@ -12,7 +12,8 @@ Trả lời hỏi đáp về nhân vật/sự kiện, tóm tắt (recap) chươn
 ## Ranh giới và luồng
 
 - Companion dùng chung tầng chat với dịch thuật: `CompanionService.chat` trả chat theo choice đã cấu hình ([CompanionService.kt:39-40](../../../app/src/main/kotlin/com/chmouel/liseur/companion/CompanionService.kt#L39-L40)); implementation Gemini ở [flavors.md](flavors.md), server lấy text từ catalog của publication.
-- Store mở lazy trong `AppContainer` và chỉ dọn (sweep) sách đã rời thư viện ([AppContainer.kt:369-383](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L369-L383)).
+- [ListeningRecap.kt:8-33](../../../app/src/main/kotlin/com/chmouel/liseur/companion/ListeningRecap.kt#L8-L33) — chọn độ dài tóm tắt chương khi nghe (`RecapSize`: ngắn/vừa/dài) và tóm tắt phần chương đã nghe.
+- Store mở lazy trong `AppContainer` và chỉ dọn (sweep) sách đã rời thư viện ([AppContainer.kt:418-429](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L418-L429)).
 - Xoá sách phải xoá recap/codex của sách đó và fence các handle đang mở để reply cũ không ghi lại sau khi xoá ([CompanionStore.kt:380-384](../../../app/src/main/kotlin/com/chmouel/liseur/companion/CompanionStore.kt#L380-L384)).
 - Recap khi nghe đọc dùng chung đường này: player tạm dừng, gửi text tới vị trí nghe hiện tại; mặt giao tiếp nằm ở module [reader.md](reader.md), phần hỏi đáp/recap ở đây.
 

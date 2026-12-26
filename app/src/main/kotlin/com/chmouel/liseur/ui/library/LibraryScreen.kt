@@ -55,6 +55,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Add
@@ -214,13 +215,15 @@ import com.chmouel.liseur.vocabulary.scheduleVocabulary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(
+internal fun LibraryScreen(
     state: LibraryUiState,
     onAddBook: () -> Unit,
     onAddFolder: () -> Unit,
     onBookSelected: (Book) -> Unit,
     /** Opens [Book] to play the listening paused in it, as Continue listening asks. */
     onResumeListening: (Book) -> Unit,
+    /** Opens [Book] to listen to its audiobook, as Book details' Listen does. */
+    onListen: (Book) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenStats: () -> Unit,
@@ -298,8 +301,7 @@ fun LibraryScreen(
     onSetSearchActive: (Boolean) -> Unit = {},
     onSeriesSelected: (SeriesShelf) -> Unit = {},
     onStartWithFreeBooks: () -> Unit = {},
-    onTrySampleBook: () -> Unit = {},
-    openingSample: Boolean = false,
+    samples: SamplePicker? = null,
     onRestoreBackup: () -> Unit = {},
     notice: Notice? = null,
     onNoticeShown: (Long) -> Unit = {},
@@ -341,6 +343,7 @@ fun LibraryScreen(
     var confirmRemoveFromLibrary by remember { mutableStateOf<Book?>(null) }
     var confirmRemoveDownload by remember { mutableStateOf<Book?>(null) }
     var choosingStyle by remember { mutableStateOf(false) }
+    var choosingSample by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     var syncing by remember { mutableStateOf(false) }
@@ -430,6 +433,15 @@ fun LibraryScreen(
         }
     }
     val openShelfBook: (Book) -> Unit = { book -> openBook(book, resumeListening = false) }
+    // Read aloud is only built once the hero's book has an audiobook to offer.
+    val canListen = state.home.currentListenable &&
+        (LocalContext.current.applicationContext as? LiseurApplication)?.container?.readAloud?.isAvailable == true
+    // A book still on the server is fetched first, and asked to pick up a saved listening.
+    val listenToBook: ((Book) -> Unit)? = if (canListen) {
+        { book -> if (book.openableUrl == null) openBook(book, resumeListening = true) else onListen(book) }
+    } else {
+        null
+    }
     // One row above the books, whatever style is showing. Whether it
     // belongs at all is decided with the state (continueListeningFor), so
     // this only draws it.
@@ -930,6 +942,16 @@ fun LibraryScreen(
                                         onBrowseLibraries()
                                     },
                                 )
+                                if (samples != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.try_sample_books)) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
+                                        onClick = {
+                                            addMenuOpen = false
+                                            choosingSample = true
+                                        },
+                                    )
+                                }
                             }
                         }
                         // A menu rather than more icons. The bar is
@@ -1141,8 +1163,7 @@ fun LibraryScreen(
                         onAddBook = onAddBook,
                         onAddFolder = onAddFolder,
                         onStartWithFreeBooks = onStartWithFreeBooks,
-                        onTrySampleBook = onTrySampleBook,
-                        openingSample = openingSample,
+                        samples = samples,
                         onConnectServer = onConnectEmptyLibrary,
                         onRestoreBackup = onRestoreBackup,
                         librarySync = (LocalContext.current.applicationContext as? LiseurApplication)
@@ -1170,6 +1191,7 @@ fun LibraryScreen(
                         onBookSelected = openShelfBook,
                         onBookLongPress = { sheetBook = it },
                         onOpenBookDetails = onOpenBookDetails,
+                        onListen = listenToBook,
                         onSeriesSelected = onSeriesSelected,
                         onChooseStyle = { choosingStyle = true },
                         onOpenShelf = { kind ->
@@ -1351,6 +1373,10 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+
+    if (choosingSample && samples != null) {
+        SampleSheet(kind = null, picker = samples, onDismiss = { choosingSample = false })
     }
 
     if (choosingStyle) {

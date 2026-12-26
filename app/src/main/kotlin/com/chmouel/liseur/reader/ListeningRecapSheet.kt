@@ -1,9 +1,16 @@
 package com.chmouel.liseur.reader
 
+import android.content.ClipData
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -13,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,14 +39,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.R
@@ -45,15 +59,18 @@ import com.chmouel.liseur.companion.CompanionChoice
 import com.chmouel.liseur.companion.CompanionError
 import com.chmouel.liseur.companion.CompanionFailure
 import com.chmouel.liseur.companion.ListeningRecap
+import com.chmouel.liseur.companion.RecapSize
 import com.chmouel.liseur.companion.StoryController
 import com.chmouel.liseur.companion.failureText
 import com.chmouel.liseur.readaloud.ReadAloudUi
+import com.chmouel.liseur.reader.annotations.shareText
 import com.chmouel.liseur.ui.BusyBar
 import com.chmouel.liseur.ui.LiseurModalBottomSheet
 import com.chmouel.liseur.ui.contentWidthCap
 import com.chmouel.liseur.ui.windowWidth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -93,18 +110,20 @@ private fun ListeningRecapSheet(
 ) {
     var chapter by remember { mutableStateOf<ListeningRecap?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
-    var confirmed by remember { mutableStateOf(false) }
+    // Chosen with the button that agrees to send: null until then.
+    var size by remember { mutableStateOf<RecapSize?>(null) }
     var failure by remember { mutableStateOf<CompanionFailure?>(null) }
     val summaries = remember { mutableStateListOf<String>() }
     LaunchedEffect(attempt) {
         failure = null
         try {
             val current = chapter
+            val chosenSize = size
             if (current == null) {
                 chapter = prepare()
                 if (chapter == null) failure = CompanionFailure.UNREADABLE
-            } else if (confirmed) {
-                companion.recap(chosen, current, summaries.size) { summaries += it }
+            } else if (chosenSize != null) {
+                companion.recap(chosen, current, summaries.size, chosenSize) { summaries += it }
             }
         } catch (e: CancellationException) {
             throw e
@@ -115,8 +134,9 @@ private fun ListeningRecapSheet(
 
     val current = chapter
     val error = failure
-    val asking = current != null && current.size > 0 && !confirmed
-    val running = current != null && confirmed && summaries.size < current.size && error == null
+    val recap = summaries.joinToString("\n\n")
+    val asking = current != null && current.size > 0 && size == null
+    val running = current != null && size != null && summaries.size < current.size && error == null
     val colors = MaterialTheme.colorScheme
     LiseurModalBottomSheet(
         onDismissRequest = dismiss,
@@ -157,13 +177,22 @@ private fun ListeningRecapSheet(
                     Icon(Icons.Filled.Close, stringResource(if (asking || running) R.string.cancel else R.string.close))
                 }
             }
-            if (summaries.isNotEmpty()) {
-                SelectionContainer {
-                    Text(
-                        summaries.joinToString("\n\n"),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+            if (recap.isNotBlank()) {
+                Column {
+                    SelectionContainer {
+                        Text(
+                            recap,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                    if (current != null && !running) {
+                        RecapActions(
+                            recap,
+                            stringResource(R.string.listening_recap) + " · " +
+                                stringResource(R.string.companion_source_chapter, current.chapter + 1),
+                        )
+                    }
                 }
             }
             val status = when {
@@ -187,14 +216,28 @@ private fun ListeningRecapSheet(
             if (running || (current == null && error == null)) BusyBar()
             if (asking || error != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Button(
-                        onClick = {
-                            confirmed = current != null
-                            attempt++
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(if (error != null) R.string.companion_retry else R.string.story_summarize))
+                    if (error != null) {
+                        Button(onClick = { attempt++ }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.companion_retry))
+                        }
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            RecapSize.entries.forEach { option ->
+                                Button(
+                                    onClick = {
+                                        size = option
+                                        attempt++
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                ) {
+                                    Text(stringResource(option.label), textAlign = TextAlign.Center)
+                                }
+                            }
+                        }
                     }
                     if (asking) {
                         TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth()) {
@@ -206,3 +249,38 @@ private fun ListeningRecapSheet(
         }
     }
 }
+
+/** Quiet copy and share for a finished recap; [title] labels the clip and the shared subject. */
+@Composable
+private fun RecapActions(text: String, title: String) {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val copied = stringResource(R.string.selection_copied)
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        IconButton(
+            onClick = {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(title, text)))
+                    // Android 13 confirms a copy itself.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+        ) {
+            Icon(Icons.Outlined.ContentCopy, stringResource(R.string.selection_copy), Modifier.size(20.dp), tint = tint)
+        }
+        IconButton(onClick = { context.shareText(text, title) }) {
+            Icon(Icons.Outlined.Share, stringResource(R.string.annotation_share), Modifier.size(20.dp), tint = tint)
+        }
+    }
+}
+
+private val RecapSize.label: Int
+    get() = when (this) {
+        RecapSize.LONG -> R.string.listening_recap_long
+        RecapSize.NORMAL -> R.string.listening_recap_normal
+        RecapSize.SHORT -> R.string.listening_recap_short
+    }

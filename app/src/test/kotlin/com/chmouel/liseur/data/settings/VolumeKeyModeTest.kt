@@ -2,6 +2,7 @@ package com.chmouel.liseur.data.settings
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VolumeKeyModeTest {
@@ -14,10 +15,19 @@ class VolumeKeyModeTest {
     }
 
     @Test
-    fun `an unknown id uses the existing forward-first behavior`() {
-        assertEquals(VolumeKeyMode.ON, VolumeKeyMode.Default)
-        assertEquals(VolumeKeyMode.ON, VolumeKeyMode.fromId(null))
-        assertEquals(VolumeKeyMode.ON, VolumeKeyMode.fromId("sideways"))
+    fun `an unknown id uses the fork default off behavior`() {
+        // Fork hook (MY_CHANGES.md): VolumeKeyMode.Default is OFF in this fork.
+        assertEquals(VolumeKeyMode.OFF, VolumeKeyMode.Default)
+        assertEquals(VolumeKeyMode.OFF, VolumeKeyMode.fromId(null))
+        assertEquals(VolumeKeyMode.OFF, VolumeKeyMode.fromId("sideways"))
+    }
+
+    @Test
+    fun `fork reading defaults start in scroll mode with volume keys off`() {
+        // Fork hook (MY_CHANGES.md): pure JVM check for AppSettings defaults.
+        val defaults = AppSettings()
+        assertTrue(defaults.scrollMode)
+        assertEquals(VolumeKeyMode.OFF, defaults.volumeKeyMode)
     }
 
     @Test

@@ -65,12 +65,15 @@ import com.chmouel.liseur.insights.hasPendingCrashReport
 import com.chmouel.liseur.reader.ListeningRequest
 import com.chmouel.liseur.reader.ReaderActivity
 import com.chmouel.liseur.ui.launchPicker
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.chmouel.liseur.domain.displayTitle
 import com.chmouel.liseur.domain.localeWeekStart
 import com.chmouel.liseur.ui.reading.FineTypographyActions
 import com.chmouel.liseur.ui.reading.orientationLockHonoured
 import com.chmouel.liseur.ui.library.LibraryNotesScreen
+import com.chmouel.liseur.ui.library.SamplePicker
+import com.chmouel.liseur.ui.library.listeningRequestFor
 import com.chmouel.liseur.ui.stats.BookReadingStatsScreen
 import com.chmouel.liseur.vocabulary.VocabularyScreen
 import com.chmouel.liseur.vocabulary.VocabularyOccurrence
@@ -567,8 +570,7 @@ private fun LiseurApp(
             android.widget.Toast.makeText(context, resolved.error, android.widget.Toast.LENGTH_LONG).show()
         }
         if (resolved.fileUrl != null && resolved.book != null) {
-            val listening = ListeningRequest.Resume.takeIf { request.target == LaunchTarget.LISTEN }
-            context.startActivity(ReaderActivity.intent(context, resolved.fileUrl, resolved.book.url, listening = listening))
+            context.startActivity(ReaderActivity.intent(context, resolved.fileUrl, resolved.book.url, listening = resolved.listening))
         }
         if (request.bookUrl == null) onLaunchHandled(request)
     }
@@ -1070,7 +1072,7 @@ private fun LiseurApp(
                         val detailsBook = (detailsState as? BookDetailsUiState.Ready)?.details?.book
                         val context = LocalContext.current
                         val audio by remember(target.bookUrl) {
-                            context.container.recordings(target.bookUrl, playback = false)
+                            context.container.recordings(target.bookUrl, playback = false).map { it.recordings }
                         }.collectAsStateWithLifecycle(emptyList())
                         BookDetailsScreen(
                             state = detailsState,
@@ -1610,6 +1612,8 @@ private fun LibraryRoute(
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val listenScope = rememberCoroutineScope()
+    val listening = remember { object { var job: Job? = null } }
     if (forcedView == null) {
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
@@ -1663,15 +1667,9 @@ private fun LibraryRoute(
 
     val snackbarHost = remember { SnackbarHostState() }
     val downloadFailed by rememberUpdatedState(stringResource(R.string.download_failed_open))
-    val sampleOpenFailed by rememberUpdatedState(stringResource(R.string.welcome_sample_failed))
     LaunchedEffect(viewModel, snackbarHost) {
         viewModel.failedOpens.collect { book ->
             snackbarHost.showSnackbar(downloadFailed.format(book.title))
-        }
-    }
-    LaunchedEffect(viewModel, snackbarHost) {
-        viewModel.sampleOpenFailed.collect {
-            snackbarHost.showSnackbar(sampleOpenFailed)
         }
     }
 
@@ -1957,7 +1955,10 @@ private fun LibraryRoute(
     val heroDetail by viewModel.heroDetail.collectAsStateWithLifecycle()
     val homeQuote by viewModel.homeQuote.collectAsStateWithLifecycle()
     val homeVocabulary by viewModel.homeVocabulary.collectAsStateWithLifecycle()
-    val openingSample by viewModel.openingSample.collectAsStateWithLifecycle()
+    val sampleEntries by viewModel.sampleCatalog.collectAsStateWithLifecycle()
+    val sampleProgress by viewModel.sampleProgress.collectAsStateWithLifecycle()
+    val sampleFailed by viewModel.sampleFailed.collectAsStateWithLifecycle()
+    val sampleOpened by viewModel.sampleOpened.collectAsStateWithLifecycle()
     var editingVocabularyId by rememberSaveable { mutableStateOf<Long?>(null) }
     editingVocabularyId?.let { id ->
         VocabularyWordEditor(context.container.vocabulary, id) { editingVocabularyId = null }
@@ -2022,6 +2023,21 @@ private fun LibraryRoute(
                 )
             }
         },
+        onListen = { book ->
+            val uri = book.openableUri()
+            if (uri != null && listening.job?.isActive != true) {
+                val readerStarts = LaunchRequests.shared.readerStarts
+                listening.job = listenScope.launch {
+                    val request = context.container.listeningRequestFor(book.url)
+                    // The reader may have been opened another way while the recordings were looked up.
+                    if (LaunchRequests.shared.readerStarts == readerStarts &&
+                        lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    ) {
+                        context.startActivity(ReaderActivity.intent(context, uri, book.url, listening = request))
+                    }
+                }
+            }
+        },
         onOpenSettings = onOpenSettings,
         onOpenNotes = onOpenNotes,
         onOpenStats = onOpenStats,
@@ -2040,8 +2056,14 @@ private fun LibraryRoute(
         // Fork hook (MY_CHANGES.md): text import entry.
         onOpenImport = onOpenImport,
         onStartWithFreeBooks = onStartWithFreeBooks,
-        onTrySampleBook = viewModel::openSampleBook,
-        openingSample = openingSample,
+        samples = SamplePicker(
+            sampleEntries,
+            sampleProgress,
+            sampleFailed,
+            viewModel::openSample,
+            viewModel::cancelSample,
+            sampleOpened,
+        ),
         onRestoreBackup = onRestoreBackup,
         onDownload = viewModel::download,
         onCancelDownload = viewModel::cancelDownload,

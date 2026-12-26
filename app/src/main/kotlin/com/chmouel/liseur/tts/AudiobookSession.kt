@@ -16,10 +16,13 @@ import com.chmouel.liseur.audiobook.AudioPlayback
 import com.chmouel.liseur.audiobook.AudioStart
 import com.chmouel.liseur.audiobook.AudioWord
 import com.chmouel.liseur.container
+import com.chmouel.liseur.data.remote.RecordingSource
 import com.chmouel.liseur.readaloud.ListeningCheckpoints
+import com.chmouel.liseur.readaloud.PlayerSize
 import com.chmouel.liseur.readaloud.ReadAloudUi
 import com.chmouel.liseur.reader.OpenBookHandle
 import com.chmouel.liseur.reader.ResourceAddress
+import com.chmouel.liseur.reader.progress.ExactLocatorAnchor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -43,6 +46,9 @@ internal interface NarrationSession {
     fun pause()
     fun resume()
     fun stop()
+
+    /** [stop], for a book being forgotten: the heard place is not saved. */
+    fun stopWithoutSaving()
     fun putAway()
     fun skipForward()
     fun skipBackward()
@@ -62,6 +68,7 @@ internal class AudiobookSession(
     private val onChapterEnded: () -> Unit,
     private val onFailure: () -> Unit,
     private val onEnded: (AudiobookSession) -> Unit,
+    onResized: (PlayerSize) -> Unit = {},
 ) : NarrationSession, Player.Listener {
     private val container = application.container
     private val scope = MainScope()
@@ -75,13 +82,13 @@ internal class AudiobookSession(
     private val seeks = MutableStateFlow(0L)
     private var seekPending = false
     private val playback = AudioPlayback(
-        request, position, passage, word, seeks, ::seek, ::followVisible, ::update,
+        request, position, passage, word, seeks, ::seek, ::followVisible, ::update, onResized,
     )
     override val ui = MutableStateFlow(ReadAloudUi(handle.bookId, false, null, preparing = true,
         chapters = chapters.size > 1, audiobook = playback, player = playback.player))
     private val resources = handle.publication.readingOrder.associateBy { ResourceAddress.canonicalPath(it.url().toString()) }
     private val player = ExoPlayer.Builder(application)
-        .setWakeMode(if (recording.offlineBytes == null) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+        .setWakeMode(if (recording.source == RecordingSource.STREAM) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
         .setLoadControl(DefaultLoadControl.Builder()
             .setBufferDurationsMsForStreaming(30_000, 180_000, 1_500, 3_000)
             .build())
@@ -122,14 +129,16 @@ internal class AudiobookSession(
         val now = time()
         position.value = now
         val cue = request.timeline.at(now)?.takeIf { precise && it.path in resources }
+        // The reader follows the sentence and finds the word itself. A new place
+        // for every word would restart following before a page turn could land.
         if (passage.value !== cue) {
             passage.value = cue
             val link = resources[cue?.path]
             val locator = if (cue != null && link != null) {
                 Locator(
                     href = link.url(), mediaType = link.mediaType ?: MediaType.XHTML,
-                    locations = Locator.Locations(progression = cue.progression),
-                    text = Locator.Text(highlight = cue.quote),
+                    locations = Locator.Locations(progression = cue.progression, fragments = listOfNotNull(cue.fragment)),
+                    text = Locator.Text(highlight = cue.locatorQuote()),
                 )
             } else null
             ui.value = ui.value.copy(utterance = locator, utteranceText = locator?.text?.highlight)
@@ -163,9 +172,10 @@ internal class AudiobookSession(
         if (player.playbackState == Player.STATE_READY && player.duration > 0) {
             val i = player.currentMediaItemIndex
             val expected = (tracks.starts.getOrNull(i + 1) ?: tracks.duration) - tracks.starts[i]
-            verifiedTrack = i.takeIf { kotlin.math.abs(player.duration - expected) <= 1000 }
+            verifiedTrack = i.takeIf { trackInStep(recording.source == RecordingSource.EMBEDDED, player.duration, expected) }
         }
         if (player.playWhenReady && generation == null) generation = handle.claimForListening()
+        if (player.isPlaying && !wasPlaying) container.audioStorage.markListened(handle.bookId)
         if (player.isPlaying) listeningMoves.moved()
         wasPlaying = player.isPlaying
         update()
@@ -221,6 +231,8 @@ internal class AudiobookSession(
 
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
         if (ended || reason != Player.DISCONTINUITY_REASON_SEEK) return
+        // Lock screen and notification seeks reach the player directly and outrank a paused page move.
+        playback.clearPausedTarget()
         listeningMoves.moved()
         clearCapture()
         update()
@@ -231,6 +243,7 @@ internal class AudiobookSession(
 
     private fun seek(ms: Long) {
         if (ended) return
+        playback.clearPausedTarget()
         val from = time()
         listeningMoves.moved()
         if (from == ms.coerceIn(0, tracks.duration)) return
@@ -284,7 +297,11 @@ internal class AudiobookSession(
                 finish(save = false)
                 return@launch
             }
-            if (listeningMoves.shouldRewind()) {
+            val target = playback.pausedTarget
+            if (target != null) {
+                playback.clearPausedTarget()
+                seekDirect(target)
+            } else if (listeningMoves.shouldRewind()) {
                 val now = time()
                 val start = chapters.lastOrNull { it <= now } ?: 0L
                 val target = (now - 5000).coerceAtLeast(start)
@@ -307,13 +324,25 @@ internal class AudiobookSession(
         settle()
     }
 
+    // Checkpoints keep the word being spoken, so the book reopens on it.
+    private fun heardPlace(): Locator? {
+        val place = ui.value.utterance ?: return null
+        val cue = passage.value ?: return place
+        val spoken = word.value ?: return place
+        val fragment = spoken.fragment ?: return place
+        return place.copy(
+            locations = place.locations.copy(progression = spoken.progression ?: cue.progression, fragments = listOf(fragment)),
+            text = cue.locatorText(spoken),
+        )
+    }
+
     private fun save(share: Boolean) {
         lastSave = SystemClock.elapsedRealtime()
         val at = position.value
-        val heard = ui.value.utterance
+        val heard = heardPlace()
         val held = generation
         if (held != null && heard != null) {
-            if (checkpoints.save(handle, held, heard, System.currentTimeMillis(), share)) lastCheckpoint = heard
+            if (checkpoints.save(handle, held, heard, System.currentTimeMillis(), share, recording.partial)) lastCheckpoint = heard
         }
         val book = handle.bookId
         container.readingPositions.afterQueuedWrites {
@@ -337,6 +366,13 @@ internal class AudiobookSession(
         finish(true)
         container.readingPositions.afterQueuedWrites { container.audioStorage.dismiss() }
     }
+
+    override fun stopWithoutSaving() {
+        if (ended) return
+        finish(false)
+        container.readingPositions.afterQueuedWrites { container.audioStorage.dismiss() }
+    }
+
     override fun putAway() = finish(save = true)
 
     private fun clearCapture() {
@@ -358,6 +394,32 @@ internal class AudiobookSession(
         handle.release()
     }
 }
+
+// An overlay can name a whole chapter. Keep checkpoints and bookmarks small.
+internal fun AudioPassage.locatorQuote(word: AudioWord? = null): String {
+    if (fragment == null) return quote
+    val target = if (word?.fragment != null) quote.substring(word.start - start, word.end - start) else quote
+    return target.trimStart().take(1024).dropLastWhile { it.isHighSurrogate() }
+}
+
+// Without the words around it, a word reopens at its first match in the chapter.
+internal fun AudioPassage.locatorText(word: AudioWord?): Locator.Text {
+    val highlight = locatorQuote(word)
+    if (fragment == null || word?.fragment == null) return Locator.Text(highlight = highlight)
+    val at = quote.indexOf(highlight, word.start - start)
+    return Locator.Text(
+        before = quote.substring(0, at).takeLast(ExactLocatorAnchor.MAX_BEFORE)
+            .dropWhile { it.isLowSurrogate() }.ifEmpty { null },
+        highlight = highlight,
+        after = quote.substring(at + highlight.length).take(ExactLocatorAnchor.MAX_AFTER)
+            .dropLastWhile { it.isHighSurrogate() }.ifEmpty { null },
+    )
+}
+
+// An EPUB clip can claim more audio than its file holds. The player stops at the
+// file's end and the cues before it stay in step, so only a longer track is suspect.
+internal fun trackInStep(embedded: Boolean, durationMs: Long, expectedMs: Long): Boolean =
+    durationMs - expectedMs <= 1000 && (embedded || expectedMs - durationMs <= 1000)
 
 private const val CHECKPOINT_MS = 10_000L
 

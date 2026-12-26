@@ -14,7 +14,8 @@
 - Phân vai ba thư mục: `tts/` là engine/session/player, `readaloud/` là feature mặt hướng reader (bookmark lời nói, checkpoint), `audiobook/` là file/thuật toán bản ghi.
 - Dịch vụ giọng gồm device TTS, server OpenAI-compatible/Gradium trong `tts/` và Gemini chỉ ở flavor play ([flavors.md](flavors.md)); android không có service thì session dừng thay vì crash ([ReadAloudService.kt:56-63](../../../app/src/main/kotlin/com/chmouel/liseur/tts/ReadAloudService.kt#L56-L63)).
 - Nguồn bản ghi đi qua `RemoteRouter.audiobooksFor(kind)` ([RemoteRouter.kt:72-74](../../../app/src/main/kotlin/com/chmouel/liseur/data/remote/RemoteRouter.kt#L72-L74)) nên reader không biết server nào phát hành âm thanh.
-- Tốc độ đọc fork có hook riêng trong `mytts/` ([fork-features.md](fork-features.md)), không sửa cứng tốc độ trong engine gốc.
+- [EmbeddedNarration.kt:32](../../../app/src/main/kotlin/com/chmouel/liseur/audiobook/EmbeddedNarration.kt#L32) & [EmbeddedNarration.kt:160](../../../app/src/main/kotlin/com/chmouel/liseur/audiobook/EmbeddedNarration.kt#L160) — biên dịch và phát giọng đọc nhúng trong EPUB 3 (Media Overlays) qua Media3, có lưu đệm audio/lịch phát giữa các lần mở app (`AppContainer.recordings`: [AppContainer.kt:1367-1385](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L1367-L1385)).
+- Tốc độ đọc fork có hook riêng trong `mytts/` ([fork-features.md](fork-features.md)), gọi từ `ReadAloudPlayer.SpeedButton` ([ReadAloudPlayer.kt:733-736](../../../app/src/main/kotlin/com/chmouel/liseur/tts/ReadAloudPlayer.kt#L733-L736)) thay cho bảng tốc độ upstream, không sửa cứng tốc độ trong engine gốc.
 
 ## Quy ước riêng
 

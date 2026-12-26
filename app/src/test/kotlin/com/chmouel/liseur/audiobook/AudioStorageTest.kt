@@ -2,6 +2,7 @@ package com.chmouel.liseur.audiobook
 
 import android.app.Application
 import com.chmouel.liseur.data.remote.Recording
+import com.chmouel.liseur.data.remote.RecordingSource
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,40 @@ class AudioStorageTest {
             load = { Timeline(emptyList()) }, media = { emptyList() }, valid = flowOf(true), revalidate = { true },
         )
 
+    private fun embedded(edition: String): Recording {
+        val key = overlayKey("book", edition, overlayDigest(emptyList()))
+        return Recording("Book", "EPUB", AudioTracks(listOf(0L), 300000L), emptyList(),
+            key, key, true, load = { Timeline(emptyList()) }, media = { emptyList() },
+            valid = flowOf(true), revalidate = { true },
+            source = RecordingSource.EMBEDDED)
+    }
+
+    @Test fun discoveryOrderDoesNotOverrideAPickOrActiveRecording() {
+        val remote = recording()
+        val local = embedded("first")
+        val early = NarrationOptions(OverlayState.PREPARING, listOf(remote))
+        val ready = NarrationOptions(OverlayState.READY, listOf(local, remote))
+        assertEquals(remote, early.preferred(null, null))
+        assertEquals(local, ready.preferred(null, null))
+        assertEquals(remote, ready.preferred(null, remote.checkpointKey))
+        assertEquals(remote, ready.preferred(remote.downloadKey, local.checkpointKey))
+        assertEquals(local, ready.preferred(local.downloadKey, remote.checkpointKey))
+    }
+
+    @Test fun embeddedResumeIsLocalAndEditionSpecific() = runBlocking {
+        val original = embedded("first")
+        storage.save(original, 1000L, 3L, null, "book")
+        storage.forget("alice")
+        assertEquals(1000L, storage.restore(original, 3L))
+        assertEquals(1000L, storage.resume(original))
+        assertNull(storage.resume(embedded("replacement")))
+        assertNull(storage.restore(embedded("replacement"), 3L))
+        assertFalse(NarrationOptions(OverlayState.READY, listOf(original), remotePending = true).pending)
+        assertTrue(NarrationOptions(OverlayState.ABSENT, remotePending = true).pending)
+        assertTrue(NarrationOptions(OverlayState.FAILED, remotePending = true).pending)
+        assertFalse(NarrationOptions(OverlayState.FAILED).pending)
+    }
+
     @Test fun onlyRestoresTheSameRecordingAndReadingBaseline() {
         val audio = recording()
         storage.save(audio, 202619L, 3L, null, "book")
@@ -47,12 +82,37 @@ class AudioStorageTest {
     @Test fun activeRecordingIdentifiesOnlyTheCurrentBookAndRevision() = runBlocking {
         val audio = recording()
         storage.save(audio, 1000L, 3L, null, "story")
+        storage.markListened("story")
         val reopened = AudioStorage(RuntimeEnvironment.getApplication())
         assertEquals(AudioStorage.ActiveRecording("story", 3L), reopened.activeRecording.first())
         storage.captured(audio, 4L)
         assertEquals(AudioStorage.ActiveRecording("story", 4L), reopened.activeRecording.first())
         storage.dismiss()
         assertNull(reopened.activeRecording.first())
+        assertTrue(reopened.hasListened("story"))
+    }
+
+    @Test fun listeningHistorySurvivesClosingThePlayerAndReopeningStorage() {
+        storage.markListened("first")
+        storage.markListened("second")
+        storage.dismiss()
+        val reopened = AudioStorage(RuntimeEnvironment.getApplication())
+        assertTrue(reopened.hasListened("first"))
+        assertFalse(reopened.hasListened("unheard"))
+        reopened.forgetBooks(listOf("first"))
+        assertFalse(reopened.hasListened("first"))
+        assertTrue(reopened.hasListened("second"))
+    }
+
+    @Test fun forgetBooksClearsCheckpointsSoHistoryStaysForgotten() {
+        val audio = recording()
+        storage.save(audio, 1000L, 3L, null, "story")
+        storage.markListened("story")
+        assertTrue(storage.hasListened("story"))
+        storage.forgetBooks(listOf("story"))
+        assertFalse(storage.hasListened("story"))
+        assertNull(storage.resume(audio))
+        assertNull(storage.restore(audio, 3L))
     }
 
     @Test fun resumesOnlyAnUnambiguousRecording() {

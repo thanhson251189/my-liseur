@@ -123,6 +123,9 @@ interface ReadAloudFeature {
 
     val notices: SharedFlow<ReadAloudBookNotice>
 
+    /** The size the next session opens in, null until the stored one is read. */
+    val playerSize: StateFlow<PlayerSize?>
+
     /**
      * Reads [handle]'s book aloud from the sentence [selection] starts in,
      * ending any other session. The session takes its own hold on the book;
@@ -185,6 +188,9 @@ interface ReadAloudFeature {
     /** Plays on; after a failure, from the sentence that failed. */
     fun resume()
     fun stop()
+
+    /** Ends the session without saving, only when it is reading one of [bookUrls]. Called on the main thread. */
+    fun stopWithoutSavingIfReading(bookUrls: List<String>)
     fun skipForward()
     fun skipBackward()
 
@@ -229,6 +235,7 @@ interface ReadAloudFeature {
         authors: List<String>,
         onBookmark: (Locator) -> Unit,
         onRecap: ((ReadAloudUi) -> Unit)?,
+        onOpenBookInfo: () -> Unit,
         modifier: Modifier,
         cardModifier: Modifier = Modifier,
         availableHeight: Dp = windowHeight(),
@@ -242,6 +249,7 @@ interface ReadAloudFeature {
         override val starting: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
         override val problem: StateFlow<ReadAloudProblem?> = MutableStateFlow<ReadAloudProblem?>(null).asStateFlow()
         override val notices: SharedFlow<ReadAloudBookNotice> = MutableSharedFlow<ReadAloudBookNotice>().asSharedFlow()
+        override val playerSize: StateFlow<PlayerSize?> = MutableStateFlow(PlayerSize.Default).asStateFlow()
 
         override fun start(handle: OpenBookHandle, selection: Locator, reader: Intent, translation: SpeechTranslation?) {
             translation?.translations?.release()
@@ -249,6 +257,7 @@ interface ReadAloudFeature {
         override fun pause() = Unit
         override fun resume() = Unit
         override fun stop() = Unit
+        override fun stopWithoutSavingIfReading(bookUrls: List<String>) = Unit
         override fun skipForward() = Unit
         override fun skipBackward() = Unit
 
@@ -271,6 +280,7 @@ interface ReadAloudFeature {
             authors: List<String>,
             onBookmark: (Locator) -> Unit,
             onRecap: ((ReadAloudUi) -> Unit)?,
+            onOpenBookInfo: () -> Unit,
             modifier: Modifier,
             cardModifier: Modifier,
             availableHeight: Dp,

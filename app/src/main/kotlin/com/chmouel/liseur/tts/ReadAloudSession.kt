@@ -5,6 +5,7 @@ import android.content.Intent
 import com.chmouel.liseur.readaloud.ListeningCheckpoints
 import com.chmouel.liseur.readaloud.ListeningPlayerState
 import com.chmouel.liseur.readaloud.ListeningPresentation
+import com.chmouel.liseur.readaloud.PlayerSize
 import com.chmouel.liseur.readaloud.ReadAloudNotice
 import com.chmouel.liseur.readaloud.ReadAloudUi
 import com.chmouel.liseur.reader.OpenBookHandle
@@ -114,9 +115,10 @@ internal class ReadAloudSession(
      */
     val translation: SpeechTranslation? = null,
     presentation: ListeningPresentation = ListeningPresentation(),
+    onResized: (PlayerSize) -> Unit = {},
     private val contextConfiguration: () -> SpeechContext.Configuration = { SpeechContext.Configuration.OFF },
 ) : NarrationSession {
-    val player = ListeningPlayerState(presentation)
+    val player = ListeningPlayerState(presentation, onResized = onResized)
     override val players get() = playback.navigator.map { it?.asMedia3Player() }
     override fun stopAtChapterEnd(enabled: Boolean) = playback.stopAtChapterEnd(enabled)
 
@@ -598,15 +600,32 @@ internal class ReadAloudSession(
         onPaused(this, null)
     }
 
+    /** [stop], but for a book being forgotten: the heard place is not saved. */
+    override fun stopWithoutSaving() {
+        if (ended) return
+        end(save = false)
+        onPaused(this, null)
+    }
+
     /** [stop], as the system puts the app away: a pause still stands for when it comes back. */
     override fun putAway() = end()
 
-    private fun end() {
+    private fun end(save: Boolean = true) {
         if (ended) return
         ended = true
         resumeWhenLanded.drop()
         endedAt = place() ?: startedFrom
-        settle()
+        if (save) {
+            settle()
+        } else {
+            generation?.let { held ->
+                // No save is coming; nothing may capture the old sentence either.
+                handle.awaitingPageCapture = false
+                handle.lastHeard = null
+                handle.handBack(held)
+            }
+            generation = null
+        }
         checkpointJob?.cancel()
         playback.close()
         scope.cancel()

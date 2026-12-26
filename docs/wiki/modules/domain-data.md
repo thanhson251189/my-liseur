@@ -6,7 +6,8 @@ Logic nghiệp vụ thuần cho trạng thái đọc/thư viện và tầng lưu
 
 - [ReadingStateMerge.kt:229-246](../../../app/src/main/kotlin/com/chmouel/liseur/domain/ReadingStateMerge.kt#L229-L246) — `reconcileReadingState`: luật hợp nhất vị trí/trạng thái duy nhất của app, trả `SyncDecision` (InSync/Pull/Push/AdoptStatus).
 - [ReadingStateMerge.kt:3-10](../../../app/src/main/kotlin/com/chmouel/liseur/domain/ReadingStateMerge.kt#L3-L10) — `ReadingStatus` và cách phiên dịch sang wire Kobo; ngưỡng `FINISHED_PROGRESSION` dùng chung để không lệch định nghĩa "đã đọc xong".
-- [LiseurDatabase.kt:17-80](../../../app/src/main/kotlin/com/chmouel/liseur/data/db/LiseurDatabase.kt#L17-L80) — Room database version 92, export schema, auto/manual migration; schema JSON xuất vào `app/schemas/`.
+- [LiseurDatabase.kt:70-81](../../../app/src/main/kotlin/com/chmouel/liseur/data/db/LiseurDatabase.kt#L70-L81) — Room database version 93, export schema, auto/manual migration; schema JSON xuất vào `app/schemas/`.
+- [SampleCatalog.kt:31](../../../app/src/main/kotlin/com/chmouel/liseur/data/library/SampleCatalog.kt#L31) — danh mục sách điện tử/sách nói mẫu đa ngôn ngữ (thay thế `SampleBooks.kt` đã xoá ở `v0.40.0`).
 - [LocalLibraryRepository.kt:75-92](../../../app/src/main/kotlin/com/chmouel/liseur/data/library/LocalLibraryRepository.kt#L75-L92) — lập chỉ mục EPUB từ folder SAF đệ quy và file mở lẻ bằng `PublicationOpener`.
 
 ## Ranh giới và luồng
@@ -14,7 +15,7 @@ Logic nghiệp vụ thuần cho trạng thái đọc/thư viện và tầng lưu
 - `domain/` chủ yếu thuần và test JVM được, nhưng một số file thao tác trực tiếp entity `data.db` (Book, BookAnnotation...) nên domain-data được xem là một module nền chung, không phải tầng sạch tuyệt đối.
 - Mọi đường hợp nhất vị trí/trạng thái đều phải qua `ReadingStateMerge`: `updated_at` (máy này ghi) tách khỏi `read_at` (lúc đọc) — bất biến ghi trong `AGENTS.md` gốc repo.
 - Thư viện cục bộ là nguồn của shelf: scan folder và mở file lẻ đều qua `importLock` chống trùng ([LocalLibraryRepository.kt:94-103](../../../app/src/main/kotlin/com/chmouel/liseur/data/library/LocalLibraryRepository.kt#L94-L103)).
-- Settings gồm app settings, reader prefs và pace đọc, đều DataStore qua repository trong `data/settings/`; backup cài đặt đóng gói các repository này ([AppContainer.kt:594-634](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L594-L634)).
+- Settings gồm app settings, reader prefs và pace đọc, đều DataStore qua repository trong `data/settings/`; backup cài đặt đóng gói các repository này ([AppContainer.kt:642](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L642)).
 
 ## Quy ước riêng
 

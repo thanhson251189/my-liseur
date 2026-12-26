@@ -198,6 +198,20 @@ included. Each saved catalog can be removed from Remote libraries like any
 other, and the presets are HTTPS addresses. The presets shipped in the app
 decide which sites are offered; the four above are what this version offers.
 
+### Sample books
+
+The welcome screen and the library’s + menu offer sample ebooks and audiobooks
+in several languages. Some ebooks are inside the app and open without any request.
+The others are downloaded only when you tap Download: ebooks from
+[Project Gutenberg](https://www.gutenberg.org) (`www.gutenberg.org`), and audiobooks
+(EPUBs with built-in narration) from [ReadBeyond](https://www.readbeyond.it/ebooks.html)
+(`www.readbeyond.it`) or from the IDPF EPUB 3 samples on GitHub (`github.com`, which
+redirects to GitHub's own download hosts). Each is one ordinary HTTPS download.
+Those sites see your address and which file you asked for, like any other visitor,
+and Liseur adds nothing else: no account, no identifier, nothing about your
+library. The ReadBeyond audiobooks are licensed CC BY-NC-SA; Liseur downloads them
+from ReadBeyond and does not redistribute them.
+
 ### App updates from GitHub (fork builds)
 
 This fork's builds can check this fork's GitHub releases
@@ -743,7 +757,7 @@ or has access to your Google Drive files, metadata or OAuth tokens. You
 can disconnect Google Drive at any time in Settings, or revoke access
 from your Google Account settings.
 
-Liseur never contacts any other host; under Hardcover, the only extra
+Liseur never contacts any other host, apart from the sample downloads above; under Hardcover, the only extra
 one is `assets.hardcover.app`, for cover images. It requests the `INTERNET` and
 `ACCESS_NETWORK_STATE` permissions for the purposes above and for nothing
 else. It requests `POST_NOTIFICATIONS`, `WAKE_LOCK` and

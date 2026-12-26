@@ -68,7 +68,7 @@ android {
         targetSdk = 37
         // Fork hook (MY_CHANGES.md, rule 10): bumped with every fork release.
         versionCode = 144
-        versionName = "0.39.0"
+        versionName = "0.40.0"
         // Fork hook (MY_CHANGES.md): this source build's fork number, bumped
         // together with versionCode at every fork release (fork.1 predates
         // the field, so the first build carrying it is fork.2). The

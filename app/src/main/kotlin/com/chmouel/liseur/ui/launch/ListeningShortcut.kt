@@ -10,7 +10,10 @@ import com.chmouel.liseur.LiseurApplication
 import com.chmouel.liseur.R
 import com.chmouel.liseur.audiobook.AudioStorage.ActiveRecording
 import com.chmouel.liseur.data.db.Book
+import com.chmouel.liseur.data.db.LiseurDatabase
 import com.chmouel.liseur.data.db.ReadingProgress
+import com.chmouel.liseur.domain.isNextUp
+import com.chmouel.liseur.domain.readingStatusFor
 import com.chmouel.liseur.readaloud.PausedReadAloud
 import com.chmouel.liseur.ui.widget.WidgetLaunchActivity
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +28,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 private const val LISTENING_ID = "resume_listening"
+
+data class ListeningBook(val book: Book, val resume: Boolean)
 
 internal data class ListeningTarget(
     val live: String?,
@@ -49,13 +54,35 @@ internal data class ListeningTarget(
 
 /** Resolve again on tap: even a pinned copy must never start an unrelated book. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun AppContainer.listeningBook(): Flow<Book?> {
+internal fun AppContainer.listeningBook(): Flow<ListeningBook?> {
     return combine(listeningBookId, pausedListening.record, audioStorage.activeRecording, ::ListeningTarget)
         .flatMapLatest { target ->
             val id = target.bookId ?: return@flatMapLatest flowOf(null)
             combine(database.bookDao().observeByUrl(id), database.readingProgressDao().observe(id), target::eligible)
+        }.distinctUntilChanged().flatMapLatest { exact ->
+            if (exact != null) flowOf(ListeningBook(exact, resume = true))
+            else database.currentListeningBook(audioStorage::markerTime)
         }.flowOn(Dispatchers.IO)
 }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun LiseurDatabase.currentListeningBook(
+    markerTime: (String) -> Long?,
+): Flow<ListeningBook?> =
+    combine(bookDao().observeRecentBooks(), readingProgressDao().observeProgressions()) { books, progressions ->
+        val statusByUrl = progressions.associateBy { it.bookUrl }
+        books.asSequence()
+            // Most recently played book that can still continue, not just the newest book.
+            .mapNotNull { book -> markerTime(book.url)?.let { book to it } }
+            .filter { (book, _) -> !book.finished && book.openableUrl != null }
+            // Stable sort: books with unknown playback time keep the library's recency order.
+            .sortedByDescending { it.second }
+            .firstNotNullOfOrNull { (book, _) ->
+                val progress = statusByUrl[book.url]
+                val status = progress?.let { readingStatusFor(it.totalProgression, it.override, it.partialCoverage) }
+                if (status == null || status.isNextUp()) ListeningBook(book, resume = false) else null
+            }
+    }.distinctUntilChanged()
 
 internal suspend fun LiseurApplication.updateListeningShortcut() {
     val manager = getSystemService(ShortcutManager::class.java) ?: return

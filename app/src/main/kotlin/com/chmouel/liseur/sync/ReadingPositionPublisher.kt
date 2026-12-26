@@ -6,6 +6,7 @@ import com.chmouel.liseur.data.bookorbit.BookOrbitPullOffer
 import com.chmouel.liseur.data.remote.BookSyncMode
 import com.chmouel.liseur.data.remote.SyncOutcome
 import com.chmouel.liseur.domain.FinishedOverride
+import com.chmouel.liseur.domain.NarrativeCoverage
 import com.chmouel.liseur.domain.readingStatusFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -41,6 +42,7 @@ data class PositionUpdate(
     val readAt: Long = updatedAt,
     val sync: Sync = Sync.PAGE_TURN,
     val resumesReading: Boolean = false,
+    val coverage: NarrativeCoverage? = null,
 ) {
     enum class Sync { PAGE_TURN, IMMEDIATE, LOCAL_ONLY }
 }
@@ -111,7 +113,14 @@ class ReadingPositionPublisher(
                         is Event.Flush -> event.answer.complete(
                             outstanding[event.bookUrl].isNullOrEmpty(),
                         )
-                        is Event.Ordered -> event.answer.complete(ran(event.action))
+                        is Event.Ordered -> event.answer.complete(
+                            try {
+                                ran(event.action)
+                            } catch (e: CancellationException) {
+                                // ran lets cancellation stop the consumer; the caller must not wait for ever.
+                                Result.failure(e)
+                            },
+                        )
                     }
                 }
             } finally {
@@ -227,7 +236,7 @@ class ReadingPositionPublisher(
     private suspend fun store(update: PositionUpdate) {
         val stored = retry {
             val override = overrideFor(update.bookUrl)
-            persist(update, readingStatusFor(update.progression, override).wireName)
+            persist(update, readingStatusFor(update.progression, override, update.coverage == NarrativeCoverage.PARTIAL).wireName)
         }
         if (!stored) {
             hurt(update.bookUrl, Injury.POSITION)

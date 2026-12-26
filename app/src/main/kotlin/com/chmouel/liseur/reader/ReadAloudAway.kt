@@ -18,7 +18,7 @@ internal fun shouldDetachFollow(
     readerMovedSinceRewrite: Boolean,
 ): Boolean = when {
     !listeningPlaying -> false
-    event != NavigatorPositionEvent.READER_MOVEMENT && event != NavigatorPositionEvent.LOCAL_JUMP -> false
+    event != NavigatorPositionEvent.READER_MOVEMENT && !event.localJump -> false
     requested != null || !pageTranslated -> true
     else -> {
         val recentRewrite = msSinceTranslationRewrite != null &&

@@ -9,7 +9,7 @@ Gradle hai module + hai flavor, Makefile cho thiết bị/emulator, GitHub Actio
 - [Makefile:80-84](../../../Makefile#L80-L84) — `build`/`build-all` ráp APK debug theo `FLAVOR` mặc định play.
 - [Makefile:115-124](../../../Makefile#L115-L124) — `test` (cả hai flavor), `test-fast` (play), `lint`, `check` gồm test + lint + build-all.
 - [build.yml:3-11](../../../.github/workflows/build.yml#L3-L11) — CI kích hoạt trên `main`/`my-app` và PR, có cổng label `full-ci` cho build đầy đủ.
-- [app/build.gradle.kts:65-77](../../../app/build.gradle.kts#L65-L77) — định danh fork `applicationId = "com.chmouel.liseur.fork"` cùng `versionCode`/`versionName` và `FORK_BUILD` (tăng cả hai số này mỗi bản release fork; `myupdate` so theo `FORK_BUILD`).
+- [app/build.gradle.kts:66-76](../../../app/build.gradle.kts#L66-L76) — định danh fork `applicationId = "com.chmouel.liseur.fork"` cùng `versionCode = 144`, `versionName = "0.40.0"` và `FORK_BUILD = 21` (tăng `versionCode` và `FORK_BUILD` mỗi bản release fork; `myupdate` so theo `FORK_BUILD`).
 
 ## Ranh giới và luồng
 
