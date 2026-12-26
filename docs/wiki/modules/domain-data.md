@@ -16,6 +16,7 @@ Logic nghiệp vụ thuần cho trạng thái đọc/thư viện và tầng lưu
 - Mọi đường hợp nhất vị trí/trạng thái đều phải qua `ReadingStateMerge`: `updated_at` (máy này ghi) tách khỏi `read_at` (lúc đọc) — bất biến ghi trong `AGENTS.md` gốc repo.
 - Thư viện cục bộ là nguồn của shelf: scan folder và mở file lẻ đều qua `importLock` chống trùng ([LocalLibraryRepository.kt:94-103](../../../app/src/main/kotlin/com/chmouel/liseur/data/library/LocalLibraryRepository.kt#L94-L103)).
 - Settings gồm app settings, reader prefs và pace đọc, đều DataStore qua repository trong `data/settings/`; backup cài đặt đóng gói các repository này ([AppContainer.kt:642](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L642)).
+- Mặc định riêng của fork trong `AppSettings.kt`: tắt phím âm lượng chuyển trang (`VolumeKeyMode.Default = OFF` ở [AppSettings.kt:113](../../../app/src/main/kotlin/com/chmouel/liseur/data/settings/AppSettings.kt#L113)) và bật chế độ đọc cuộn dọc (`scrollMode = true` ở [AppSettings.kt:420](../../../app/src/main/kotlin/com/chmouel/liseur/data/settings/AppSettings.kt#L420), fallback [AppSettings.kt:758](../../../app/src/main/kotlin/com/chmouel/liseur/data/settings/AppSettings.kt#L758)).
 
 ## Quy ước riêng
 
