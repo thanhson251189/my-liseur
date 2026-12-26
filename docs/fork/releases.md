@@ -16,6 +16,23 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.40.0-fork.22** (26/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.22`, `versionCode 145`,
+  `FORK_BUILD 22`, release kèm `app-play-release.apk` (234.3 MiB, SHA-256
+  `a823978461aac1d34364f601f7cdf7017d7268cb98a1766f814adc8049380f6c`) + `app-foss-release.apk`
+  (173.1 MiB, SHA-256 `fc098ca62629c11a95c27f00061af8b07e2afdb10960e8563ae468263f217d7b`).
+  Nội dung: gộp nền upstream **v0.40.0** (66 commit `26394c1b..c9e0f091`: giọng đọc nhúng EPUB 3
+  Media Overlays qua Media3 có cache, menu nhấn giữ mini player, nút Nghe trên thẻ Home, nhớ kích
+  thước trình phát mặc định thu gọn, chọn độ dài tóm tắt chương ngắn/vừa/dài, sách mẫu đa ngôn
+  ngữ trong menu `+`, đồng bộ audiobook với vị trí đọc đã sync, sửa quét thư mục đọc cột theo
+  tên, dọn lịch sử nghe khi xóa sách và dọn file upload bỏ dở); giữ nguyên toàn bộ hook fork
+  (`mytts` 0,5×–3× bước 0,1, `onBooksForgotten`, `PRIVACY.md`, `MY_CHANGES.md`); đổi
+  `ReadAloudAway` sang `!event.localJump`; cập nhật `values-vi/strings.xml` (+24 / ~2 / -3);
+  đặt mặc định đọc sách mới của fork (**đọc cuộn dọc** `scrollMode = true`, **tắt phím âm lượng
+  chuyển trang** `VolumeKeyMode.Default = OFF`) kèm unit test; cập nhật `docs/wiki/` (7 module
+  merge + `domain-data` & `build-tooling`). Đã qua unit test gate (`:fork-core` + `play`),
+  `lintPlayDebug` (0 lỗi), `assemblePlayRelease`, `assembleFossRelease`, và đã cài đè khởi
+  động sạch trên `com.chmouel.liseur.fork.dev` (SM-G991B).
 - **v0.39.0-fork.21** (24/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.39.0-fork.21`, `versionCode 144`,
   `FORK_BUILD 21`, release kèm `app-play-release.apk` (234.0 MiB, SHA-256
