@@ -3009,4 +3009,10 @@
     <string name="mymlkit_terms_help">Ajoutez un mot du livre source et la traduction que vous préférez. L’application demande une fois à Google sur cet appareil comment il le traduit, puis remplace à la fois cette traduction et le mot source brut chaque fois que la phrase le contient.</string>
     <string name="mymlkit_term_source">Mot source</string>
     <string name="mymlkit_term_wanted">Traduction souhaitée</string>
+    <string name="mymlkit_polish">Corriger la ponctuation et les guillemets</string>
+    <string name="mymlkit_polish_info">Convertit les guillemets droits en guillemets typographiques (“…”), retire les guillemets ouverts vides en fin de phrase et ajoute le point final manquant d’après la phrase source. Conçu pour des livres chinois ou vietnamiens traduits vers l’anglais ou le vietnamien ; peut donner un résultat étrange dans d’autres langues (par ex. point latin en japonais). Désactivé par défaut.</string>
+    <string name="mymlkit_script_guard">Ignorer les phrases dans une mauvaise écriture</string>
+    <string name="mymlkit_script_guard_info">En traduisant du chinois, les phrases sans caractère chinois restent inchangées sans appeler Google. Du vietnamien, les phrases uniquement en alphabet latin sans marque propre au vietnamien et comptant au moins 4 mots ASCII non accentués restent inchangées. Utile pour les livres mélangeant les langues, mais le vietnamien non accentué peut aussi être ignoré. Désactivé par défaut.</string>
+    <string name="mymlkit_terms_requires_models">Téléchargez les packs de langue source et cible pour ajouter des termes.</string>
+    <string name="mymlkit_terms_add_note">Pour ajouter un terme, l’application demande une fois à Google sur ce téléphone comment il traduit le mot source dans la langue cible choisie ; les deux packs de langue doivent donc être téléchargés.</string>
 </resources>

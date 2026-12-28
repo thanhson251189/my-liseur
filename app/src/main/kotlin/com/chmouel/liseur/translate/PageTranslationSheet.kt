@@ -47,6 +47,9 @@ import com.chmouel.liseur.providers.ServiceOptions
 import com.chmouel.liseur.ui.LiseurModalBottomSheet
 import com.chmouel.liseur.ui.contentWidthCap
 import com.chmouel.liseur.ui.windowWidth
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -282,6 +285,7 @@ internal fun PageTranslationStartSheet(
     var seed by remember { mutableStateOf<PageTranslationChoice?>(null) }
     var staged by remember { mutableStateOf<PageTranslationChoice?>(null) }
     var savedModel by remember { mutableStateOf("") }
+    var stageJob by remember { mutableStateOf<Job?>(null) }
     var picking by remember { mutableStateOf<PagePicking?>(null) }
     var agreeing by remember { mutableStateOf(false) }
 
@@ -330,12 +334,14 @@ internal fun PageTranslationStartSheet(
 
     fun stage(picked: TranslationService, at: ServerConnection?) {
         picking = null
-        scope.launch {
+        stageJob?.cancel()
+        stageJob = scope.launch {
             val model = feature.savedModel(picked, at)
+            val initial = staged ?: return@launch
+            val nextTarget = defaultTargetFor(picked, initial.source, initial.target)
+            currentCoroutineContext().ensureActive()
             savedModel = model
-            val current = staged ?: return@launch
-            val nextTarget = defaultTargetFor(picked, current.source, current.target)
-            staged = current.copy(service = picked.id, server = at?.id, model = model, target = nextTarget)
+            staged = staged?.copy(service = picked.id, server = at?.id, model = model, target = nextTarget)
         }
     }
 

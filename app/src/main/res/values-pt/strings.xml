@@ -3078,4 +3078,10 @@
     <string name="mymlkit_terms_help">Adicione uma palavra do livro original e a tradução que você prefere. O app pergunta uma vez ao Google neste telefone como ele traduz essa palavra e substitui tanto essa tradução quanto a palavra original sempre que a frase a contiver.</string>
     <string name="mymlkit_term_source">Palavra original</string>
     <string name="mymlkit_term_wanted">Tradução preferida</string>
+    <string name="mymlkit_polish">Corrigir pontuação e aspas</string>
+    <string name="mymlkit_polish_info">Converte aspas retas em aspas tipográficas (“…”), remove aspas de abertura vazias no fim e adiciona o ponto final que faltar conforme a frase original. Feito para livros chineses ou vietnamitas para inglês ou vietnamita; em outros idiomas pode ficar estranho (por exemplo, ponto latino em japonês). Desativado por padrão.</string>
+    <string name="mymlkit_script_guard">Ignorar frases com escrita diferente</string>
+    <string name="mymlkit_script_guard_info">Ao traduzir do chinês, frases sem caracteres chineses ficam inalteradas sem chamar o Google. Do vietnamita, frases apenas em alfabeto latino sem marcas próprias do vietnamita e com pelo menos 4 palavras ASCII sem acento ficam inalteradas. Útil quando o livro mistura idiomas, mas vietnamita sem acentos também pode ser ignorado. Desativado por padrão.</string>
+    <string name="mymlkit_terms_requires_models">Baixe os pacotes de idioma de origem e destino para adicionar termos.</string>
+    <string name="mymlkit_terms_add_note">Ao adicionar um termo, o app pergunta uma vez ao Google neste telefone como ele traduz a palavra de origem para o idioma de destino escolhido, então os dois pacotes de idioma precisam estar baixados.</string>
 </resources>

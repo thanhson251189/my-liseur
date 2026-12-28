@@ -26,5 +26,9 @@ class SourceScriptGuardTest {
         assertFalse(SourceScriptGuard.matchesSourceScript("vi", "He opened the door and walked inside."))
         assertFalse(SourceScriptGuard.matchesSourceScript("vi", "Chapter 1: The Beginning of Time"))
         assertFalse(SourceScriptGuard.matchesSourceScript("vi", "12345 ..."))
+        assertFalse(SourceScriptGuard.matchesSourceScript("vi", "He stopped at the café on the corner of the street."))
+        assertFalse(SourceScriptGuard.matchesSourceScript("vi", "She listened to a résumé presentation at the office yesterday."))
+        assertFalse(SourceScriptGuard.matchesSourceScript("vi", "你好 Ai"))
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Anh ấy bước vào căn phòng và đóng cửa lại."))
     }
 }

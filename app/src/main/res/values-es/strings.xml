@@ -3009,4 +3009,10 @@
     <string name="mymlkit_terms_help">Añade una palabra del libro original y la traducción que prefieras. La aplicación pregunta una vez a Google en este teléfono cómo la traduce y reemplaza tanto esa traducción como la palabra original cada vez que la frase la contiene.</string>
     <string name="mymlkit_term_source">Palabra original</string>
     <string name="mymlkit_term_wanted">Traducción preferida</string>
+    <string name="mymlkit_polish">Corregir puntuación y comillas</string>
+    <string name="mymlkit_polish_info">Convierte las comillas rectas en comillas tipográficas (“…”), quita comillas de apertura vacías al final y añade el punto final que falte según la frase original. Pensado para libros chinos/vietnamitas al inglés/vietnamita; en otros idiomas puede quedar mal (por ejemplo, punto latino en japonés). Desactivado de forma predeterminada.</string>
+    <string name="mymlkit_script_guard">Omitir frases con escritura incorrecta</string>
+    <string name="mymlkit_script_guard_info">Al traducir desde chino, las frases sin caracteres chinos quedan sin cambios sin llamar a Google. Desde vietnamita, las frases solo en alfabeto latino sin marcas propias del vietnamita y con al menos 4 palabras ASCII sin acentos quedan sin cambios. Útil cuando un libro mezcla idiomas, pero el vietnamita sin tildes también puede omitirse. Desactivado por defecto.</string>
+    <string name="mymlkit_terms_requires_models">Descarga los paquetes de idioma de origen y destino para añadir términos.</string>
+    <string name="mymlkit_terms_add_note">Al añadir un término, la app pregunta una vez a Google en este teléfono cómo traduce la palabra origen al idioma de destino elegido, por lo que ambos paquetes de idioma deben estar descargados.</string>
 </resources>

@@ -21,7 +21,7 @@
   - `app/.../mymoxhimt/MoxhiModelStore.kt`: thêm constructor dùng chung cho repo/thư mục bất kỳ.
   - `app/src/{foss,play}/.../translate/TranslateFeatureFactory.kt`: đăng ký `EnMtTranslationService`.
   - `app/src/main/.../translate/PageTranslationBar.kt`: tách nút hành động lỗi (`action`) xuống hàng riêng căn phải dưới hàng trạng thái để nhãn dài (như `"Chọn dịch vụ khác"`) không bóp hẹp câu thông báo lỗi.
-  - `fork-core/.../mymoxhimt/SourceScriptGuard.kt`: kiểm tra hệ chữ theo ngôn ngữ nguồn đã chọn thủ công (`zh` yêu cầu có chữ Hán; `vi` yêu cầu Latin có dấu hoặc dưới 4 từ ASCII) cho cả `MoxhiMT`, `OPUS-MT`, `QT Translator` — câu sai hệ chữ được giữ nguyên bản, không gọi mô hình ONNX (giữ nguyên `detectsLanguage = false`, không tự nhận diện ngôn ngữ).
+  - `fork-core/.../mymoxhimt/SourceScriptGuard.kt`: kiểm tra hệ chữ theo ngôn ngữ nguồn đã chọn thủ công (`zh` yêu cầu có chữ Hán; `vi` yêu cầu Latin không chữ Hán và có ký tự đặc trưng tiếng Việt (`đ/ă/ơ/ư` hoặc vùng dấu tổ hợp `U+1EA0..1EF9`) hoặc dưới 4 từ ASCII) cho cả `MoxhiMT`, `OPUS-MT`, `QT Translator` — câu sai hệ chữ được giữ nguyên bản, không gọi mô hình ONNX (giữ nguyên `detectsLanguage = false`, không tự nhận diện ngôn ngữ).
   - `app/src/main/.../translate/PageTranslationSheet.kt`, `reader/ReaderTranslateMenu.kt`, `reader/ReaderScreen.kt`: thêm `PageTranslationStartSheet` khi bấm `⋮ → Dịch` để người dùng chọn thủ công nguồn/đích/dịch vụ ngay trong trình đọc (tự điền sẵn đích duy nhất như `en` cho OPUS-MT mà không sửa cài đặt toàn cục).
   - `app/src/main/.../translate/ServiceTranslate.kt`: cờ `bilingual` và `italicDialogue`.
   - `app/src/main/.../translate/TranslationSheet.kt`: cờ in nghiêng hội thoại.

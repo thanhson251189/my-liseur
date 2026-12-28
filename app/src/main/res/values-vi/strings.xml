@@ -2908,4 +2908,10 @@
     <string name="mymlkit_terms_help">Thêm một từ trong sách gốc và cách dịch bạn muốn giữ cố định. Ứng dụng hỏi Google trên máy một lần xem nó thường dịch từ đó thành gì, rồi tự thay cả từ dịch đó lẫn từ gốc mỗi khi câu nguồn có chứa từ đó.</string>
     <string name="mymlkit_term_source">Từ gốc trong sách</string>
     <string name="mymlkit_term_wanted">Cách dịch muốn giữ</string>
+    <string name="mymlkit_polish">Chuẩn hóa dấu câu và ngoặc kép</string>
+    <string name="mymlkit_polish_info">Đổi dấu nháy kép thẳng thành ngoặc kép cong (“…”), bỏ ngoặc mở trống cuối câu và thêm dấu chấm kết còn thiếu theo câu gốc. Bộ xử lý này chỉnh cho sách Trung/Việt sang Anh/Việt; một số ngôn ngữ khác có thể bị sai kiểu dấu (ví dụ tiếng Nhật bị thêm chấm Latin). Mặc định tắt.</string>
+    <string name="mymlkit_script_guard">Bỏ qua câu sai hệ chữ</string>
+    <string name="mymlkit_script_guard_info">Khi dịch từ tiếng Trung, câu không chứa chữ Hán sẽ được giữ nguyên, không gọi Google. Từ tiếng Việt, câu chỉ dùng chữ Latin không có dấu đặc trưng tiếng Việt và có từ 4 từ không dấu trở lên sẽ được giữ nguyên. Hữu ích khi sách lẫn ngoại ngữ, nhưng câu tiếng Việt viết không dấu cũng có thể bị bỏ qua. Mặc định tắt.</string>
+    <string name="mymlkit_terms_requires_models">Hãy tải gói ngôn ngữ nguồn và đích để thêm thuật ngữ.</string>
+    <string name="mymlkit_terms_add_note">Khi thêm thuật ngữ, ứng dụng hỏi Google trên máy một lần cách dịch từ gốc sang ngôn ngữ đích đã chọn, nên cả hai gói ngôn ngữ cần được tải trước.</string>
 </resources>

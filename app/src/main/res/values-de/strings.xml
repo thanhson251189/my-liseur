@@ -3020,4 +3020,10 @@
     <string name="mymlkit_terms_help">Füge ein Wort aus dem Ausgangsbuch und die gewünschte Übersetzung hinzu. Die App fragt Google auf diesem Telefon einmal, wie es dieses Wort übersetzt, und ersetzt anschließend sowohl diese Übersetzung als auch das Originalwort, sobald der Satz es enthält.</string>
     <string name="mymlkit_term_source">Ausgangswort</string>
     <string name="mymlkit_term_wanted">Bevorzugte Übersetzung</string>
+    <string name="mymlkit_polish">Interpunktion und Anführungszeichen korrigieren</string>
+    <string name="mymlkit_polish_info">Wandelt gerade Anführungszeichen in typografische (“…”) um, entfernt leere Schluss-Anführungszeichen und ergänzt fehlende Satzpunkte anhand des Originals. Für chinesische/vietnamesische Bücher ins Englische/Vietnamesische abgestimmt; in anderen Sprachen kann das seltsam aussehen (z. B. lateinischer Punkt im Japanischen). Standardmäßig aus.</string>
+    <string name="mymlkit_script_guard">Sätze mit falschem Schriftsystem überspringen</string>
+    <string name="mymlkit_script_guard_info">Beim Übersetzen aus dem Chinesischen bleiben Sätze ohne chinesische Zeichen unverändert, ohne Google aufzurufen. Aus dem Vietnamesischen bleiben rein lateinische Sätze ohne vietnamesische Sonderzeichen mit mindestens 4 unakzentuierten Wörtern unverändert. Nützlich bei Sprachmischung, aber unakzentuiertes Vietnamesisch kann ebenfalls übersprungen werden. Standardmäßig aus.</string>
+    <string name="mymlkit_terms_requires_models">Laden Sie die Sprachpakete für Quell- und Zielsprache herunter, um Begriffe hinzuzufügen.</string>
+    <string name="mymlkit_terms_add_note">Beim Hinzufügen fragt die App Google auf diesem Gerät einmal, wie es das Ausgangswort in die gewählte Zielsprache übersetzt. Beide Sprachpakete müssen daher heruntergeladen sein.</string>
 </resources>

@@ -1,25 +1,29 @@
 # Tùy chọn fork cho Google trên máy (`mymlkit`)
 
-### Trạng thái: Đang dùng, đã xác nhận trên máy thật
+### Trạng thái: Đang dùng, đã kiểm tra lại trên máy thật (28/12/2026)
 
-- **Mục đích:** Áp dụng các tùy chọn hiển thị và hậu xử lý giống MoxhiMT/OPUS-MT (song ngữ + màu song ngữ, in nghiêng hội thoại, bảng thuật ngữ `learnTerm`, sửa dấu câu `MoxhiPolish`, chặn dịch sai hệ chữ `SourceScriptGuard`) cho dịch vụ **`Google trên máy này` (ML Kit)** ở bản `play`, giữ bản `foss` sạch tuyệt đối khỏi ML Kit.
+- **Mục đích:** Áp dụng các tùy chọn hiển thị và hậu xử lý của MoxhiMT/OPUS-MT (song ngữ + màu song ngữ, in nghiêng hội thoại, sửa dấu câu `MoxhiPolish`, bộ lọc hệ chữ `SourceScriptGuard`, bảng thuật ngữ) cho **`Google trên máy này` (ML Kit)** ở bản `play`, **tất cả công tắc mặc định tắt để hành vi mặc định giống hệt upstream**, và giữ bản `foss` sạch tuyệt đối khỏi ML Kit.
 - **Cách chạy:**
-  - `MlKitForkPreferences` (trong `app/src/main/`, không import ML Kit) lưu trong `SharedPreferences("mymlkit_prefs")`, mặc định tắt `bilingual` và `italicDialogue` để khi không bật hành vi giống hệt upstream.
+  - `MlKitForkPreferences` (trong `app/src/main/`, không import ML Kit) lưu trong `SharedPreferences("mymlkit_prefs")`. Cả 4 công tắc `bilingual`, `italicDialogue`, `polish` và `scriptGuard` đều mặc định **tắt**; mỗi công tắc đi kèm nút `ⓘ` giải thích giới hạn ngôn ngữ.
   - `MlKitTranslationService` (chỉ trong `app/src/play/`) implement `ForkDisplayOptions`:
-    - Trước khi gọi ML Kit: nếu `source != null` và `SourceScriptGuard.matchesSourceScript(source, text)` là `false`, trả nguyên văn không gọi engine.
-    - Sau khi ML Kit trả kết quả: chạy `MoxhiPolish.repair(source, raw)` rồi `MoxhiGlossary.apply(source, polished, terms)`.
-    - `model()` trả `"gl<revision>"` khi có thuật ngữ để tự làm mới cache dịch.
-    - `learnTerm(source, wanted, targetTag)` tự suy ngôn ngữ nguồn từ ký tự chữ (Hán → `zh`, Latin có dấu → `vi`, khác → mô hình khác đã tải), dịch thử bằng ML Kit rồi lưu `MoxhiTerm`.
+    - Khi `polish` tắt và bảng thuật ngữ rỗng, `postProcess` trả thẳng bản dịch gốc của ML Kit, không chạy xử lý hậu kỳ nào. Khi bật `polish`, chạy `MoxhiPolish.repair(source, raw)` trước rồi mới `MoxhiGlossary.apply(...)`.
+    - Khi `scriptGuard` bật và `source != null`: nếu `SourceScriptGuard.matchesSourceScript(source, text)` là `false` thì trả nguyên văn, không gọi ML Kit. Tắt thì mọi câu đều được gửi tới ML Kit như bản gốc.
+    - `model()` trả fingerprint gộp từ `gl<termsRevision>` (chỉ khi `termsRevision > 0`), `"pol"` (nếu `polish` bật) và `"sg"` (nếu `scriptGuard` bật), nối bằng `-` (rỗng thì `null`), để đổi thuật ngữ hoặc bật/tắt polish/guard đều làm mới cache dịch. `modelRevision` tăng khi đổi thuật ngữ/polish/guard để `MoxhiRetranslatePageEffect` dịch lại trang và `preTranslateIdentityKey` làm mới dịch trước; `displayRevision` chỉ tăng cho các công tắc chỉ đổi cách hiển thị.
+    - `learnTerm(source, wanted, fromCode, toCode)` nhận **mã ML Kit nguồn và đích do ngường dùng chọn rõ ràng** trong hộp thoại Thêm thuật ngữ (2 ô chọn liệt kê các gói ML Kit đã tải, gợi ý đích từ ngôn ngữ đích chung lúc mở nhưng không lưu đè cài đặt toàn cục; chặn lưu khi trùng ngôn ngữ hoặc gói chưa tải). App dịch thử `word` bằng đúng cặp `fromCode → toCode` (không đoán theo ký tự hay đọc `appSettings.translationTarget`); `found` chỉ qua `MoxhiPolish.repair` nếu công tắc `polish` đang bật, sau đó lưu `MoxhiTerm`.
+  - `SourceScriptGuard` (`fork-core`): với `vi`, yêu cầu có chữ Latin, không có chữ Hán và (có ký tự đặc trưng tiếng Việt `đ/ă/ơ/ư` hoặc ký tự tiếng Việt dấu tổ hợp trong dải Unicode `U+1EA0..U+1EF9`, hoặc ít hơn 4 từ ASCII không dấu). Nhờ vậy câu Anh chứa `café`/`résumé` không còn lọt vào `vi`; câu tiếng Việt gõ không dấu ≥4 từ vẫn là giới hạn cố hữu của lọc không từ điển (ở ML Kit tắt được bằng công tắc `scriptGuard`; ở OPUS-MT Việt→Anh guard vẫn bật mặc định theo thiết kế `myenmt`).
 - **File mới:**
-  - `app/src/main/kotlin/com/chmouel/liseur/mymlkit/MlKitForkPreferences.kt`
+  - `app/src/main/kotlin/com/chmouel/liseur/mymlkit/MlKitForkPreferences.kt` (có interface `ForkDisplayOptions` dùng chung cho Play và `main`)
   - `app/src/play/kotlin/com/chmouel/liseur/mymlkit/MlKitForkSettingsRows.kt`
   - `app/src/testPlay/kotlin/com/chmouel/liseur/mymlkit/MlKitForkOptionsTest.kt`
+  - `fork-core/src/main/kotlin/com/chmouel/liseur/mymoxhimt/SourceScriptGuard.kt` + test tương ứng (`fork-core/src/test/...`)
 - **Chỗ nối trong code gốc / dùng chung:**
-  - `app/src/play/.../translate/MlKitTranslationService.kt`: tham số `preferences` tùy chọn (giữ test gốc không đổi), `ForkDisplayOptions`, `model()`, `postProcess()`, `SourceScriptGuard`, `learnTerm()`, gọi `MlKitForkSettingsRows`.
+  - `app/src/play/.../translate/MlKitTranslationService.kt`: tham số `preferences` tùy chọn, `ForkDisplayOptions`, `model()`, `postProcess()` theo cờ `polish` và `scriptGuard`, `learnTerm(source, wanted, fromCode, toCode)`, gọi `MlKitForkSettingsRows`.
   - `app/src/main/.../translate/ServiceTranslate.kt`: đọc `bilingual`/`italicDialogue` qua `ForkDisplayOptions`.
   - `app/src/main/.../translate/TranslationSheet.kt`: đọc `italicDialogue` qua `ForkDisplayOptions`.
-  - `app/src/main/.../mymoxhimt/PageTranslationRefresh.kt`, `MoxhiReaderHooks.kt`, `reader/ReaderScreen.kt`: thêm `mlKitDisplayRevision`/`mlKitModelRevision` (tách `currentTranslationSettingsSnapshot` sang `MoxhiReaderHooks.kt` để giảm bytecode `ReaderScreen.kt`).
+  - `app/src/main/.../mymoxhimt/PageTranslationRefresh.kt`, `MoxhiReaderHooks.kt`, `reader/ReaderScreen.kt`: `mlKitDisplayRevision`/`mlKitModelRevision` (thân `currentTranslationSettingsSnapshot` gom ở `MoxhiReaderHooks.kt` để giảm bytecode `ReaderScreen.kt`).
   - `app/src/main/.../mypretranslate/PreTranslatePlan.kt`: thêm `snapshot.mlKitModelRevision`.
-  - 10 file `app/src/main/res/values*/strings.xml`: 5 chuỗi `mymlkit_*`.
+  - `PageTranslationSheet.kt` (`PageTranslationStartSheet`): `stage` hủy `stageJob` cũ khi đổi dịch vụ liên tiếp, kiểm tra `currentCoroutineContext().ensureActive()` sau `defaultTargetFor` và đọc lại `staged` mới nhất trước khi `.copy(...)` để không ghi đè lựa chọn ngường dùng vừa sửa lúc chờ mạng/IPC.
+  - 10 file `app/src/main/res/values*/strings.xml` (9 file gốc + `values-vi`): 11 chuỗi `mymlkit_*` (5 chuỗi song ngữ/thuật ngữ ban đầu + 2 chuỗi tên và 2 chuỗi nội dung `ⓘ` cho 2 công tắc mới + 2 chuỗi hướng dẫn tải gói ngôn ngữ thuật ngữ, thay việc mượn chuỗi "mô hình hiện tại" của Moxhi).
 - **Không áp dụng:** `contextWindow` (ML Kit được huấn luyện từng câu đơn) và đo tốc độ/tải mô hình Hugging Face (ML Kit có màn quản lý gói ngôn ngữ riêng).
+- **Đã kiểm tra (28/12/2026):** `:fork-core:testDebugUnitTest` (gồm `SourceScriptGuardTest`); `testPlayDebugUnitTest` với `MlKitForkOptionsTest` (4 test), `MlKitTranslationTest` (23 test gốc), các test `PageTranslation*`/`PageSwapsForkTest`/`PreTranslateTest`; `testFossDebugUnitTest` với `PageTranslation*`/`EnMtTranslationServiceTest`; `lintPlayDebug` 0 lỗi và 0 warning trên các file của `mymlkit` (hết cả 3 warning `UseKtx`); build mới `assemblePlayDev` và `assembleFossDebug` đều thành công. Trên máy thật Galaxy S21 (`R5CR605909X`, gói `fork.dev`): 2 công tắc mới mặc định `checked=false` trong khi Song ngữ/In nghiêng giữ nguyên `true`; hộp ⓘ và bố cục nút `ⓘ` hiển thị đúng; hộp thoại Thêm thuật ngữ có 2 ô chọn liệt kê đúng 2 gói đã tải (`Tiếng Anh`/`Tiếng Việt`), khóa nút Lưu khi nguồn trùng đích và mở Lưu khi hợp lệ; học thử `Apple` với nguồn Anh/đích Việt ra mẫu tiếng Việt thật (`Mô hình thường dịch là: Quả Táo`). Đã xóa thuật ngữ thử và khôi phục nguyên byte `mymlkit_prefs.xml` ban đầu. Chưa chạy lại dịch cả trang trong sách sau bản sửa.
 - **Cách gỡ bỏ:** Xóa `mymlkit/` trong `src/main`, `src/play`, `src/testPlay`, gỡ `preferences`/`ForkDisplayOptions`/`MlKitForkSettingsRows` ở `MlKitTranslationService.kt`, gỡ `ForkDisplayOptions` ở `ServiceTranslate.kt`/`TranslationSheet.kt`, gỡ `mlKitDisplayRevision`/`mlKitModelRevision` và các dòng `mymlkit_*` trong 10 file `strings.xml`.

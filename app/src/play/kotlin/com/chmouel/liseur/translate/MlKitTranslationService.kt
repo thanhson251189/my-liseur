@@ -145,9 +145,16 @@ internal class MlKitTranslationService(
 
     override fun owner(s: AppSettings): String? = null
 
-    // Fork hook (MY_CHANGES.md, mymlkit): glossary revision invalidates cached sentences.
-    override fun model(s: AppSettings): String? =
-        preferences?.termsRevision?.value?.takeIf { it > 0 }?.let { "gl$it" }
+    // Fork hook (MY_CHANGES.md, mymlkit): glossary and text-changing switches invalidate cached sentences.
+    override fun model(s: AppSettings): String? {
+        val prefs = preferences ?: return null
+        val parts = buildList {
+            prefs.termsRevision.value.takeIf { it > 0 }?.let { add("gl$it") }
+            if (prefs.polish.value) add("pol")
+            if (prefs.scriptGuard.value) add("sg")
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString("-")
+    }
 
     override suspend fun targets(source: String?): Map<String, PairState> {
         // When ML Kit cannot list its models, every target is offered as ready:
@@ -167,7 +174,7 @@ internal class MlKitTranslationService(
     override suspend fun translate(passage: String, source: String?, target: String, context: String?, book: String?): String {
         val (from, to) = ready(source, target)
         // Fork hook (MY_CHANGES.md, mymlkit): keep mismatched-script text verbatim.
-        if (preferences != null && source != null && !SourceScriptGuard.matchesSourceScript(source, passage)) {
+        if (preferences?.scriptGuard?.value == true && source != null && !SourceScriptGuard.matchesSourceScript(source, passage)) {
             return passage
         }
         val translator = engine.open(from, to)
@@ -189,7 +196,7 @@ internal class MlKitTranslationService(
             try {
                 // Asked at each sentence, so a language deleted mid-run stops it.
                 val (from, to) = ready(source, target)
-                if (this@MlKitTranslationService.preferences != null && source != null &&
+                if (this@MlKitTranslationService.preferences?.scriptGuard?.value == true && source != null &&
                     !SourceScriptGuard.matchesSourceScript(source, sentence)
                 ) {
                     return sentence
@@ -219,20 +226,24 @@ internal class MlKitTranslationService(
 
     private fun postProcess(source: String, raw: String): String {
         val prefs = preferences ?: return raw
-        val polished = MoxhiPolish.repair(source, raw)
-        val kept = MoxhiGlossary.apply(source, polished, prefs.terms.value)
+        val usePolish = prefs.polish.value
+        val terms = prefs.terms.value
+        if (!usePolish && terms.isEmpty()) return raw
+        val processed = if (usePolish) MoxhiPolish.repair(source, raw) else raw
+        val kept = MoxhiGlossary.apply(source, processed, terms)
         return kept.ifEmpty { throw TranslationError.Empty() }
     }
 
     /**
-     * Learns how Google ML Kit currently translates [source] into [targetTag],
+     * Learns how Google ML Kit translates [source] from [fromCode] into [toCode],
      * then records [wanted] in the fork glossary so both forms are replaced.
      */
-    internal suspend fun learnTerm(source: String, wanted: String, targetTag: String): Boolean {
+    internal suspend fun learnTerm(source: String, wanted: String, fromCode: String, toCode: String): Boolean {
         val prefs = preferences ?: return false
         val word = source.trim()
         val form = wanted.trim()
-        if (word.isEmpty() || form.isEmpty()) return false
+        if (word.isEmpty() || form.isEmpty() || fromCode == toCode) return false
+        if (fromCode !in codes || toCode !in codes) return false
         val have = try {
             downloaded()
         } catch (e: CancellationException) {
@@ -240,9 +251,7 @@ internal class MlKitTranslationService(
         } catch (_: Exception) {
             return false
         }
-        val toCode = MlKitLanguages.code(targetTag, codes) ?: return false
-        if (toCode !in have) return false
-        val fromCode = inferMlKitSourceCode(word, have - toCode) ?: return false
+        if (fromCode !in have || toCode !in have) return false
         val translator = try {
             engine.open(fromCode, toCode)
         } catch (e: CancellationException) {
@@ -250,8 +259,8 @@ internal class MlKitTranslationService(
         } catch (_: Exception) {
             return false
         }
-        val found = try {
-            MoxhiPolish.repair(word, within { translator.translate(word) }).trim()
+        val rawFound = try {
+            within { translator.translate(word) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -259,19 +268,9 @@ internal class MlKitTranslationService(
         } finally {
             translator.close()
         }
+        val found = (if (prefs.polish.value) MoxhiPolish.repair(word, rawFound) else rawFound).trim()
         prefs.addTerm(MoxhiTerm(word, found, form))
         return true
-    }
-
-    private fun inferMlKitSourceCode(word: String, available: Set<String>): String? {
-        if (available.isEmpty()) return null
-        val hasHan = word.codePoints().anyMatch { Character.UnicodeScript.of(it) == Character.UnicodeScript.HAN }
-        if (hasHan && "zh" in available) return "zh"
-        val hasNonAsciiLatin = word.codePoints().anyMatch {
-            Character.UnicodeScript.of(it) == Character.UnicodeScript.LATIN && it > 0x7F
-        }
-        if (hasNonAsciiLatin && "vi" in available) return "vi"
-        return if ("vi" in available) "vi" else available.firstOrNull()
     }
 
     /** The ML Kit pair for [source] into [target], once both models are on the phone. Never downloads. */

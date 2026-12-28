@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -623,14 +621,17 @@ internal fun ConnectionRow(
     badge: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val largeFont = LocalDensity.current.fontScale >= 1.35f
+    // Fork fix (MY_CHANGES.md): keep the status badge in headlineContent's FlowRow
+    // so a long localized badge (Vietnamese) cannot squeeze headline and subtitle
+    // into a narrow vertical column.
     ListItem(
         headlineContent = {
-            if (badge != null && largeFont) {
+            if (badge != null) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(bottom = 4.dp),
                 ) {
                     Text(title)
                     badge()
@@ -648,17 +649,7 @@ internal fun ConnectionRow(
         },
         leadingContent = { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { icon() } },
         trailingContent = {
-            if (badge != null && !largeFont) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    badge()
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
-                }
-            } else {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
-            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(role = Role.Button, onClick = onClick),

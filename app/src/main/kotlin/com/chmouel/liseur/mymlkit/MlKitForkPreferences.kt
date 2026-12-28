@@ -2,6 +2,7 @@ package com.chmouel.liseur.mymlkit
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.chmouel.liseur.mymoxhimt.MoxhiGlossary
 import com.chmouel.liseur.mymoxhimt.MoxhiTerm
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,8 @@ internal class MlKitForkPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val bilingualState = sharedBilingual(prefs)
     private val italicDialogueState = sharedItalicDialogue(prefs)
+    private val polishState = sharedPolish(prefs)
+    private val scriptGuardState = sharedScriptGuard(prefs)
     private val termsState = sharedTerms(prefs)
     private val termsRevisionState = sharedTermsRevision(prefs)
     private val displayRevisionState = sharedDisplayRevision()
@@ -34,7 +37,7 @@ internal class MlKitForkPreferences(context: Context) {
     val bilingual: StateFlow<Boolean> get() = bilingualState.asStateFlow()
 
     fun setBilingual(value: Boolean) {
-        prefs.edit().putBoolean(KEY_BILINGUAL, value).apply()
+        prefs.edit { putBoolean(KEY_BILINGUAL, value) }
         bilingualState.value = value
         bumpDisplay()
     }
@@ -42,9 +45,25 @@ internal class MlKitForkPreferences(context: Context) {
     val italicDialogue: StateFlow<Boolean> get() = italicDialogueState.asStateFlow()
 
     fun setItalicDialogue(value: Boolean) {
-        prefs.edit().putBoolean(KEY_ITALIC_DIALOGUE, value).apply()
+        prefs.edit { putBoolean(KEY_ITALIC_DIALOGUE, value) }
         italicDialogueState.value = value
         bumpDisplay()
+    }
+
+    val polish: StateFlow<Boolean> get() = polishState.asStateFlow()
+
+    fun setPolish(value: Boolean) {
+        prefs.edit { putBoolean(KEY_POLISH, value) }
+        polishState.value = value
+        bumpModel()
+    }
+
+    val scriptGuard: StateFlow<Boolean> get() = scriptGuardState.asStateFlow()
+
+    fun setScriptGuard(value: Boolean) {
+        prefs.edit { putBoolean(KEY_SCRIPT_GUARD, value) }
+        scriptGuardState.value = value
+        bumpModel()
     }
 
     val terms: StateFlow<List<MoxhiTerm>> get() = termsState.asStateFlow()
@@ -69,10 +88,10 @@ internal class MlKitForkPreferences(context: Context) {
 
     private fun saveTerms(next: List<MoxhiTerm>) {
         val rev = termsRevisionState.value + 1
-        prefs.edit()
-            .putString(KEY_TERMS, MoxhiGlossary.encode(next))
-            .putInt(KEY_TERMS_REVISION, rev)
-            .apply()
+        prefs.edit {
+            putString(KEY_TERMS, MoxhiGlossary.encode(next))
+            putInt(KEY_TERMS_REVISION, rev)
+        }
         termsState.value = next
         termsRevisionState.value = rev
         bumpModel()
@@ -91,11 +110,15 @@ internal class MlKitForkPreferences(context: Context) {
         private const val PREFS_NAME = "mymlkit_prefs"
         private const val KEY_BILINGUAL = "bilingual"
         private const val KEY_ITALIC_DIALOGUE = "italic_dialogue"
+        private const val KEY_POLISH = "polish"
+        private const val KEY_SCRIPT_GUARD = "script_guard"
         private const val KEY_TERMS = "terms"
         private const val KEY_TERMS_REVISION = "terms_revision"
 
         @Volatile private var sharedBilingualState: MutableStateFlow<Boolean>? = null
         @Volatile private var sharedItalicState: MutableStateFlow<Boolean>? = null
+        @Volatile private var sharedPolishState: MutableStateFlow<Boolean>? = null
+        @Volatile private var sharedScriptGuardState: MutableStateFlow<Boolean>? = null
         @Volatile private var sharedTermsState: MutableStateFlow<List<MoxhiTerm>>? = null
         @Volatile private var sharedTermsRevState: MutableStateFlow<Int>? = null
         @Volatile private var sharedDisplayRevState: MutableStateFlow<Int>? = null
@@ -108,6 +131,14 @@ internal class MlKitForkPreferences(context: Context) {
         private fun sharedItalicDialogue(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedItalicState ?: MutableStateFlow(prefs.getBoolean(KEY_ITALIC_DIALOGUE, false))
                 .also { sharedItalicState = it }
+
+        private fun sharedPolish(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedPolishState ?: MutableStateFlow(prefs.getBoolean(KEY_POLISH, false))
+                .also { sharedPolishState = it }
+
+        private fun sharedScriptGuard(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedScriptGuardState ?: MutableStateFlow(prefs.getBoolean(KEY_SCRIPT_GUARD, false))
+                .also { sharedScriptGuardState = it }
 
         private fun sharedTerms(prefs: SharedPreferences): MutableStateFlow<List<MoxhiTerm>> =
             sharedTermsState ?: MutableStateFlow(MoxhiGlossary.decode(prefs.getString(KEY_TERMS, "").orEmpty()))

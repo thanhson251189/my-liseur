@@ -2922,4 +2922,10 @@
     <string name="mymlkit_terms_help">添加原书中的词语以及你希望使用的译法。应用会先在本机询问 Google 一次它通常如何翻译该词，之后只要句子包含该词，就会将默认译法与原文词语一并替换为你的译法。</string>
     <string name="mymlkit_term_source">原书词语</string>
     <string name="mymlkit_term_wanted">首选译法</string>
+    <string name="mymlkit_polish">修正标点与引号</string>
+    <string name="mymlkit_polish_info">将直引号改为弯引号（“…”），去掉句末空的开引号，并按原句补上缺少的句末点号。专为中文或越南语译成英语/越南语调校；用于其他语言可能不合适（例如日语句末被加上拉丁句点）。默认关闭。</string>
+    <string name="mymlkit_script_guard">跳过文字系统不符的句子</string>
+    <string name="mymlkit_script_guard_info">从中文翻译时，不含汉字的句子保持原样，不调用 Google。从越南语翻译时，仅含拉丁字母、没有越南语特有符号且有至少 4 个无重音词的句子保持原样。适合原文夹杂其他语言的书籍，但无调号的越南语句子也可能被跳过。默认关闭。</string>
+    <string name="mymlkit_terms_requires_models">下载源语言和目标语言包后即可添加术语。</string>
+    <string name="mymlkit_terms_add_note">添加术语时，应用会在本机向 Google 询问一次源词到所选目标语言的译法，因此两个语言包都必须已下载。</string>
 </resources>

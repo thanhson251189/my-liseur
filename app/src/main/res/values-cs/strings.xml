@@ -3214,4 +3214,10 @@
     <string name="mymlkit_terms_help">Přidejte slovo ze zdrojové knihy a překlad, který upřednostňujete. Aplikace se jednou zeptá Googlu v tomto telefonu, jak dané slovo překládá, a pak nahradí jak tento překlad, tak původní slovo vždy, když ho věta obsahuje.</string>
     <string name="mymlkit_term_source">Zdrojové slovo</string>
     <string name="mymlkit_term_wanted">Upřednostňovaný překlad</string>
+    <string name="mymlkit_polish">Opravit interpunkci a uvozovky</string>
+    <string name="mymlkit_polish_info">Převádí rovné uvozovky na typografické (“…”), odebírá prázdné otevírací uvozovky na konci a doplňuje chybějící tečku podle zdrojové věty. Upraveno pro čínské/vietnamské knihy do angličtiny/vietnamštiny; v jiných jazycích může vypadat špatně (např. latinská tečka v japonštině). Ve výchozím nastavení vypnuto.</string>
+    <string name="mymlkit_script_guard">Přeskočit věty s nesprávným písmem</string>
+    <string name="mymlkit_script_guard_info">Při překladu z čínštiny zůstanou věty bez čínských znaků beze změny a Google se nevolá. Při překladu z vietnamštiny zůstanou beze změny věty psané jen latinkou bez vietnamských znaků s alespoň 4 slovy bez diakritiky. Užitečné při smíšených jazycích, ale vietnamština bez diakritiky může být také přeskočena. Ve výchozím nastavení vypnuto.</string>
+    <string name="mymlkit_terms_requires_models">Pro přidání pojmů stáhněte jazykové balíčky zdroje a cíle.</string>
+    <string name="mymlkit_terms_add_note">Přidání pojmu se jednou zeptá Googlu v tomto telefonu, jak přeloží zdrojové slovo do zvoleného cílového jazyka, takže oba jazykové balíčky musí být stažené.</string>
 </resources>

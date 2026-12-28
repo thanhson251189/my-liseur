@@ -3099,4 +3099,10 @@
     <string name="mymlkit_terms_help">Add a word from the source book and the translation you prefer. The app asks Google on this phone once what it writes for that word, then replaces both that rendering and the raw source word whenever the sentence contains it.</string>
     <string name="mymlkit_term_source">Source word</string>
     <string name="mymlkit_term_wanted">Preferred translation</string>
+    <string name="mymlkit_polish">Fix punctuation and quotes</string>
+    <string name="mymlkit_polish_info">Turns straight double quotes into typographic quotes (“…”), removes dangling opening quotes and adds a missing ending period taken from the source sentence. Tuned for Chinese or Vietnamese books into English or Vietnamese; it can look wrong in other languages (for example adding a Latin dot to Japanese). Off by default.</string>
+    <string name="mymlkit_script_guard">Skip sentences with a mismatched script</string>
+    <string name="mymlkit_script_guard_info">When translating from Chinese, sentences with no Chinese characters are left unchanged without calling Google. From Vietnamese, sentences using only Latin letters that contain no Vietnamese-specific marks and have at least 4 plain-ASCII words are left unchanged. Useful when a book mixes languages, but unaccented Vietnamese can also be skipped. Off by default.</string>
+    <string name="mymlkit_terms_requires_models">Download the source and target language packs to add terms.</string>
+    <string name="mymlkit_terms_add_note">Adding a term asks Google on this phone once how it translates the source word into the chosen target language, so both language packs must be downloaded.</string>
 </resources>
