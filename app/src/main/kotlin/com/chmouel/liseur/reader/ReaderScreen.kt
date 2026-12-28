@@ -3070,21 +3070,38 @@ internal fun ReaderScreen(
     // is, wherever the reader had left it. Focus Reading pauses when
     // backgrounded.
     DisposableEffect(lifecycle) {
+        // Fork fix (MY_CHANGES.md): remember voice state on background so waking after a
+        // headphone pause/skip still brings the page to the heard sentence.
+        var backgroundListening: BackgroundListening? = null
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     followDetached = false
-                    // Fork fix (MY_CHANGES.md): a translated page reflowing on wake can publish a
-                    // position on its own; ask for the voice's page explicitly so the page never
-                    // stays at the place it held when the screen went off.
-                    val voice = readAloudFeature.session.value
-                    if (voice != null && voice.bookId == readAloud?.bookId &&
-                        voice.playing && voice.utterance != null
-                    ) {
+                    val away = backgroundListening
+                    backgroundListening = null
+                    if (shouldReturnToVoiceOnWake(readAloud?.bookId, readAloudFeature.session.value, away)) {
                         requestReturn()
                     }
                 }
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                Lifecycle.Event.ON_RESUME -> {
+                    val away = backgroundListening ?: return@LifecycleEventObserver
+                    backgroundListening = null
+                    if (shouldReturnToVoiceOnWake(readAloud?.bookId, readAloudFeature.session.value, away)) {
+                        followDetached = false
+                        requestReturn()
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    onFocusReadingActionNow.pauseForBackground()
+                    if (backgroundListening == null) {
+                        val voice = readAloudFeature.session.value?.takeIf { it.bookId == readAloud?.bookId }
+                        backgroundListening = BackgroundListening(
+                            wasPlaying = voice?.playing == true,
+                            utterance = voice?.utterance,
+                        )
+                    }
+                }
+                Lifecycle.Event.ON_STOP -> {
                     onFocusReadingActionNow.pauseForBackground()
                 }
                 else -> Unit
@@ -3108,19 +3125,31 @@ internal fun ReaderScreen(
                 while (true) {
                     reflow.awaitPlayerLayout(::playerReserveApplied)
                     val mark = moves.mark(SystemClock.elapsedRealtime())
-                    if (mark != IssuedMoves.NONE) return mark
+                    if (!returnStillWanted() && mark != IssuedMoves.NONE) return mark
                     delay(READ_ALOUD_CAPTURE_WAIT_MS)
                 }
             }
             while (gate.isGated) delay(READ_ALOUD_CAPTURE_WAIT_MS)
             val before = settledMark()
-            // A translated page holds no exact anchor in the book's words:
-            // the place stays the sentence listening saved (ADR 45) until
-            // the book's words are back, when this runs again.
-            if (pageTranslated) return@repeatOnLifecycle
             val heard = reading.awaitingCapture() ?: return@repeatOnLifecycle
             fun stillPending(mark: Int) = reading.awaitingCapture() === heard &&
                 moves.unchangedSince(mark) && playerReserveApplied() && !reflow.active
+            // A translated page holds no exact anchor in the book's words:
+            // the place stays the sentence listening saved (ADR 45) until
+            // the book's words are back, when this runs again.
+            // Fork fix (MY_CHANGES.md): if the voice ended while the screen was off, still show
+            // the sentence it reached before skipping LISTENING_CAPTURE.
+            if (pageTranslated) {
+                val activeVoice = readAloudFeature.session.value?.takeIf { it.bookId == reading.bookId }
+                if (activeVoice == null && !spokenShowing(nav, heard)) {
+                    val target = TranslatedPages.shownLocator(nav, heard) ?: heard.copy(text = Locator.Text())
+                    currentCoroutineContext().ensureActive()
+                    if (!stillPending(before)) return@repeatOnLifecycle
+                    followedAt = SystemClock.elapsedRealtime()
+                    navigate(nav, target, NavigatorPositionEvent.TTS_FOLLOW)
+                }
+                return@repeatOnLifecycle
+            }
             if (!spokenShowing(nav, heard)) {
                 val target = spokenTarget(heard) ?: return@repeatOnLifecycle
                 currentCoroutineContext().ensureActive()

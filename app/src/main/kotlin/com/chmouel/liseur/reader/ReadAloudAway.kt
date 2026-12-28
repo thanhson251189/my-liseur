@@ -1,7 +1,41 @@
 package com.chmouel.liseur.reader
 
+import com.chmouel.liseur.readaloud.ReadAloudUi
+import org.readium.r2.shared.publication.Locator
+
 /** How long after page translation rewrites the page its reflow is still a translation side effect, not a reader move. */
 internal const val TRANSLATION_REWRITE_SETTLE_MS = 1_500L
+
+/**
+ * Read-aloud state captured when the reader leaves the foreground, so
+ * waking up can tell whether the voice played on or moved while the
+ * screen was off even if it was paused before the user returned.
+ */
+internal data class BackgroundListening(
+    val wasPlaying: Boolean,
+    val utterance: Locator?,
+)
+
+/**
+ * Whether waking the reader should move the page back to [voice]'s
+ * current sentence. Always returns when playing; when paused, returns
+ * only if the voice was playing when backgrounded or moved to another
+ * sentence while away, so a reader who deliberately scrolled away while
+ * paused keeps their page.
+ */
+internal fun shouldReturnToVoiceOnWake(
+    bookId: String?,
+    voice: ReadAloudUi?,
+    beforeBackground: BackgroundListening?,
+): Boolean {
+    if (bookId == null || voice == null || voice.bookId != bookId || voice.utterance == null) {
+        return false
+    }
+    if (voice.player?.presentation?.listenOnly == true) return false
+    if (voice.playing) return true
+    if (beforeBackground == null) return false
+    return beforeBackground.wasPlaying || voice.utterance != beforeBackground.utterance
+}
 
 /**
  * Whether a navigator position emission while the voice plays means the
