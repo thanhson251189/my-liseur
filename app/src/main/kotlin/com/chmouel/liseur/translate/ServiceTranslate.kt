@@ -17,6 +17,7 @@ import com.chmouel.liseur.data.settings.TranslationContextSize
 import com.chmouel.liseur.providers.ServerConnections
 import com.chmouel.liseur.providers.ServiceAccounts
 import com.chmouel.liseur.providers.ServicesScreen
+import com.chmouel.liseur.myenmt.EnMtTranslationService
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import com.chmouel.liseur.myqt.QtTranslationService
 import kotlinx.coroutines.CoroutineScope
@@ -390,13 +391,15 @@ internal class ServiceTranslate(
             override val target = target
             override val destination get() = bound.destination
             override val model get() = bound.model
-            // Fork hook (MY_CHANGES.md): MoxhiMT & QT Translator bilingual/dialogue-italic switches, read live.
+            // Fork hook (MY_CHANGES.md): MoxhiMT, QT Translator & OPUS-MT bilingual/dialogue-italic switches, read live.
             override val bilingual: Boolean
                 get() = (bound.service as? MoxhiTranslationService)?.bilingual?.value == true ||
-                    (bound.service as? QtTranslationService)?.bilingual?.value == true
+                    (bound.service as? QtTranslationService)?.bilingual?.value == true ||
+                    (bound.service as? EnMtTranslationService)?.bilingual?.value == true
             override val italicDialogue: Boolean
                 get() = (bound.service as? MoxhiTranslationService)?.italicDialogue?.value == true ||
-                    (bound.service as? QtTranslationService)?.italicDialogue?.value == true
+                    (bound.service as? QtTranslationService)?.italicDialogue?.value == true ||
+                    (bound.service as? EnMtTranslationService)?.italicDialogue?.value == true
 
             override suspend fun answering() = rebound().identity
 

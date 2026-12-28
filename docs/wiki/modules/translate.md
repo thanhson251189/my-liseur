@@ -12,7 +12,8 @@ Dịch đoạn đã chọn, dịch cả trang theo câu và dịch cả cuốn t
 
 ## Ranh giới và luồng
 
-- Factory `ServiceTranslate` gom các service khả dụng rồi bọc thành `TranslateFeature` cho reader; service fork (Moxhi, QT) được nhận diện tại đây để lấy cờ song ngữ/in nghiêng hội thoại ([ServiceTranslate.kt:395-399](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServiceTranslate.kt#L395-L399)).
+- Factory `ServiceTranslate` gom các service khả dụng rồi bọc thành `TranslateFeature` cho reader; service fork (Moxhi, QT, OPUS-MT) được nhận diện tại đây để lấy cờ song ngữ/in nghiêng hội thoại ([ServiceTranslate.kt:394-402](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServiceTranslate.kt#L394-L402)).
+- Thanh dịch trang nổi `PageTranslationBar` tách nút hành động lỗi (`action`) xuống hàng riêng căn phải dưới câu thông báo lỗi để nhãn dài không bóp hẹp chữ ([PageTranslationBar.kt:128-186](../../../app/src/main/kotlin/com/chmouel/liseur/translate/PageTranslationBar.kt#L128-L186)).
 - Bản dịch trang được cache trong DB riêng `TranslationCacheDatabase`, mở lazy trong container và được sweep khi sách rời thư viện ([AppContainer.kt:245-269](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L245-L269)).
 - Xoá bản dịch của một sách phải xoá cả phía tài khoản khi có peer và dừng job cả cuốn nền ([AppContainer.kt:278-293](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L278-L293)).
 - Cả cuốn chạy bằng `WholeBookTranslationService` nền và được resume khi app lên foreground ([AppContainer.kt:308-315](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L308-L315)).
@@ -21,7 +22,7 @@ Dịch đoạn đã chọn, dịch cả trang theo câu và dịch cả cuốn t
 
 - Dịch là opt-in: dù máy có translator hệ thống chạy sẵn, feature vẫn `ready = false` cho tới khi người dùng chọn ([TranslateFeature.kt:24-29](../../../app/src/main/kotlin/com/chmouel/liseur/translate/TranslateFeature.kt#L24-L29)).
 - Impl độc quyền (Gemini, ML Kit) chỉ nằm ở `app/src/play/` theo flavor ([flavors.md](flavors.md)); bản foss chỉ có device/server/fork engine.
-- Engine dịch của fork (Moxhi ONNX, QT) là `TranslationService` nên cài vào đúng đường này ([fork-features.md](fork-features.md)) thay vìđường riêng trong reader.
+- Engine dịch của fork (Moxhi ONNX, QT, OPUS-MT) là `TranslationService` nên cài vào đúng đường này ([fork-features.md](fork-features.md)) thay vì đường riêng trong reader.
 
 ## Khi nào cần đụng module này
 
@@ -31,7 +32,7 @@ Dịch đoạn đã chọn, dịch cả trang theo câu và dịch cả cuốn t
 - Sửa dịch cả trang: luồng qua `openPage` trả `SentenceTranslator` theo câu ([TranslateFeature.kt:72-80](../../../app/src/main/kotlin/com/chmouel/liseur/translate/TranslateFeature.kt#L72-L80)),
   tiến độ và Stop nằm ở `PageBar` cùng interface.
 - Sửa xoá/dọn bản dịch: đi qua đường xoá của container ở trên, kèm xoá phía tài khoản nếu có peer.
-- Sửa engine fork: sang [fork-features.md](fork-features.md) (Moxhi/QT) và [fork-core.md](fork-core.md) phần thuần.
+- Sửa engine fork: sang [fork-features.md](fork-features.md) (Moxhi/QT/OPUS-MT) và [fork-core.md](fork-core.md) phần thuần.
 
 - Sửa chọn ngôn ngữ đích/mặc định theo sách: quyết định nằm ở `pageLanguages` của feature,
   không tự suy trong UI reader.

@@ -46,7 +46,7 @@ internal class MoxhiOnnxTranslator private constructor(
     private val options: OrtSession.SessionOptions,
     private val encoder: OrtSession,
     private val decoder: OrtSession,
-    private val tokenizer: MoxhiTokenizer,
+    private val tokenizer: OnnxSeq2SeqTokenizer,
     private val config: MoxhiConfig,
     private val maxNewTokens: Int = DEFAULT_MAX_NEW_TOKENS,
     /** Beams kept per step; 1 is plain greedy (what HachimiMT-60-QT needs). */
@@ -59,6 +59,8 @@ internal class MoxhiOnnxTranslator private constructor(
      * columns already are ids.
      */
     private val keepIds: IntArray? = null,
+    /** Output column indices forced to -Infinity (e.g. OPUS-MT `<pad>`). */
+    private val bannedIds: IntArray = intArrayOf(),
 ) : Closeable {
     private val lock = Any()
 
@@ -203,7 +205,7 @@ internal class MoxhiOnnxTranslator private constructor(
                             val width = logitsWidth
                             // Full-prefix graphs answer one row per input
                             // token; take the row for the last one.
-                            when (logits.info.type) {
+                            val row = when (logits.info.type) {
                                 OnnxJavaType.FLOAT16 -> {
                                     val buffer = logits.shortBuffer
                                     val rows = (buffer.limit() / width).coerceAtLeast(1)
@@ -223,6 +225,10 @@ internal class MoxhiOnnxTranslator private constructor(
                                     FloatArray(width) { buffer.get(start + it) }
                                 }
                             }
+                            for (id in bannedIds) {
+                                if (id in row.indices) row[id] = Float.NEGATIVE_INFINITY
+                            }
+                            row
                         }
                     } finally {
                         decoderMask?.close()
@@ -294,12 +300,13 @@ internal class MoxhiOnnxTranslator private constructor(
         fun open(
             encoderFile: File,
             decoderFile: File,
-            tokenizer: MoxhiTokenizer,
+            tokenizer: OnnxSeq2SeqTokenizer,
             config: MoxhiConfig,
             maxNewTokens: Int = DEFAULT_MAX_NEW_TOKENS,
             keepIds: IntArray? = null,
             beamWidth: Int = BEAM_WIDTH,
             setLabel: String = "",
+            bannedIds: IntArray = intArrayOf(),
         ): MoxhiOnnxTranslator {
             val env = OrtEnvironment.getEnvironment()
             val options = OrtSession.SessionOptions()
@@ -320,6 +327,7 @@ internal class MoxhiOnnxTranslator private constructor(
                     keepIds = keepIds,
                     beamWidth = beamWidth,
                     setLabel = setLabel,
+                    bannedIds = bannedIds,
                 )
             } catch (t: Throwable) {
                 runCatching { decoder?.close() }

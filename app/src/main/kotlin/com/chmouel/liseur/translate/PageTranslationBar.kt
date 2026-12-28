@@ -125,54 +125,65 @@ internal fun PageTranslationBar(
         modifier = modifier,
     ) {
         ChromeCard(theme = theme) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            // Fork hook (MY_CHANGES.md): keep the halt action on its own row below so long
+            // localized labels ("Chọn dịch vụ khác") do not squeeze the error sentence.
+            Column(
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.translation_page_change)) { changing = true }
-                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(service?.icon ?: Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = pageLanguages,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.translation_page_change)) { changing = true }
+                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    ) {
+                        Icon(service?.icon ?: Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = pageLanguages,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = status,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (halted != null || eInk) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.72f),
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            credits.forEach { it.Credit(theme.background, Modifier.padding(top = 4.dp)) }
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = LocalContentColor.current.copy(alpha = 0.6f),
                         )
-                        Text(
-                            text = status,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (halted != null || eInk) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.72f),
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                        credits.forEach { it.Credit(theme.background, Modifier.padding(top = 4.dp)) }
                     }
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = LocalContentColor.current.copy(alpha = 0.6f),
-                    )
+                    IconButton(onClick = onStop) {
+                        Icon(Icons.Filled.Close, stringResource(R.string.translation_page_stop))
+                    }
                 }
                 action?.let {
-                    TextButton(
-                        onClick = it.run,
-                        colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
-                    ) { Text(it.label) }
-                }
-                IconButton(onClick = onStop) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.translation_page_stop))
+                    Row(
+                        horizontalArrangement = Arrangement.End,
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                    ) {
+                        TextButton(
+                            onClick = it.run,
+                            colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                        ) { Text(it.label) }
+                    }
                 }
             }
         }

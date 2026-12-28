@@ -1,6 +1,6 @@
 # Fork Core (engine thuần)
 
-Module thư viện `:fork-core` của fork: chứa engine thuần Kotlin của các tính năng fork để test JVM độc lập với Android — từ điển QT, sửa chữ, nhập văn bản thành EPUB, nguồn truyện mạng và phần thuần của MoxhiMT.
+Module thư viện `:fork-core` của fork: chứa engine thuần Kotlin của các tính năng fork để test JVM độc lập với Android — từ điển QT, sửa chữ, nhập văn bản thành EPUB, nguồn truyện mạng, phần thuần của MoxhiMT và OPUS-MT (`myenmt`).
 
 ## File chính
 
@@ -10,6 +10,8 @@ Module thư viện `:fork-core` của fork: chứa engine thuần Kotlin của c
 - [ImportEpubBuilder.kt:25-59](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myimport/ImportEpubBuilder.kt#L25-L59) — dựng EPUB từ các chương đã tách, đặt tên chương `ch_%05d.xhtml`.
 - [WebNovelSourceRegistry.kt:3-29](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelSourceRegistry.kt#L3-L29) — registry nguồn truyện mạng dựng sẵn và khớp URL trực tiếp.
 - [WebNovelModels.kt:73-90](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelModels.kt#L73-L90) — `WebNovelBrowsePage(items, nextPagePath)` và `WebNovelTxtDownload(parts, fileName)`; `WebNovelSource.browse` nhận `pagePath`, `txtDownload` mặc định `null` ([WebNovelModels.kt:131-145](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelModels.kt#L131-L145)). `WebNovelHttp.getFileBytes` tải file TXT lớn kèm Referer và từ chối `Content-Type` HTML/XML/archive ([WebNovelHttp.kt:135-170](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelHttp.kt#L135-L170), [WebNovelHttp.kt:311-315](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mywebnovel/WebNovelHttp.kt#L311-L315)).
+- [MoxhiTokenizer.kt:12-15](../../../fork-core/src/main/kotlin/com/chmouel/liseur/mymoxhimt/MoxhiTokenizer.kt#L12-L15) — interface `OnnxSeq2SeqTokenizer` dùng chung cho BPE (`MoxhiTokenizer`) và Unigram ([UnigramTokenizer.kt:17-24](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myenmt/UnigramTokenizer.kt#L17-L24)).
+- [EnMtModelFiles.kt:10-35](../../../fork-core/src/main/kotlin/com/chmouel/liseur/myenmt/EnMtModelFiles.kt#L10-L35) — mô hình OPUS-MT đã ghim revision/SHA-256 (`ZH_EN`, `VI_EN`) và `approxSizeMb` làm tròn half-up.
 
 ## Ranh giới và luồng
 

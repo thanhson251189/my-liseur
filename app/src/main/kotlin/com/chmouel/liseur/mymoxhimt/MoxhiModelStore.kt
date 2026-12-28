@@ -26,21 +26,51 @@ import okhttp3.Request
  * every file arrived whole and matched its pin, so an interrupted update
  * keeps the previous model set intact and usable.
  */
-internal class MoxhiModelStore internal constructor(
-    private val moxhiRoot: File,
-    val set: MoxhiModelSet = MoxhiModelSet.MOXHI60,
+internal class MoxhiModelStore private constructor(
+    private val root: File,
+    private val repo: String,
+    val set: MoxhiModelSet? = null,
+    private val legacyRoot: File? = null,
+    private val migrateLegacyModelDir: Boolean = false,
     private val client: OkHttpClient = defaultClient(),
-    private val files: List<MoxhiModelFile> = MoxhiModelFiles.filesFor(set),
+    private val files: List<MoxhiModelFile>,
 ) {
+    internal constructor(
+        moxhiRoot: File,
+        set: MoxhiModelSet = MoxhiModelSet.MOXHI60,
+        client: OkHttpClient = defaultClient(),
+        files: List<MoxhiModelFile> = MoxhiModelFiles.filesFor(set),
+    ) : this(
+        root = File(moxhiRoot, set.folder),
+        repo = set.repo,
+        set = set,
+        legacyRoot = moxhiRoot,
+        migrateLegacyModelDir = set == MoxhiModelSet.MOXHI60,
+        client = client,
+        files = files,
+    )
+
+    internal constructor(
+        root: File,
+        repo: String,
+        files: List<MoxhiModelFile>,
+        client: OkHttpClient = defaultClient(),
+    ) : this(
+        root = root,
+        repo = repo,
+        set = null,
+        legacyRoot = null,
+        migrateLegacyModelDir = false,
+        client = client,
+        files = files,
+    )
+
     constructor(
         context: Context,
         set: MoxhiModelSet = MoxhiModelSet.MOXHI60,
         client: OkHttpClient = defaultClient(),
         files: List<MoxhiModelFile> = MoxhiModelFiles.filesFor(set),
     ) : this(File(context.applicationContext.noBackupFilesDir, "mymoxhimt"), set, client, files)
-
-    // A backup copy of a downloaded model would blow past backup quotas.
-    private val root = File(moxhiRoot, set.folder)
 
     @Volatile
     private var migrated = false
@@ -49,9 +79,10 @@ internal class MoxhiModelStore internal constructor(
     fun migrateLegacyFolders() {
         if (migrated) return
         migrated = true
-        File(moxhiRoot, "fp32").takeIf { it.exists() }?.deleteRecursively()
-        if (set == MoxhiModelSet.MOXHI60) {
-            val legacy = File(moxhiRoot, "model")
+        val legacyBase = legacyRoot ?: return
+        File(legacyBase, "fp32").takeIf { it.exists() }?.deleteRecursively()
+        if (migrateLegacyModelDir) {
+            val legacy = File(legacyBase, "model")
             if (legacy.isDirectory && !root.exists()) legacy.renameTo(root)
         }
     }
@@ -99,7 +130,7 @@ internal class MoxhiModelStore internal constructor(
      * set are not asked about, since that set reports them itself.
      */
     suspend fun repoDrift(): Boolean? = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(MoxhiUpdates.treeUrl(set.repo)).build()
+        val request = Request.Builder().url(MoxhiUpdates.treeUrl(repo)).build()
         val call = client.newCall(request)
         val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
             if (cause != null) call.cancel()
@@ -110,7 +141,7 @@ internal class MoxhiModelStore internal constructor(
                 val source = response.body.source()
                 // A list larger than the cap is not read; guessing from it is worse than saying nothing.
                 if (source.request(TREE_BYTES + 1L)) return@use null
-                MoxhiUpdates.drifted(source.buffer.readUtf8(), files.filter { it.repo == set.repo })
+                MoxhiUpdates.drifted(source.buffer.readUtf8(), files.filter { it.repo == repo })
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -228,8 +259,8 @@ internal class MoxhiModelStore internal constructor(
                 // said plainly, since "check your connection" would mislead.
                 throw mismatch
             } catch (e: IOException) {
-                Log.w("MoxhiModelStore", "Downloading ${set.repo} failed: ${e.message}", e)
-                throw IOException("Downloading ${set.repo} failed: ${e.message}", e)
+                Log.w("MoxhiModelStore", "Downloading $repo failed: ${e.message}", e)
+                throw IOException("Downloading $repo failed: ${e.message}", e)
             }
         }
     }

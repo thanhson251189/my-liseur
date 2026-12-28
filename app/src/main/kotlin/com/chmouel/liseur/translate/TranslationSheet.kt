@@ -347,6 +347,7 @@ private fun Translation(
         val moxhiItalic = when (service) {
             is com.chmouel.liseur.mymoxhimt.MoxhiTranslationService -> service.italicDialogue.collectAsState().value
             is com.chmouel.liseur.myqt.QtTranslationService -> service.italicDialogue.collectAsState().value
+            is com.chmouel.liseur.myenmt.EnMtTranslationService -> service.italicDialogue.collectAsState().value
             else -> false
         }
         // The translation fades in where "Translating…" was; e-paper shows it at once.

@@ -6,6 +6,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
+ * Common tokenizer contract shared by BPE ([MoxhiTokenizer]) and Unigram
+ * ([com.chmouel.liseur.myenmt.UnigramTokenizer]) ONNX seq2seq translators.
+ */
+interface OnnxSeq2SeqTokenizer {
+    fun encode(text: String, addEos: Boolean = true): List<Int>
+    fun decode(ids: List<Int>): String
+}
+
+/**
  * The model's SentencePiece BPE tokenizer, as exported in its
  * `tokenizer.json`: whitespace split, a `▁` prepended to every word,
  * then BPE merges, with byte fallback for characters outside the vocab.
@@ -21,13 +30,13 @@ class MoxhiTokenizer(
     private val eosId: Int,
     private val unkId: Int,
     private val byteFallback: Boolean = true,
-) {
+) : OnnxSeq2SeqTokenizer {
     private val ranks: Map<Pair<String, String>, Int> =
         merges.mapIndexed { index, pair -> pair to index }.toMap()
     private val idToToken: Map<Int, String> = vocab.entries.associate { (token, id) -> id to token }
     private val unkToken: String = idToToken[unkId] ?: "<unk>"
 
-    fun encode(text: String, addEos: Boolean = true): List<Int> {
+    override fun encode(text: String, addEos: Boolean): List<Int> {
         val normalized = Normalizer.normalize(text, Normalizer.Form.NFKC)
         val ids = mutableListOf<Int>()
         // WhitespaceSplit, then Metaspace prepends ▁ to each word.
@@ -40,7 +49,7 @@ class MoxhiTokenizer(
         return ids
     }
 
-    fun decode(ids: List<Int>): String {
+    override fun decode(ids: List<Int>): String {
         val out = StringBuilder()
         val bytes = ByteArrayOutputStream()
         fun flushBytes() {

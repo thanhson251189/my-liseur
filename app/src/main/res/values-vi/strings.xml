@@ -2890,4 +2890,17 @@
     <string name="myupdate_allow_installs_detail">Chạm Cho phép cài để mở cài đặt Android, bật “Cho phép từ nguồn này” cho Liseur, rồi quay lại và chạm Cài đặt.</string>
     <string name="myupdate_subtitle_ready">Đã tải xong — chạm để cài đặt</string>
     <string name="read_aloud_speed_button">Tốc độ đọc to: %1$s</string>
+    <string name="myenmt_summary">Dịch Trung hoặc Việt sang Anh trên máy (tải mô hình OPUS-MT ONNX)</string>
+    <string name="myenmt_bilingual_detail">Trên các trang đã dịch, câu gốc xuất hiện phía trên bản dịch tiếng Anh.</string>
+    <string name="myenmt_benchmark_detail">Chạy các câu mẫu cố định qua mọi mô hình OPUS-MT đã tải để đo tốc độ trên máy này. Mất vài phút.</string>
+    <string name="myenmt_download">Tải mô hình OPUS-MT</string>
+    <string name="myenmt_pair_zh_en_detail">Trung sang Anh, ~119 MB (encoder và decoder int8)</string>
+    <string name="myenmt_pair_vi_en_detail">Việt sang Anh, ~159 MB (encoder int8, decoder fp16)</string>
+    <string name="myenmt_context_detail">Gửi kèm câu trước; chậm hơn và tự bỏ qua nếu câu trả lời không tách được.</string>
+    <string name="myenmt_context_help">Mô hình OPUS-MT được huấn luyện theo từng câu riêng lẻ. Gửi kèm câu trước có thể giúp đoán đúng chủ ngữ bị lược, nhưng thường làm chậm gấp đôi và tự dịch lại câu đơn khi mô hình gộp câu.</string>
+    <string name="myenmt_terms_detail">Giữ tên riêng và thuật ngữ thống nhất trong bản dịch tiếng Anh.</string>
+    <string name="myenmt_terms_help">Thêm một từ trong sách gốc (Trung hoặc Việt) và dạng tiếng Anh bạn muốn. App sẽ chạy mô hình một lượt để biết cách mô hình viết từ đó, rồi thay thế cả dạng đó lẫn từ gốc trong câu có chứa nó.</string>
+    <string name="myenmt_term_source">Từ trong sách gốc (Trung hoặc Việt)</string>
+    <string name="myenmt_term_wanted">Bản tiếng Anh mong muốn</string>
+    <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX bởi Xenova &amp; onnx-community</string>
 </resources>

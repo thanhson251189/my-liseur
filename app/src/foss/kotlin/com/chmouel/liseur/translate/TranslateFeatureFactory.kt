@@ -2,6 +2,7 @@ package com.chmouel.liseur.translate
 
 import android.content.Context
 import com.chmouel.liseur.AppContainer
+import com.chmouel.liseur.myenmt.EnMtTranslationService
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
 import com.chmouel.liseur.myqt.QtTranslationService
 
@@ -22,9 +23,10 @@ object TranslateFeatureFactory {
         beginPassage = { container.usageReporting.passageReporter() },
         services = listOf(
             DeviceTranslationService(context.applicationContext),
-            // Fork hook (MY_CHANGES.md): on-device MoxhiMT & QT Translator Chinese→Vietnamese.
+            // Fork hook (MY_CHANGES.md): on-device MoxhiMT, QT Translator & OPUS-MT (zh/vi→en).
             MoxhiTranslationService(context.applicationContext, savedTranslations = lazy { container.savedTranslations }),
             QtTranslationService(context.applicationContext),
+            EnMtTranslationService(context.applicationContext),
             ServerTranslationService(container.serverConnections, container.appSettings),
         ),
     )

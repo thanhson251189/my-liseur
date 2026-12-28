@@ -6,10 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.data.settings.AppSettingsRepository
+import com.chmouel.liseur.myenmt.EnMtPreferences
 import com.chmouel.liseur.myqt.QtPreferences
 import com.chmouel.liseur.mytextfix.TextFixStore
 import com.chmouel.liseur.translate.PageTranslation
@@ -31,7 +33,9 @@ internal fun rememberLatestTranslationSettings(
     textFixStore: TextFixStore,
     appSettingsStore: AppSettingsRepository,
 ): PageTranslationSettingsSnapshot? {
-    val latest by remember(moxhiSwitches, qtSwitches, textFixStore, appSettingsStore) {
+    val context = LocalContext.current
+    val enMtSwitches = remember(context) { EnMtPreferences(context.applicationContext) }
+    val latest by remember(moxhiSwitches, qtSwitches, enMtSwitches, textFixStore, appSettingsStore) {
         combine(
             combine(
                 moxhiSwitches.bilingual,
@@ -43,10 +47,14 @@ internal fun rememberLatestTranslationSettings(
                 moxhiSwitches.termsRevision,
                 qtSwitches.settingsRevision,
             ) { window, terms, qtRev -> Triple(window, terms, qtRev) },
-            textFixStore.revision,
+            combine(
+                textFixStore.revision,
+                enMtSwitches.displayRevision,
+                enMtSwitches.modelRevision,
+            ) { textFixRev, enMtDisplayRev, enMtModelRev -> Triple(textFixRev, enMtDisplayRev, enMtModelRev) },
             TranslationSettingsTracker.cacheClearRevision,
             appSettingsStore.settings,
-        ) { displayAndModel, contextTermsQt, textFixRev, clearRev, app ->
+        ) { displayAndModel, contextTermsQt, textFixAndEnMt, clearRev, app ->
             pageTranslationSettingsSnapshot(
                 app = app,
                 bilingual = displayAndModel.first,
@@ -54,9 +62,11 @@ internal fun rememberLatestTranslationSettings(
                 modelChoice = displayAndModel.third,
                 contextWindow = contextTermsQt.first,
                 termsRevision = contextTermsQt.second,
-                textFixRevision = textFixRev,
+                textFixRevision = textFixAndEnMt.first,
                 cacheClearRevision = clearRev,
                 qtRevision = contextTermsQt.third,
+                enMtDisplayRevision = textFixAndEnMt.second,
+                enMtModelRevision = textFixAndEnMt.third,
             )
         }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)

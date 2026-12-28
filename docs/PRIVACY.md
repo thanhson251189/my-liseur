@@ -230,7 +230,8 @@ only in this fork's builds.
 
 ### On-device model downloads (fork builds)
 
-The fork's on-device Chinese–Vietnamese translation (MoxhiMT) ships no model
+The fork's on-device Chinese–Vietnamese translation (MoxhiMT) and
+Chinese/Vietnamese–English translation (OPUS-MT) ship no model
 inside the app. When you download, update or check a model set in Translation
 settings, the app sends ordinary HTTPS requests to `huggingface.co` (the
 pinned model repository's file list and model files, roughly 57–234 MB per

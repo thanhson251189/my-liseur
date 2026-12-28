@@ -3078,4 +3078,20 @@
     <string name="myupdate_allow_installs_detail">Tap Allow installs to open Android settings, turn on “Allow from this source” for Liseur, then return here and tap Install.</string>
     <string name="myupdate_subtitle_ready">Download complete — tap to install</string>
     <string name="read_aloud_speed_button">Reading speed: %1$s</string>
+    <string name="myenmt_label" translatable="false">OPUS-MT</string>
+    <string name="myenmt_pair_zh_en_brand" translatable="false">OPUS-MT zh→en</string>
+    <string name="myenmt_pair_vi_en_brand" translatable="false">OPUS-MT vi→en</string>
+    <string name="myenmt_summary">On-device Chinese or Vietnamese to English (downloadable OPUS-MT ONNX models)</string>
+    <string name="myenmt_bilingual_detail">On translated pages, the original sentence appears above its English translation.</string>
+    <string name="myenmt_benchmark_detail">Runs fixed sample sentences through every downloaded OPUS-MT model to measure speed on this phone. Takes a few minutes.</string>
+    <string name="myenmt_download">Download OPUS-MT model</string>
+    <string name="myenmt_pair_zh_en_detail">Chinese to English, ~119 MB (int8 encoder and decoder)</string>
+    <string name="myenmt_pair_vi_en_detail">Vietnamese to English, ~159 MB (int8 encoder, fp16 decoder)</string>
+    <string name="myenmt_context_detail">Include previous sentences; slower and skipped when the reply cannot split cleanly.</string>
+    <string name="myenmt_context_help">OPUS-MT models were trained on single sentences. Including previous sentences can help resolve dropped subjects, but roughly doubles translation time and falls back to single-sentence mode whenever the model merges the reply.</string>
+    <string name="myenmt_terms_detail">Keep names and terms consistent in English translations.</string>
+    <string name="myenmt_terms_help">Add a word from the source book (Chinese or Vietnamese) and the English rendering you prefer. The app asks the model once what it writes for that word, then replaces both that rendering and the raw source word whenever the sentence contains it.</string>
+    <string name="myenmt_term_source">Source word (Chinese or Vietnamese)</string>
+    <string name="myenmt_term_wanted">Preferred English text</string>
+    <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX by Xenova &amp; onnx-community</string>
 </resources>

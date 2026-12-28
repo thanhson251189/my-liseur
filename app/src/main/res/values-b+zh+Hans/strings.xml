@@ -2904,4 +2904,17 @@
     <string name="myupdate_allow_installs_detail">点击“允许安装”打开 Android 设置，为 Liseur 开启“允许来自此来源的应用”，然后返回这里并点击“安装”。</string>
     <string name="myupdate_subtitle_ready">下载完成 — 点击安装</string>
     <string name="read_aloud_speed_button">朗读速度：%1$s</string>
+    <string name="myenmt_summary">在设备上将中文或越南语翻译为英语（可下载的 OPUS-MT ONNX 模型）</string>
+    <string name="myenmt_bilingual_detail">在已翻译页面上，原文句子会显示在英文译文上方。</string>
+    <string name="myenmt_benchmark_detail">使用固定示例句测试每个已下载的 OPUS-MT 模型，以测量此手机上的翻译速度。需要几分钟。</string>
+    <string name="myenmt_download">下载 OPUS-MT 模型</string>
+    <string name="myenmt_pair_zh_en_detail">中文译英语，约 119 MB（int8 编码器与解码器）</string>
+    <string name="myenmt_pair_vi_en_detail">越南语译英语，约 159 MB（int8 编码器，fp16 解码器）</string>
+    <string name="myenmt_context_detail">附带前文句子；速度更慢，无法拆分时自动回退为单句翻译。</string>
+    <string name="myenmt_context_help">OPUS-MT 模型按单句训练。附带前文可辅助判断省略的主语，但翻译时间大约翻倍，且若模型合并了回答会自动回退到单句模式。</string>
+    <string name="myenmt_terms_detail">在英语译文中保持人名与术语一致。</string>
+    <string name="myenmt_terms_help">添加原书中的词（中文或越南语）及希望使用的英语写法。应用会先询问模型一次，再在包含该词的句子中同时替换模型写法与原词。</string>
+    <string name="myenmt_term_source">原书词语（中文或越南语）</string>
+    <string name="myenmt_term_wanted">期望的英语文本</string>
+    <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX 由 Xenova &amp; onnx-community 提供</string>
 </resources>

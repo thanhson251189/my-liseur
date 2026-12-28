@@ -3217,6 +3217,8 @@ internal fun ReaderScreen(
             textFixRevision = textFixStore.revision.value,
             cacheClearRevision = com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.cacheClearRevision.value,
             qtRevision = qtSwitches.settingsRevision.value,
+            enMtDisplayRevision = com.chmouel.liseur.myenmt.EnMtPreferences(context.applicationContext).displayRevision.value,
+            enMtModelRevision = com.chmouel.liseur.myenmt.EnMtPreferences(context.applicationContext).modelRevision.value,
         )
 
     // The reader turned translation off for this book: it opens in its own words from now on.

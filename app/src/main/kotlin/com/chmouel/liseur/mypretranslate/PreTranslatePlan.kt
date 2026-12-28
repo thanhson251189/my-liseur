@@ -152,6 +152,7 @@ internal fun preTranslateIdentityKey(snapshot: PageTranslationSettingsSnapshot?)
         snapshot.termsRevision,
         snapshot.cacheClearRevision,
         snapshot.qtRevision,
+        snapshot.enMtModelRevision,
         snapshot.provider,
         snapshot.server,
         snapshot.translationStates,

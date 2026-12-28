@@ -1,0 +1,135 @@
+package com.chmouel.liseur.myenmt
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import com.chmouel.liseur.data.settings.AppSettings
+import com.chmouel.liseur.mymoxhimt.MoxhiModelSet
+import com.chmouel.liseur.mymoxhimt.MoxhiModelStore
+import com.chmouel.liseur.mymoxhimt.MoxhiTerm
+import com.chmouel.liseur.mymoxhimt.pageTranslationSettingsSnapshot
+import com.chmouel.liseur.mypretranslate.preTranslateIdentityKey
+import com.chmouel.liseur.translate.PairState
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@Config(sdk = [35], application = Application::class)
+@RunWith(RobolectricTestRunner::class)
+class EnMtTranslationServiceTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private fun fakeDownloaded(pair: EnMtPair): MoxhiModelStore {
+        val dir = temp.newFolder(pair.folder)
+        val files = EnMtModelFiles.filesFor(pair).map { it.copy(size = 2L) }
+        files.forEach { file ->
+            File(dir, file.fileName).writeBytes(byteArrayOf(1, 2))
+            File(dir, "${file.fileName}.meta").writeText("size=2\nsha256=${file.sha256}\n")
+        }
+        return MoxhiModelStore(root = dir, repo = pair.repo, files = files)
+    }
+
+    private fun fakeMissing(pair: EnMtPair): MoxhiModelStore {
+        val dir = temp.newFolder("missing-${pair.folder}")
+        return MoxhiModelStore(root = dir, repo = pair.repo, files = EnMtModelFiles.filesFor(pair))
+    }
+
+    @Test
+    fun `sources and targets reflect per-pair download state`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val service = EnMtTranslationService(
+            context = context,
+            stores = mapOf(
+                EnMtPair.ZH_EN to fakeDownloaded(EnMtPair.ZH_EN),
+                EnMtPair.VI_EN to fakeMissing(EnMtPair.VI_EN),
+            ),
+        )
+        assertEquals(setOf("zh", "vi"), service.sources())
+        assertTrue(service.configured.first())
+        assertEquals(mapOf("en" to PairState.Ready), service.targets("zh"))
+        assertEquals(mapOf("en" to PairState.Ready), service.targets("zh-Hant"))
+        assertEquals(mapOf("en" to PairState.NeedsDownload), service.targets("vi"))
+        assertEquals(mapOf("en" to PairState.NeedsDownload), service.targets("vi-VN"))
+        assertEquals(emptyMap<String, PairState>(), service.targets("fr"))
+        assertEquals(mapOf("en" to PairState.Ready), service.targets(null))
+    }
+
+    @Test
+    fun `configured is false when no pair is downloaded`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val service = EnMtTranslationService(
+            context = context,
+            stores = mapOf(
+                EnMtPair.ZH_EN to fakeMissing(EnMtPair.ZH_EN),
+                EnMtPair.VI_EN to fakeMissing(EnMtPair.VI_EN),
+            ),
+        )
+        assertFalse(service.configured.first())
+        assertEquals(mapOf("en" to PairState.NeedsDownload), service.targets(null))
+    }
+
+    @Test
+    fun `preferences share state and separate display from model revisions`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val a = EnMtPreferences(context)
+        val b = EnMtPreferences(context)
+
+        val d0 = a.displayRevision.value
+        val m0 = a.modelRevision.value
+        a.setBilingual(!a.bilingual.value)
+        assertEquals(a.bilingual.value, b.bilingual.value)
+        assertEquals(d0 + 1, b.displayRevision.value)
+        assertEquals(m0, b.modelRevision.value)
+
+        val d1 = a.displayRevision.value
+        val m1 = a.modelRevision.value
+        a.setItalicDialogue(!a.italicDialogue.value)
+        assertEquals(d1 + 1, b.displayRevision.value)
+        assertEquals(m1, b.modelRevision.value)
+
+        val d2 = a.displayRevision.value
+        val m2 = a.modelRevision.value
+        a.setContextWindow(!a.contextWindow.value)
+        assertEquals(d2 + 1, b.displayRevision.value)
+        assertEquals(m2 + 1, b.modelRevision.value)
+
+        val term = MoxhiTerm("剑冢", "sword grave", "Sword Tomb")
+        val m3 = a.modelRevision.value
+        a.addTerm(term)
+        assertEquals(m3 + 1, b.modelRevision.value)
+        assertTrue(term in b.terms.value)
+        a.removeTerm(term)
+        assertFalse(term in b.terms.value)
+    }
+
+    @Test
+    fun `preTranslateIdentityKey ignores enMtDisplayRevision but reacts to enMtModelRevision`() {
+        val app = AppSettings()
+        val base = pageTranslationSettingsSnapshot(
+            app = app,
+            bilingual = true,
+            italicDialogue = false,
+            modelChoice = MoxhiModelSet.MOXHI60,
+            contextWindow = false,
+            termsRevision = 0,
+            textFixRevision = 0,
+            cacheClearRevision = 0,
+            enMtDisplayRevision = 1,
+            enMtModelRevision = 1,
+        )
+        val displayOnly = base.copy(enMtDisplayRevision = 2)
+        val modelChanged = base.copy(enMtModelRevision = 2)
+        assertEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(displayOnly))
+        assertNotEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(modelChanged))
+    }
+}

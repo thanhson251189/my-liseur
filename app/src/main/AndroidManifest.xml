@@ -99,6 +99,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Fork (MY_CHANGES.md): keeps OPUS-MT (zh/vi→en) model downloads alive while using other apps. -->
+        <service
+            android:name=".myenmt.EnMtDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Fork (MY_CHANGES.md): keeps whole-book background pre-translation alive. -->
         <service
             android:name=".mypretranslate.PreTranslateService"

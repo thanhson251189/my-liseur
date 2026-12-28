@@ -1,6 +1,6 @@
 # Tính năng fork trong :app
 
-Lớp Android/UI của fork nằm trong `:app`: truyện mạng, dịch trước cả cuốn nền, MoxhiMT ONNX trên máy, QT, sửa chữ/làm sạch, màu song ngữ, tốc độ đọc và tự cập nhật. Engine thuần nằm ở [fork-core.md](fork-core.md).
+Lớp Android/UI của fork nằm trong `:app`: truyện mạng, dịch trước cả cuốn nền, MoxhiMT/OPUS-MT ONNX trên máy, QT, sửa chữ/làm sạch, màu song ngữ, tốc độ đọc và tự cập nhật. Engine thuần nằm ở [fork-core.md](fork-core.md).
 
 ## File chính
 
@@ -11,12 +11,13 @@ Lớp Android/UI của fork nằm trong `:app`: truyện mạng, dịch trước
 - [TextFixFeature.kt:27-48](../../../app/src/main/kotlin/com/chmouel/liseur/mytextfix/TextFixFeature.kt#L27-L48) — `wrap` bọc container khi mở sách: áp luật từ và bóc rác lặp, file sách gốc không bị chạm.
 - [BilingualColors.kt:24-34](../../../app/src/main/kotlin/com/chmouel/liseur/bilingualcolors/BilingualColors.kt#L24-L34) — tuỳ chọn màu cho phần gốc/bản dịch trong chế độ song ngữ.
 - [MyUpdateController.kt:68-80](../../../app/src/main/kotlin/com/chmouel/liseur/myupdate/MyUpdateController.kt#L68-L80) — controller tự cập nhật fork (phân loại lỗi CHECK/DOWNLOAD/VERIFY/INSTALL ở [MyUpdateController.kt:54-67](../../../app/src/main/kotlin/com/chmouel/liseur/myupdate/MyUpdateController.kt#L54-L67)).
+- `myenmt/` — dịch Trung/Việt → Anh ngoại tuyến qua `EnMtTranslationService` ([EnMtTranslationService.kt:1-45](../../../app/src/main/kotlin/com/chmouel/liseur/myenmt/EnMtTranslationService.kt#L1-L45)), dùng lại `MoxhiOnnxTranslator` và `MoxhiModelStore` cùng giao diện cài đặt `EnMtSettingsRows.kt`.
 
 ## Ranh giới và luồng
 
 - Quy tắc bao trùm: feature mới viết hộp riêng bật/tắt được, sửa code gốc ít nhất có thể; bảng chỗ nối và trạng thái nằm ở `MY_CHANGES.md` gốc repo ([MY_CHANGES.md:9-14](../../../MY_CHANGES.md#L9-L14)).
 - Nối vào reader qua hook một lần gọi: `ReaderViewModel` gọi `WebNovelFeature`/TextFix khi mở publication; logic và state gom trong file hook của từng feature, không phình inline trong `ReaderScreen` ([reader.md](reader.md)).
-- Dịch fork cài như `TranslationService` dùng chung: `ServiceTranslate` nhận diện Moxhi/QT để bật cờ song ngữ ([ServiceTranslate.kt:395-399](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServiceTranslate.kt#L395-L399)); ONNX runtime là dependency fork-only trong app ([app/build.gradle.kts:320-321](../../../app/build.gradle.kts#L320-L321)).
+- Dịch fork cài như `TranslationService` dùng chung: `ServiceTranslate` nhận diện Moxhi/QT/OPUS-MT để bật cờ song ngữ ([ServiceTranslate.kt:394-402](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServiceTranslate.kt#L394-L402)); ONNX runtime là dependency fork-only trong app ([app/build.gradle.kts:320-321](../../../app/build.gradle.kts#L320-L321)).
 - Dịch trước (`mypretranslate/`) chạy nền và dùng chung cache fallback theo phiên với reader qua container ([AppContainer.kt:440-453](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L440-L453)).
 
 ## Quy ước riêng

@@ -2991,4 +2991,17 @@
     <string name="myupdate_allow_installs_detail">Toca Permitir instalaciones para abrir los ajustes de Android, activa «Permitir desde esta fuente» para Liseur, luego vuelve y toca Instalar.</string>
     <string name="myupdate_subtitle_ready">Descarga completa — toca para instalar</string>
     <string name="read_aloud_speed_button">Velocidad de lectura: %1$s</string>
+    <string name="myenmt_summary">Chino o vietnamita a inglés en el dispositivo (modelos OPUS-MT ONNX descargables)</string>
+    <string name="myenmt_bilingual_detail">En las páginas traducidas, la frase original aparece sobre su traducción al inglés.</string>
+    <string name="myenmt_benchmark_detail">Ejecuta frases de muestra fijas en cada modelo OPUS-MT descargado para medir la velocidad en este teléfono. Tarda unos minutos.</string>
+    <string name="myenmt_download">Descargar modelo OPUS-MT</string>
+    <string name="myenmt_pair_zh_en_detail">Chino a inglés, ~119 MB (codificador y decodificador int8)</string>
+    <string name="myenmt_pair_vi_en_detail">Vietnamita a inglés, ~159 MB (codificador int8, decodificador fp16)</string>
+    <string name="myenmt_context_detail">Incluye frases anteriores; más lento y se omite si no puede separarse.</string>
+    <string name="myenmt_context_help">Los modelos OPUS-MT se entrenaron con frases individuales. Incluir frases anteriores puede ayudar con sujetos omitidos, pero suele duplicar el tiempo y vuelve al modo de frase única si la respuesta se fusiona.</string>
+    <string name="myenmt_terms_detail">Mantiene nombres y términos coherentes en inglés.</string>
+    <string name="myenmt_terms_help">Añade una palabra del libro original (chino o vietnamita) y el texto en inglés preferido. La aplicación consulta una vez al modelo y reemplaza tanto su forma como la palabra original cuando aparece en la frase.</string>
+    <string name="myenmt_term_source">Palabra original (chino o vietnamita)</string>
+    <string name="myenmt_term_wanted">Texto en inglés preferido</string>
+    <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX por Xenova &amp; onnx-community</string>
 </resources>

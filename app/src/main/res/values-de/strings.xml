@@ -3002,4 +3002,17 @@
     <string name="myupdate_allow_installs_detail">Tippe auf Installationen erlauben, öffne die Android-Einstellungen, aktiviere „Aus dieser Quelle zulassen“ für Liseur, kehre zurück und tippe auf Installieren.</string>
     <string name="myupdate_subtitle_ready">Download abgeschlossen — zum Installieren tippen</string>
     <string name="read_aloud_speed_button">Lesegeschwindigkeit: %1$s</string>
+    <string name="myenmt_summary">Chinesisch oder Vietnamesisch ins Englische auf dem Gerät (OPUS-MT-ONNX-Modelle)</string>
+    <string name="myenmt_bilingual_detail">Auf übersetzten Seiten erscheint der Originalsatz über seiner englischen Übersetzung.</string>
+    <string name="myenmt_benchmark_detail">Führt feste Beispielsätze durch jedes heruntergeladene OPUS-MT-Modell, um die Geschwindigkeit auf diesem Telefon zu messen. Dauert einige Minuten.</string>
+    <string name="myenmt_download">OPUS-MT-Modell herunterladen</string>
+    <string name="myenmt_pair_zh_en_detail">Chinesisch → Englisch, ~119 MB (int8-Encoder und -Decoder)</string>
+    <string name="myenmt_pair_vi_en_detail">Vietnamesisch → Englisch, ~159 MB (int8-Encoder, fp16-Decoder)</string>
+    <string name="myenmt_context_detail">Vorherige Sätze mitgeben; langsamer und übersprungen, wenn nicht sauber trennbar.</string>
+    <string name="myenmt_context_help">OPUS-MT-Modelle wurden auf Einzelsätzen trainiert. Vorherige Sätze helfen bei ausgelassenen Subjekten, verdoppeln aber etwa die Dauer und fallen bei zusammengezogener Antwort auf den Einzelsatz zurück.</string>
+    <string name="myenmt_terms_detail">Namen und Begriffe im englischen Text einheitlich halten.</string>
+    <string name="myenmt_terms_help">Füge ein Wort aus dem Buch (Chinesisch oder Vietnamesisch) und die gewünschte englische Form hinzu. Die App fragt das Modell einmal ab und ersetzt sowohl dessen Form als auch das Ausgangswort in passenden Sätzen.</string>
+    <string name="myenmt_term_source">Ausgangswort (Chinesisch oder Vietnamesisch)</string>
+    <string name="myenmt_term_wanted">Gewünschter englischer Text</string>
+    <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX von Xenova &amp; onnx-community</string>
 </resources>
