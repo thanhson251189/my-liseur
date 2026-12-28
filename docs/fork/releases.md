@@ -16,6 +16,23 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.40.0-fork.23** (28/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.23`, `versionCode 146`,
+  `FORK_BUILD 23`, release kèm `app-play-release.apk` (234.4 MiB, SHA-256
+  `cf3c3b3267e0d6c3fc3114c531f7b9a06003e6a745ac1926faee4d5a330e1423`) + `app-foss-release.apk`
+  (173.2 MiB, SHA-256 `4de1bada25bb067f9e7fc6903780d1700ec86e42ace1960907fe50a7a59afefc`).
+  Nội dung: **OPUS-MT (`myenmt`)** dịch Trung/Việt → Anh trên máy qua ONNX có sẵn (cả `play` và
+  `foss`) kèm song ngữ/màu/nghiêng thoại/thuật ngữ/chuyển phồn→giản, sửa beam search chỉ nhận
+  EOS trong top `beamWidth` toàn cục (`gen = 2` tự dịch lại cache) và lọc hệ chữ `SourceScriptGuard`
+  (nhánh `vi` nhận ký tự đặc trưng tiếng Việt nên câu Anh có `café` không lọt vào model `vi`);
+  chọn thủ công nguồn/đích/dịch vụ từ `⋮ → Dịch` qua `PageTranslationStartSheet` (chống ghi đè
+  lựa chọn mới khi `stage` chờ mạng), **song ngữ gom theo đoạn** (`bilingualLayout`); tùy chọn fork
+  cho Google trên máy (`mymlkit`, chỉ `play`) gồm song ngữ + màu, in nghiêng, 2 công tắc mặc định tắt
+  (`polish`, `scriptGuard`) và bảng thuật ngữ chọn rõ gói nguồn/đích đã tải thay vì đoán ký tự/đích
+  toàn cục; sửa quay lại câu đang nghe sau khi bị tạm dừng bằng tai nghe nền khi tắt màn hình;
+  `ConnectionRow` đặt badge vào `FlowRow` cho mọi cỡ chữ. Đã pass 4/4 hook pre-push (unit test,
+  `:fork-core`, `lintPlayDebug` 0 lỗi, build cả 2 release) và đã kiểm tùy chọn ML Kit + học thuật
+  ngữ trên máy thật (gói `fork.dev`); chưa thao tác lại dịch cả trang trên máy thật sau bản sửa cuối.
 - **v0.40.0-fork.22** (26/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.22`, `versionCode 145`,
   `FORK_BUILD 22`, release kèm `app-play-release.apk` (234.3 MiB, SHA-256
