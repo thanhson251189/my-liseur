@@ -2903,4 +2903,9 @@
     <string name="myenmt_term_source">Từ trong sách gốc (Trung hoặc Việt)</string>
     <string name="myenmt_term_wanted">Bản tiếng Anh mong muốn</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX bởi Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">Trên các trang đã dịch, câu gốc xuất hiện phía trên bản dịch.</string>
+    <string name="mymlkit_terms_detail">Giữ tên riêng và thuật ngữ thống nhất trong bản dịch.</string>
+    <string name="mymlkit_terms_help">Thêm một từ trong sách gốc và cách dịch bạn muốn giữ cố định. Ứng dụng hỏi Google trên máy một lần xem nó thường dịch từ đó thành gì, rồi tự thay cả từ dịch đó lẫn từ gốc mỗi khi câu nguồn có chứa từ đó.</string>
+    <string name="mymlkit_term_source">Từ gốc trong sách</string>
+    <string name="mymlkit_term_wanted">Cách dịch muốn giữ</string>
 </resources>

@@ -182,6 +182,9 @@ internal class MoxhiTranslationService(
             throw TranslationError.Unsupported()
         }
         if (!TranslationLanguages.same(target, TARGET)) throw TranslationError.Unsupported()
+        val downloaded = withContext(Dispatchers.IO) { stores.getValue(selected.value).isDownloaded() }
+        if (!downloaded) throw TranslationError.NotDownloaded()
+        if (!SourceScriptGuard.matchesSourceScript(SOURCE, passage)) return passage
         val cancelledFlag = AtomicBoolean(false)
         val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
             if (cause is CancellationException) cancelledFlag.set(true)

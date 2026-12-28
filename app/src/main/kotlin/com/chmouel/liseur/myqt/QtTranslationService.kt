@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import com.chmouel.liseur.R
 import com.chmouel.liseur.data.settings.AppSettings
 import com.chmouel.liseur.mymoxhimt.MoxhiTextConverter
+import com.chmouel.liseur.mymoxhimt.SourceScriptGuard
 import com.chmouel.liseur.translate.PairState
 import com.chmouel.liseur.translate.TranslationError
 import com.chmouel.liseur.translate.TranslationLanguages
@@ -88,6 +89,7 @@ internal class QtTranslationService(
         if (!TranslationLanguages.same(target, TARGET)) {
             throw TranslationError.Unsupported()
         }
+        if (!SourceScriptGuard.matchesSourceScript(SOURCE, passage)) return passage
         return try {
             withContext(Dispatchers.IO) {
                 currentCoroutineContext().ensureActive()

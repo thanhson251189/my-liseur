@@ -14,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.chmouel.liseur.R
+import com.chmouel.liseur.translate.PageTranslationStartSheet
+import com.chmouel.liseur.translate.ServiceTranslate
 import com.chmouel.liseur.translate.TranslateFeature
 import java.util.Locale
 
@@ -43,7 +45,22 @@ internal fun ReaderTranslateMenuItem(
 
 /** Translation settings over the reader, as the selected-passage sheet opens them. */
 @Composable
-internal fun ReaderTranslationSettings(translate: TranslateFeature, onClose: () -> Unit) {
+internal fun ReaderTranslationSettings(
+    translate: TranslateFeature,
+    onClose: () -> Unit,
+    declared: List<String> = emptyList(),
+    onStart: ((source: String?, target: String, save: suspend () -> Unit) -> Unit)? = null,
+) {
+    // Fork hook (MY_CHANGES.md): let readers pick source/target/service manually before starting.
+    if (translate is ServiceTranslate && onStart != null) {
+        PageTranslationStartSheet(
+            feature = translate,
+            declared = declared,
+            onStart = onStart,
+            onDismiss = onClose,
+        )
+        return
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) { translate.SettingsScreen(onBack = onClose) }
     }

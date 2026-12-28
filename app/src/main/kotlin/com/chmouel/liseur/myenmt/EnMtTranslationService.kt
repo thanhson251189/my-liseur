@@ -14,6 +14,7 @@ import com.chmouel.liseur.mymoxhimt.MoxhiOnnxTranslator
 import com.chmouel.liseur.mymoxhimt.MoxhiPolish
 import com.chmouel.liseur.mymoxhimt.MoxhiTerm
 import com.chmouel.liseur.mymoxhimt.MoxhiTextConverter
+import com.chmouel.liseur.mymoxhimt.SourceScriptGuard
 import com.chmouel.liseur.translate.PairState
 import com.chmouel.liseur.translate.TranslationError
 import com.chmouel.liseur.translate.TranslationLanguages
@@ -141,6 +142,9 @@ internal class EnMtTranslationService(
             EnMtModelFiles.inferPairForText(passage, downloadedPairs().toSet())
                 ?: throw TranslationError.NotDownloaded()
         }
+        val downloaded = withContext(Dispatchers.IO) { stores.getValue(resolvedPair).isDownloaded() }
+        if (!downloaded) throw TranslationError.NotDownloaded()
+        if (!SourceScriptGuard.matchesSourceScript(resolvedPair.sourceLang, passage)) return passage
         val cancelledFlag = AtomicBoolean(false)
         val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
             if (cause is CancellationException) cancelledFlag.set(true)

@@ -2917,4 +2917,9 @@
     <string name="myenmt_term_source">原书词语（中文或越南语）</string>
     <string name="myenmt_term_wanted">期望的英语文本</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX 由 Xenova &amp; onnx-community 提供</string>
+    <string name="mymlkit_bilingual_detail">在已翻译页面上，原文句子会显示在译文上方。</string>
+    <string name="mymlkit_terms_detail">在译文中保持人名和术语一致。</string>
+    <string name="mymlkit_terms_help">添加原书中的词语以及你希望使用的译法。应用会先在本机询问 Google 一次它通常如何翻译该词，之后只要句子包含该词，就会将默认译法与原文词语一并替换为你的译法。</string>
+    <string name="mymlkit_term_source">原书词语</string>
+    <string name="mymlkit_term_wanted">首选译法</string>
 </resources>

@@ -42,8 +42,32 @@ class MoxhiBeamSearchTest {
         val logits = listOf(floatArrayOf(0f, 0f, 0f, 5f))
         val (nextLive, finished) = MoxhiBeamSearch.expand(live, logits, beamWidth = 2, eosId = 3)
         assertEquals(listOf(listOf(7)), finished.map { it.tokens })
-        assertEquals(1, nextLive.size)
-        assertEquals(listOf(7, 1), nextLive[0].tokens)
+        assertEquals(2, nextLive.size)
+        assertTrue(nextLive.all { it.tokens.first() == 7 && it.tokens.size == 2 && it.tokens.last() != 3 })
+        assertEquals(2, nextLive.map { it.tokens.last() }.toSet().size)
+    }
+
+    @Test
+    fun `low-ranked eos outside global top beamWidth does not finish prematurely`() {
+        val live = List(4) { MoxhiBeam(listOf(it + 1), score = -it * 0.1f) }
+        val logits = List(4) { floatArrayOf(0f, 10f, -5f, -6f, -7f) }
+        val (nextLive, finished) = MoxhiBeamSearch.expand(live, logits, beamWidth = 4, eosId = 0)
+        assertTrue(finished.isEmpty())
+        assertEquals(4, nextLive.size)
+    }
+
+    @Test
+    fun `eos inside global top beamWidth finishes while keeping full live beam width`() {
+        val live = List(4) { MoxhiBeam(listOf(it + 1), score = -it * 0.1f) }
+        val logits = listOf(
+            floatArrayOf(10f, 0f, -5f, -6f, -7f),
+            floatArrayOf(-5f, 8f, -6f, -7f, -8f),
+            floatArrayOf(-5f, 8f, -6f, -7f, -8f),
+            floatArrayOf(-5f, 8f, -6f, -7f, -8f),
+        )
+        val (nextLive, finished) = MoxhiBeamSearch.expand(live, logits, beamWidth = 4, eosId = 0)
+        assertEquals(listOf(listOf(1)), finished.map { it.tokens })
+        assertEquals(4, nextLive.size)
     }
 
     @Test

@@ -22,7 +22,7 @@ enum class EnMtPair(
         repo = "Xenova/opus-mt-zh-en",
         revision = "39d480d52a9ea3065a1f117adfe4dbc55de10e6f",
         beamWidth = 4,
-        gen = 1,
+        gen = 2,
     ),
 
     /** `onnx-community/opus-mt-vi-en` (~159 MB): int8 encoder + fp16 decoder. */
@@ -32,7 +32,7 @@ enum class EnMtPair(
         repo = "onnx-community/opus-mt-vi-en",
         revision = "8906a4814585fa66e2f9b7f98b277865a51aa626",
         beamWidth = 4,
-        gen = 1,
+        gen = 2,
     ),
 }
 

@@ -3015,4 +3015,9 @@
     <string name="myenmt_term_source">Ausgangswort (Chinesisch oder Vietnamesisch)</string>
     <string name="myenmt_term_wanted">Gewünschter englischer Text</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX von Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">Auf übersetzten Seiten erscheint der Originalsatz über seiner Übersetzung.</string>
+    <string name="mymlkit_terms_detail">Namen und Begriffe in Übersetzungen einheitlich halten.</string>
+    <string name="mymlkit_terms_help">Füge ein Wort aus dem Ausgangsbuch und die gewünschte Übersetzung hinzu. Die App fragt Google auf diesem Telefon einmal, wie es dieses Wort übersetzt, und ersetzt anschließend sowohl diese Übersetzung als auch das Originalwort, sobald der Satz es enthält.</string>
+    <string name="mymlkit_term_source">Ausgangswort</string>
+    <string name="mymlkit_term_wanted">Bevorzugte Übersetzung</string>
 </resources>

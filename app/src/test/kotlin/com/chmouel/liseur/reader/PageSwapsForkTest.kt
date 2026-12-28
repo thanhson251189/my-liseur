@@ -109,8 +109,8 @@ class PageSwapsForkTest {
         )
 
         assertEquals(
-            "span color=$originalHex[甲。] | #text[\\n] | " +
-                "span color=$translationHex[Xin chào.] | #text[ Beta.]",
+            "span color=$originalHex[甲。 Beta.] | #text[\\n] | " +
+                "span color=$translationHex[Xin chào.]",
             page.pieces(),
         )
         assertTrue(page.styleAttrs().contains("color: $originalHex !important;"))
@@ -134,8 +134,8 @@ class PageSwapsForkTest {
 
         assertEquals("null", answer)
         assertEquals(
-            "span color=$originalHex[甲。] | #text[\\n] | " +
-                "span color=$translationHex[Xin chào.] | #text[ Beta.]",
+            "span color=$originalHex[甲。 Beta.] | #text[\\n] | " +
+                "span color=$translationHex[Xin chào.]",
             page.pieces(),
         )
     }
@@ -155,8 +155,8 @@ class PageSwapsForkTest {
         )
 
         assertEquals(
-            "span color=$originalHex[甲。] | #text[\\n] | " +
-                "span color=$translationHex italic[\"A.\"] | span color=$translationHex[ B.] | #text[ Beta.]",
+            "span color=$originalHex[甲。 Beta.] | #text[\\n] | " +
+                "span color=$translationHex italic[\"A.\"] | span color=$translationHex[ B.]",
             page.pieces(),
         )
     }
@@ -177,7 +177,7 @@ class PageSwapsForkTest {
         val shown = page.shownWords("Beta.", before = "Alpha. ")
 
         assertEquals("Beta.", shown.getString("text"))
-        assertEquals("甲。 Xin. ", shown.getString("before"))
+        assertEquals("甲。 ", shown.getString("before"))
     }
 
     @Test
@@ -195,8 +195,64 @@ class PageSwapsForkTest {
 
         page.setColors(null, null)
 
-        assertEquals("#text[甲。\\nXin. Beta.]", page.pieces())
-        assertEquals("甲。 Xin.", page.shownWords("Alpha.").getString("text"))
+        assertEquals("#text[甲。 Beta.\\nXin.]", page.pieces())
+        assertEquals("Xin.", page.shownWords("Alpha.").getString("text"))
+    }
+
+    @Test
+    fun `multi-sentence bilingual paragraph groups originals above and translations below`() = Page("Alpha. Beta.").use { page ->
+        page.setColors(originalColor, translationColor)
+        page.sync(
+            1,
+            PageSwap(
+                id = 0,
+                sentence = sentence("Alpha."),
+                translation = "甲。\n\u2003\u2003Xin chào.",
+                bilingual = true,
+            ),
+            PageSwap(
+                id = 1,
+                sentence = sentence("Beta.", before = "Alpha. "),
+                translation = "乙。\nTạm biệt.",
+                bilingual = true,
+            ),
+        )
+
+        assertEquals(
+            "span color=$originalHex[甲。 乙。] | #text[\\n] | " +
+                "span color=$translationHex[\u2003\u2003Xin chào. Tạm biệt.]",
+            page.pieces(),
+        )
+        assertEquals("Xin chào.", page.shownWords("Alpha.").getString("text"))
+        assertEquals("Tạm biệt.", page.shownWords("Beta.", before = "Alpha. ").getString("text"))
+    }
+
+    @Test
+    fun `dialogue italics apply across multiple bilingual sentences while keeping originals upright`() = Page("Alpha. Beta.").use { page ->
+        page.setColors(originalColor, translationColor)
+        page.sync(
+            1,
+            PageSwap(
+                id = 0,
+                sentence = sentence("Alpha."),
+                translation = "甲。\n\"One.\" ",
+                bilingual = true,
+                italic = true,
+            ),
+            PageSwap(
+                id = 1,
+                sentence = sentence("Beta.", before = "Alpha. "),
+                translation = "乙。\n\"Two.\"",
+                bilingual = true,
+                italic = true,
+            ),
+        )
+
+        assertEquals(
+            "span color=$originalHex[甲。 乙。] | #text[\\n] | " +
+                "span color=$translationHex italic[\"One.\"] | span color=$translationHex[ ] | span color=$translationHex italic[\"Two.\"]",
+            page.pieces(),
+        )
     }
 
     @Test

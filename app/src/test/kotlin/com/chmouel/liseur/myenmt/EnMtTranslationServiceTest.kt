@@ -9,6 +9,7 @@ import com.chmouel.liseur.mymoxhimt.MoxhiTerm
 import com.chmouel.liseur.mymoxhimt.pageTranslationSettingsSnapshot
 import com.chmouel.liseur.mypretranslate.preTranslateIdentityKey
 import com.chmouel.liseur.translate.PairState
+import com.chmouel.liseur.translate.TranslationError
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -131,5 +132,35 @@ class EnMtTranslationServiceTest {
         val modelChanged = base.copy(enMtModelRevision = 2)
         assertEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(displayOnly))
         assertNotEquals(preTranslateIdentityKey(base), preTranslateIdentityKey(modelChanged))
+    }
+
+    @Test
+    fun `translate returns mismatched-script passages verbatim without invoking ONNX`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val service = EnMtTranslationService(
+            context = context,
+            stores = mapOf(
+                EnMtPair.ZH_EN to fakeDownloaded(EnMtPair.ZH_EN),
+                EnMtPair.VI_EN to fakeDownloaded(EnMtPair.VI_EN),
+            ),
+        )
+        assertEquals("Hello world", service.translate("Hello world", "zh", "en", null, null))
+        assertEquals("Xin chào", service.translate("Xin chào", "zh", "en", null, null))
+        assertEquals("你好世界", service.translate("你好世界", "vi", "en", null, null))
+        val english = "He opened the door and walked inside."
+        assertEquals(english, service.translate(english, "vi", "en", null, null))
+    }
+
+    @Test(expected = TranslationError.NotDownloaded::class)
+    fun `translate still reports NotDownloaded for missing model even when script mismatches`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val service = EnMtTranslationService(
+            context = context,
+            stores = mapOf(
+                EnMtPair.ZH_EN to fakeMissing(EnMtPair.ZH_EN),
+                EnMtPair.VI_EN to fakeMissing(EnMtPair.VI_EN),
+            ),
+        )
+        service.translate("Hello world", "zh", "en", null, null)
     }
 }

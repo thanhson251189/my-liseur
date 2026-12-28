@@ -3094,4 +3094,9 @@
     <string name="myenmt_term_source">Source word (Chinese or Vietnamese)</string>
     <string name="myenmt_term_wanted">Preferred English text</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX by Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">On translated pages, the original sentence appears above its translation.</string>
+    <string name="mymlkit_terms_detail">Keep names and terms consistent in translations.</string>
+    <string name="mymlkit_terms_help">Add a word from the source book and the translation you prefer. The app asks Google on this phone once what it writes for that word, then replaces both that rendering and the raw source word whenever the sentence contains it.</string>
+    <string name="mymlkit_term_source">Source word</string>
+    <string name="mymlkit_term_wanted">Preferred translation</string>
 </resources>

@@ -3207,18 +3207,12 @@ internal fun ReaderScreen(
     }
 
     suspend fun currentTranslationSettingsSnapshot(): com.chmouel.liseur.mymoxhimt.PageTranslationSettingsSnapshot =
-        com.chmouel.liseur.mymoxhimt.pageTranslationSettingsSnapshot(
-            app = appSettingsStore.settings.first(),
-            bilingual = moxhiSwitches.bilingual.value,
-            italicDialogue = moxhiSwitches.italicDialogue.value,
-            modelChoice = moxhiSwitches.modelChoice.value,
-            contextWindow = moxhiSwitches.contextWindow.value,
-            termsRevision = moxhiSwitches.termsRevision.value,
-            textFixRevision = textFixStore.revision.value,
-            cacheClearRevision = com.chmouel.liseur.mymoxhimt.TranslationSettingsTracker.cacheClearRevision.value,
-            qtRevision = qtSwitches.settingsRevision.value,
-            enMtDisplayRevision = com.chmouel.liseur.myenmt.EnMtPreferences(context.applicationContext).displayRevision.value,
-            enMtModelRevision = com.chmouel.liseur.myenmt.EnMtPreferences(context.applicationContext).modelRevision.value,
+        com.chmouel.liseur.mymoxhimt.currentTranslationSettingsSnapshot(
+            context = context,
+            appSettingsStore = appSettingsStore,
+            moxhiSwitches = moxhiSwitches,
+            qtSwitches = qtSwitches,
+            textFixStore = textFixStore,
         )
 
     // The reader turned translation off for this book: it opens in its own words from now on.
@@ -6910,7 +6904,13 @@ internal fun ReaderScreen(
         }
 
         if (translationSettingsOpen) {
-            ReaderTranslationSettings(translate, onClose = { translationSettingsOpen = false })
+            // Fork hook (MY_CHANGES.md): open manual pair picker sheet when starting from ⋮ → Translate.
+            ReaderTranslationSettings(
+                translate,
+                onClose = { translationSettingsOpen = false },
+                declared = publication.metadata.languages,
+                onStart = ::changeTranslation,
+            )
         }
 
         if (readAloudSetup) {

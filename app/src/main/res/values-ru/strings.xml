@@ -3177,4 +3177,9 @@
     <string name="myenmt_term_source">Слово в оригинале (китайский или вьетнамский)</string>
     <string name="myenmt_term_wanted">Предпочтительный английский текст</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX: Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">На переведённых страницах исходное предложение отображается над его переводом.</string>
+    <string name="mymlkit_terms_detail">Сохраняйте единообразие имён и терминов в переводах.</string>
+    <string name="mymlkit_terms_help">Добавьте слово из исходной книги и желаемый перевод. Приложение один раз спросит Google на этом телефоне, как оно переводит это слово, и будет заменять и этот вариант, и исходное слово всякий раз, когда оно встречается в предложении.</string>
+    <string name="mymlkit_term_source">Исходное слово</string>
+    <string name="mymlkit_term_wanted">Предпочтительный перевод</string>
 </resources>

@@ -42,6 +42,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.chmouel.liseur.R
 import com.chmouel.liseur.data.settings.AppSettings
+import com.chmouel.liseur.mymlkit.ForkDisplayOptions
+import com.chmouel.liseur.mymlkit.MlKitForkPreferences
+import com.chmouel.liseur.mymlkit.MlKitForkSettingsRows
+import com.chmouel.liseur.mymoxhimt.MoxhiGlossary
+import com.chmouel.liseur.mymoxhimt.MoxhiPolish
+import com.chmouel.liseur.mymoxhimt.MoxhiTerm
+import com.chmouel.liseur.mymoxhimt.SourceScriptGuard
 import com.chmouel.liseur.ui.BusyIndicator
 import com.chmouel.liseur.ui.LocalEInk
 import kotlinx.coroutines.CancellationException
@@ -52,6 +59,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -68,8 +76,18 @@ internal class MlKitTranslationService(
     private val engine: MlKitEngine,
     private val onWifi: () -> Boolean,
     private val background: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-) : TranslationService {
-    constructor(context: Context) : this(SdkMlKitEngine(context), { onWifi(context.applicationContext) })
+    // Fork hook (MY_CHANGES.md, mymlkit): optional so upstream unit tests keep default behavior.
+    internal val preferences: MlKitForkPreferences? = null,
+) : TranslationService, ForkDisplayOptions {
+    constructor(context: Context) : this(
+        engine = SdkMlKitEngine(context),
+        onWifi = { onWifi(context.applicationContext) },
+        preferences = MlKitForkPreferences(context),
+    )
+
+    private val fallbackOff = MutableStateFlow(false)
+    override val bilingual: StateFlow<Boolean> get() = preferences?.bilingual ?: fallbackOff
+    override val italicDialogue: StateFlow<Boolean> get() = preferences?.italicDialogue ?: fallbackOff
 
     override val id = ID
     override val label = R.string.translation_provider_mlkit
@@ -127,6 +145,10 @@ internal class MlKitTranslationService(
 
     override fun owner(s: AppSettings): String? = null
 
+    // Fork hook (MY_CHANGES.md, mymlkit): glossary revision invalidates cached sentences.
+    override fun model(s: AppSettings): String? =
+        preferences?.termsRevision?.value?.takeIf { it > 0 }?.let { "gl$it" }
+
     override suspend fun targets(source: String?): Map<String, PairState> {
         // When ML Kit cannot list its models, every target is offered as ready:
         // translating then asks again and shows the failure with a retry.
@@ -144,9 +166,13 @@ internal class MlKitTranslationService(
 
     override suspend fun translate(passage: String, source: String?, target: String, context: String?, book: String?): String {
         val (from, to) = ready(source, target)
+        // Fork hook (MY_CHANGES.md, mymlkit): keep mismatched-script text verbatim.
+        if (preferences != null && source != null && !SourceScriptGuard.matchesSourceScript(source, passage)) {
+            return passage
+        }
         val translator = engine.open(from, to)
         try {
-            return within { translator.translate(passage) }
+            return postProcess(passage, within { translator.translate(passage) })
         } finally {
             translator.close()
         }
@@ -163,8 +189,13 @@ internal class MlKitTranslationService(
             try {
                 // Asked at each sentence, so a language deleted mid-run stops it.
                 val (from, to) = ready(source, target)
+                if (this@MlKitTranslationService.preferences != null && source != null &&
+                    !SourceScriptGuard.matchesSourceScript(source, sentence)
+                ) {
+                    return sentence
+                }
                 val translator = held ?: engine.open(from, to).also { held = it }
-                within { translator.translate(sentence) }
+                postProcess(sentence, within { translator.translate(sentence) })
             } catch (e: TranslationError) {
                 // A failing translator, or one whose language went away, is not
                 // trusted with the next sentence.
@@ -184,6 +215,63 @@ internal class MlKitTranslationService(
                 }
             }
         }
+    }
+
+    private fun postProcess(source: String, raw: String): String {
+        val prefs = preferences ?: return raw
+        val polished = MoxhiPolish.repair(source, raw)
+        val kept = MoxhiGlossary.apply(source, polished, prefs.terms.value)
+        return kept.ifEmpty { throw TranslationError.Empty() }
+    }
+
+    /**
+     * Learns how Google ML Kit currently translates [source] into [targetTag],
+     * then records [wanted] in the fork glossary so both forms are replaced.
+     */
+    internal suspend fun learnTerm(source: String, wanted: String, targetTag: String): Boolean {
+        val prefs = preferences ?: return false
+        val word = source.trim()
+        val form = wanted.trim()
+        if (word.isEmpty() || form.isEmpty()) return false
+        val have = try {
+            downloaded()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
+        val toCode = MlKitLanguages.code(targetTag, codes) ?: return false
+        if (toCode !in have) return false
+        val fromCode = inferMlKitSourceCode(word, have - toCode) ?: return false
+        val translator = try {
+            engine.open(fromCode, toCode)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
+        val found = try {
+            MoxhiPolish.repair(word, within { translator.translate(word) }).trim()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        } finally {
+            translator.close()
+        }
+        prefs.addTerm(MoxhiTerm(word, found, form))
+        return true
+    }
+
+    private fun inferMlKitSourceCode(word: String, available: Set<String>): String? {
+        if (available.isEmpty()) return null
+        val hasHan = word.codePoints().anyMatch { Character.UnicodeScript.of(it) == Character.UnicodeScript.HAN }
+        if (hasHan && "zh" in available) return "zh"
+        val hasNonAsciiLatin = word.codePoints().anyMatch {
+            Character.UnicodeScript.of(it) == Character.UnicodeScript.LATIN && it > 0x7F
+        }
+        if (hasNonAsciiLatin && "vi" in available) return "vi"
+        return if ("vi" in available) "vi" else available.firstOrNull()
     }
 
     /** The ML Kit pair for [source] into [target], once both models are on the phone. Never downloads. */
@@ -429,6 +517,10 @@ internal class MlKitTranslationService(
             },
             trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
         )
+        // Fork hook (MY_CHANGES.md, mymlkit): bilingual, dialogue italics, and glossary options.
+        if (preferences != null) {
+            MlKitForkSettingsRows(this)
+        }
         if (legal) {
             val uri = LocalUriHandler.current
             AlertDialog(

@@ -3209,4 +3209,9 @@
     <string name="myenmt_term_source">Zdrojové slovo (čínština nebo vietnamština)</string>
     <string name="myenmt_term_wanted">Preferovaný anglický text</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX: Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">Na přeložených stránkách se původní věta zobrazí nad svým překladem.</string>
+    <string name="mymlkit_terms_detail">Udržujte jména a pojmy v překladech jednotné.</string>
+    <string name="mymlkit_terms_help">Přidejte slovo ze zdrojové knihy a překlad, který upřednostňujete. Aplikace se jednou zeptá Googlu v tomto telefonu, jak dané slovo překládá, a pak nahradí jak tento překlad, tak původní slovo vždy, když ho věta obsahuje.</string>
+    <string name="mymlkit_term_source">Zdrojové slovo</string>
+    <string name="mymlkit_term_wanted">Upřednostňovaný překlad</string>
 </resources>

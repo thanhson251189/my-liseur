@@ -158,7 +158,62 @@ internal object PageSwaps {
             }
             return at + shift;
           };
+          // Fork hook (MY_CHANGES.md): when a text node holds any bilingual swap, keep
+          // the whole original paragraph above and group all translated sentences below
+          // so consecutive sentences never interleave or glue mid-line.
+          const bilingualLayout = node => {
+            const rawList = edits.get(node) || [];
+            if (!rawList.some(e => e.bilingual && e.text.indexOf("\n") >= 0)) return null;
+            const sorted = rawList.slice().sort((a, b) => a.from - b.from);
+            const base = orig.get(node);
+            let origBlock = "";
+            let transBlock = "";
+            let cursor = 0;
+            const origEdits = [];
+            const items = [];
+            for (const e of sorted) {
+              const nl = e.bilingual ? e.text.indexOf("\n") : -1;
+              const eOrig = (e.bilingual && nl >= 0) ? e.text.slice(0, nl) : base.slice(e.from, e.to);
+              const eTrans = (e.bilingual && nl >= 0) ? e.text.slice(nl + 1) : e.text;
+              origBlock += base.slice(cursor, e.from) + eOrig;
+              origEdits.push({ from: e.from, to: e.to, len: eOrig.length });
+              cursor = e.to;
+              let localStart = transBlock.length;
+              if (eTrans.length > 0) {
+                if (transBlock.length > 0 && !(/\s$/.test(transBlock)) && !(/^\s/.test(eTrans))) {
+                  transBlock += " ";
+                  localStart = transBlock.length;
+                }
+                transBlock += eTrans;
+              }
+              const localEnd = localStart + eTrans.length;
+              items.push({ from: e.from, to: e.to, localStart, localEnd, transText: eTrans, italic: !!e.italic });
+            }
+            origBlock += base.slice(cursor);
+            const sep = origBlock.length;
+            const transBase = sep + 1;
+            const data = origBlock + "\n" + transBlock;
+            for (const item of items) {
+              item.transFrom = transBase + item.localStart;
+              item.transTo = transBase + item.localEnd;
+            }
+            const origPos = at => {
+              let shift = 0;
+              for (const oe of origEdits) {
+                if (at >= oe.to) shift += oe.len - (oe.to - oe.from);
+                else if (at > oe.from) return oe.from + shift + Math.min(at - oe.from, oe.len);
+                else break;
+              }
+              return at + shift;
+            };
+            return { data, sep, items, origPos };
+          };
           const render = node => {
+            const layout = bilingualLayout(node);
+            if (layout) {
+              node.data = layout.data;
+              return;
+            }
             let text = orig.get(node);
             const list = edits.get(node).slice().sort((a, b) => b.from - a.from);
             for (const e of list) text = text.slice(0, e.from) + e.text + text.slice(e.to);
@@ -270,8 +325,31 @@ internal object PageSwaps {
             const range = document.createRange();
             const first = at.nodes[at.start];
             const last = at.nodes[at.end];
-            const startPos = resolvePos(first, shown(first, at.offsets[at.start]));
-            const endPos = resolvePos(last, shown(last, at.offsets[at.end] + 1));
+            // Fork hook (MY_CHANGES.md): on a paragraph-grouped bilingual node, point
+            // translated sentences at their span in the bottom translation paragraph.
+            for (let i = at.start; i <= at.end; i++) {
+              const n = at.nodes[i];
+              if (i > at.start && n === at.nodes[i - 1]) continue;
+              const nLayout = bilingualLayout(n);
+              if (!nLayout) continue;
+              const sOff = n === first ? at.offsets[at.start] : 0;
+              const eOff = n === last ? at.offsets[at.end] + 1 : original(n).length;
+              for (const item of nLayout.items) {
+                if (item.transTo > item.transFrom && item.from < eOff && item.to > sOff) {
+                  const tStart = resolvePos(n, item.transFrom);
+                  const tEnd = resolvePos(n, item.transTo);
+                  range.setStart(tStart.node, tStart.offset);
+                  range.setEnd(tEnd.node, tEnd.offset);
+                  return range;
+                }
+              }
+            }
+            const firstLayout = bilingualLayout(first);
+            const lastLayout = bilingualLayout(last);
+            const startOff = firstLayout ? firstLayout.origPos(at.offsets[at.start]) : shown(first, at.offsets[at.start]);
+            const endOff = lastLayout ? lastLayout.origPos(at.offsets[at.end] + 1) : shown(last, at.offsets[at.end] + 1);
+            const startPos = resolvePos(first, startOff);
+            const endPos = resolvePos(last, endOff);
             range.setStart(startPos.node, startPos.offset);
             range.setEnd(endPos.node, endPos.offset);
             return range;
@@ -347,30 +425,46 @@ internal object PageSwaps {
           const styleSwaps = () => {
             unwrapStyled();
             const CLOSERS = { '"': '"', "\u201c": "\u201d", "\u300c": "\u300d", "\u300e": "\u300f" };
+            const scanItalics = (tail, tailBase, ranges) => {
+              let i = 0;
+              while (i < tail.length) {
+                const closer = CLOSERS[tail[i]];
+                if (!closer) { i++; continue; }
+                const closeAt = tail.indexOf(closer, i + 1);
+                if (closeAt < 0) { i++; continue; }
+                ranges.push({ from: tailBase + i, to: tailBase + closeAt + 1, italic: true });
+                i = closeAt + 1;
+              }
+            };
             const byNode = new Map();
             for (const [node, list] of edits) {
               const ranges = [];
-              for (const e of list) {
-                const base = shown(node, e.from);
-                const end = base + e.text.length;
-                // Bilingual swaps keep the original above the translation: split at the newline.
-                const nl = e.bilingual ? e.text.indexOf("\n") : -1;
-                if (e.bilingual && nl >= 0) {
-                  if (textColors.original) ranges.push({ from: base, to: base + nl, color: textColors.original });
-                  if (textColors.translation) ranges.push({ from: base + nl + 1, to: end, color: textColors.translation });
+              const sLayout = bilingualLayout(node);
+              if (sLayout) {
+                if (textColors.original && sLayout.sep > 0) {
+                  ranges.push({ from: 0, to: sLayout.sep, color: textColors.original });
                 }
-                if (e.italic) {
-                  // Bilingual swaps keep the original above the translation: italicise the tail only.
-                  const tail = nl >= 0 ? e.text.slice(nl + 1) : e.text;
-                  const tailBase = base + (nl >= 0 ? nl + 1 : 0);
-                  let i = 0;
-                  while (i < tail.length) {
-                    const closer = CLOSERS[tail[i]];
-                    if (!closer) { i++; continue; }
-                    const closeAt = tail.indexOf(closer, i + 1);
-                    if (closeAt < 0) { i++; continue; }
-                    ranges.push({ from: tailBase + i, to: tailBase + closeAt + 1, italic: true });
-                    i = closeAt + 1;
+                if (textColors.translation && sLayout.data.length > sLayout.sep + 1) {
+                  ranges.push({ from: sLayout.sep + 1, to: sLayout.data.length, color: textColors.translation });
+                }
+                for (const item of sLayout.items) {
+                  if (item.italic && item.transTo > item.transFrom) {
+                    scanItalics(item.transText, item.transFrom, ranges);
+                  }
+                }
+              } else {
+                for (const e of list) {
+                  const base = shown(node, e.from);
+                  const end = base + e.text.length;
+                  const nl = e.bilingual ? e.text.indexOf("\n") : -1;
+                  if (e.bilingual && nl >= 0) {
+                    if (textColors.original) ranges.push({ from: base, to: base + nl, color: textColors.original });
+                    if (textColors.translation) ranges.push({ from: base + nl + 1, to: end, color: textColors.translation });
+                  }
+                  if (e.italic) {
+                    const tail = nl >= 0 ? e.text.slice(nl + 1) : e.text;
+                    const tailBase = base + (nl >= 0 ? nl + 1 : 0);
+                    scanItalics(tail, tailBase, ranges);
                   }
                 }
               }
@@ -603,6 +697,21 @@ internal object PageSwaps {
               }
               const range = selection.getRangeAt(0);
               for (const [node, extent] of bounds) {
+                const selLayout = typeof bilingualLayout === "function" ? bilingualLayout(node) : null;
+                if (selLayout) {
+                  for (const item of selLayout.items) {
+                    if (item.transTo <= item.transFrom || item.to <= extent[0] || item.from >= extent[1]) continue;
+                    const sPos = resolvePos(node, item.transFrom);
+                    const ePos = resolvePos(node, item.transTo);
+                    if (sPos.node === ePos.node && ePos.offset <= sPos.offset) continue;
+                    const changed = document.createRange();
+                    changed.setStart(sPos.node, sPos.offset);
+                    changed.setEnd(ePos.node, ePos.offset);
+                    if (range.compareBoundaryPoints(Range.END_TO_START, changed) > 0 &&
+                        range.compareBoundaryPoints(Range.START_TO_END, changed) < 0) return true;
+                  }
+                  continue;
+                }
                 for (const edit of edits.get(node) || []) {
                   if (!edit.text || edit.to <= extent[0] || edit.from >= extent[1]) continue;
                   const sPos = typeof resolvePos === "function"

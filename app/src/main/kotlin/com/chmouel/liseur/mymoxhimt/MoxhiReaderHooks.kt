@@ -1,5 +1,6 @@
 package com.chmouel.liseur.mymoxhimt
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,12 +13,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chmouel.liseur.data.settings.AppSettingsRepository
 import com.chmouel.liseur.myenmt.EnMtPreferences
+import com.chmouel.liseur.mymlkit.MlKitForkPreferences
 import com.chmouel.liseur.myqt.QtPreferences
 import com.chmouel.liseur.mytextfix.TextFixStore
 import com.chmouel.liseur.translate.PageTranslation
 import com.chmouel.liseur.translate.PageTranslationModes
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import org.readium.r2.shared.publication.Locator
 
 /**
@@ -35,7 +38,8 @@ internal fun rememberLatestTranslationSettings(
 ): PageTranslationSettingsSnapshot? {
     val context = LocalContext.current
     val enMtSwitches = remember(context) { EnMtPreferences(context.applicationContext) }
-    val latest by remember(moxhiSwitches, qtSwitches, enMtSwitches, textFixStore, appSettingsStore) {
+    val mlKitSwitches = remember(context) { MlKitForkPreferences(context.applicationContext) }
+    val latest by remember(moxhiSwitches, qtSwitches, enMtSwitches, mlKitSwitches, textFixStore, appSettingsStore) {
         combine(
             combine(
                 moxhiSwitches.bilingual,
@@ -52,9 +56,13 @@ internal fun rememberLatestTranslationSettings(
                 enMtSwitches.displayRevision,
                 enMtSwitches.modelRevision,
             ) { textFixRev, enMtDisplayRev, enMtModelRev -> Triple(textFixRev, enMtDisplayRev, enMtModelRev) },
-            TranslationSettingsTracker.cacheClearRevision,
+            combine(
+                TranslationSettingsTracker.cacheClearRevision,
+                mlKitSwitches.displayRevision,
+                mlKitSwitches.modelRevision,
+            ) { clearRev, mlKitDisplayRev, mlKitModelRev -> Triple(clearRev, mlKitDisplayRev, mlKitModelRev) },
             appSettingsStore.settings,
-        ) { displayAndModel, contextTermsQt, textFixAndEnMt, clearRev, app ->
+        ) { displayAndModel, contextTermsQt, textFixAndEnMt, clearAndMlKit, app ->
             pageTranslationSettingsSnapshot(
                 app = app,
                 bilingual = displayAndModel.first,
@@ -63,14 +71,47 @@ internal fun rememberLatestTranslationSettings(
                 contextWindow = contextTermsQt.first,
                 termsRevision = contextTermsQt.second,
                 textFixRevision = textFixAndEnMt.first,
-                cacheClearRevision = clearRev,
+                cacheClearRevision = clearAndMlKit.first,
                 qtRevision = contextTermsQt.third,
                 enMtDisplayRevision = textFixAndEnMt.second,
                 enMtModelRevision = textFixAndEnMt.third,
+                mlKitDisplayRevision = clearAndMlKit.second,
+                mlKitModelRevision = clearAndMlKit.third,
             )
         }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
     return latest
+}
+
+/**
+ * Snapshot helper kept outside `ReaderScreen` so that composable stays under
+ * the JVM's 64 KB method limit while covering every fork translation toggle.
+ */
+internal suspend fun currentTranslationSettingsSnapshot(
+    context: Context,
+    appSettingsStore: AppSettingsRepository,
+    moxhiSwitches: MoxhiPreferences,
+    qtSwitches: QtPreferences,
+    textFixStore: TextFixStore,
+): PageTranslationSettingsSnapshot {
+    val appCtx = context.applicationContext
+    val enMt = EnMtPreferences(appCtx)
+    val mlKit = MlKitForkPreferences(appCtx)
+    return pageTranslationSettingsSnapshot(
+        app = appSettingsStore.settings.first(),
+        bilingual = moxhiSwitches.bilingual.value,
+        italicDialogue = moxhiSwitches.italicDialogue.value,
+        modelChoice = moxhiSwitches.modelChoice.value,
+        contextWindow = moxhiSwitches.contextWindow.value,
+        termsRevision = moxhiSwitches.termsRevision.value,
+        textFixRevision = textFixStore.revision.value,
+        cacheClearRevision = TranslationSettingsTracker.cacheClearRevision.value,
+        qtRevision = qtSwitches.settingsRevision.value,
+        enMtDisplayRevision = enMt.displayRevision.value,
+        enMtModelRevision = enMt.modelRevision.value,
+        mlKitDisplayRevision = mlKit.displayRevision.value,
+        mlKitModelRevision = mlKit.modelRevision.value,
+    )
 }
 
 /**

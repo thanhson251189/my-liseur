@@ -165,6 +165,7 @@
       "sources": [
         "app/src/main/kotlin/com/chmouel/liseur/myimport/",
         "app/src/main/kotlin/com/chmouel/liseur/myenmt/",
+        "app/src/main/kotlin/com/chmouel/liseur/mymlkit/",
         "app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/",
         "app/src/main/kotlin/com/chmouel/liseur/mypretranslate/",
         "app/src/main/kotlin/com/chmouel/liseur/myqt/",

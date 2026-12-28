@@ -21,6 +21,8 @@
   - `app/.../mymoxhimt/MoxhiModelStore.kt`: thêm constructor dùng chung cho repo/thư mục bất kỳ.
   - `app/src/{foss,play}/.../translate/TranslateFeatureFactory.kt`: đăng ký `EnMtTranslationService`.
   - `app/src/main/.../translate/PageTranslationBar.kt`: tách nút hành động lỗi (`action`) xuống hàng riêng căn phải dưới hàng trạng thái để nhãn dài (như `"Chọn dịch vụ khác"`) không bóp hẹp câu thông báo lỗi.
+  - `fork-core/.../mymoxhimt/SourceScriptGuard.kt`: kiểm tra hệ chữ theo ngôn ngữ nguồn đã chọn thủ công (`zh` yêu cầu có chữ Hán; `vi` yêu cầu Latin có dấu hoặc dưới 4 từ ASCII) cho cả `MoxhiMT`, `OPUS-MT`, `QT Translator` — câu sai hệ chữ được giữ nguyên bản, không gọi mô hình ONNX (giữ nguyên `detectsLanguage = false`, không tự nhận diện ngôn ngữ).
+  - `app/src/main/.../translate/PageTranslationSheet.kt`, `reader/ReaderTranslateMenu.kt`, `reader/ReaderScreen.kt`: thêm `PageTranslationStartSheet` khi bấm `⋮ → Dịch` để người dùng chọn thủ công nguồn/đích/dịch vụ ngay trong trình đọc (tự điền sẵn đích duy nhất như `en` cho OPUS-MT mà không sửa cài đặt toàn cục).
   - `app/src/main/.../translate/ServiceTranslate.kt`: cờ `bilingual` và `italicDialogue`.
   - `app/src/main/.../translate/TranslationSheet.kt`: cờ in nghiêng hội thoại.
   - `app/src/main/AndroidManifest.xml`: khai báo `EnMtDownloadService`.
@@ -35,5 +37,6 @@
   - Hộp thoại ⓘ (`Dịch kèm câu phía trước`), thêm/xóa thuật ngữ (`learnTerm` `iPhone` → `ApplePhone`), bảo vệ cặp không hỗ trợ (`en→fr`, `zh→vi`) hoạt động đúng.
   - Dịch trang trực tiếp trong trình đọc (`Không Có Tiền Tu Cái Gì Tiên?`, `zh→en`): 4 đoạn liên tiếp `6.6s–13.5s/đoạn`, peak RSS ~1.01 GB kèm WebView, hiển thị song ngữ đúng màu và dấu ngoặc cong (`“…”`).
   - **Chỉnh sửa UI 28/12/2026:** làm tròn MB half-up (`approxSizeMb` và `downloadedSizes`), thêm chuỗi `myenmt_bilingual_detail` & `myenmt_benchmark_detail` đủ 10 ngôn ngữ, dùng `FlowRow` cho nút Kiểm tra cập nhật/Xóa mô hình, truyền `InfoButton` qua `SwitchRow.info` để thẳng hàng công tắc, tách `action` xuống hàng riêng trong `PageTranslationBar.kt`.
+  - **Sửa lỗi beam search 28/12/2026 (`gen = 2`):** `MoxhiBeamSearch.expand` chỉ nhận `</s>` vào `finished` khi nằm trong top `beamWidth` toàn cục (khớp MarianMT/Hugging Face), tránh dừng sớm gây cắt cụt câu sau dấu nháy/dấu phẩy (`doesn'.`, `couldn'.`); tăng `EnMtPair.gen = 2` để dịch lại cache cũ.
 - **Giới hạn mô hình gốc:** `opus-mt-vi-en` thỉnh thoảng bỏ dấu ngoặc kép đóng `”` hoặc dừng sau dấu `?` trong thoại nhiều câu (giống hệt khi chạy Python ONNX Runtime trên PC).
 - **Cách gỡ bỏ:** Xóa thư mục `myenmt/` trong `:fork-core` và `:app` (cả `src/test`), xóa 1 dòng đăng ký ở 2 `TranslateFeatureFactory.kt`, `ServiceTranslate.kt`, `TranslationSheet.kt`, `PageTranslationBar.kt`, `AndroidManifest.xml`, `PageTranslationRefresh.kt`, `MoxhiReaderHooks.kt`, `ReaderScreen.kt`, `PreTranslatePlan.kt`, các dòng `myenmt_*` trong 10 file `strings.xml`.

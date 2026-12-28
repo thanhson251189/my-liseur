@@ -391,15 +391,17 @@ internal class ServiceTranslate(
             override val target = target
             override val destination get() = bound.destination
             override val model get() = bound.model
-            // Fork hook (MY_CHANGES.md): MoxhiMT, QT Translator & OPUS-MT bilingual/dialogue-italic switches, read live.
+            // Fork hook (MY_CHANGES.md): MoxhiMT, QT Translator, OPUS-MT & ML Kit bilingual/dialogue-italic switches, read live.
             override val bilingual: Boolean
                 get() = (bound.service as? MoxhiTranslationService)?.bilingual?.value == true ||
                     (bound.service as? QtTranslationService)?.bilingual?.value == true ||
-                    (bound.service as? EnMtTranslationService)?.bilingual?.value == true
+                    (bound.service as? EnMtTranslationService)?.bilingual?.value == true ||
+                    (bound.service as? com.chmouel.liseur.mymlkit.ForkDisplayOptions)?.bilingual?.value == true
             override val italicDialogue: Boolean
                 get() = (bound.service as? MoxhiTranslationService)?.italicDialogue?.value == true ||
                     (bound.service as? QtTranslationService)?.italicDialogue?.value == true ||
-                    (bound.service as? EnMtTranslationService)?.italicDialogue?.value == true
+                    (bound.service as? EnMtTranslationService)?.italicDialogue?.value == true ||
+                    (bound.service as? com.chmouel.liseur.mymlkit.ForkDisplayOptions)?.italicDialogue?.value == true
 
             override suspend fun answering() = rebound().identity
 

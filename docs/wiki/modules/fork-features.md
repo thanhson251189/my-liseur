@@ -12,6 +12,7 @@ Lớp Android/UI của fork nằm trong `:app`: truyện mạng, dịch trước
 - [BilingualColors.kt:24-34](../../../app/src/main/kotlin/com/chmouel/liseur/bilingualcolors/BilingualColors.kt#L24-L34) — tuỳ chọn màu cho phần gốc/bản dịch trong chế độ song ngữ.
 - [MyUpdateController.kt:68-80](../../../app/src/main/kotlin/com/chmouel/liseur/myupdate/MyUpdateController.kt#L68-L80) — controller tự cập nhật fork (phân loại lỗi CHECK/DOWNLOAD/VERIFY/INSTALL ở [MyUpdateController.kt:54-67](../../../app/src/main/kotlin/com/chmouel/liseur/myupdate/MyUpdateController.kt#L54-L67)).
 - `myenmt/` — dịch Trung/Việt → Anh ngoại tuyến qua `EnMtTranslationService` ([EnMtTranslationService.kt:1-45](../../../app/src/main/kotlin/com/chmouel/liseur/myenmt/EnMtTranslationService.kt#L1-L45)), dùng lại `MoxhiOnnxTranslator` và `MoxhiModelStore` cùng giao diện cài đặt `EnMtSettingsRows.kt`.
+- `mymlkit/` — `ForkDisplayOptions` và `MlKitForkPreferences` trung lập flavor ([MlKitForkPreferences.kt:15-33](../../../app/src/main/kotlin/com/chmouel/liseur/mymlkit/MlKitForkPreferences.kt#L15-L33)); helper snapshot gom tại [MoxhiReaderHooks.kt:90-115](../../../app/src/main/kotlin/com/chmouel/liseur/mymoxhimt/MoxhiReaderHooks.kt#L90-L115) để giảm bytecode `ReaderScreen.kt`.
 
 ## Ranh giới và luồng
 

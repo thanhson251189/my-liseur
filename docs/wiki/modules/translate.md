@@ -12,7 +12,8 @@ Dịch đoạn đã chọn, dịch cả trang theo câu và dịch cả cuốn t
 
 ## Ranh giới và luồng
 
-- Factory `ServiceTranslate` gom các service khả dụng rồi bọc thành `TranslateFeature` cho reader; service fork (Moxhi, QT, OPUS-MT) được nhận diện tại đây để lấy cờ song ngữ/in nghiêng hội thoại ([ServiceTranslate.kt:394-402](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServiceTranslate.kt#L394-L402)).
+- Factory `ServiceTranslate` gom các service khả dụng rồi bọc thành `TranslateFeature` cho reader; service fork (Moxhi, QT, OPUS-MT, `ForkDisplayOptions` cho ML Kit bản Play) được nhận diện tại đây để lấy cờ song ngữ/in nghiêng hội thoại ([ServiceTranslate.kt:394-405](../../../app/src/main/kotlin/com/chmouel/liseur/translate/ServiceTranslate.kt#L394-L405)).
+- Chọn cặp ngôn ngữ thủ công từ `⋮ → Dịch` mở `PageTranslationStartSheet` ([PageTranslationSheet.kt:270-310](../../../app/src/main/kotlin/com/chmouel/liseur/translate/PageTranslationSheet.kt#L270-L310)).
 - Thanh dịch trang nổi `PageTranslationBar` tách nút hành động lỗi (`action`) xuống hàng riêng căn phải dưới câu thông báo lỗi để nhãn dài không bóp hẹp chữ ([PageTranslationBar.kt:128-186](../../../app/src/main/kotlin/com/chmouel/liseur/translate/PageTranslationBar.kt#L128-L186)).
 - Bản dịch trang được cache trong DB riêng `TranslationCacheDatabase`, mở lazy trong container và được sweep khi sách rời thư viện ([AppContainer.kt:245-269](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L245-L269)).
 - Xoá bản dịch của một sách phải xoá cả phía tài khoản khi có peer và dừng job cả cuốn nền ([AppContainer.kt:278-293](../../../app/src/main/kotlin/com/chmouel/liseur/AppContainer.kt#L278-L293)).

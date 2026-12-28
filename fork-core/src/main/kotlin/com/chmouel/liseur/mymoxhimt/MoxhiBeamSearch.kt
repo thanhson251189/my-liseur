@@ -46,10 +46,18 @@ object MoxhiBeamSearch {
         return best.sortedByDescending { values[it] }
     }
 
+    private data class Candidate(
+        val tokens: List<Int>,
+        val token: Int,
+        val score: Float,
+    )
+
     /**
-     * One step: extend every beam in [live] by its best tokens from
-     * [logitsPerBeam] (same order as [live]), keeping the [beamWidth]
-     * best live beams; extensions that emit [eosId] finish instead.
+     * One step: rank candidate extensions across all live beams globally and
+     * keep the [beamWidth] best non-EOS live beams. An [eosId] extension only
+     * finishes when it sits inside the global top [beamWidth] candidates,
+     * matching MarianMT/Hugging Face `BeamSearchScorer` so a low-probability
+     * EOS after contractions (`doesn'`) or punctuation cannot stop decoding early.
      */
     fun expand(
         live: List<MoxhiBeam>,
@@ -58,20 +66,29 @@ object MoxhiBeamSearch {
         eosId: Int,
     ): Pair<List<MoxhiBeam>, List<MoxhiBeam>> {
         require(live.size == logitsPerBeam.size)
-        val candidates = mutableListOf<MoxhiBeam>()
-        val finished = mutableListOf<MoxhiBeam>()
+        val allCandidates = mutableListOf<Candidate>()
         live.forEachIndexed { index, beam ->
             val logProbs = logSoftmax(logitsPerBeam[index])
-            for (token in topK(logProbs, beamWidth)) {
-                val extended = MoxhiBeam(beam.tokens, beam.score + logProbs[token])
-                if (token == eosId) {
-                    finished.add(extended)
-                } else {
-                    candidates.add(MoxhiBeam(beam.tokens + token, extended.score))
-                }
+            // Ask for beamWidth + 1 tokens per beam so non-EOS continuations still
+            // fill beamWidth even when every beam's top token is eosId.
+            val perBeam = (beamWidth + 1).coerceAtMost(logProbs.size)
+            for (token in topK(logProbs, perBeam)) {
+                allCandidates.add(Candidate(beam.tokens, token, beam.score + logProbs[token]))
             }
         }
-        val nextLive = candidates.sortedByDescending { it.score }.take(beamWidth)
+        allCandidates.sortByDescending { it.score }
+        val nextLive = mutableListOf<MoxhiBeam>()
+        val finished = mutableListOf<MoxhiBeam>()
+        for ((rank, candidate) in allCandidates.withIndex()) {
+            if (candidate.token == eosId) {
+                if (rank < beamWidth) {
+                    finished.add(MoxhiBeam(candidate.tokens, candidate.score))
+                }
+            } else if (nextLive.size < beamWidth) {
+                nextLive.add(MoxhiBeam(candidate.tokens + candidate.token, candidate.score))
+            }
+            if (nextLive.size == beamWidth && rank >= beamWidth) break
+        }
         return nextLive to finished
     }
 

@@ -28,4 +28,12 @@ class PageTranslationChoiceTest {
         listOf(TranslationStep.NotSetUp, TranslationStep.NeedsSource, TranslationStep.Same, TranslationStep.Unsupported, null)
             .forEach { assertFalse("$it", changed.applies(seed, it)) }
     }
+
+    @Test
+    fun `start sheet applies an unchanged valid choice`() {
+        assertTrue(seed.applies(seed, TranslationStep.Translate, requireChange = false))
+        assertTrue(seed.applies(seed, TranslationStep.NotDownloaded, requireChange = false))
+        listOf(TranslationStep.NotSetUp, TranslationStep.NeedsSource, TranslationStep.Same, TranslationStep.Unsupported, null)
+            .forEach { assertFalse("$it", seed.applies(seed, it, requireChange = false)) }
+    }
 }

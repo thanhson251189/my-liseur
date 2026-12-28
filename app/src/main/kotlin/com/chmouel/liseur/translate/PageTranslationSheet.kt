@@ -63,8 +63,8 @@ internal data class PageTranslationChoice(
      * differs from [seed], what the run uses, and [step] lets it translate.
      * A missing download is the bar's to fetch once the run asks.
      */
-    fun applies(seed: PageTranslationChoice, step: TranslationStep?): Boolean =
-        copy(model = model.trim()) != seed.copy(model = seed.model.trim()) &&
+    fun applies(seed: PageTranslationChoice, step: TranslationStep?, requireChange: Boolean = true): Boolean =
+        (!requireChange || copy(model = model.trim()) != seed.copy(model = seed.model.trim())) &&
             (step == TranslationStep.Translate || step == TranslationStep.NotDownloaded)
 }
 
@@ -260,6 +260,199 @@ internal fun PageTranslationSheet(
     }
 }
 
+/**
+ * Fork hook (MY_CHANGES.md): manual pair & service picker opened from the reader's
+ * ⋮ → Translate menu when page translation cannot start immediately, so readers can
+ * pick source/target/service directly instead of getting bounced to global settings.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PageTranslationStartSheet(
+    feature: ServiceTranslate,
+    declared: List<String>,
+    onStart: (source: String?, target: String, save: suspend () -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val ui = LocalConfiguration.current.locales[0]
+    val scope = rememberCoroutineScope()
+    val provider by feature.provider.collectAsState(initial = null)
+    val servers by feature.servers.collectAsState(initial = ServerList.Empty)
+    var settings by remember { mutableStateOf<Boolean?>(null) }
+    var reseed by remember { mutableIntStateOf(0) }
+    var seed by remember { mutableStateOf<PageTranslationChoice?>(null) }
+    var staged by remember { mutableStateOf<PageTranslationChoice?>(null) }
+    var savedModel by remember { mutableStateOf("") }
+    var picking by remember { mutableStateOf<PagePicking?>(null) }
+    var agreeing by remember { mutableStateOf(false) }
+
+    suspend fun defaultTargetFor(service: TranslationService, source: String?, current: String): String {
+        service.refresh()
+        val offered = service.targets(source) ?: return current
+        if (offered.keys.any { TranslationLanguages.same(it, current) }) return current
+        return offered.keys.singleOrNull() ?: current
+    }
+
+    LaunchedEffect(reseed) {
+        val service = feature.service.first()
+        val server = feature.server.first()
+        val model = feature.savedModel(service, server)
+        val initialSource = TranslationLanguages.source(declared)
+        val initialTarget = defaultTargetFor(service, initialSource, TranslationLanguages.target(feature.target.first(), ui))
+        val saved = PageTranslationChoice(initialSource, initialTarget, service.id, server?.id, model)
+        seed = saved
+        savedModel = model
+        staged = staged?.copy(service = saved.service, server = saved.server, model = model) ?: saved
+    }
+
+    val choice = staged
+    val service = choice?.let { c -> feature.services.firstOrNull { it.id == c.service } }
+    val server = choice?.server?.let { id -> servers.readable.orEmpty().firstOrNull { it.id == id } }
+    val configured by remember(service) { service?.configured ?: kotlinx.coroutines.flow.flowOf(null) }
+        .collectAsState(initial = null)
+    var offered by remember(service, choice?.source) { mutableStateOf<Offered?>(null) }
+    LaunchedEffect(service, choice?.source) {
+        val current = service ?: return@LaunchedEffect
+        current.refresh()
+        offered = Offered(current.targets(choice?.source))
+    }
+    val ready = configured
+    val step = if (choice == null || service == null || ready == null || offered == null) {
+        null
+    } else {
+        TranslationStep.languages(
+            service.readyWith(ready, server, choice.model),
+            service.detectsLanguage,
+            choice.source,
+            choice.target,
+            offered?.targets,
+        )
+    }
+
+    fun stage(picked: TranslationService, at: ServerConnection?) {
+        picking = null
+        scope.launch {
+            val model = feature.savedModel(picked, at)
+            savedModel = model
+            val current = staged ?: return@launch
+            val nextTarget = defaultTargetFor(picked, current.source, current.target)
+            staged = current.copy(service = picked.id, server = at?.id, model = model, target = nextTarget)
+        }
+    }
+
+    fun apply() {
+        val c = staged ?: return
+        val s = seed ?: return
+        val picked = service ?: return
+        val at = server
+        val modelChanged = c.model.trim() != savedModel.trim()
+        onStart(c.source, c.target) {
+            if (provider == null || c.service != s.service || c.server != s.server) {
+                if (at != null) feature.chooseServer(at.id) else feature.choose(picked)
+            }
+            if (picked.hasModels && modelChanged) picked.saveModel(at, c.model)
+        }
+        onDismiss()
+    }
+
+    LiseurModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onBack = if (picking != null) ({ picking = null }) else null,
+    ) {
+        Column(
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = contentWidthCap(windowWidth()))
+                .fillMaxWidth(),
+        ) {
+            when (picking) {
+                PagePicking.Source -> SourcePicker(
+                    service = service,
+                    selected = choice?.source,
+                    pinned = TranslationLanguages.declared(declared),
+                    onPick = {
+                        staged = staged?.copy(source = it)
+                        picking = null
+                    },
+                    onBack = { picking = null },
+                )
+                PagePicking.Target -> TargetPicker(
+                    service = service,
+                    source = choice?.source,
+                    selected = choice?.target,
+                    pinned = listOfNotNull(choice?.target, TranslationLanguages.of(ui.toLanguageTag())),
+                    prompt = null,
+                    onPick = {
+                        staged = staged?.copy(target = it)
+                        picking = null
+                    },
+                    onBack = { picking = null },
+                )
+                PagePicking.Service -> ServiceOptions(
+                    title = stringResource(R.string.translation_settings_provider),
+                    options = translationServiceOptions(
+                        services = offeredServices(feature, provider),
+                        servers = servers.readable.orEmpty(),
+                        selected = service,
+                        selectedServer = choice?.server,
+                        onPick = { stage(it, null) },
+                        onPickServer = { at ->
+                            feature.services.firstOrNull { it.id == ServerSettings.SERVER_PROVIDER }?.let { stage(it, at) }
+                        },
+                    ),
+                    manageDetail = if (servers.readable.isNullOrEmpty()) stringResource(R.string.translation_settings_manage_detail) else null,
+                    onManage = {
+                        picking = null
+                        settings = true
+                    },
+                    onBack = { picking = null },
+                )
+                null -> Choice(
+                    choice = choice,
+                    service = service,
+                    server = server,
+                    step = step,
+                    onPick = { picking = it },
+                    onModel = { model -> staged = staged?.copy(model = model) },
+                    onSettings = { settings = false },
+                    onCancel = onDismiss,
+                    onApply = {
+                        val picked = service
+                        if (picked != null && picked.consent != null && picked.id != provider && choice?.service != seed?.service) {
+                            agreeing = true
+                        } else {
+                            apply()
+                        }
+                    }.takeIf { choice != null && seed?.let { choice.applies(it, step, requireChange = false) } == true },
+                )
+            }
+        }
+    }
+
+    if (agreeing) {
+        service?.let {
+            TranslationConsent(
+                service = it,
+                onAgree = {
+                    agreeing = false
+                    apply()
+                },
+                onDismiss = { agreeing = false },
+            )
+        }
+    }
+
+    settings?.let { services ->
+        val close: () -> Unit = {
+            settings = null
+            reseed++
+        }
+        Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(Modifier.fillMaxSize()) { feature.SettingsScreen(onBack = close, services = services) }
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.Choice(
     choice: PageTranslationChoice?,
@@ -286,7 +479,9 @@ private fun ColumnScope.Choice(
         val targetName = TranslationLanguages.name(choice.target, ui)
         Field(
             label = stringResource(R.string.translation_picker_source),
-            value = sourceName ?: stringResource(R.string.translation_detected),
+            value = sourceName ?: stringResource(
+                if (service.detectsLanguage) R.string.translation_detected else R.string.translation_choose_language,
+            ),
             onClick = { onPick(PagePicking.Source) },
         )
         Field(

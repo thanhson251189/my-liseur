@@ -3004,4 +3004,9 @@
     <string name="myenmt_term_source">Mot source (chinois ou vietnamien)</string>
     <string name="myenmt_term_wanted">Texte anglais souhaité</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX par Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">Sur les pages traduites, la phrase originale apparaît au-dessus de sa traduction.</string>
+    <string name="mymlkit_terms_detail">Gardez les noms et les termes cohérents dans les traductions.</string>
+    <string name="mymlkit_terms_help">Ajoutez un mot du livre source et la traduction que vous préférez. L’application demande une fois à Google sur cet appareil comment il le traduit, puis remplace à la fois cette traduction et le mot source brut chaque fois que la phrase le contient.</string>
+    <string name="mymlkit_term_source">Mot source</string>
+    <string name="mymlkit_term_wanted">Traduction souhaitée</string>
 </resources>

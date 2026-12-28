@@ -3073,4 +3073,9 @@
     <string name="myenmt_term_source">Palavra original (chinês ou vietnamita)</string>
     <string name="myenmt_term_wanted">Texto em inglês preferido</string>
     <string name="myenmt_credit">Helsinki-NLP OPUS-MT (CC-BY-4.0) · ONNX por Xenova &amp; onnx-community</string>
+    <string name="mymlkit_bilingual_detail">Nas páginas traduzidas, a frase original aparece acima da tradução.</string>
+    <string name="mymlkit_terms_detail">Mantenha nomes e termos consistentes nas traduções.</string>
+    <string name="mymlkit_terms_help">Adicione uma palavra do livro original e a tradução que você prefere. O app pergunta uma vez ao Google neste telefone como ele traduz essa palavra e substitui tanto essa tradução quanto a palavra original sempre que a frase a contiver.</string>
+    <string name="mymlkit_term_source">Palavra original</string>
+    <string name="mymlkit_term_wanted">Tradução preferida</string>
 </resources>
