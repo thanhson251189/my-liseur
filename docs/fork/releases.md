@@ -16,6 +16,27 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.40.0-fork.24** (29/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.24`, `versionCode 147`,
+  `FORK_BUILD 24`, release kèm `app-play-release.apk` (234.4 MiB, SHA-256
+  `cb304181b65f31a83abbae9e48127a8886bc0d80dfe88eae8ce031b7da2261a1`) + `app-foss-release.apk`
+  (173.2 MiB, SHA-256 `7e15026b79a57b1d9786d0c466b80ed4637574b84b3ad264b55a7fb938f6ff9b`).
+  Nội dung: gộp 2 commit vá lỗi `5a482de2` và `41d6f0ab` — siết bộ lọc hệ chữ tiếng Việt
+  `SourceScriptGuard` (đếm từ Latin nguyên vẹn kể cả dấu Latin-1/NFD, cho phép chú thích Hán
+  ngắn, vẫn chặn từ mượn Anh và câu Trung); chốt `chapterIdentity` và kiểm lại `onDeviceOnly`
+  trong `mypretranslate` để đổi dịch vụ giữa chừng không gửi sách lên cloud; vá crash
+  `IllegalStateException` ở `PageTranslation.translateSkipped`; sửa lặp đuôi câu vắt qua thẻ
+  inline trong `PageSwaps.bilingualLayout`; chuẩn hóa Phồn→Giản khi học/áp thuật ngữ ở MoxhiMT
+  và OPUS-MT `zh→en`, cache SHA encoder và chuyển kiểm tra đĩa sang `Dispatchers.IO`; giữ
+  `OkHttpClient` dùng chung và cô lập `close()` ONNX; đồng bộ shared flow/ghi thuật ngữ và cuộn
+  dọc dialog ML Kit; cập nhật đích khi reseed `PageTranslationStartSheet`; tách nhận diện tiếng
+  Việt khỏi dấu Latin-1 chung và thêm Cyrillic ở `myimport`, truyền `sourceTagOverride` ở
+  `mychaptertitles`/`GoToSheet`; giữ `job` khi hủy & chờ `reclean` trong `myimport`; chờ trình
+  tải truyện mạng dừng hẳn trước khi xóa cache/sách và cập nhật `displaySessionKey`; không kẹt
+  APK pending cũ trong `myupdate`, hủy socket tải ngay và báo lỗi mở cài đặt quyền. Đã pass
+  4/4 bước pre-push hook (unit test, `:fork-core`, `lintPlayDebug` 0 lỗi, build cả 2 release)
+  và test `foss`; chưa kiểm thử thủ công bản này trên máy thật.
+
 - **v0.40.0-fork.23** (28/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.23`, `versionCode 146`,
   `FORK_BUILD 23`, release kèm `app-play-release.apk` (234.4 MiB, SHA-256
