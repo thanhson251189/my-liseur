@@ -252,6 +252,9 @@ internal class MoxhiModelStore private constructor(
                     throw swapError
                 }
                 staging.deleteRecursively()
+                // Drop stale model files (e.g. a replaced quantized decoder) only after all new files are safely in place.
+                val activeNames = files.flatMapTo(HashSet()) { listOf(it.fileName, "${it.fileName}.meta") }
+                root.listFiles { file -> file.isFile && file.name !in activeNames }?.forEach { it.delete() }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (mismatch: MoxhiChecksumMismatch) {

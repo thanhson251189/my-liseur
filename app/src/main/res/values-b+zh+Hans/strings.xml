@@ -2908,10 +2908,13 @@
     <string name="myenmt_bilingual_detail">在已翻译页面上，原文句子会显示在英文译文上方。</string>
     <string name="myenmt_benchmark_detail">使用固定示例句测试每个已下载的 OPUS-MT 模型，以测量此手机上的翻译速度。需要几分钟。</string>
     <string name="myenmt_download">下载 OPUS-MT 模型</string>
-    <string name="myenmt_pair_zh_en_detail">中文译英语，约 119 MB（int8 编码器与解码器）</string>
+    <string name="myenmt_pair_zh_en_detail">中文译英语，约 177 MB（int8 编码器，fp16 解码器）</string>
     <string name="myenmt_pair_vi_en_detail">越南语译英语，约 159 MB（int8 编码器，fp16 解码器）</string>
     <string name="myenmt_context_detail">附带前文句子；速度更慢，无法拆分时自动回退为单句翻译。</string>
     <string name="myenmt_context_help">OPUS-MT 模型按单句训练。附带前文可辅助判断省略的主语，但翻译时间大约翻倍，且若模型合并了回答会自动回退到单句模式。</string>
+    <string name="myenmt_split_long_zh">拆分中文长句</string>
+    <string name="myenmt_split_long_zh_detail">翻译前将由多个逗号组成的长句拆分为较短分句。</string>
+    <string name="myenmt_split_long_zh_help">OPUS-MT 主要在短句上训练，长复句有时会漏掉句尾。开启后会在超过 24 字时按逗号或分号拆分，确保每个分句都被翻译，但分句间的人称或时态偶尔可能略有变化。</string>
     <string name="myenmt_terms_detail">在英语译文中保持人名与术语一致。</string>
     <string name="myenmt_terms_help">添加原书中的词（中文或越南语）及希望使用的英语写法。应用会先询问模型一次，再在包含该词的句子中同时替换模型写法与原词。</string>
     <string name="myenmt_term_source">原书词语（中文或越南语）</string>

@@ -85,4 +85,14 @@ class MoxhiBeamSearchTest {
         val chosen = MoxhiBeamSearch.best(finished.ifEmpty { live })
         assertEquals(finished.first(), chosen)
     }
+
+    @Test
+    fun `lengthPenalty of 1_0 favors longer higher-per-token hypotheses over 0_6`() {
+        // short: -2.0 / 4^0.6 = -0.871, -2.0 / 4^1.0 = -0.500
+        // long:  -4.8 / 10^0.6 = -1.206, -4.8 / 10^1.0 = -0.480
+        val short = MoxhiBeam(List(3) { it + 1 }, score = -2.0f)
+        val long = MoxhiBeam(List(9) { it + 1 }, score = -4.8f)
+        assertEquals(short, MoxhiBeamSearch.best(listOf(short, long), lengthPenalty = 0.6f))
+        assertEquals(long, MoxhiBeamSearch.best(listOf(short, long), lengthPenalty = 1.0f))
+    }
 }

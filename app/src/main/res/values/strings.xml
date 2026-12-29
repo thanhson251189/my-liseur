@@ -3085,10 +3085,13 @@
     <string name="myenmt_bilingual_detail">On translated pages, the original sentence appears above its English translation.</string>
     <string name="myenmt_benchmark_detail">Runs fixed sample sentences through every downloaded OPUS-MT model to measure speed on this phone. Takes a few minutes.</string>
     <string name="myenmt_download">Download OPUS-MT model</string>
-    <string name="myenmt_pair_zh_en_detail">Chinese to English, ~119 MB (int8 encoder and decoder)</string>
+    <string name="myenmt_pair_zh_en_detail">Chinese to English, ~177 MB (int8 encoder, fp16 decoder)</string>
     <string name="myenmt_pair_vi_en_detail">Vietnamese to English, ~159 MB (int8 encoder, fp16 decoder)</string>
     <string name="myenmt_context_detail">Include previous sentences; slower and skipped when the reply cannot split cleanly.</string>
     <string name="myenmt_context_help">OPUS-MT models were trained on single sentences. Including previous sentences can help resolve dropped subjects, but roughly doubles translation time and falls back to single-sentence mode whenever the model merges the reply.</string>
+    <string name="myenmt_split_long_zh">Split long Chinese sentences</string>
+    <string name="myenmt_split_long_zh_detail">Break long comma-joined Chinese sentences into shorter clauses before translating.</string>
+    <string name="myenmt_split_long_zh_help">OPUS-MT was trained mostly on short sentences, so long multi-clause Chinese sentences may lose their ending. Turning this on splits sentences longer than 24 characters at Chinese commas/semicolons so every clause is translated, though pronouns or tense may occasionally shift between clauses.</string>
     <string name="myenmt_terms_detail">Keep names and terms consistent in English translations.</string>
     <string name="myenmt_terms_help">Add a word from the source book (Chinese or Vietnamese) and the English rendering you prefer. The app asks the model once what it writes for that word, then replaces both that rendering and the raw source word whenever the sentence contains it.</string>
     <string name="myenmt_term_source">Source word (Chinese or Vietnamese)</string>

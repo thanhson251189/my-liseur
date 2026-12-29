@@ -24,9 +24,11 @@ class EnMtModelFilesTest {
             assertTrue("decoder" in EnMtModelFiles.decoderOf(pair).fileName)
             assertEquals("config.json", EnMtModelFiles.configOf(pair).fileName)
             assertEquals("tokenizer.json", EnMtModelFiles.tokenizerOf(pair).fileName)
+            assertEquals(1.0f, pair.lengthPenalty, 0f)
             assertTrue(EnMtModelFiles.approxSizeMb(pair) > 50)
         }
-        assertEquals(119, EnMtModelFiles.approxSizeMb(EnMtPair.ZH_EN))
+        assertEquals("decoder_model_fp16.onnx", EnMtModelFiles.decoderOf(EnMtPair.ZH_EN).fileName)
+        assertEquals(177, EnMtModelFiles.approxSizeMb(EnMtPair.ZH_EN))
         assertEquals(159, EnMtModelFiles.approxSizeMb(EnMtPair.VI_EN))
     }
 

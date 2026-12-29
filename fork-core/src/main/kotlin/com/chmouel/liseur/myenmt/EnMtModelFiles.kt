@@ -13,16 +13,18 @@ enum class EnMtPair(
     val repo: String,
     val revision: String,
     val beamWidth: Int,
+    val lengthPenalty: Float,
     val gen: Int,
 ) {
-    /** `Xenova/opus-mt-zh-en` (~119 MB): int8 encoder + int8 decoder. */
+    /** `Xenova/opus-mt-zh-en` (~177 MB): int8 encoder + fp16 decoder. */
     ZH_EN(
         folder = "zh-en",
         sourceLang = "zh",
         repo = "Xenova/opus-mt-zh-en",
         revision = "39d480d52a9ea3065a1f117adfe4dbc55de10e6f",
         beamWidth = 4,
-        gen = 2,
+        lengthPenalty = 1.0f,
+        gen = 3,
     ),
 
     /** `onnx-community/opus-mt-vi-en` (~159 MB): int8 encoder + fp16 decoder. */
@@ -32,7 +34,8 @@ enum class EnMtPair(
         repo = "onnx-community/opus-mt-vi-en",
         revision = "8906a4814585fa66e2f9b7f98b277865a51aa626",
         beamWidth = 4,
-        gen = 2,
+        lengthPenalty = 1.0f,
+        gen = 3,
     ),
 }
 
@@ -44,7 +47,7 @@ object EnMtModelFiles {
             pinned(pair, "config.json", "293d318fce41dbf04114eac45037bb88a32d7c4ee21011a75e24a8b98ca45ad1", 1389L),
             pinned(pair, "tokenizer.json", "b306d0301cf280bfd647d7067b5ade2a97b987e6d678df110703c002433643ff", 6381339L),
             pinned(pair, "onnx/encoder_model_quantized.onnx", "84d5e171b626bc8b6b220d022ac58696e9528c25deeacca62b5cbf4364547a99", 52899742L),
-            pinned(pair, "onnx/decoder_model_quantized.onnx", "debcc3054b9ff9aaed972bd6e251a459abe1e2f1402da1efa63163dc2f46ef73", 59842102L),
+            pinned(pair, "onnx/decoder_model_fp16.onnx", "6c049261c523d4e89002656b99bf0a5988eda3d3d6b74730d022e843c0c03f41", 117926564L),
         )
         EnMtPair.VI_EN -> listOf(
             pinned(pair, "config.json", "ca762531fe0dd0b632340c520d0dd88e84a67fab9d875f05197a0cd2eb297663", 1406L),

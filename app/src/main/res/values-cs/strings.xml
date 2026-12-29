@@ -3200,10 +3200,13 @@
     <string name="myenmt_bilingual_detail">Na přeložených stránkách se původní věta zobrazí nad jejím anglickým překladem.</string>
     <string name="myenmt_benchmark_detail">Prožene pevné ukázkové věty všemi staženými modely OPUS-MT, aby změřil rychlost v tomto telefonu. Trvá několik minut.</string>
     <string name="myenmt_download">Stáhnout model OPUS-MT</string>
-    <string name="myenmt_pair_zh_en_detail">Čínština do angličtiny, ~119 MB (int8 enkodér a dekodér)</string>
+    <string name="myenmt_pair_zh_en_detail">Čínština do angličtiny, ~177 MB (int8 enkodér, fp16 dekodér)</string>
     <string name="myenmt_pair_vi_en_detail">Vietnamština do angličtiny, ~159 MB (int8 enkodér, fp16 dekodér)</string>
     <string name="myenmt_context_detail">Přidá předchozí věty; pomalejší a přeskočí se, pokud odpověď nejde rozdělit.</string>
     <string name="myenmt_context_help">Modely OPUS-MT jsou trénované na jednotlivé věty. Přidání předchozích vět může pomoci určit vynechaný podmět, ale překlad zhruba zdvojnásobí dobu a při sloučení vět se vrátí k samostatné větě.</string>
+    <string name="myenmt_split_long_zh">Rozdělovat dlouhé čínské věty</string>
+    <string name="myenmt_split_long_zh_detail">Před překladem rozdělí dlouhá čínská souvětí s čárkami na kratší části.</string>
+    <string name="myenmt_split_long_zh_help">OPUS-MT byl trénován hlavně na krátkých větách, takže dlouhá souvětí mohou přijít o konec. Tato volba rozdělí věty delší než 24 znaků podle čárek a středníků, aby se přeložila každá část; mezi částmi se ale občas mohou posunout zájmena nebo čas.</string>
     <string name="myenmt_terms_detail">Udržuje jména a pojmy jednotné v anglickém překladu.</string>
     <string name="myenmt_terms_help">Přidejte slovo ze zdrojové knihy (čínsky nebo vietnamsky) a preferovaný anglický tvar. Aplikace se jednou zeptá modelu a poté nahradí jak jeho tvar, tak původní slovo ve větách, které jej obsahují.</string>
     <string name="myenmt_term_source">Zdrojové slovo (čínština nebo vietnamština)</string>

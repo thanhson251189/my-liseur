@@ -4,16 +4,17 @@
 
 - **Mục đích:** Cung cấp dịch ngoại tuyến Trung→Anh và Việt→Anh cho cả flavor `play` và `foss`, dùng lại `onnxruntime-android:1.32.0` sẵn có (không thêm dependency, giấy phép mô hình **CC-BY-4.0** của Helsinki-NLP).
 - **Cách chạy:**
-  - Người dùng chọn **OPUS-MT** trong Cài đặt Dịch, tải riêng cặp ngôn ngữ cần dùng (`zh→en` ~119 MB hoặc `vi→en` ~159 MB) qua `EnMtDownloadService` (`dataSync` FGS).
+  - Người dùng chọn **OPUS-MT** trong Cài đặt Dịch, tải riêng cặp ngôn ngữ cần dùng (`zh→en` ~177 MB hoặc `vi→en` ~159 MB) qua `EnMtDownloadService` (`dataSync` FGS).
   - Với sách Trung, đầu vào tự chuyển Phồn thể → Giản thể bằng bảng `mymoxhimt/trad_simp.txt` sẵn có.
   - Chuẩn hóa + cắt từ bằng `UnigramTokenizer` (SentencePiece Unigram Viterbi trên trie ký tự, thuần Kotlin trong `:fork-core`).
-  - Suy luận qua `MoxhiOnnxTranslator` dùng chung (giữ tối đa 1 phiên ONNX trên RAM; khóa `pad_token_id` qua `bannedIds`), hậu xử lý bằng `MoxhiPolish` và `MoxhiGlossary`.
+  - Suy luận qua `MoxhiOnnxTranslator` dùng chung (giữ tối đa 1 phiên ONNX trên RAM; khóa `pad_token_id` qua `bannedIds`, đặt `lengthPenalty = 1.0f` cho OPUS-MT), hậu xử lý bằng `MoxhiPolish` và `MoxhiGlossary`.
+  - Tùy chọn **Tách câu dài tiếng Trung** (mặc định tắt, có ⓘ): dùng `ChineseClauseSplitter` tách câu Trung >24 ký tự theo dấu `，` / `；` (giữ nguyên ngoặc thoại ngoài và dấu phẩy trong số) rồi ghép lại trước khi chạy `MoxhiGlossary`.
 - **Mô hình đã chốt (đã kiểm trên PC với ONNX Runtime 1.32.0):**
-  - `ZH_EN`: `Xenova/opus-mt-zh-en` @ `39d480d52a9ea3065a1f117adfe4dbc55de10e6f` (`encoder_model_quantized.onnx` + `decoder_model_quantized.onnx`, ~119 MB).
+  - `ZH_EN`: `Xenova/opus-mt-zh-en` @ `39d480d52a9ea3065a1f117adfe4dbc55de10e6f` (`encoder_model_quantized.onnx` + `decoder_model_fp16.onnx`, ~177 MB).
   - `VI_EN`: `onnx-community/opus-mt-vi-en` @ `8906a4814585fa66e2f9b7f98b277865a51aa626` (`encoder_model_quantized.onnx` + `decoder_model_fp16.onnx`, ~159 MB).
   - **Lưu ý kỹ thuật:** Cả hai `tokenizer.json` khai báo `model.unk_id = 2` (nhưng `vocab[2]` là dấu câu `,` / `.`); `<unk>` thật ở id `1` trong `added_tokens`. `UnigramTokenizer` tra `eosId`/`unkId`/`padId` theo tên token từ `added_tokens` / `vocab`.
 - **File mới:**
-  - `:fork-core`: `myenmt/UnigramTokenizer.kt`, `myenmt/EnMtModelFiles.kt` + test `UnigramTokenizerTest.kt`, `EnMtModelFilesTest.kt`.
+  - `:fork-core`: `myenmt/UnigramTokenizer.kt`, `myenmt/EnMtModelFiles.kt`, `myenmt/ChineseClauseSplitter.kt` + test `UnigramTokenizerTest.kt`, `EnMtModelFilesTest.kt`, `ChineseClauseSplitterTest.kt`.
   - `:app`: `myenmt/EnMtPreferences.kt`, `EnMtDownloadService.kt`, `EnMtBenchmark.kt`, `EnMtTranslationService.kt`, `EnMtSettingsRows.kt` + test `EnMtTranslationServiceTest.kt`.
 - **Chỗ nối trong code gốc / dùng chung:**
   - `fork-core/.../mymoxhimt/MoxhiTokenizer.kt`: trích interface `OnnxSeq2SeqTokenizer`.
@@ -38,5 +39,6 @@
   - Dịch trang trực tiếp trong trình đọc (`Không Có Tiền Tu Cái Gì Tiên?`, `zh→en`): 4 đoạn liên tiếp `6.6s–13.5s/đoạn`, peak RSS ~1.01 GB kèm WebView, hiển thị song ngữ đúng màu và dấu ngoặc cong (`“…”`).
   - **Chỉnh sửa UI 28/12/2026:** làm tròn MB half-up (`approxSizeMb` và `downloadedSizes`), thêm chuỗi `myenmt_bilingual_detail` & `myenmt_benchmark_detail` đủ 10 ngôn ngữ, dùng `FlowRow` cho nút Kiểm tra cập nhật/Xóa mô hình, truyền `InfoButton` qua `SwitchRow.info` để thẳng hàng công tắc, tách `action` xuống hàng riêng trong `PageTranslationBar.kt`.
   - **Sửa lỗi beam search 28/12/2026 (`gen = 2`):** `MoxhiBeamSearch.expand` chỉ nhận `</s>` vào `finished` khi nằm trong top `beamWidth` toàn cục (khớp MarianMT/Hugging Face), tránh dừng sớm gây cắt cụt câu sau dấu nháy/dấu phẩy (`doesn'.`, `couldn'.`); tăng `EnMtPair.gen = 2` để dịch lại cache cũ.
+  - **Nâng cấp chất lượng câu dài 29/12/2026 (`gen = 3`):** chuyển `zh→en` sang `decoder_model_fp16.onnx` (`~177 MB`, tránh mất chi tiết do INT8 như `默默收起手机`), đặt `lengthPenalty = 1.0f` riêng cho OPUS-MT (`MoxhiMT` giữ mặc định `0.6f`), tự dọn file decoder cũ sau khi `MoxhiModelStore.downloadMissing` swap xong, và thêm công tắc **Tách câu dài tiếng Trung** (`ChineseClauseSplitter`, mặc định tắt, có ⓘ).
 - **Giới hạn mô hình gốc:** `opus-mt-vi-en` thỉnh thoảng bỏ dấu ngoặc kép đóng `”` hoặc dừng sau dấu `?` trong thoại nhiều câu (giống hệt khi chạy Python ONNX Runtime trên PC).
 - **Cách gỡ bỏ:** Xóa thư mục `myenmt/` trong `:fork-core` và `:app` (cả `src/test`), xóa 1 dòng đăng ký ở 2 `TranslateFeatureFactory.kt`, `ServiceTranslate.kt`, `TranslationSheet.kt`, `PageTranslationBar.kt`, `AndroidManifest.xml`, `PageTranslationRefresh.kt`, `MoxhiReaderHooks.kt`, `ReaderScreen.kt`, `PreTranslatePlan.kt`, các dòng `myenmt_*` trong 10 file `strings.xml`.

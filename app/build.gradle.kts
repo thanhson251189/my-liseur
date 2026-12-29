@@ -67,13 +67,13 @@ android {
         minSdk = 26
         targetSdk = 37
         // Fork hook (MY_CHANGES.md, rule 10): bumped with every fork release.
-        versionCode = 147
+        versionCode = 148
         versionName = "0.40.0"
         // Fork hook (MY_CHANGES.md): this source build's fork number, bumped
         // together with versionCode at every fork release (fork.1 predates
         // the field, so the first build carrying it is fork.2). The
         // self-updater compares release tags against it.
-        buildConfigField("int", "FORK_BUILD", "24")
+        buildConfigField("int", "FORK_BUILD", "25")
     }
 
     signingConfigs {
@@ -100,6 +100,11 @@ android {
             )
             if (releaseKeystoreFile != null) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+            // Fork hook (MY_CHANGES.md): release builds target 64-bit ARM phones only,
+            // dropping x86/x86_64/armeabi-v7a copies of ONNX Runtime & ML Kit (~153 MB play / ~109 MB foss).
+            ndk {
+                abiFilters += "arm64-v8a"
             }
         }
         debug {

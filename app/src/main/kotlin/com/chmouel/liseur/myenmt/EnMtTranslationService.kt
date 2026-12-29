@@ -96,7 +96,8 @@ internal class EnMtTranslationService(
     private var cachedEncoderShas: Map<EnMtPair, String?>? = null
 
     private fun readEncoderShas(): Map<EnMtPair, String?> = EnMtPair.entries.associateWith { pair ->
-        stores.getValue(pair).storedVersion(EnMtModelFiles.encoderOf(pair))?.sha256?.take(12)
+        val store = stores.getValue(pair)
+        if (store.isDownloaded()) store.storedVersion(EnMtModelFiles.encoderOf(pair))?.sha256?.take(12) else null
     }
 
     override suspend fun refresh() {
@@ -116,9 +117,10 @@ internal class EnMtTranslationService(
         }
         if (parts.isEmpty()) return null
         val window = if (preferences.contextWindow.value) "-ctx1" else ""
+        val split = if (preferences.splitLongChinese.value) "-sp1" else ""
         val revision = preferences.termsRevision.value
         val terms = if (revision > 0) "-gl$revision" else ""
-        return parts.joinToString("+") + window + terms
+        return parts.joinToString("+") + window + split + terms
     }
 
     override fun usesContext(s: AppSettings) = preferences.contextWindow.value
@@ -170,13 +172,32 @@ internal class EnMtTranslationService(
                     }
                     preparedPassage = prepareInput(resolvedPair, passage)
                     terms = normalizedTerms(resolvedPair)
-                    val preparedContext = context.takeIf { preferences.contextWindow.value }
-                        ?.let { prepareInput(resolvedPair, it) }
-                    translatorFor(resolvedPair).translate(
-                        text = preparedPassage,
-                        context = preparedContext,
-                        isCancelled = cancelledFlag::get,
-                    )
+                    val clausePlan = if (resolvedPair == EnMtPair.ZH_EN && preferences.splitLongChinese.value) {
+                        ChineseClauseSplitter.split(preparedPassage)
+                    } else {
+                        null
+                    }
+                    if (clausePlan != null) {
+                        val session = translatorFor(resolvedPair)
+                        val translatedClauses = clausePlan.clauses.map { clause ->
+                            currentCoroutineContext().ensureActive()
+                            val raw = session.translate(
+                                text = clause,
+                                context = null,
+                                isCancelled = cancelledFlag::get,
+                            )
+                            MoxhiPolish.repair(clause, raw)
+                        }
+                        ChineseClauseSplitter.join(clausePlan, translatedClauses)
+                    } else {
+                        val preparedContext = context.takeIf { preferences.contextWindow.value }
+                            ?.let { prepareInput(resolvedPair, it) }
+                        translatorFor(resolvedPair).translate(
+                            text = preparedPassage,
+                            context = preparedContext,
+                            isCancelled = cancelledFlag::get,
+                        )
+                    }
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -436,6 +457,7 @@ internal class EnMtTranslationService(
             beamWidth = pair.beamWidth,
             setLabel = pair.name,
             bannedIds = bannedIds,
+            lengthPenalty = pair.lengthPenalty,
         )
     }
 

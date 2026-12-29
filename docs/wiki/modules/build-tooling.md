@@ -9,7 +9,8 @@ Gradle hai module + hai flavor, Makefile cho thiết bị/emulator, GitHub Actio
 - [Makefile:80-84](../../../Makefile#L80-L84) — `build`/`build-all` ráp APK debug theo `FLAVOR` mặc định play.
 - [Makefile:115-124](../../../Makefile#L115-L124) — `test` (cả hai flavor), `test-fast` (play), `lint`, `check` gồm test + lint + build-all.
 - [build.yml:3-11](../../../.github/workflows/build.yml#L3-L11) — CI kích hoạt trên `main`/`my-app` và PR, có cổng label `full-ci` cho build đầy đủ.
-- [app/build.gradle.kts:66-76](../../../app/build.gradle.kts#L66-L76) — định danh fork `applicationId = "com.chmouel.liseur.fork"` cùng `versionCode = 145`, `versionName = "0.40.0"` và `FORK_BUILD = 22` (tăng `versionCode` và `FORK_BUILD` mỗi bản release fork; `myupdate` so theo `FORK_BUILD`).
+- [app/build.gradle.kts:66-76](../../../app/build.gradle.kts#L66-L76) — định danh fork `applicationId = "com.chmouel.liseur.fork"` cùng `versionCode = 148`, `versionName = "0.40.0"` và `FORK_BUILD = 25` (tăng `versionCode` và `FORK_BUILD` mỗi bản release fork; `myupdate` so theo `FORK_BUILD`).
+- [app/build.gradle.kts:104-108](../../../app/build.gradle.kts#L104-L108) — `buildTypes.release` lọc `abiFilters += "arm64-v8a"` (bỏ `x86`/`x86_64`/`armeabi-v7a` của ONNX/ML Kit để giảm dung lượng APK release, giữ nguyên tên file cho `myupdate`).
 
 ## Ranh giới và luồng
 

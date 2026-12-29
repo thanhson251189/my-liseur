@@ -61,6 +61,8 @@ internal class MoxhiOnnxTranslator private constructor(
     private val keepIds: IntArray? = null,
     /** Output column indices forced to -Infinity (e.g. OPUS-MT `<pad>`). */
     private val bannedIds: IntArray = intArrayOf(),
+    /** Exponent applied to `(length + 1)` when scoring finished beams. */
+    private val lengthPenalty: Float = MoxhiBeam.DEFAULT_LENGTH_PENALTY,
 ) : Closeable {
     private val lock = Any()
 
@@ -259,7 +261,7 @@ internal class MoxhiOnnxTranslator private constructor(
                     if (beamWidth == 1 && finished.isNotEmpty()) break
                     live = nextLive
                 }
-                val best = MoxhiBeamSearch.best(finished.ifEmpty { live })
+                val best = MoxhiBeamSearch.best(finished.ifEmpty { live }, lengthPenalty)
                 best?.tokens?.map { keepIds?.get(it) ?: it }.orEmpty()
             } finally {
                 encoderResult.close()
@@ -309,6 +311,7 @@ internal class MoxhiOnnxTranslator private constructor(
             beamWidth: Int = BEAM_WIDTH,
             setLabel: String = "",
             bannedIds: IntArray = intArrayOf(),
+            lengthPenalty: Float = MoxhiBeam.DEFAULT_LENGTH_PENALTY,
         ): MoxhiOnnxTranslator {
             val env = OrtEnvironment.getEnvironment()
             val options = OrtSession.SessionOptions()
@@ -330,6 +333,7 @@ internal class MoxhiOnnxTranslator private constructor(
                     beamWidth = beamWidth,
                     setLabel = setLabel,
                     bannedIds = bannedIds,
+                    lengthPenalty = lengthPenalty,
                 )
             } catch (t: Throwable) {
                 runCatching { decoder?.close() }

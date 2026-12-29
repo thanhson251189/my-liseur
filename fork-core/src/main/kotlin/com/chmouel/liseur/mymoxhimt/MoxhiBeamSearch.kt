@@ -11,11 +11,11 @@ data class MoxhiBeam(
     val score: Float,
 ) {
     /** Score per token, so finished hypotheses of different lengths compare fairly. */
-    fun normalizedScore(): Float =
-        score / Math.pow((tokens.size + 1).toDouble(), ALPHA.toDouble()).toFloat()
+    fun normalizedScore(lengthPenalty: Float = DEFAULT_LENGTH_PENALTY): Float =
+        score / Math.pow((tokens.size + 1).toDouble(), lengthPenalty.toDouble()).toFloat()
 
-    private companion object {
-        const val ALPHA = 0.6f
+    companion object {
+        const val DEFAULT_LENGTH_PENALTY = 0.6f
     }
 }
 
@@ -93,6 +93,8 @@ object MoxhiBeamSearch {
     }
 
     /** The best hypothesis by normalized score, or null when there is none. */
-    fun best(hypotheses: List<MoxhiBeam>): MoxhiBeam? =
-        hypotheses.maxByOrNull { it.normalizedScore() }
+    fun best(
+        hypotheses: List<MoxhiBeam>,
+        lengthPenalty: Float = MoxhiBeam.DEFAULT_LENGTH_PENALTY,
+    ): MoxhiBeam? = hypotheses.maxByOrNull { it.normalizedScore(lengthPenalty) }
 }

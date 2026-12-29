@@ -74,6 +74,7 @@ internal fun EnMtSettingsRows(service: EnMtTranslationService) {
     val bilingual by service.bilingual.collectAsState()
     val italicDialogue by service.preferences.italicDialogue.collectAsState()
     val contextWindow by service.preferences.contextWindow.collectAsState()
+    val splitLongChinese by service.preferences.splitLongChinese.collectAsState()
     val scope = rememberCoroutineScope()
     val updateStates = remember { mutableStateMapOf<EnMtPair, EnMtUpdateCheckState>() }
     var benchmarking by rememberSaveable { mutableStateOf(false) }
@@ -230,6 +231,18 @@ internal fun EnMtSettingsRows(service: EnMtTranslationService) {
                 InfoButton(
                     title = stringResource(R.string.moxhi_context),
                     body = stringResource(R.string.myenmt_context_help),
+                )
+            },
+        )
+        SwitchRow(
+            title = stringResource(R.string.myenmt_split_long_zh),
+            subtitle = stringResource(R.string.myenmt_split_long_zh_detail),
+            checked = splitLongChinese,
+            onCheckedChange = service.preferences::setSplitLongChinese,
+            info = {
+                InfoButton(
+                    title = stringResource(R.string.myenmt_split_long_zh),
+                    body = stringResource(R.string.myenmt_split_long_zh_help),
                 )
             },
         )

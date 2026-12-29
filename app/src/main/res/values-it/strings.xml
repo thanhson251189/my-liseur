@@ -2995,10 +2995,13 @@
     <string name="myenmt_bilingual_detail">Nelle pagine tradotte, la frase originale appare sopra la sua traduzione in inglese.</string>
     <string name="myenmt_benchmark_detail">Esegue frasi di esempio fisse in ogni modello OPUS-MT scaricato per misurare la velocità su questo telefono. Richiede alcuni minuti.</string>
     <string name="myenmt_download">Scarica modello OPUS-MT</string>
-    <string name="myenmt_pair_zh_en_detail">Cinese in inglese, ~119 MB (encoder e decoder int8)</string>
+    <string name="myenmt_pair_zh_en_detail">Cinese in inglese, ~177 MB (encoder int8, decoder fp16)</string>
     <string name="myenmt_pair_vi_en_detail">Vietnamita in inglese, ~159 MB (encoder int8, decoder fp16)</string>
     <string name="myenmt_context_detail">Include le frasi precedenti; più lento e ignorato se la risposta non si separa.</string>
     <string name="myenmt_context_help">I modelli OPUS-MT sono addestrati su singole frasi. Includere le frasi precedenti può aiutare con i soggetti sottintesi, ma circa raddoppia i tempi e torna alla frase singola se il modello unisce la risposta.</string>
+    <string name="myenmt_split_long_zh">Dividi frasi cinesi lunghe</string>
+    <string name="myenmt_split_long_zh_detail">Suddivide le frasi lunghe con virgole in clausole più brevi prima della traduzione.</string>
+    <string name="myenmt_split_long_zh_help">OPUS-MT è addestrato soprattutto su frasi brevi, quindi le frasi cinesi lunghe possono perdere la parte finale. Attivando questa opzione le frasi oltre 24 caratteri vengono divise su virgole e punti e virgola per tradurre ogni parte, anche se pronomi o tempi verbali possono talvolta cambiare.</string>
     <string name="myenmt_terms_detail">Mantiene nomi e termini coerenti in inglese.</string>
     <string name="myenmt_terms_help">Aggiungi una parola del libro originale (cinese o vietnamita) e la resa inglese preferita. L’app interroga il modello una volta e sostituisce sia quella forma sia la parola originale quando compare nella frase.</string>
     <string name="myenmt_term_source">Parola originale (cinese o vietnamita)</string>

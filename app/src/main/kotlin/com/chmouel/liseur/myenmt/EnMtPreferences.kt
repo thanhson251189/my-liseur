@@ -20,6 +20,7 @@ internal class EnMtPreferences(context: Context) {
     private val bilingualState = sharedBilingual(prefs)
     private val italicDialogueState = sharedItalicDialogue(prefs)
     private val contextWindowState = sharedContextWindow(prefs)
+    private val splitLongChineseState = sharedSplitLongChinese(prefs)
     private val termsState = sharedTerms(prefs)
     private val termsRevisionState = sharedTermsRevision(prefs)
     private val displayRevisionState = sharedDisplayRevision()
@@ -46,6 +47,15 @@ internal class EnMtPreferences(context: Context) {
     fun setContextWindow(value: Boolean) {
         prefs.edit().putBoolean(KEY_CONTEXT_WINDOW, value).apply()
         contextWindowState.value = value
+        bumpModel()
+        bumpDisplay()
+    }
+
+    val splitLongChinese: StateFlow<Boolean> get() = splitLongChineseState.asStateFlow()
+
+    fun setSplitLongChinese(value: Boolean) {
+        prefs.edit().putBoolean(KEY_SPLIT_LONG_ZH, value).apply()
+        splitLongChineseState.value = value
         bumpModel()
         bumpDisplay()
     }
@@ -93,12 +103,14 @@ internal class EnMtPreferences(context: Context) {
         const val KEY_BILINGUAL = "bilingual"
         const val KEY_ITALIC_DIALOGUE = "italic_dialogue"
         const val KEY_CONTEXT_WINDOW = "context_window"
+        const val KEY_SPLIT_LONG_ZH = "split_long_zh"
         const val KEY_TERMS = "terms"
         const val KEY_TERMS_REVISION = "terms_revision"
 
         private var sharedBilingualState: MutableStateFlow<Boolean>? = null
         private var sharedItalicState: MutableStateFlow<Boolean>? = null
         private var sharedContextWindowState: MutableStateFlow<Boolean>? = null
+        private var sharedSplitLongChineseState: MutableStateFlow<Boolean>? = null
         private var sharedTermsListState: MutableStateFlow<List<MoxhiTerm>>? = null
         private var sharedTermsRevisionValue: MutableStateFlow<Int>? = null
         private var sharedDisplayRevisionValue: MutableStateFlow<Int>? = null
@@ -118,6 +130,11 @@ internal class EnMtPreferences(context: Context) {
         private fun sharedContextWindow(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedContextWindowState ?: MutableStateFlow(prefs.getBoolean(KEY_CONTEXT_WINDOW, false))
                 .also { sharedContextWindowState = it }
+
+        @Synchronized
+        private fun sharedSplitLongChinese(prefs: SharedPreferences): MutableStateFlow<Boolean> =
+            sharedSplitLongChineseState ?: MutableStateFlow(prefs.getBoolean(KEY_SPLIT_LONG_ZH, false))
+                .also { sharedSplitLongChineseState = it }
 
         @Synchronized
         private fun sharedTerms(prefs: SharedPreferences): MutableStateFlow<List<MoxhiTerm>> =

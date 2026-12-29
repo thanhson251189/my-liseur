@@ -16,6 +16,24 @@ Nhật ký từng bản phát hành của fork và các bước kiểm tra trư�
 
 ## Nhật ký các bản
 
+- **v0.40.0-fork.25** (29/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
+  `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.25`, `versionCode 148`,
+  `FORK_BUILD 25`, release kèm `app-play-release.apk` (81.1 MiB, SHA-256
+  `854bedcc37e10565189dd3b1d8d74c1b1c8b79bc20eaf28483feea56262782b6`) + `app-foss-release.apk`
+  (63.9 MiB, SHA-256 `d49d0e7dabce2de58fff4ac8364a192dcdc017637d159fb1aa9e6762ae97d59f`).
+  Nội dung: **tối ưu dung lượng APK release** (`ndk { abiFilters += "arm64-v8a" }` trong
+  `buildTypes.release`, bỏ `x86`/`x86_64`/`armeabi-v7a` của ONNX Runtime & ML Kit: bản `play`
+  giảm 234.4 → 81.1 MiB, bản `foss` giảm 173.2 → 63.9 MiB; giữ nguyên tên file APK cho
+  `myupdate` và giữ đủ ABI ở `debug`); **nâng cấp chất lượng câu dài OPUS-MT (`myenmt`,
+  `gen = 3`)**: chuyển `zh→en` sang `decoder_model_fp16.onnx` (~177 MB, tránh mất chi tiết
+  do INT8), đặt `lengthPenalty = 1.0f` riêng cho OPUS-MT (`MoxhiMT` giữ mặc định `0.6f`),
+  `MoxhiModelStore.downloadMissing` tự dọn file decoder cũ sau khi swap xong, thêm công tắc
+  **Tách câu dài tiếng Trung** (`ChineseClauseSplitter`, mặc định tắt, có ⓘ) kèm chuỗi 10
+  ngôn ngữ; cập nhật `MY_CHANGES.md`, `docs/fork/myenmt.md` và `docs/wiki/`. Đã pass unit
+  test (`:fork-core`, `play`, `foss` cho `myenmt`/`mymoxhimt`/`myupdate`), `lintPlayDebug`
+  (0 lỗi), `assembleFossRelease`, `assemblePlayRelease` và đối chiếu chữ ký khóa fork;
+  chưa kiểm thử thủ công bản này trên máy thật.
+
 - **v0.40.0-fork.24** (29/12/2026): chữ ký `1bfa1949…4f4baa` khớp cả hai APK (đã
   `apksigner verify --print-certs` trước khi đăng); tag `v0.40.0-fork.24`, `versionCode 147`,
   `FORK_BUILD 24`, release kèm `app-play-release.apk` (234.4 MiB, SHA-256

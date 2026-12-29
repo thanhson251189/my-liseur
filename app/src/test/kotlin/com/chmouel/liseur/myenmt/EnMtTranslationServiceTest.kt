@@ -104,6 +104,14 @@ class EnMtTranslationServiceTest {
         assertEquals(d2 + 1, b.displayRevision.value)
         assertEquals(m2 + 1, b.modelRevision.value)
 
+        val dSplit = a.displayRevision.value
+        val mSplit = a.modelRevision.value
+        a.setSplitLongChinese(!a.splitLongChinese.value)
+        assertEquals(a.splitLongChinese.value, b.splitLongChinese.value)
+        assertEquals(dSplit + 1, b.displayRevision.value)
+        assertEquals(mSplit + 1, b.modelRevision.value)
+        a.setSplitLongChinese(false)
+
         val term = MoxhiTerm("剑冢", "sword grave", "Sword Tomb")
         val m3 = a.modelRevision.value
         a.addTerm(term)
@@ -189,6 +197,33 @@ class EnMtTranslationServiceTest {
         assertEquals(zhOnly, service.model(settings))
         service.refresh()
         assertEquals(null, service.model(settings))
+    }
+
+    @Test
+    fun `model includes split flag and excludes partially downloaded pairs`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val zhStore = fakeDownloaded(EnMtPair.ZH_EN)
+        val viStore = fakeDownloaded(EnMtPair.VI_EN)
+        // Simulate an upgraded install missing the new decoder file while encoder+meta still exist.
+        File(viStore.file(EnMtModelFiles.decoderOf(EnMtPair.VI_EN)).parentFile, EnMtModelFiles.decoderOf(EnMtPair.VI_EN).fileName).delete()
+
+        val prefs = EnMtPreferences(context)
+        val prevSplit = prefs.splitLongChinese.value
+        try {
+            prefs.setSplitLongChinese(true)
+            val service = EnMtTranslationService(
+                context = context,
+                preferences = prefs,
+                stores = mapOf(
+                    EnMtPair.ZH_EN to zhStore,
+                    EnMtPair.VI_EN to viStore,
+                ),
+            )
+            val key = service.model(AppSettings())
+            assertTrue(key != null && key.contains("zh:") && !key.contains("vi:") && key.contains("-sp1"))
+        } finally {
+            prefs.setSplitLongChinese(prevSplit)
+        }
     }
 
     @Test

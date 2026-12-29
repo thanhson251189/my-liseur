@@ -3006,10 +3006,13 @@
     <string name="myenmt_bilingual_detail">Auf übersetzten Seiten erscheint der Originalsatz über seiner englischen Übersetzung.</string>
     <string name="myenmt_benchmark_detail">Führt feste Beispielsätze durch jedes heruntergeladene OPUS-MT-Modell, um die Geschwindigkeit auf diesem Telefon zu messen. Dauert einige Minuten.</string>
     <string name="myenmt_download">OPUS-MT-Modell herunterladen</string>
-    <string name="myenmt_pair_zh_en_detail">Chinesisch → Englisch, ~119 MB (int8-Encoder und -Decoder)</string>
+    <string name="myenmt_pair_zh_en_detail">Chinesisch → Englisch, ~177 MB (int8-Encoder, fp16-Decoder)</string>
     <string name="myenmt_pair_vi_en_detail">Vietnamesisch → Englisch, ~159 MB (int8-Encoder, fp16-Decoder)</string>
     <string name="myenmt_context_detail">Vorherige Sätze mitgeben; langsamer und übersprungen, wenn nicht sauber trennbar.</string>
     <string name="myenmt_context_help">OPUS-MT-Modelle wurden auf Einzelsätzen trainiert. Vorherige Sätze helfen bei ausgelassenen Subjekten, verdoppeln aber etwa die Dauer und fallen bei zusammengezogener Antwort auf den Einzelsatz zurück.</string>
+    <string name="myenmt_split_long_zh">Lange chinesische Sätze aufteilen</string>
+    <string name="myenmt_split_long_zh_detail">Teilt lange, durch Kommas verbundene Sätze vor dem Übersetzen in kürzere Teile.</string>
+    <string name="myenmt_split_long_zh_help">OPUS-MT wurde überwiegend auf kurzen Sätzen trainiert, sodass lange chinesische Sätze ihr Ende verlieren können. Diese Option trennt Sätze über 24 Zeichen an Kommas oder Semikolons, damit jeder Teil übersetzt wird; Pronomen oder Zeitform können dabei gelegentlich wechseln.</string>
     <string name="myenmt_terms_detail">Namen und Begriffe im englischen Text einheitlich halten.</string>
     <string name="myenmt_terms_help">Füge ein Wort aus dem Buch (Chinesisch oder Vietnamesisch) und die gewünschte englische Form hinzu. Die App fragt das Modell einmal ab und ersetzt sowohl dessen Form als auch das Ausgangswort in passenden Sätzen.</string>
     <string name="myenmt_term_source">Ausgangswort (Chinesisch oder Vietnamesisch)</string>

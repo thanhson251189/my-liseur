@@ -205,6 +205,36 @@ class MoxhiModelStoreTest {
         }
     }
 
+    @Test
+    fun `downloadMissing removes stale decoder files only after replacement succeeds`() = runBlocking {
+        val root = temp.newFolder("zh-en")
+        val oldDecoder = File(root, "decoder_model_quantized.onnx").apply { writeText("old-int8-decoder") }
+        val oldDecoderMeta = File(root, "decoder_model_quantized.onnx.meta").apply { writeText("size=16\nsha256=old\n") }
+
+        val newPayload = "new-fp16-decoder-bytes".encodeToByteArray()
+        val newDecoderSpec = modelFile("onnx/decoder_model_fp16.onnx", newPayload)
+
+        val server = MockWebServer()
+        server.enqueue(MockResponse(body = String(newPayload)))
+        server.start()
+        try {
+            val store = MoxhiModelStore(
+                root = root,
+                repo = MoxhiModelSet.MOXHI60.repo,
+                files = listOf(newDecoderSpec),
+                client = routedClient(server),
+            )
+            store.downloadMissing()
+
+            assertTrue(store.isDownloaded())
+            assertEquals(String(newPayload), store.file(newDecoderSpec).readText())
+            assertFalse(oldDecoder.exists())
+            assertFalse(oldDecoderMeta.exists())
+        } finally {
+            server.close()
+        }
+    }
+
     private fun routedClient(server: MockWebServer): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
             val original = chain.request()
