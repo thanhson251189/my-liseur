@@ -92,7 +92,15 @@ internal class EnMtTranslationService(
 
     fun downloadedPairs(): List<EnMtPair> = EnMtPair.entries.filter { stores.getValue(it).isDownloaded() }
 
+    @Volatile
+    private var cachedEncoderShas: Map<EnMtPair, String?>? = null
+
+    private fun readEncoderShas(): Map<EnMtPair, String?> = EnMtPair.entries.associateWith { pair ->
+        stores.getValue(pair).storedVersion(EnMtModelFiles.encoderOf(pair))?.sha256?.take(12)
+    }
+
     override suspend fun refresh() {
+        cachedEncoderShas = withContext(Dispatchers.IO) { readEncoderShas() }
         diskTick.update { it + 1 }
     }
 
@@ -101,8 +109,9 @@ internal class EnMtTranslationService(
     override fun owner(s: AppSettings): String? = null
 
     override fun model(s: AppSettings): String? {
+        val shas = cachedEncoderShas ?: readEncoderShas().also { cachedEncoderShas = it }
         val parts = EnMtPair.entries.mapNotNull { pair ->
-            val sha = stores.getValue(pair).storedVersion(EnMtModelFiles.encoderOf(pair))?.sha256?.take(12)
+            val sha = shas[pair]
             sha?.let { "${pair.sourceLang}:$it-beam${pair.beamWidth}" + if (pair.gen > 1) "-g${pair.gen}" else "" }
         }
         if (parts.isEmpty()) return null
@@ -116,14 +125,14 @@ internal class EnMtTranslationService(
 
     override suspend fun sources(): Set<String> = EnMtPair.entries.map { it.sourceLang }.toSet()
 
-    override suspend fun targets(source: String?): Map<String, PairState>? {
+    override suspend fun targets(source: String?): Map<String, PairState>? = withContext(Dispatchers.IO) {
         if (source == null) {
             val ready = EnMtPair.entries.any { stores.getValue(it).isDownloaded() }
-            return mapOf(EnMtModelFiles.TARGET to if (ready) PairState.Ready else PairState.NeedsDownload)
+            return@withContext mapOf(EnMtModelFiles.TARGET to if (ready) PairState.Ready else PairState.NeedsDownload)
         }
-        val pair = pairForSource(source) ?: return emptyMap()
+        val pair = pairForSource(source) ?: return@withContext emptyMap()
         val state = if (stores.getValue(pair).isDownloaded()) PairState.Ready else PairState.NeedsDownload
-        return mapOf(EnMtModelFiles.TARGET to state)
+        mapOf(EnMtModelFiles.TARGET to state)
     }
 
     override suspend fun translate(
@@ -139,7 +148,8 @@ internal class EnMtTranslationService(
         val resolvedPair = if (source != null) {
             pairForSource(source) ?: throw TranslationError.Unsupported()
         } else {
-            EnMtModelFiles.inferPairForText(passage, downloadedPairs().toSet())
+            val available = withContext(Dispatchers.IO) { downloadedPairs().toSet() }
+            EnMtModelFiles.inferPairForText(passage, available)
                 ?: throw TranslationError.NotDownloaded()
         }
         val downloaded = withContext(Dispatchers.IO) { stores.getValue(resolvedPair).isDownloaded() }
@@ -326,6 +336,7 @@ internal class EnMtTranslationService(
             withContext(Dispatchers.IO) {
                 if (heldPair == pair) closeHeld()
                 stores.getValue(pair).deleteAll()
+                cachedEncoderShas = readEncoderShas()
             }
         }
         diskTick.update { it + 1 }

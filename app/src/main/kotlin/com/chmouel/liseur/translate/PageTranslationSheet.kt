@@ -305,7 +305,13 @@ internal fun PageTranslationStartSheet(
         val saved = PageTranslationChoice(initialSource, initialTarget, service.id, server?.id, model)
         seed = saved
         savedModel = model
-        staged = staged?.copy(service = saved.service, server = saved.server, model = model) ?: saved
+        val prev = staged
+        val nextTarget = if (prev != null && prev.service != saved.service) {
+            defaultTargetFor(service, prev.source, prev.target)
+        } else {
+            prev?.target ?: initialTarget
+        }
+        staged = prev?.copy(service = saved.service, server = saved.server, model = model, target = nextTarget) ?: saved
     }
 
     val choice = staged
@@ -424,7 +430,7 @@ internal fun PageTranslationStartSheet(
                     onCancel = onDismiss,
                     onApply = {
                         val picked = service
-                        if (picked != null && picked.consent != null && picked.id != provider && choice?.service != seed?.service) {
+                        if (picked != null && picked.consent != null && picked.id != provider && (provider == null || choice?.service != seed?.service)) {
                             agreeing = true
                         } else {
                             apply()

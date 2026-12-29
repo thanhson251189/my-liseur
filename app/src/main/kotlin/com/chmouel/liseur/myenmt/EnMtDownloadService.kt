@@ -197,13 +197,14 @@ class EnMtDownloadService : Service() {
         )
         val title = state?.let { "${getString(R.string.myenmt_label)} · ${getString(enMtPairBrandRes(it.pair))}" }
             ?: getString(R.string.myenmt_download)
-        val downloadedMb = (state?.downloadedBytes ?: 0L) / 1_000_000L
         val total = state?.totalBytes ?: -1L
         val contentText = if (total > 0L && state != null) {
-            val totalMb = (total / 1_000_000L).coerceAtLeast(1L)
+            val totalMb = ((total + 500_000L) / 1_000_000L).coerceAtLeast(1L)
+            val downloadedMb = ((state.downloadedBytes + 500_000L) / 1_000_000L).coerceAtMost(totalMb)
             val percent = (state.downloadedBytes * 100L / total).toInt().coerceIn(0, 100)
             getString(R.string.moxhi_downloading_progress, downloadedMb, totalMb, percent)
         } else {
+            val downloadedMb = ((state?.downloadedBytes ?: 0L) + 500_000L) / 1_000_000L
             getString(R.string.moxhi_downloading, downloadedMb)
         }
         val builder = NotificationCompat.Builder(this, CHANNEL)

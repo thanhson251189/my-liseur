@@ -332,12 +332,13 @@ private fun EnMtDownloadControls(service: EnMtTranslationService, pair: EnMtPair
             progress = { progress },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
-        val downloadedMb = runningThisPair.downloadedBytes / 1_000_000L
         val statusText = if (runningThisPair.totalBytes > 0L) {
-            val totalMb = (runningThisPair.totalBytes / 1_000_000L).coerceAtLeast(1L)
+            val totalMb = ((runningThisPair.totalBytes + 500_000L) / 1_000_000L).coerceAtLeast(1L)
+            val downloadedMb = ((runningThisPair.downloadedBytes + 500_000L) / 1_000_000L).coerceAtMost(totalMb)
             val percent = (runningThisPair.downloadedBytes * 100L / runningThisPair.totalBytes).toInt().coerceIn(0, 100)
             stringResource(R.string.moxhi_downloading_progress, downloadedMb, totalMb, percent)
         } else {
+            val downloadedMb = (runningThisPair.downloadedBytes + 500_000L) / 1_000_000L
             stringResource(R.string.moxhi_downloading, downloadedMb)
         }
         Text(statusText, modifier = Modifier.padding(top = 6.dp))

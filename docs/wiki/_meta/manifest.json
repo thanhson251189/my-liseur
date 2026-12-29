@@ -163,6 +163,7 @@
       "title": "Tính năng fork trong :app",
       "summary": "Lớp Android/UI của fork trong :app: truyện mạng, dịch trước, Moxhi ONNX, QT, sửa chữ, màu song ngữ và tự cập nhật.",
       "sources": [
+        "app/src/main/kotlin/com/chmouel/liseur/mychaptertitles/",
         "app/src/main/kotlin/com/chmouel/liseur/myimport/",
         "app/src/main/kotlin/com/chmouel/liseur/myenmt/",
         "app/src/main/kotlin/com/chmouel/liseur/mymlkit/",

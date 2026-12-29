@@ -8,6 +8,7 @@ import com.chmouel.liseur.mymoxhimt.MoxhiTerm
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Flavor-neutral display toggle contract implemented by Play's ML Kit service
@@ -76,16 +77,19 @@ internal class MlKitForkPreferences(context: Context) {
     /** Bumped only when glossary changes alter translated output (used by PreTranslate identity). */
     val modelRevision: StateFlow<Int> get() = modelRevisionState.asStateFlow()
 
+    @Synchronized
     fun addTerm(term: MoxhiTerm) {
         val next = termsState.value.filterNot { it.source == term.source } + term
         saveTerms(next)
     }
 
+    @Synchronized
     fun removeTerm(term: MoxhiTerm) {
         val next = termsState.value.filterNot { it.source == term.source && it.wanted == term.wanted }
         saveTerms(next)
     }
 
+    @Synchronized
     private fun saveTerms(next: List<MoxhiTerm>) {
         val rev = termsRevisionState.value + 1
         prefs.edit {
@@ -99,11 +103,11 @@ internal class MlKitForkPreferences(context: Context) {
     }
 
     private fun bumpDisplay() {
-        displayRevisionState.value += 1
+        displayRevisionState.update { it + 1 }
     }
 
     private fun bumpModel() {
-        modelRevisionState.value += 1
+        modelRevisionState.update { it + 1 }
     }
 
     companion object {
@@ -124,33 +128,41 @@ internal class MlKitForkPreferences(context: Context) {
         @Volatile private var sharedDisplayRevState: MutableStateFlow<Int>? = null
         @Volatile private var sharedModelRevState: MutableStateFlow<Int>? = null
 
+        @Synchronized
         private fun sharedBilingual(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedBilingualState ?: MutableStateFlow(prefs.getBoolean(KEY_BILINGUAL, false))
                 .also { sharedBilingualState = it }
 
+        @Synchronized
         private fun sharedItalicDialogue(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedItalicState ?: MutableStateFlow(prefs.getBoolean(KEY_ITALIC_DIALOGUE, false))
                 .also { sharedItalicState = it }
 
+        @Synchronized
         private fun sharedPolish(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedPolishState ?: MutableStateFlow(prefs.getBoolean(KEY_POLISH, false))
                 .also { sharedPolishState = it }
 
+        @Synchronized
         private fun sharedScriptGuard(prefs: SharedPreferences): MutableStateFlow<Boolean> =
             sharedScriptGuardState ?: MutableStateFlow(prefs.getBoolean(KEY_SCRIPT_GUARD, false))
                 .also { sharedScriptGuardState = it }
 
+        @Synchronized
         private fun sharedTerms(prefs: SharedPreferences): MutableStateFlow<List<MoxhiTerm>> =
             sharedTermsState ?: MutableStateFlow(MoxhiGlossary.decode(prefs.getString(KEY_TERMS, "").orEmpty()))
                 .also { sharedTermsState = it }
 
+        @Synchronized
         private fun sharedTermsRevision(prefs: SharedPreferences): MutableStateFlow<Int> =
             sharedTermsRevState ?: MutableStateFlow(prefs.getInt(KEY_TERMS_REVISION, 0))
                 .also { sharedTermsRevState = it }
 
+        @Synchronized
         private fun sharedDisplayRevision(): MutableStateFlow<Int> =
             sharedDisplayRevState ?: MutableStateFlow(0).also { sharedDisplayRevState = it }
 
+        @Synchronized
         private fun sharedModelRevision(): MutableStateFlow<Int> =
             sharedModelRevState ?: MutableStateFlow(0).also { sharedModelRevState = it }
     }

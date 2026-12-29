@@ -398,13 +398,17 @@ internal class MoxhiModelStore private constructor(
         // A repo's file list is a few kilobytes; more than this is not it.
         private const val TREE_BYTES = 512L * 1024
 
+        private val sharedClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .build()
+        }
+
         // Redirects stay on: the repo's /resolve/ links answer with a
         // redirect to its CDN. No secret is sent, so following it is safe.
         // No call timeout: a 116 MB file on a slow link may take a while,
         // but a stall longer than the read timeout still fails the call.
-        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
+        fun defaultClient(): OkHttpClient = sharedClient
     }
 }

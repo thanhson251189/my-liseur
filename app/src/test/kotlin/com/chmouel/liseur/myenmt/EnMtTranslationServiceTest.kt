@@ -163,4 +163,31 @@ class EnMtTranslationServiceTest {
         )
         service.translate("Hello world", "zh", "en", null, null)
     }
+
+    @Test
+    fun `model caches encoder shas and updates on refresh and deleteModel`() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val zhStore = fakeDownloaded(EnMtPair.ZH_EN)
+        val viStore = fakeDownloaded(EnMtPair.VI_EN)
+        val service = EnMtTranslationService(
+            context = context,
+            stores = mapOf(
+                EnMtPair.ZH_EN to zhStore,
+                EnMtPair.VI_EN to viStore,
+            ),
+        )
+        val settings = AppSettings()
+        val both = service.model(settings)
+        assertTrue(both != null && both.contains("zh:") && both.contains("vi:"))
+
+        service.deleteModel(EnMtPair.VI_EN)
+        val zhOnly = service.model(settings)
+        assertTrue(zhOnly != null && zhOnly.contains("zh:") && !zhOnly.contains("vi:"))
+
+        zhStore.deleteAll()
+        // Cached until refresh() runs off the main thread.
+        assertEquals(zhOnly, service.model(settings))
+        service.refresh()
+        assertEquals(null, service.model(settings))
+    }
 }

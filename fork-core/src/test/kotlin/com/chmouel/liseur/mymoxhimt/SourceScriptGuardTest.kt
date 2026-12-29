@@ -30,5 +30,18 @@ class SourceScriptGuardTest {
         assertFalse(SourceScriptGuard.matchesSourceScript("vi", "She listened to a résumé presentation at the office yesterday."))
         assertFalse(SourceScriptGuard.matchesSourceScript("vi", "你好 Ai"))
         assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Anh ấy bước vào căn phòng và đóng cửa lại."))
+        // Latin-1 only Vietnamese diacritics (no đ/ă/ơ/ư or U+1EA0..U+1EF9).
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Còn không?"))
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Anh có làm gì không mà nói?"))
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Cô có tin không?"))
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Có ba con mèo trên bàn."))
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Ta nhìn cô mà không nói gì."))
+        // Vietnamese with brief inline Han annotation.
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Chiêu thức Kiếm Khí (剑气) rất mạnh."))
+        assertTrue(SourceScriptGuard.matchesSourceScript("vi", "Chương 1: 道"))
+        // English with borrowed Latin-1 diacritics and Chinese with embedded Latin.
+        assertFalse(SourceScriptGuard.matchesSourceScript("vi", "We met at a café for a quick résumé review."))
+        assertFalse(SourceScriptGuard.matchesSourceScript("vi", "He ate a café."))
+        assertFalse(SourceScriptGuard.matchesSourceScript("vi", "他拿出iPhone拍照。"))
     }
 }

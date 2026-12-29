@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material3.AlertDialog
@@ -132,19 +134,22 @@ private fun MlKitTermsSection(
     }
 
     LaunchedEffect(adding, options) {
-        if (adding && !codesSeeded && options.size >= 2) {
-            val targetTag = try {
-                val appSettings = (context.applicationContext as LiseurApplication).container.appSettings.settings.first()
-                TranslationLanguages.target(appSettings.translationTarget, uiLocale)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
+        if (adding && options.size >= 2 && (!codesSeeded || fromCode !in options || toCode !in options)) {
+            if (!codesSeeded || toCode !in options) {
+                val targetTag = try {
+                    val appSettings = (context.applicationContext as LiseurApplication).container.appSettings.settings.first()
+                    TranslationLanguages.target(appSettings.translationTarget, uiLocale)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                toCode = targetTag?.let { MlKitLanguages.code(it, service.codes) }?.takeIf { it in options }
+                    ?: options.first()
             }
-            val target = targetTag?.let { MlKitLanguages.code(it, service.codes) }?.takeIf { it in options }
-                ?: options.first()
-            fromCode = options.firstOrNull { it != target } ?: options.first()
-            toCode = target
+            if (!codesSeeded || fromCode !in options || fromCode == toCode) {
+                fromCode = options.firstOrNull { it != toCode } ?: options.first()
+            }
             codesSeeded = true
         }
     }
@@ -233,7 +238,7 @@ private fun MlKitTermsSection(
             onDismissRequest = cancelAdding,
             title = { Text(stringResource(R.string.moxhi_term_add)) },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     MlKitCodePicker(
                         label = stringResource(R.string.translation_picker_source),
                         selected = fromCode,
