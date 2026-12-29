@@ -243,7 +243,12 @@ class ImportTextParserTest {
     fun `language detection`() {
         assertEquals("zh", ImportDocumentParser.detectLanguage("这是一个中文句子，很长很长。"))
         assertEquals("vi", ImportDocumentParser.detectLanguage("Đây là một câu tiếng Việt có dấu."))
+        assertEquals("vi", ImportDocumentParser.detectLanguage("Còn không?"))
+        assertEquals("vi", ImportDocumentParser.detectLanguage("Có ba con mèo trên bàn."))
         assertEquals("en", ImportDocumentParser.detectLanguage("This is an English sentence."))
+        assertNotEquals("vi", ImportDocumentParser.detectLanguage("Chapitre 1 : Début"))
+        assertNotEquals("vi", ImportDocumentParser.detectLanguage("Café"))
+        assertEquals("ru", ImportDocumentParser.detectLanguage("Глава 1. Начало пути."))
         assertEquals("ja", ImportDocumentParser.detectLanguage("これは日本語の文章です。"))
     }
 
@@ -313,5 +318,32 @@ class ImportTextParserTest {
         assertEquals("ch_00001.xhtml", one)
         assertEquals("ch_00002.xhtml", two)
         assertNotEquals(one, two)
+    }
+
+    @Test
+    fun `epub builder aborts cleanly when cancelled`() {
+        val dir = kotlin.io.path.createTempDirectory("import-cancel").toFile()
+        val file = java.io.File(dir, "book.epub")
+        try {
+            val chapters = listOf(
+                SplitChapter("One", "First chapter body."),
+                SplitChapter("Two", "Second chapter body."),
+            )
+            org.junit.Assert.assertThrows(CancellationException::class.java) {
+                ImportEpubBuilder.build(
+                    outputFile = file,
+                    identifier = "urn:myimport:cancel",
+                    title = "Cancelled",
+                    author = "Author",
+                    language = "en",
+                    chapters = chapters,
+                    cancelled = { true },
+                )
+            }
+            assertTrue(!file.exists())
+            assertTrue(dir.listFiles().orEmpty().isEmpty())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

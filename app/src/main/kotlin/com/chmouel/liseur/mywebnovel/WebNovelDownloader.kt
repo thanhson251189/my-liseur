@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +60,17 @@ class WebNovelDownloader internal constructor(
 
     fun pause(bookKey: String) {
         jobs.remove(bookKey)?.cancel()
+        markPaused(bookKey)
+    }
+
+    /** Cancels [bookKey]'s download and waits for it to stop so callers cannot race DB cleanup. */
+    suspend fun pauseAndWait(bookKey: String) {
+        val job = jobs.remove(bookKey)
+        markPaused(bookKey)
+        job?.cancelAndJoin()
+    }
+
+    private fun markPaused(bookKey: String) {
         _progress.update { current ->
             val existing = current[bookKey] ?: return@update current
             if (existing.status == DownloadStatus.RUNNING) {
@@ -80,11 +92,30 @@ class WebNovelDownloader internal constructor(
         _progress.update { it - bookKey }
     }
 
+    /** Cancels [bookKey]'s download, clears status, and waits for the job to terminate. */
+    suspend fun clearStatusAndWait(bookKey: String) {
+        val job = jobs.remove(bookKey)
+        _progress.update { it - bookKey }
+        job?.cancelAndJoin()
+    }
+
     fun pauseAll() {
         val activeJobs = jobs.keys.toList()
         for (key in activeJobs) {
             jobs.remove(key)?.cancel()
         }
+        markAllPaused()
+    }
+
+    /** Cancels every active download and waits until all of them stop before cache cleanup runs. */
+    suspend fun pauseAllAndWait() {
+        val activeJobs = jobs.keys.toList().mapNotNull { jobs.remove(it) }
+        activeJobs.forEach { it.cancel() }
+        markAllPaused()
+        activeJobs.forEach { it.join() }
+    }
+
+    private fun markAllPaused() {
         _progress.update { current ->
             if (current.values.none { it.status == DownloadStatus.RUNNING }) return@update current
             current.mapValues { (_, prog) ->

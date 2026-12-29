@@ -54,6 +54,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** What the page sheet holds before Apply: the languages, and the service, server and model to translate with. */
+internal enum class ReseedTargetAction {
+    INITIAL,
+    SAVED,
+    PREV_WITH_SERVICE,
+    KEEP_PREV,
+}
+
+internal fun reseedTargetAction(
+    prev: PageTranslationChoice?,
+    prevSeed: PageTranslationChoice?,
+    saved: PageTranslationChoice,
+): ReseedTargetAction = when {
+    prev == null -> ReseedTargetAction.INITIAL
+    prevSeed != null && !TranslationLanguages.same(prevSeed.target, saved.target) -> ReseedTargetAction.SAVED
+    prev.service != saved.service -> ReseedTargetAction.PREV_WITH_SERVICE
+    else -> ReseedTargetAction.KEEP_PREV
+}
+
 internal data class PageTranslationChoice(
     val source: String?,
     val target: String,
@@ -297,19 +315,23 @@ internal fun PageTranslationStartSheet(
     }
 
     LaunchedEffect(reseed) {
+        stageJob?.cancel()
+        stageJob = null
         val service = feature.service.first()
         val server = feature.server.first()
         val model = feature.savedModel(service, server)
         val initialSource = TranslationLanguages.source(declared)
         val initialTarget = defaultTargetFor(service, initialSource, TranslationLanguages.target(feature.target.first(), ui))
         val saved = PageTranslationChoice(initialSource, initialTarget, service.id, server?.id, model)
+        val prevSeed = seed
         seed = saved
         savedModel = model
         val prev = staged
-        val nextTarget = if (prev != null && prev.service != saved.service) {
-            defaultTargetFor(service, prev.source, prev.target)
-        } else {
-            prev?.target ?: initialTarget
+        val nextTarget = when (reseedTargetAction(prev, prevSeed, saved)) {
+            ReseedTargetAction.INITIAL -> initialTarget
+            ReseedTargetAction.SAVED -> defaultTargetFor(service, prev!!.source, saved.target)
+            ReseedTargetAction.PREV_WITH_SERVICE -> defaultTargetFor(service, prev!!.source, prev.target)
+            ReseedTargetAction.KEEP_PREV -> prev!!.target
         }
         staged = prev?.copy(service = saved.service, server = saved.server, model = model, target = nextTarget) ?: saved
     }

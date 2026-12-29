@@ -43,4 +43,17 @@ class ChapterTitleTranslationTest {
         assertTrue(chapterTitleNeedsTranslation("Chuong 1: Mo dau", "en", SourceLanguage.VI))
         assertFalse(chapterTitleNeedsTranslation("", "vi"))
     }
+
+    @Test
+    fun `non-core book languages keep their exact tag for accented and plain latin titles`() {
+        assertEquals(ChapterTitleSource(SourceLanguage.OTHER, "fr"), chapterTitleSource("Chapitre 1 : Début", "fr"))
+        assertEquals(ChapterTitleSource(SourceLanguage.OTHER, "fr"), chapterTitleSource("Chapitre 2 : La nuit", "fr"))
+        assertTrue(chapterTitleNeedsTranslation("Chapitre 1 : Début", "vi", "fr"))
+        assertTrue(chapterTitleNeedsTranslation("Chapitre 2 : La nuit", "vi", "fr"))
+        assertFalse(chapterTitleNeedsTranslation("Chapitre 1 : Début", "fr", "fr"))
+        assertEquals(ChapterTitleSource(SourceLanguage.OTHER, "ru"), chapterTitleSource("Глава 1. Начало", "ru"))
+        assertEquals(ChapterTitleSource(SourceLanguage.VI, "vi"), chapterTitleSource("Chương 1: Mở đầu", "fr"))
+        assertFalse(chapterTitleNeedsTranslation("123", "vi", "fr"))
+        assertNull(chapterTitleSource("123", "und"))
+    }
 }

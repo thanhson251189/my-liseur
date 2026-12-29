@@ -135,12 +135,17 @@ internal class MyUpdateController private constructor(context: Context) {
                     val valid = expectedSha != null &&
                         runCatching { sha256Of(file).equals(expectedSha, ignoreCase = true) }.getOrDefault(false)
                     if (valid) {
+                        var openedAfterPermission = false
                         if (_state.value is MyUpdateState.Checking || _state.value is MyUpdateState.Idle) {
                             _state.value = MyUpdateState.ReadyToInstall
                             if (prefs.awaitingInstallPermission && canRequestInstalls()) {
                                 prefs.awaitingInstallPermission = false
                                 _dialogVisible.value = true
+                                openedAfterPermission = true
                             }
+                        }
+                        if (!openedAfterPermission) {
+                            maybeAutoCheck(fromResume = false)
                         }
                     } else {
                         clearPendingFile()
@@ -170,7 +175,7 @@ internal class MyUpdateController private constructor(context: Context) {
         val currentState = _state.value
         if (currentState is MyUpdateState.Checking ||
             currentState is MyUpdateState.Downloading ||
-            currentState is MyUpdateState.ReadyToInstall
+            (currentState is MyUpdateState.ReadyToInstall && latestRelease?.tag == prefs.pendingTag)
         ) {
             return
         }
@@ -200,7 +205,9 @@ internal class MyUpdateController private constructor(context: Context) {
         if (current is MyUpdateState.Available ||
             current is MyUpdateState.Checking ||
             current is MyUpdateState.Downloading ||
-            (current is MyUpdateState.ReadyToInstall && updateFile().isFile)
+            (current is MyUpdateState.ReadyToInstall &&
+                updateFile().isFile &&
+                latestRelease?.tag == prefs.pendingTag)
         ) {
             return
         }
@@ -215,7 +222,7 @@ internal class MyUpdateController private constructor(context: Context) {
     private suspend fun runCheck(manual: Boolean) {
         val myJob = currentCoroutineContext()[Job]
         val priorState = _state.value
-        if (manual || priorState !is MyUpdateState.Available) {
+        if (priorState !is MyUpdateState.ReadyToInstall && (manual || priorState !is MyUpdateState.Available)) {
             _state.value = MyUpdateState.Checking
         }
         try {
@@ -234,6 +241,7 @@ internal class MyUpdateController private constructor(context: Context) {
             val asset = release.assetFor(BuildConfig.FLAVOR)
             val file = updateFile()
             val pendingSha = prefs.pendingSha256
+            val pendingVersion = prefs.pendingTag?.let(MyForkVersion::parseTag)
             val expected = asset?.sha256?.takeIf { it.isNotEmpty() }
             // The APK left on disk is re-hashed, never trusted by its file name: a pending file
             // with no recorded hash, a changed digest or different bytes is discarded.
@@ -241,11 +249,23 @@ internal class MyUpdateController private constructor(context: Context) {
                 // A release without a GitHub digest cannot be verified; downloadTo refuses one too.
                 expected != null && pendingSha.equals(expected, ignoreCase = true) &&
                 runCatching { sha256Of(file).equals(pendingSha, ignoreCase = true) }.getOrDefault(false)
-            if (ready) {
-                _state.value = MyUpdateState.ReadyToInstall
-            } else {
-                if (file.isFile && prefs.pendingTag == release.tag) clearPendingFile()
-                _state.value = MyUpdateState.Available(release, asset)
+            when (
+                resolvePendingCheckAction(
+                    ready = ready,
+                    pendingTag = prefs.pendingTag,
+                    pendingVersion = pendingVersion,
+                    releaseTag = release.tag,
+                    releaseVersion = release.version,
+                    fileExists = file.isFile,
+                    wasReady = priorState is MyUpdateState.ReadyToInstall,
+                )
+            ) {
+                PendingCheckAction.KEEP_READY -> _state.value = MyUpdateState.ReadyToInstall
+                PendingCheckAction.CLEAR_AND_OFFER -> {
+                    clearPendingFile()
+                    _state.value = MyUpdateState.Available(release, asset)
+                }
+                PendingCheckAction.OFFER -> _state.value = MyUpdateState.Available(release, asset)
             }
             // Automatic checks stay silent: the Settings row shows the result and
             // opens the dialog when the reader taps it. Only manual checks show it.
@@ -257,6 +277,7 @@ internal class MyUpdateController private constructor(context: Context) {
             prefs.lastCheckAt = finishedAt
             lastSessionCheckAt = finishedAt
             _state.value = when {
+                priorState is MyUpdateState.ReadyToInstall -> priorState
                 manual -> MyUpdateState.Failed(MyUpdateState.FailureKind.CHECK)
                 priorState is MyUpdateState.Available -> priorState
                 else -> MyUpdateState.Idle
@@ -356,6 +377,9 @@ internal class MyUpdateController private constructor(context: Context) {
             val part = File(target.parentFile, "liseur-update-${System.nanoTime()}.part")
             val call = client.newCall(Request.Builder().url(asset.url).build())
             downloadCall = call
+            val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+                if (cause != null) call.cancel()
+            }
             try {
                 call.execute().use { response ->
                     if (!response.isSuccessful) {
@@ -404,6 +428,7 @@ internal class MyUpdateController private constructor(context: Context) {
                 part.delete()
                 throw failure
             } finally {
+                cancelHandle?.dispose()
                 if (downloadCall === call) downloadCall = null
                 if (part.exists()) part.delete()
             }
@@ -495,7 +520,11 @@ internal class MyUpdateController private constructor(context: Context) {
                 Uri.parse("package:${appContext.packageName}"),
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { appContext.startActivity(intent) }
-                .onFailure { Log.w(TAG, "Unable to open install-permission settings", it) }
+                .onFailure {
+                    prefs.awaitingInstallPermission = false
+                    Log.w(TAG, "Unable to open install-permission settings", it)
+                    _state.value = MyUpdateState.Failed(MyUpdateState.FailureKind.INSTALL)
+                }
             return
         }
         prefs.awaitingInstallPermission = false
@@ -591,4 +620,27 @@ internal class MyUpdateController private constructor(context: Context) {
                 instance ?: MyUpdateController(context).also { instance = it }
             }
     }
+}
+
+internal enum class PendingCheckAction {
+    KEEP_READY,
+    CLEAR_AND_OFFER,
+    OFFER,
+}
+
+internal fun resolvePendingCheckAction(
+    ready: Boolean,
+    pendingTag: String?,
+    pendingVersion: MyForkVersion?,
+    releaseTag: String,
+    releaseVersion: MyForkVersion,
+    fileExists: Boolean,
+    wasReady: Boolean,
+): PendingCheckAction = when {
+    ready -> PendingCheckAction.KEEP_READY
+    fileExists && (pendingTag == releaseTag || (pendingVersion != null && releaseVersion > pendingVersion)) ->
+        PendingCheckAction.CLEAR_AND_OFFER
+    fileExists && wasReady && pendingVersion != null && releaseVersion <= pendingVersion ->
+        PendingCheckAction.KEEP_READY
+    else -> PendingCheckAction.OFFER
 }

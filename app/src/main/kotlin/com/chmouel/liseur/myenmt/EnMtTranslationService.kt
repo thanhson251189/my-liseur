@@ -160,6 +160,7 @@ internal class EnMtTranslationService(
             if (cause is CancellationException) cancelledFlag.set(true)
         }
         var preparedPassage = passage
+        var terms: List<MoxhiTerm> = emptyList()
         val output = try {
             inference.withLock {
                 withContext(Dispatchers.IO) {
@@ -168,6 +169,7 @@ internal class EnMtTranslationService(
                         throw TranslationError.NotDownloaded()
                     }
                     preparedPassage = prepareInput(resolvedPair, passage)
+                    terms = normalizedTerms(resolvedPair)
                     val preparedContext = context.takeIf { preferences.contextWindow.value }
                         ?.let { prepareInput(resolvedPair, it) }
                     translatorFor(resolvedPair).translate(
@@ -184,7 +186,7 @@ internal class EnMtTranslationService(
         } finally {
             cancelHandle?.dispose()
         }
-        return postProcess(preparedPassage, output)
+        return postProcess(preparedPassage, output, terms)
     }
 
     suspend fun learnTerm(source: String, wanted: String): Boolean {
@@ -202,7 +204,8 @@ internal class EnMtTranslationService(
             return false
         }
         currentCoroutineContext().ensureActive()
-        preferences.addTerm(MoxhiTerm(word, found, form))
+        val canonicalWord = withContext(Dispatchers.IO) { prepareInput(pair, word) }
+        preferences.addTerm(MoxhiTerm(canonicalWord, found, form))
         return true
     }
 
@@ -241,7 +244,12 @@ internal class EnMtTranslationService(
                         } catch (error: Throwable) {
                             throw enMtFailure(error)
                         }
-                        postProcess(prepared, raw, applyGlossary = applyGlossary)
+                        postProcess(
+                            prepared,
+                            raw,
+                            if (applyGlossary) normalizedTerms(pair) else emptyList(),
+                            applyGlossary,
+                        )
                     }
                 }
             }
@@ -260,9 +268,18 @@ internal class EnMtTranslationService(
     private fun prepareInput(pair: EnMtPair, text: String): String =
         if (pair == EnMtPair.ZH_EN) traditionalToSimplified?.convertText(text) ?: text else text
 
-    private fun postProcess(passage: String, output: String, applyGlossary: Boolean = true): String {
+    // Simplify stored term sources for ZH_EN so Traditional terms saved earlier match simplified passages.
+    private fun normalizedTerms(pair: EnMtPair): List<MoxhiTerm> =
+        normalizeTermsForPair(pair, preferences.terms.value) { prepareInput(pair, it) }
+
+    private fun postProcess(
+        passage: String,
+        output: String,
+        terms: List<MoxhiTerm>,
+        applyGlossary: Boolean = true,
+    ): String {
         val polished = MoxhiPolish.repair(passage, output)
-        val kept = if (applyGlossary) MoxhiGlossary.apply(passage, polished, preferences.terms.value) else polished
+        val kept = if (applyGlossary) MoxhiGlossary.apply(passage, polished, terms) else polished
         return kept.ifEmpty { throw TranslationError.Empty() }
     }
 
@@ -425,6 +442,16 @@ internal class EnMtTranslationService(
     companion object {
         const val ID = "myenmt"
         private const val TRAD_SIMP_ASSET = "mymoxhimt/trad_simp.txt"
+
+        internal fun normalizeTermsForPair(
+            pair: EnMtPair,
+            terms: List<MoxhiTerm>,
+            simplify: (String) -> String,
+        ): List<MoxhiTerm> = if (pair == EnMtPair.ZH_EN) {
+            terms.map { term -> term.copy(source = simplify(term.source)) }
+        } else {
+            terms
+        }
 
         internal fun pairForSource(source: String): EnMtPair? =
             EnMtPair.entries.firstOrNull { TranslationLanguages.same(source, it.sourceLang) }

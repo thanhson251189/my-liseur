@@ -14,6 +14,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import com.chmouel.liseur.container
 import com.chmouel.liseur.data.settings.ServerSettings
+import com.chmouel.liseur.myenmt.EnMtPreferences
+import com.chmouel.liseur.mymlkit.MlKitForkPreferences
 import com.chmouel.liseur.mymoxhimt.MoxhiPreferences
 import com.chmouel.liseur.mymoxhimt.MoxhiTextConverter
 import com.chmouel.liseur.mymoxhimt.MoxhiTranslationService
@@ -74,10 +76,12 @@ internal fun needsDisplayTranslation(
     text: String,
     sourceLang: SourceLanguage,
     targetTag: String,
+    sourceTagOverride: String? = null,
 ): Boolean {
     val trimmed = text.trim()
     if (trimmed.isEmpty()) return false
-    if (TranslationLanguages.same(sourceLang.bcp47, targetTag)) return false
+    val sourceTag = sourceTagOverride ?: sourceLang.bcp47
+    if (TranslationLanguages.same(sourceTag, targetTag)) return false
     return trimmed.any { it.isLetter() }
 }
 
@@ -150,8 +154,18 @@ internal fun displaySessionKey(
     multiline: Boolean,
     text: String,
     qtRevision: Int = 0,
-): String =
-    "${sourceLang.name}|$targetPref|$zhProvider|$otherProvider|${appTarget.orEmpty()}|$moxhiModel|$moxhiContext|$moxhiTermsRevision|$qtRevision|$cacheEpoch|$multiline|${text.trim()}"
+    enMtModelRevision: Int = 0,
+    mlKitModelRevision: Int = 0,
+    appModelFingerprint: String = "",
+    sourceTagOverride: String? = null,
+): String {
+    val sourceKey = if (sourceTagOverride != null && sourceTagOverride != sourceLang.bcp47) {
+        "${sourceLang.name}:$sourceTagOverride"
+    } else {
+        sourceLang.name
+    }
+    return "$sourceKey|$targetPref|$zhProvider|$otherProvider|${appTarget.orEmpty()}|$moxhiModel|$moxhiContext|$moxhiTermsRevision|$qtRevision|$enMtModelRevision|$mlKitModelRevision|$appModelFingerprint|$cacheEpoch|$multiline|${text.trim()}"
+}
 
 internal fun splitDescriptionForTranslation(raw: String, maxChars: Int = 1200): List<String> {
     val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -317,14 +331,17 @@ class WebNovelDisplayTranslator internal constructor(
     internal suspend fun effectiveService(
         context: Context,
         sourceLang: SourceLanguage,
-    ): TranslationService? = selectedService(context, effectiveTargetTag(context), sourceLang)
+        sourceTagOverride: String? = null,
+    ): TranslationService? = selectedService(context, effectiveTargetTag(context), sourceLang, sourceTagOverride)
 
     private suspend fun selectedService(
         context: Context,
         targetTag: String,
         sourceLang: SourceLanguage,
+        sourceTagOverride: String? = null,
     ): TranslationService? {
-        if (TranslationLanguages.same(sourceLang.bcp47, targetTag)) return null
+        val sourceTag = sourceTagOverride ?: sourceLang.bcp47
+        if (TranslationLanguages.same(sourceTag, targetTag)) return null
         val feature = context.container.translate as? ServiceTranslate ?: return null
         val orderedIds = selectDisplayServiceIds(
             sourceLang = sourceLang,
@@ -337,7 +354,7 @@ class WebNovelDisplayTranslator internal constructor(
         return orderedIds.firstNotNullOfOrNull { id ->
             val candidate = byId[id] ?: return@firstNotNullOfOrNull null
             val ready = serviceReady(candidate)
-            if (ready && resolvePairState(candidate, sourceLang.bcp47, targetTag) == PairState.Ready) {
+            if (ready && resolvePairState(candidate, sourceTag, targetTag) == PairState.Ready) {
                 candidate
             } else {
                 null
@@ -351,12 +368,14 @@ class WebNovelDisplayTranslator internal constructor(
         sourceLang: SourceLanguage,
         multiline: Boolean = false,
         sessionKey: String? = null,
+        sourceTagOverride: String? = null,
     ): String? {
         val targetTag = effectiveTargetTag(context)
-        if (!needsDisplayTranslation(text, sourceLang, targetTag)) return null
+        val sourceTag = sourceTagOverride ?: sourceLang.bcp47
+        if (!needsDisplayTranslation(text, sourceLang, targetTag, sourceTagOverride)) return null
 
         val feature = context.container.translate as? ServiceTranslate ?: return null
-        val service = selectedService(context, targetTag, sourceLang) ?: return null
+        val service = selectedService(context, targetTag, sourceLang, sourceTagOverride) ?: return null
         val appSettings = context.container.appSettings.settings.first()
         val moxhiSuffix = if (service.id == MoxhiTranslationService.ID) {
             ":ctx=${moxhiPrefs.contextWindow.value}:terms=${moxhiPrefs.termsRevision.value}"
@@ -364,7 +383,7 @@ class WebNovelDisplayTranslator internal constructor(
             ""
         }
         val engineIdentity = "${service.id}:${service.model(appSettings).orEmpty()}$moxhiSuffix"
-        val cacheKey = translationCacheKey(engineIdentity, sourceLang.bcp47, targetTag, text)
+        val cacheKey = translationCacheKey(engineIdentity, sourceTag, targetTag, text)
 
         resolvedCache[cacheKey]?.let { hit ->
             if (sessionKey != null) {
@@ -422,7 +441,7 @@ class WebNovelDisplayTranslator internal constructor(
                                         val raw = feature.translate(
                                             service = service,
                                             passage = prepared,
-                                            source = sourceLang.bcp47,
+                                            source = sourceTag,
                                             target = targetTag,
                                         )
                                         cleanOutput(prepared, raw).ifBlank { null }
@@ -438,7 +457,7 @@ class WebNovelDisplayTranslator internal constructor(
                                         val raw = feature.translate(
                                             service = service,
                                             passage = prepared,
-                                            source = sourceLang.bcp47,
+                                            source = sourceTag,
                                             target = targetTag,
                                         )
                                         cleanOutput(prepared, raw).ifBlank { null }
@@ -626,8 +645,16 @@ internal data class DisplayTranslateSnapshot(
     val qtRevision: Int,
     val cacheEpoch: Int,
     val textFixRevision: Int,
+    val enMtModelRevision: Int = 0,
+    val mlKitModelRevision: Int = 0,
+    val appModelFingerprint: String = "",
 ) {
-    fun sessionKey(text: String, sourceLang: SourceLanguage, multiline: Boolean): String =
+    fun sessionKey(
+        text: String,
+        sourceLang: SourceLanguage,
+        multiline: Boolean,
+        sourceTagOverride: String? = null,
+    ): String =
         displaySessionKey(
             sourceLang = sourceLang,
             targetPref = targetPref,
@@ -641,6 +668,10 @@ internal data class DisplayTranslateSnapshot(
             multiline = multiline,
             text = text,
             qtRevision = qtRevision,
+            enMtModelRevision = enMtModelRevision,
+            mlKitModelRevision = mlKitModelRevision,
+            appModelFingerprint = appModelFingerprint,
+            sourceTagOverride = sourceTagOverride,
         )
 }
 
@@ -659,9 +690,20 @@ internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTransl
     val moxhiTermsRevision by moxhiPrefs.termsRevision.collectAsState()
     val qtPrefs = remember(context) { QtPreferences(context.applicationContext) }
     val qtRevision by qtPrefs.settingsRevision.collectAsState()
+    val enMtPrefs = remember(context) { EnMtPreferences(context.applicationContext) }
+    val enMtModelRevision by enMtPrefs.modelRevision.collectAsState()
+    val mlKitPrefs = remember(context) { MlKitForkPreferences(context.applicationContext) }
+    val mlKitModelRevision by mlKitPrefs.modelRevision.collectAsState()
     val cacheEpoch by webNovel.displayTranslator.cacheEpoch.collectAsState()
     val textFixStore = remember(context) { TextFix.get(context.applicationContext) }
     val textFixRevision by textFixStore.revision.collectAsState()
+    val appModelFingerprint = remember(appSettings) {
+        val s = appSettings ?: return@remember ""
+        val serverModels = s.translationStates.entries
+            .sortedBy { it.key }
+            .joinToString(",") { (id, state) -> "$id=${state.model.orEmpty()}" }
+        "${s.translationGeminiModel.orEmpty()}|${s.translationServer.orEmpty()}|$serverModels"
+    }
 
     return remember(
         targetPref,
@@ -672,6 +714,9 @@ internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTransl
         moxhiContext,
         moxhiTermsRevision,
         qtRevision,
+        enMtModelRevision,
+        mlKitModelRevision,
+        appModelFingerprint,
         cacheEpoch,
         textFixRevision,
     ) {
@@ -687,6 +732,9 @@ internal fun rememberDisplayTranslateSnapshot(webNovel: WebNovel): DisplayTransl
             qtRevision = qtRevision,
             cacheEpoch = cacheEpoch,
             textFixRevision = textFixRevision,
+            enMtModelRevision = enMtModelRevision,
+            mlKitModelRevision = mlKitModelRevision,
+            appModelFingerprint = appModelFingerprint,
         )
     }
 }

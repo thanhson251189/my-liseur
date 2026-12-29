@@ -27,12 +27,16 @@ internal suspend fun preTranslateChapter(
     requests: SentenceRequests,
     cache: PageTranslationCache,
     visiblePageBusy: StateFlow<Boolean>,
+    expectedIdentity: String? = null,
     onSentenceDone: (translated: Boolean, cached: Boolean, failed: Boolean) -> Unit = { _, _, _ -> },
 ): ChapterTranslateStats {
     var translated = 0
     var cached = 0
     var failed = 0
     var previous: PageSentence? = null
+    // Pin the identity this chapter started with so a mid-run rebound cannot silently
+    // switch providers (e.g., from on-device to cloud while onDeviceOnly is enabled).
+    val chapterIdentity = expectedIdentity ?: translator.answering()
 
     while (true) {
         currentCoroutineContext().ensureActive()
@@ -45,6 +49,14 @@ internal suspend fun preTranslateChapter(
         while (!resolved) {
             currentCoroutineContext().ensureActive()
             val identity = translator.answering()
+            if (identity != chapterIdentity) {
+                return ChapterTranslateStats(
+                    translated = translated,
+                    cached = cached,
+                    failed = failed,
+                    aborted = true,
+                )
+            }
             val request = requests.prepare(sentence, prevText, identity)
             val lookup = cache.get(request.key)
             when {
@@ -63,10 +75,17 @@ internal suspend fun preTranslateChapter(
                         visiblePageBusy.first { !it }
                     }
                     currentCoroutineContext().ensureActive()
-                    if (translator.answering() != identity) continue
+                    if (translator.answering() != chapterIdentity) {
+                        return ChapterTranslateStats(
+                            translated = translated,
+                            cached = cached,
+                            failed = failed,
+                            aborted = true,
+                        )
+                    }
                     val answer = try {
                         cache.request(identity) {
-                            if (translator.answering() != identity) {
+                            if (translator.answering() != chapterIdentity) {
                                 null
                             } else {
                                 translator.translate(
@@ -88,7 +107,18 @@ internal suspend fun preTranslateChapter(
                         } else {
                             throw e
                         }
-                    } ?: continue
+                    }
+                    if (resolved) break
+                    if (answer == null) {
+                        // ServiceTranslate.openPage() returns null when it rebound to a new
+                        // provider/model mid-call: abort so the controller re-checks onDeviceOnly.
+                        return ChapterTranslateStats(
+                            translated = translated,
+                            cached = cached,
+                            failed = failed,
+                            aborted = true,
+                        )
+                    }
                     try {
                         checkTranslationLength(sentence.text, answer.text)
                     } catch (_: TranslationError) {
@@ -97,7 +127,7 @@ internal suspend fun preTranslateChapter(
                         resolved = true
                         break
                     }
-                    if (answer.by == identity && translator.answering() == identity) {
+                    if (answer.by == chapterIdentity && translator.answering() == chapterIdentity) {
                         cache.put(request.key, answer.text, lookup.stamp)
                         translated++
                         onSentenceDone(true, false, false)

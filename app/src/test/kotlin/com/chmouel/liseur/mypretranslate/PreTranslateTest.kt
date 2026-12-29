@@ -355,4 +355,88 @@ class PreTranslateTest {
         )
         assertEquals(ChapterTranslateStats(translated = 0, cached = 0, failed = 0, aborted = true), stats)
     }
+
+    @Test
+    fun `preTranslateChapter aborts when translate returns null after provider rebound`() = runTest {
+        val cache = MemoryPageTranslationCache()
+        var asked = 0
+        val translator = object : SentenceTranslator {
+            override val source = "zh"
+            override val target = "vi"
+            override val destination: String? = null
+            var identity = "moxhi|MOXHI60|zh|vi"
+
+            override suspend fun answering(): String = identity
+
+            override suspend fun translate(
+                sentence: String,
+                context: String?,
+                identity: String,
+                book: BookFacts?,
+            ): Translated? {
+                asked++
+                this.identity = "gemini|cloud|zh|vi"
+                return null
+            }
+
+            override fun close() = Unit
+        }
+        val list = listOf(
+            PageSentence("s1", "ch1.xhtml", "#p1", null),
+            PageSentence("s2", "ch1.xhtml", "#p2", "s1"),
+        )
+        var idx = 0
+        val stats = preTranslateChapter(
+            sentences = PageSentences { list.getOrNull(idx++) },
+            targetHref = "ch1.xhtml",
+            translator = translator,
+            requests = SentenceRequests(translator, null, null),
+            cache = cache,
+            visiblePageBusy = MutableStateFlow(false),
+        )
+        assertEquals(ChapterTranslateStats(translated = 0, cached = 0, failed = 0, aborted = true), stats)
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `preTranslateChapter aborts immediately when answering differs from expectedIdentity`() = runTest {
+        val cache = MemoryPageTranslationCache()
+        val translator = FakeTranslator()
+        val list = listOf(PageSentence("s1", "ch1.xhtml", "#p1", null))
+        var idx = 0
+        val stats = preTranslateChapter(
+            sentences = PageSentences { list.getOrNull(idx++) },
+            targetHref = "ch1.xhtml",
+            translator = translator,
+            requests = SentenceRequests(translator, null, null),
+            cache = cache,
+            visiblePageBusy = MutableStateFlow(false),
+            expectedIdentity = "different-identity",
+        )
+        assertEquals(ChapterTranslateStats(translated = 0, cached = 0, failed = 0, aborted = true), stats)
+        assertTrue(translator.asked.isEmpty())
+    }
+
+    @Test
+    fun `preTranslateChapter counts non-halting errors as failed without aborting`() = runTest {
+        val cache = MemoryPageTranslationCache()
+        val translator = FakeTranslator().apply {
+            failFor["s1"] = TranslationError.Empty()
+        }
+        val list = listOf(
+            PageSentence("s1", "ch1.xhtml", "#p1", null),
+            PageSentence("s2", "ch1.xhtml", "#p2", "s1"),
+        )
+        var idx = 0
+        val stats = preTranslateChapter(
+            sentences = PageSentences { list.getOrNull(idx++) },
+            targetHref = "ch1.xhtml",
+            translator = translator,
+            requests = SentenceRequests(translator, null, null),
+            cache = cache,
+            visiblePageBusy = MutableStateFlow(false),
+        )
+        assertEquals(ChapterTranslateStats(translated = 1, cached = 0, failed = 1, aborted = false), stats)
+        assertEquals(listOf("s2"), translator.asked)
+    }
 }

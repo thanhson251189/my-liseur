@@ -73,4 +73,21 @@ class PageTranslationStartTest {
         assertFalse(started)
         assertFalse(installed)
     }
+
+    @Test
+    fun `reseedTargetAction picks saved target when settings target changed and keeps manual pick otherwise`() {
+        val oldSeed = PageTranslationChoice("vi", "vi", "device", null, "")
+        val prev = PageTranslationChoice("vi", "vi", "device", null, "")
+
+        assertTrue(reseedTargetAction(null, null, oldSeed) == ReseedTargetAction.INITIAL)
+        assertTrue(
+            reseedTargetAction(prev, oldSeed, oldSeed.copy(target = "en")) == ReseedTargetAction.SAVED,
+        )
+        assertTrue(
+            reseedTargetAction(prev, oldSeed, oldSeed.copy(service = "myenmt")) == ReseedTargetAction.PREV_WITH_SERVICE,
+        )
+        assertTrue(
+            reseedTargetAction(prev.copy(target = "fr"), oldSeed, oldSeed) == ReseedTargetAction.KEEP_PREV,
+        )
+    }
 }

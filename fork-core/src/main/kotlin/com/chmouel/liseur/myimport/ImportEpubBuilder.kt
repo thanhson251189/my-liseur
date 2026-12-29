@@ -12,6 +12,7 @@ import java.util.TimeZone
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CancellationException
 
 /**
  * Writes an EPUB 3 from already-split chapters. Self-contained on purpose:
@@ -32,6 +33,7 @@ object ImportEpubBuilder {
         language: String,
         chapters: List<SplitChapter>,
         modified: String = now(),
+        cancelled: () -> Boolean = { false },
     ) {
         require(chapters.isNotEmpty()) { "An EPUB needs at least one chapter" }
         val parent = outputFile.parentFile ?: throw IllegalArgumentException("Missing parent dir for $outputFile")
@@ -46,9 +48,11 @@ object ImportEpubBuilder {
                 writeDeflated(zip, "OEBPS/nav.xhtml", navXhtml(title, lang, chapters).toByteArray(Charsets.UTF_8))
                 writeDeflated(zip, "OEBPS/toc.ncx", tocNcx(identifier, title, chapters).toByteArray(Charsets.UTF_8))
                 chapters.forEachIndexed { index, chapter ->
+                    if (cancelled()) throw CancellationException()
                     writeDeflated(zip, "OEBPS/${chapterHref(index)}", chapterXhtml(chapter).toByteArray(Charsets.UTF_8))
                 }
             }
+            if (cancelled()) throw CancellationException()
             replaceAtomically(temp, outputFile)
         } catch (t: Throwable) {
             temp.delete()

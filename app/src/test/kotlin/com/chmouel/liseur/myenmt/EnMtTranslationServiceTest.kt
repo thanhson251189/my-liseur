@@ -190,4 +190,20 @@ class EnMtTranslationServiceTest {
         service.refresh()
         assertEquals(null, service.model(settings))
     }
+
+    @Test
+    fun `normalizeGlossaryTerms simplifies traditional Chinese sources for ZH_EN only`() {
+        val trad = MoxhiTerm("劍塚", "sword grave", "Sword Tomb")
+        val normalizedZh = EnMtTranslationService.normalizeTermsForPair(
+            EnMtPair.ZH_EN,
+            listOf(trad),
+        ) { it.replace('劍', '剑').replace('塚', '冢') }
+        assertEquals("剑冢", normalizedZh.single().source)
+
+        val normalizedVi = EnMtTranslationService.normalizeTermsForPair(
+            EnMtPair.VI_EN,
+            listOf(trad),
+        ) { it.replace('劍', '剑').replace('塚', '冢') }
+        assertEquals("劍塚", normalizedVi.single().source)
+    }
 }

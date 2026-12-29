@@ -67,37 +67,93 @@ object ImportDocumentParser {
         return base.replace('_', ' ').replace('-', ' ').trim().ifEmpty { fileName }
     }
 
+    /** True when [text] carries letters or combining marks unique to Vietnamese orthography. */
+    fun hasVietnameseSpecificChars(text: String): Boolean {
+        for (c in text) {
+            if (c in VIETNAMESE_SPECIFIC || c in VIETNAMESE_SPECIFIC_COMBINING) return true
+        }
+        return false
+    }
+
     fun detectLanguage(text: String): String {
         val sample = text.take(200_000)
         var cjk = 0
         var kana = 0
         var hangul = 0
+        var cyrillic = 0
         var latin = 0
-        var vietnamese = 0
+        var vietnameseSpecific = 0
+        var latinWords = 0
+        var latin1DiacriticWords = 0
+        var inLatinWord = false
+        var wordHasLatin1Diacritic = false
         for (c in sample) {
-            if (!c.isLetter()) continue
+            val type = Character.getType(c)
             when {
-                c in HANGUL -> hangul++
-                c in KANA -> kana++
-                c in CJK -> cjk++
-                c in VIETNAMESE -> {
-                    vietnamese++
-                    latin++
+                c in HANGUL -> {
+                    if (inLatinWord && wordHasLatin1Diacritic) latin1DiacriticWords++
+                    inLatinWord = false
+                    wordHasLatin1Diacritic = false
+                    hangul++
                 }
-                else -> latin++
+                c in KANA -> {
+                    if (inLatinWord && wordHasLatin1Diacritic) latin1DiacriticWords++
+                    inLatinWord = false
+                    wordHasLatin1Diacritic = false
+                    kana++
+                }
+                c in CJK -> {
+                    if (inLatinWord && wordHasLatin1Diacritic) latin1DiacriticWords++
+                    inLatinWord = false
+                    wordHasLatin1Diacritic = false
+                    cjk++
+                }
+                c in CYRILLIC -> {
+                    if (inLatinWord && wordHasLatin1Diacritic) latin1DiacriticWords++
+                    inLatinWord = false
+                    wordHasLatin1Diacritic = false
+                    cyrillic++
+                }
+                c.isLetter() -> {
+                    latin++
+                    if (!inLatinWord) {
+                        latinWords++
+                        inLatinWord = true
+                        wordHasLatin1Diacritic = false
+                    }
+                    when {
+                        c in VIETNAMESE_SPECIFIC -> vietnameseSpecific++
+                        c in LATIN1_VIETNAMESE_VOWELS -> wordHasLatin1Diacritic = true
+                    }
+                }
+                inLatinWord && type == Character.NON_SPACING_MARK.toInt() -> {
+                    when {
+                        c in VIETNAMESE_SPECIFIC_COMBINING -> vietnameseSpecific++
+                        c in LATIN1_DIACRITIC_COMBINING -> wordHasLatin1Diacritic = true
+                    }
+                }
+                else -> {
+                    if (inLatinWord && wordHasLatin1Diacritic) latin1DiacriticWords++
+                    inLatinWord = false
+                    wordHasLatin1Diacritic = false
+                }
             }
         }
-        val letters = cjk + kana + hangul + latin
+        if (inLatinWord && wordHasLatin1Diacritic) latin1DiacriticWords++
+        val letters = cjk + kana + hangul + cyrillic + latin
         if (letters == 0) return "und"
         // A handful of kana or hangul letters inside a Chinese book does
         // not make it Japanese or Korean; those need a real share of the text.
         val japanese = kana > 0 && (cjk == 0 || kana * 10 >= cjk)
         val korean = hangul > 0 && (cjk + kana == 0 || hangul * 4 >= cjk + kana)
+        val looksVietnamese = vietnameseSpecific > 0 ||
+            (latin1DiacriticWords >= 2 && latin1DiacriticWords * 3 >= latinWords)
         return when {
             japanese -> "ja"
             korean -> "ko"
             cjk * 2 > letters -> "zh"
-            vietnamese > 0 -> "vi"
+            cyrillic * 2 > letters -> "ru"
+            looksVietnamese -> "vi"
             else -> "en"
         }
     }
@@ -190,5 +246,16 @@ object ImportDocumentParser {
         addAll('\uAC00'..'\uD7AF')
         addAll('\u1100'..'\u11FF')
     }
-    private val VIETNAMESE: Set<Char> = "ăâđêôơưĂÂĐÊÔƠƯàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵÀÁẢÃẠÈÉẺẼẸÌÍỈĨỊÒÓỎÕỌÙÚỦŨỤỲÝỶỸỴ".toSet()
+    private val CYRILLIC: Set<Char> = ('\u0400'..'\u04FF').toSet()
+    // Letters/diacritics unique to Vietnamese, separate from Latin-1 vowels shared with French/Spanish/Italian.
+    private val VIETNAMESE_SPECIFIC: Set<Char> = buildSet {
+        addAll("ăâđêôơưĂÂĐÊÔƠƯ".toList())
+        addAll('\u1EA0'..'\u1EF9')
+    }
+    private val LATIN1_VIETNAMESE_VOWELS: Set<Char> =
+        "ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúý".toSet()
+    private val VIETNAMESE_SPECIFIC_COMBINING: Set<Char> =
+        setOf('\u0306', '\u0309', '\u031B', '\u0323')
+    private val LATIN1_DIACRITIC_COMBINING: Set<Char> =
+        setOf('\u0300', '\u0301', '\u0302', '\u0303')
 }

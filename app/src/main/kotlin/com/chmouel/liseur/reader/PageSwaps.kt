@@ -173,7 +173,11 @@ internal object PageSwaps {
             const items = [];
             for (const e of sorted) {
               const nl = e.bilingual ? e.text.indexOf("\n") : -1;
-              const eOrig = (e.bilingual && nl >= 0) ? e.text.slice(0, nl) : base.slice(e.from, e.to);
+              // Empty bilingual edits clear the tail of a sentence that crossed an inline tag;
+              // the full original already lives on the first node, so do not copy base text back.
+              const eOrig = (e.bilingual && nl >= 0)
+                ? e.text.slice(0, nl)
+                : (e.bilingual && e.text.length === 0 ? "" : base.slice(e.from, e.to));
               const eTrans = (e.bilingual && nl >= 0) ? e.text.slice(nl + 1) : e.text;
               origBlock += base.slice(cursor, e.from) + eOrig;
               origEdits.push({ from: e.from, to: e.to, len: eOrig.length });

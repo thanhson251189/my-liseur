@@ -421,11 +421,12 @@ internal class PageTranslation<P>(
         }
 
         suspend fun translateSkipped(entry: Skipped) {
+            // Fetching or checking behind() can return after a stop, which clears failureScope.
+            val pageScope = failureScope ?: return
             pendingSkipped = entry
             mutableState.value = PageTranslationState.Translating
             val translation = try {
                 coroutineScope {
-                    val pageScope = checkNotNull(failureScope)
                     val asked = async { translations.resolveForPage(pageScope, entry.sentence, entry.context) }
                     asking = asked
                     asked.await()
@@ -502,6 +503,7 @@ internal class PageTranslation<P>(
                     checkSkippedVisible = false
                 } else {
                     val stillBehind = behind(candidate.sentence)
+                    if (stopped) return
                     if (restart != null) continue
                     if (!stillBehind) {
                         skipped.removeLast()

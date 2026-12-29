@@ -33,6 +33,7 @@ internal class ImportController(private val appContext: Context) {
     private val _state = MutableStateFlow<ImportState>(ImportState.Idle)
     val state: StateFlow<ImportState> = _state.asStateFlow()
     private var job: Job? = null
+    private var recleanJob: Job? = null
 
     private enum class LastAction { PREVIEW, IMPORT }
 
@@ -147,7 +148,7 @@ internal class ImportController(private val appContext: Context) {
         if (_state.value !is ImportState.Preview) return
         val options = prefs.cleanOptions.value
         val previous = job
-        job = scope.launch {
+        val launched = scope.launch {
             previous?.cancelAndJoin()
             if (_state.value !is ImportState.Preview) return@launch
             val self = currentCoroutineContext()[Job]
@@ -158,6 +159,8 @@ internal class ImportController(private val appContext: Context) {
                 _state.value = ready
             }
         }
+        recleanJob = launched
+        job = launched
     }
 
     private fun applyClean(
@@ -178,8 +181,15 @@ internal class ImportController(private val appContext: Context) {
         lastAction = LastAction.IMPORT
         importFallback = preview
         val previous = job
+        val pendingReclean = recleanJob
         job = scope.launch {
-            previous?.cancelAndJoin()
+            // Wait for an active reclean to finish so the imported book matches the checkboxes;
+            // cancel-and-join any other job (including a cancelled build still cleaning up its temp file).
+            if (previous != null && previous === pendingReclean && previous.isActive) {
+                previous.join()
+            } else {
+                previous?.cancelAndJoin()
+            }
             // A reclean may have replaced the preview while we waited for the old job.
             val latest = (_state.value as? ImportState.Preview) ?: lastPreviewState ?: preview
             _state.value = ImportState.Importing(ImportStep.BUILDING)
@@ -203,6 +213,7 @@ internal class ImportController(private val appContext: Context) {
                     author = author.trim(),
                     language = language.trim(),
                     chapters = latest.chapters,
+                    cancelled = cancelled,
                 )
                 ensureActive()
                 shelving = true
@@ -243,8 +254,8 @@ internal class ImportController(private val appContext: Context) {
     fun cancel() {
         when (val current = _state.value) {
             is ImportState.Working -> {
+                // Keep the job reference so the next action cancelAndJoin()s it before touching the same file.
                 job?.cancel()
-                job = null
                 _state.value = reparseFallback ?: ImportState.Idle
                 reparseFallback = null
             }
@@ -253,7 +264,6 @@ internal class ImportController(private val appContext: Context) {
                 // step finish instead of reporting a cancel while the book still appears.
                 if (current.step == ImportStep.SHELVING) return
                 job?.cancel()
-                job = null
                 _state.value = importFallback ?: lastPreviewState ?: ImportState.Idle
                 importFallback = null
             }
@@ -263,7 +273,7 @@ internal class ImportController(private val appContext: Context) {
 
     fun reset() {
         job?.cancel()
-        job = null
+        recleanJob = null
         lastPreviewRequest = null
         lastImportRequest = null
         lastPreviewState = null

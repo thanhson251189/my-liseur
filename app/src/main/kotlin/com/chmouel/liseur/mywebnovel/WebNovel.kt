@@ -325,7 +325,7 @@ class WebNovel private constructor(context: Context) {
     }
 
     suspend fun clearBookCache(bookKey: String) = withContext(Dispatchers.IO) {
-        downloader.pause(bookKey)
+        downloader.pauseAndWait(bookKey)
         epubLock(bookKey).withLock {
             dao.clearBookCache(bookKey, System.currentTimeMillis())
             val book = dao.getBook(bookKey)
@@ -336,7 +336,7 @@ class WebNovel private constructor(context: Context) {
     }
 
     suspend fun clearAllCaches() = withContext(Dispatchers.IO) {
-        downloader.pauseAll()
+        downloader.pauseAllAndWait()
         val books = dao.getAllBooks()
         val now = System.currentTimeMillis()
         dao.clearAllCaches(now)
@@ -356,7 +356,7 @@ class WebNovel private constructor(context: Context) {
 
     suspend fun deleteSavedBook(bookKey: String) = withContext(Dispatchers.IO) {
         cancelTxtExport(bookKey)
-        downloader.clearStatus(bookKey)
+        downloader.clearStatusAndWait(bookKey)
         epubLock(bookKey).withLock {
             val book = dao.getBook(bookKey)
             if (book != null) {

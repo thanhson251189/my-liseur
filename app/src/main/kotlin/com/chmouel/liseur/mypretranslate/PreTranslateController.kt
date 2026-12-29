@@ -399,6 +399,7 @@ internal class PreTranslateController internal constructor(context: Context) {
         val translator = appContainer.translate.openPage(spec.source, spec.target, spec.bookUrl)
             ?: throw TranslationError.NotSetUp()
         try {
+            val initialIdentity = translator.answering()
             synchronized(stateLock) {
                 if (activeJob !== ownerJob) return true
                 activeDestination = translator.destination
@@ -423,6 +424,15 @@ internal class PreTranslateController internal constructor(context: Context) {
 
             for ((offset, chapterIndex) in remaining.withIndex()) {
                 currentCoroutineContext().ensureActive()
+                if (prefs.onDeviceOnly.value && !isOnDeviceProvider(translator.destination)) {
+                    updateStateIfOwner(ownerJob) {
+                        counters.toPaused(
+                            spec,
+                            PreTranslatePauseReason.Error(PreTranslateErrorKind.OnDeviceOnly),
+                        )
+                    }
+                    return false
+                }
                 val position = startOffset + offset
                 counters.resumePosition = position
                 counters.currentChapterIndex = chapterIndex
@@ -468,6 +478,7 @@ internal class PreTranslateController internal constructor(context: Context) {
                     requests = requests,
                     cache = cache,
                     visiblePageBusy = _visiblePageBusy,
+                    expectedIdentity = initialIdentity,
                 ) { didTranslate, didCache, didFail ->
                     if (didTranslate) counters.translated++
                     if (didCache) counters.cached++

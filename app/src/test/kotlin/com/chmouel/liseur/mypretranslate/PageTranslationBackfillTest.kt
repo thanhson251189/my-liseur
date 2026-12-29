@@ -244,4 +244,45 @@ class PageTranslationBackfillTest {
         assertEquals("S5", page.translationOf(book[5])?.translation)
         assertEquals("S4", page.translationOf(book[4])?.translation)
     }
+
+    @Test
+    fun `stop while checking skipped visibility does not throw IllegalStateException`() = runTest {
+        val book = chapterBook(25)
+        val gate = CompletableDeferred<Unit>()
+        val behindCheck = CompletableDeferred<Boolean>()
+        var checkStarted = false
+        val translator = FakeTranslator().apply {
+            gateOn = { text -> if (text == "s11") gate else null }
+        }
+        val page = PageTranslation(
+            scope = backgroundScope,
+            translator = translator,
+            cache = MemoryPageTranslationCache(),
+            sentencesFrom = sentencesOf(book),
+            ahead = 4,
+            behind = { sentence ->
+                if (checkStarted && sentence.text == "s9") {
+                    behindCheck.await()
+                } else {
+                    sentence.text.drop(1).toInt() < 10
+                }
+            },
+            backfillSkipped = true,
+        )
+
+        page.start(0, "start")
+        runCurrent()
+        page.onReader(PageReader.Beyond)
+        runCurrent()
+
+        checkStarted = true
+        page.onReader(PageReader.Within(book[10]))
+        gate.complete(Unit)
+        runCurrent()
+
+        // Stop clears failureScope before behind() finishes returning false.
+        page.stop()
+        behindCheck.complete(false)
+        runCurrent()
+    }
 }

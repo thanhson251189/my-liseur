@@ -200,6 +200,66 @@ class PageSwapsForkTest {
     }
 
     @Test
+    fun `bilingual sentence crossing an inline tag does not duplicate its tail in the original line`() {
+        val context = Context.enter()
+        try {
+            context.languageVersion = Context.VERSION_ES6
+            val scope = context.initStandardObjects()
+            context.evaluateString(scope, DOM, "PageSwapsForkTest.js", 1, null)
+            context.evaluateString(
+                scope,
+                """
+                document.body = new El("body");
+                document.documentElement = document.body;
+                computed.fontFamily = "serif";
+                location.href = ${quote(url)};
+                var p = new El("p");
+                p.appendChild(new Txt("He said "));
+                var em = new El("em");
+                em.appendChild(new Txt("hello"));
+                p.appendChild(em);
+                p.appendChild(new Txt(" to her. She smiled."));
+                document.body.appendChild(p);
+                registry["p.a"] = p;
+                """.trimIndent(),
+                "PageSwapsForkTest.js",
+                1,
+                null,
+            )
+            context.evaluateString(scope, pageScript(PageSwaps.sync(url, 0, 0, emptyList())), "PageSwapsForkTest.js", 1, null)
+            val swaps = listOf(
+                PageSwap(
+                    id = 0,
+                    sentence = sentence("He said hello to her."),
+                    translation = "He said hello to her.\nAnh ấy nói xin chào.",
+                    bilingual = true,
+                ),
+                PageSwap(
+                    id = 1,
+                    sentence = sentence("She smiled.", before = "He said hello to her. "),
+                    translation = "She smiled.\nCô ấy mỉm cười.",
+                    bilingual = true,
+                ),
+            )
+            context.evaluateString(scope, pageScript(PageSwaps.sync(url, 1, 0, swaps)), "PageSwapsForkTest.js", 1, null)
+            val allText = Context.toString(
+                context.evaluateString(
+                    scope,
+                    """textsOf(registry["p.a"], []).map(function (t) { return t.data; }).join("")""",
+                    "PageSwapsForkTest.js",
+                    1,
+                    null,
+                ),
+            )
+            val occurrences = " to her.".toRegex().findAll(allText).count()
+            assertEquals("Expected ' to her.' once, got text: $allText", 1, occurrences)
+            assertTrue("Expected second sentence translation, got text: $allText", allText.contains("Cô ấy mỉm cười."))
+        } finally {
+            Context.exit()
+        }
+    }
+
+    @Test
     fun `multi-sentence bilingual paragraph groups originals above and translations below`() = Page("Alpha. Beta.").use { page ->
         page.setColors(originalColor, translationColor)
         page.sync(

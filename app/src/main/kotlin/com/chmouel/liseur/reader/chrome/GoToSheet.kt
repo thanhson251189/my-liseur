@@ -207,8 +207,13 @@ private fun ColumnScope.ChaptersTab(
                 if (!chapterTitles.enabled) return@filter false
                 val translated = searchTitles[chapter.firstPosition]
                 if (translated != null) return@filter translated.contains(queryTrimmed, ignoreCase = true)
-                val lang = chapterTitles.sourceLanguage(title) ?: return@filter false
-                val key = chapterTitles.snapshot.sessionKey(title, lang, multiline = false)
+                val source = chapterTitles.sourceInfo(title) ?: return@filter false
+                val key = chapterTitles.snapshot.sessionKey(
+                    text = title,
+                    sourceLang = source.bucket,
+                    multiline = false,
+                    sourceTagOverride = source.bcp47,
+                )
                 chapterTitles.webNovel.displayTranslator.peekSession(key)
                     ?.let(chapterTitles.correct)
                     ?.contains(queryTrimmed, ignoreCase = true) == true
@@ -238,15 +243,21 @@ private fun ColumnScope.ChaptersTab(
             currentCoroutineContext().ensureActive()
             if (searchTitles.containsKey(chapter.firstPosition)) continue
             val title = chapter.title.orEmpty()
-            val lang = chapterTitles.sourceLanguage(title) ?: continue
-            if (lang != SourceLanguage.ZH) continue
-            val key = chapterTitles.snapshot.sessionKey(title, lang, multiline = false)
+            val source = chapterTitles.sourceInfo(title) ?: continue
+            if (source.bucket != SourceLanguage.ZH) continue
+            val key = chapterTitles.snapshot.sessionKey(
+                text = title,
+                sourceLang = source.bucket,
+                multiline = false,
+                sourceTagOverride = source.bcp47,
+            )
             val result = chapterTitles.webNovel.displayTranslator.translate(
                 context = chapterTitles.context,
                 text = title,
-                sourceLang = lang,
+                sourceLang = source.bucket,
                 multiline = false,
                 sessionKey = key,
+                sourceTagOverride = source.bcp47,
             ) ?: continue
             searchTitles[chapter.firstPosition] = chapterTitles.correct(result)
             processed++

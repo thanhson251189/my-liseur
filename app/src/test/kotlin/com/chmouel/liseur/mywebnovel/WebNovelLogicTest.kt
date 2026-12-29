@@ -262,4 +262,98 @@ class WebNovelLogicTest {
         }
         assertTrue(cancelled)
     }
+
+    @Test
+    fun `displaySessionKey changes with enMt, mlKit, appModelFingerprint, and sourceTagOverride`() {
+        val base = displaySessionKey(
+            sourceLang = SourceLanguage.OTHER,
+            targetPref = "vi",
+            zhProvider = "",
+            otherProvider = "",
+            appTarget = "vi",
+            moxhiModel = "MOXHI60",
+            moxhiContext = false,
+            moxhiTermsRevision = 0,
+            cacheEpoch = 0,
+            multiline = false,
+            text = "Chapitre 1",
+        )
+        assertTrue(
+            base != displaySessionKey(
+                sourceLang = SourceLanguage.OTHER,
+                targetPref = "vi",
+                zhProvider = "",
+                otherProvider = "",
+                appTarget = "vi",
+                moxhiModel = "MOXHI60",
+                moxhiContext = false,
+                moxhiTermsRevision = 0,
+                cacheEpoch = 0,
+                multiline = false,
+                text = "Chapitre 1",
+                enMtModelRevision = 1,
+            ),
+        )
+        assertTrue(
+            base != displaySessionKey(
+                sourceLang = SourceLanguage.OTHER,
+                targetPref = "vi",
+                zhProvider = "",
+                otherProvider = "",
+                appTarget = "vi",
+                moxhiModel = "MOXHI60",
+                moxhiContext = false,
+                moxhiTermsRevision = 0,
+                cacheEpoch = 0,
+                multiline = false,
+                text = "Chapitre 1",
+                mlKitModelRevision = 1,
+            ),
+        )
+        assertTrue(
+            base != displaySessionKey(
+                sourceLang = SourceLanguage.OTHER,
+                targetPref = "vi",
+                zhProvider = "",
+                otherProvider = "",
+                appTarget = "vi",
+                moxhiModel = "MOXHI60",
+                moxhiContext = false,
+                moxhiTermsRevision = 0,
+                cacheEpoch = 0,
+                multiline = false,
+                text = "Chapitre 1",
+                appModelFingerprint = "gemini-2.5-flash||",
+            ),
+        )
+        val frKey = displaySessionKey(
+            sourceLang = SourceLanguage.OTHER,
+            targetPref = "vi",
+            zhProvider = "",
+            otherProvider = "",
+            appTarget = "vi",
+            moxhiModel = "MOXHI60",
+            moxhiContext = false,
+            moxhiTermsRevision = 0,
+            cacheEpoch = 0,
+            multiline = false,
+            text = "Chapitre 1",
+            sourceTagOverride = "fr",
+        )
+        val esKey = displaySessionKey(
+            sourceLang = SourceLanguage.OTHER,
+            targetPref = "vi",
+            zhProvider = "",
+            otherProvider = "",
+            appTarget = "vi",
+            moxhiModel = "MOXHI60",
+            moxhiContext = false,
+            moxhiTermsRevision = 0,
+            cacheEpoch = 0,
+            multiline = false,
+            text = "Chapitre 1",
+            sourceTagOverride = "es",
+        )
+        assertTrue(frKey != esKey && frKey != base)
+    }
 }

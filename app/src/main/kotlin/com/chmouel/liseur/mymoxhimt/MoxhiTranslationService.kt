@@ -47,6 +47,9 @@ internal class MoxhiTranslationService(
     val preferences: MoxhiPreferences = MoxhiPreferences(context),
     /** Where page translations are kept, which a model switch clears (fork-only hook). */
     private val savedTranslations: Lazy<SavedTranslations>? = null,
+    private val stores: Map<MoxhiModelSet, MoxhiModelStore> = MoxhiModelSet.entries.associateWith {
+        MoxhiModelStore(context, it)
+    },
 ) : TranslationService {
     override val id = ID
     override val label = R.string.moxhi_label
@@ -55,9 +58,6 @@ internal class MoxhiTranslationService(
     override val detectsLanguage = false
 
     private val appContext = context.applicationContext
-    private val stores = MoxhiModelSet.entries.associateWith {
-        MoxhiModelStore(context, it)
-    }
 
     /** Bumped whenever a download/delete may have changed what is on disk. */
     private val diskTick = MutableStateFlow(0)
@@ -75,8 +75,18 @@ internal class MoxhiTranslationService(
         return compareResults
     }
 
+    @Volatile
+    private var cachedEncoderShas: Map<MoxhiModelSet, String?>? = null
+
+    private fun readEncoderShas(): Map<MoxhiModelSet, String?> = MoxhiModelSet.entries.associateWith { set ->
+        stores.getValue(set).storedVersion(MoxhiModelFiles.encoderOf(set))?.sha256?.take(12)
+    }
+
     init {
-        serviceScope.launch { stores.values.forEach { it.migrateLegacyFolders() } }
+        serviceScope.launch {
+            stores.values.forEach { it.migrateLegacyFolders() }
+            cachedEncoderShas = readEncoderShas()
+        }
     }
 
     private val _downloadState = MutableStateFlow<MoxhiDownloadState>(MoxhiDownloadState.Idle)
@@ -107,6 +117,7 @@ internal class MoxhiTranslationService(
     fun storeFor(set: MoxhiModelSet): MoxhiModelStore = stores.getValue(set)
 
     override suspend fun refresh() {
+        cachedEncoderShas = withContext(Dispatchers.IO) { readEncoderShas() }
         diskTick.update { it + 1 }
     }
 
@@ -126,9 +137,8 @@ internal class MoxhiTranslationService(
         val window = if (preferences.contextWindow.value) "-ctx1" else ""
         val revision = preferences.termsRevision.value
         val terms = if (revision > 0) "-gl$revision" else ""
-        return stores.getValue(set).storedVersion(MoxhiModelFiles.encoderOf(set))
-            ?.sha256?.take(12)
-            ?.let { "$it-${set.name}-beam${set.beamWidth}$suffix$window$terms" }
+        val shas = cachedEncoderShas ?: readEncoderShas().also { cachedEncoderShas = it }
+        return shas[set]?.let { "$it-${set.name}-beam${set.beamWidth}$suffix$window$terms" }
     }
 
     /**
@@ -153,7 +163,8 @@ internal class MoxhiTranslationService(
             return false
         }
         currentCoroutineContext().ensureActive()
-        preferences.addTerm(MoxhiTerm(word, found, form))
+        val canonicalWord = withContext(Dispatchers.IO) { simplifiedInput(word) }
+        preferences.addTerm(MoxhiTerm(canonicalWord, found, form))
         return true
     }
 
@@ -163,10 +174,10 @@ internal class MoxhiTranslationService(
      */
     override fun usesContext(s: AppSettings) = preferences.contextWindow.value
 
-    override suspend fun targets(source: String?): Map<String, PairState>? {
-        if (source != null && !TranslationLanguages.same(source, SOURCE)) return emptyMap()
+    override suspend fun targets(source: String?): Map<String, PairState>? = withContext(Dispatchers.IO) {
+        if (source != null && !TranslationLanguages.same(source, SOURCE)) return@withContext emptyMap()
         val state = if (stores.getValue(selected.value).isDownloaded()) PairState.Ready else PairState.NeedsDownload
-        return mapOf(TARGET to state)
+        mapOf(TARGET to state)
     }
 
     override suspend fun sources(): Set<String> = setOf(SOURCE)
@@ -190,6 +201,7 @@ internal class MoxhiTranslationService(
             if (cause is CancellationException) cancelledFlag.set(true)
         }
         var preparedPassage = passage
+        var terms: List<MoxhiTerm> = emptyList()
         val output = try {
             inference.withLock {
                 withContext(Dispatchers.IO) {
@@ -198,6 +210,7 @@ internal class MoxhiTranslationService(
                         throw TranslationError.NotDownloaded()
                     }
                     preparedPassage = simplifiedInput(passage)
+                    terms = normalizedTerms()
                     val preparedContext = context.takeIf { preferences.contextWindow.value }?.let(::simplifiedInput)
                     translator().translate(
                         text = preparedPassage,
@@ -215,7 +228,7 @@ internal class MoxhiTranslationService(
         } finally {
             cancelHandle?.dispose()
         }
-        return postProcess(preparedPassage, output)
+        return postProcess(preparedPassage, output, terms)
     }
 
     // Fork fix (review 21/12): the model only reads simplified Chinese; traditional input
@@ -301,7 +314,7 @@ internal class MoxhiTranslationService(
                             } catch (error: Throwable) {
                                 throw moxhiFailure(error)
                             }
-                            postProcess(prepared, raw, applyGlossary = applyGlossary)
+                            postProcess(prepared, raw, if (applyGlossary) normalizedTerms() else emptyList(), applyGlossary)
                         }
                     } finally {
                         if (owned != null) runCatching { owned.close() }
@@ -313,14 +326,23 @@ internal class MoxhiTranslationService(
         }
     }
 
-    private fun postProcess(passage: String, output: String, applyGlossary: Boolean = true): String {
+    // Simplify stored term sources too so Traditional terms saved earlier still match simplified passages.
+    private fun normalizedTerms(): List<MoxhiTerm> =
+        preferences.terms.value.map { term -> term.copy(source = simplifiedInput(term.source)) }
+
+    private fun postProcess(
+        passage: String,
+        output: String,
+        terms: List<MoxhiTerm>,
+        applyGlossary: Boolean = true,
+    ): String {
         val polished = MoxhiPolish.repair(passage, output)
         if (polished != output) {
             // Counted, never quoted: how often the repair fires is the evidence that
             // it is worth keeping; the sentence itself is the reader's book.
             android.util.Log.d("moxhi-polish", "repaired")
         }
-        val kept = if (applyGlossary) MoxhiGlossary.apply(passage, polished, preferences.terms.value) else polished
+        val kept = if (applyGlossary) MoxhiGlossary.apply(passage, polished, terms) else polished
         if (kept != polished) {
             // Counted, never quoted: how often a term fires, not what the book says.
             android.util.Log.d("moxhi-glossary", "applied")
@@ -462,6 +484,7 @@ internal class MoxhiTranslationService(
             withContext(Dispatchers.IO) {
                 if (set == selected.value) closeHeld()
                 stores.getValue(set).deleteAll()
+                cachedEncoderShas = readEncoderShas()
             }
         }
         diskTick.update { it + 1 }

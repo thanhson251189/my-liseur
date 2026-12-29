@@ -28,4 +28,44 @@ class MyUpdateAutoCheckTest {
         // Returning after cooldown re-checks automatically.
         assertTrue(shouldAutoCheck(MyUpdateCheckMode.ON_LAUNCH, now, now - cooldown, now - cooldown, fromResume = true))
     }
+
+    @Test
+    fun `resolvePendingCheckAction replaces stale pending APK when a newer release exists`() {
+        val v1 = MyForkVersion(0, 40, 0, 22)
+        val v2 = MyForkVersion(0, 40, 0, 23)
+
+        assertTrue(
+            resolvePendingCheckAction(
+                ready = false,
+                pendingTag = "v0.40.0-fork.22",
+                pendingVersion = v1,
+                releaseTag = "v0.40.0-fork.23",
+                releaseVersion = v2,
+                fileExists = true,
+                wasReady = true,
+            ) == PendingCheckAction.CLEAR_AND_OFFER,
+        )
+        assertTrue(
+            resolvePendingCheckAction(
+                ready = false,
+                pendingTag = "v0.40.0-fork.23",
+                pendingVersion = v2,
+                releaseTag = "v0.40.0-fork.22",
+                releaseVersion = v1,
+                fileExists = true,
+                wasReady = true,
+            ) == PendingCheckAction.KEEP_READY,
+        )
+        assertTrue(
+            resolvePendingCheckAction(
+                ready = true,
+                pendingTag = "v0.40.0-fork.23",
+                pendingVersion = v2,
+                releaseTag = "v0.40.0-fork.23",
+                releaseVersion = v2,
+                fileExists = true,
+                wasReady = true,
+            ) == PendingCheckAction.KEEP_READY,
+        )
+    }
 }

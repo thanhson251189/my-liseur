@@ -49,6 +49,11 @@ internal class ChapterTitlePreferences(context: Context) {
     }
 }
 
+internal data class ChapterTitleSource(
+    val bucket: SourceLanguage,
+    val bcp47: String,
+)
+
 internal class ChapterTitleTranslation internal constructor(
     internal val context: Context,
     internal val webNovel: WebNovel,
@@ -57,14 +62,19 @@ internal class ChapterTitleTranslation internal constructor(
     val enabled: Boolean,
     val targetTag: String,
     val bookLanguage: SourceLanguage?,
+    val bookLanguageTag: String? = null,
     internal val textFixRevision: Int,
     internal val correct: (String) -> String,
 ) {
     fun setEnabled(value: Boolean) = preferences.setEnabled(value)
 
-    fun sourceLanguage(title: String): SourceLanguage? = chapterTitleSourceLanguage(title, bookLanguage)
+    fun sourceInfo(title: String): ChapterTitleSource? =
+        chapterTitleSource(title, bookLanguageTag ?: bookLanguage?.bcp47?.takeIf { it != "und" })
 
-    fun needsTranslation(title: String): Boolean = chapterTitleNeedsTranslation(title, targetTag, bookLanguage)
+    fun sourceLanguage(title: String): SourceLanguage? = sourceInfo(title)?.bucket
+
+    fun needsTranslation(title: String): Boolean =
+        chapterTitleNeedsTranslation(title, targetTag, bookLanguageTag ?: bookLanguage?.bcp47?.takeIf { it != "und" })
 
     fun hasTranslatableTitles(links: List<Link>): Boolean = links.any { link ->
         needsTranslation(link.title.orEmpty()) || hasTranslatableTitles(link.children)
@@ -83,6 +93,7 @@ internal fun rememberChapterTitleTranslation(bookLanguage: String? = null): Chap
     val textFixRevision by textFixStore.revision.collectAsState()
     val locale = LocalLocale.current.platformLocale
     val targetTag = remember(snapshot, locale) { chapterTitleTargetTag(snapshot, locale) }
+    val bookTag = remember(bookLanguage) { normalizeBookLanguageTag(bookLanguage) }
     val bookSource = remember(bookLanguage) { chapterSourceLanguageTag(bookLanguage) }
     return remember(
         appContext,
@@ -92,6 +103,7 @@ internal fun rememberChapterTitleTranslation(bookLanguage: String? = null): Chap
         enabled,
         targetTag,
         bookSource,
+        bookTag,
         textFixStore,
         textFixRevision,
     ) {
@@ -103,6 +115,7 @@ internal fun rememberChapterTitleTranslation(bookLanguage: String? = null): Chap
             enabled = enabled,
             targetTag = targetTag,
             bookLanguage = bookSource,
+            bookLanguageTag = bookTag,
             textFixRevision = textFixRevision,
             correct = { textFixStore.correctTranslation(it, null) },
         )
@@ -115,41 +128,64 @@ internal fun chapterTitleTargetTag(snapshot: DisplayTranslateSnapshot, locale: L
     return TranslationLanguages.target(snapshot.appTarget, locale)
 }
 
+internal fun normalizeBookLanguageTag(tag: String?): String? {
+    val trimmed = tag?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    val normalized = TranslationLanguages.of(trimmed) ?: trimmed.lowercase()
+    return normalized.takeIf { it != "und" }
+}
+
 internal fun chapterSourceLanguageTag(tag: String?): SourceLanguage? =
     when (tag?.substringBefore('-')?.lowercase()) {
         "zh" -> SourceLanguage.ZH
         "ja" -> SourceLanguage.JA
         "en" -> SourceLanguage.EN
         "vi" -> SourceLanguage.VI
-        null, "" -> null
+        null, "", "und" -> null
         else -> SourceLanguage.OTHER
     }
+
+internal fun chapterTitleSource(
+    title: String,
+    bookLanguageTag: String? = null,
+): ChapterTitleSource? {
+    val detected = ImportDocumentParser.detectLanguage(title)
+    if (detected == "und") return null
+    if (detected == "zh") return ChapterTitleSource(SourceLanguage.ZH, SourceLanguage.ZH.bcp47)
+    if (detected == "ja") return ChapterTitleSource(SourceLanguage.JA, SourceLanguage.JA.bcp47)
+    if (detected == "ko") return ChapterTitleSource(SourceLanguage.OTHER, "ko")
+    if (detected == "ru") return ChapterTitleSource(SourceLanguage.OTHER, "ru")
+    if (ImportDocumentParser.hasVietnameseSpecificChars(title)) {
+        return ChapterTitleSource(SourceLanguage.VI, SourceLanguage.VI.bcp47)
+    }
+    val bookTag = normalizeBookLanguageTag(bookLanguageTag)
+    if (bookTag != null) {
+        return ChapterTitleSource(chapterSourceLanguageTag(bookTag) ?: SourceLanguage.OTHER, bookTag)
+    }
+    return when (detected) {
+        "vi" -> ChapterTitleSource(SourceLanguage.VI, SourceLanguage.VI.bcp47)
+        else -> ChapterTitleSource(SourceLanguage.EN, SourceLanguage.EN.bcp47)
+    }
+}
 
 internal fun chapterTitleSourceLanguage(
     title: String,
     bookLanguage: SourceLanguage? = null,
-): SourceLanguage? {
-    val detected = when (ImportDocumentParser.detectLanguage(title)) {
-        "zh" -> SourceLanguage.ZH
-        "ja" -> SourceLanguage.JA
-        "vi" -> SourceLanguage.VI
-        "en" -> SourceLanguage.EN
-        "und" -> null
-        else -> SourceLanguage.OTHER
-    }
-    if (detected == null) return null
-    if (detected == SourceLanguage.ZH || detected == SourceLanguage.JA || detected == SourceLanguage.VI) {
-        return detected
-    }
-    return bookLanguage ?: detected
-}
+): SourceLanguage? = chapterTitleSource(title, bookLanguage?.bcp47?.takeIf { it != "und" })?.bucket
 
 internal fun chapterTitleNeedsTranslation(
     title: String,
     targetTag: String,
     bookLanguage: SourceLanguage? = null,
+): Boolean = chapterTitleNeedsTranslation(title, targetTag, bookLanguage?.bcp47?.takeIf { it != "und" })
+
+internal fun chapterTitleNeedsTranslation(
+    title: String,
+    targetTag: String,
+    bookLanguageTag: String?,
 ): Boolean {
-    val source = chapterTitleSourceLanguage(title, bookLanguage) ?: return false
+    val source = chapterTitleSource(title, bookLanguageTag) ?: return false
+    if (source.bcp47 == "und") return false
     return !TranslationLanguages.same(source.bcp47, targetTag)
 }
 
@@ -159,12 +195,17 @@ internal fun rememberTranslatedChapterTitle(
     title: String,
 ): String? {
     if (!translation.enabled || title.isBlank()) return null
-    val sourceLang = remember(title, translation.bookLanguage) {
-        translation.sourceLanguage(title)
+    val source = remember(title, translation.bookLanguageTag, translation.bookLanguage) {
+        translation.sourceInfo(title)
     } ?: return null
-    if (TranslationLanguages.same(sourceLang.bcp47, translation.targetTag)) return null
-    val sessionKey = remember(title, sourceLang, translation.snapshot) {
-        translation.snapshot.sessionKey(title, sourceLang, multiline = false)
+    if (source.bcp47 == "und" || TranslationLanguages.same(source.bcp47, translation.targetTag)) return null
+    val sessionKey = remember(title, source, translation.snapshot) {
+        translation.snapshot.sessionKey(
+            text = title,
+            sourceLang = source.bucket,
+            multiline = false,
+            sourceTagOverride = source.bcp47,
+        )
     }
     var translated by remember(sessionKey) {
         mutableStateOf(translation.webNovel.displayTranslator.peekSession(sessionKey))
@@ -174,9 +215,10 @@ internal fun rememberTranslatedChapterTitle(
         translated = translation.webNovel.displayTranslator.translate(
             context = translation.context,
             text = title,
-            sourceLang = sourceLang,
+            sourceLang = source.bucket,
             multiline = false,
             sessionKey = sessionKey,
+            sourceTagOverride = source.bcp47,
         )
     }
     return remember(translated, translation.textFixRevision) {
